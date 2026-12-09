@@ -1,0 +1,37 @@
+# 와르르 토이박스 (toy-topple) — 실행·테스트
+
+## 파일
+- `index.html` — 게임 전체(HTML 한 장). Claude 아티팩트로 그대로 게시한다.
+  - three@0.170.0, cannon-es@0.20.0을 importmap으로 `cdn.jsdelivr.net`에서 불러온다. 그 외 네트워크 요청 없음.
+  - 모든 수치는 스크립트 앞쪽 `CFG` 블록, 레벨 배치는 `LEVELS` 배열에 모여 있다.
+- `test/harness.js` — Playwright 공통 하네스(가짜 origin으로 페이지를 띄우고, CDN URL을 로컬 npm 패키지로 대체).
+- `test/e2e.js` — 폰 에뮬레이션(390×844, 터치) 종단 테스트.
+- `test/rules.js` — 규칙·밸런스 테스트(궤적 정확도, 재질·탄, 함정 로봇, sleep, 15레벨 별 3개 재현).
+- `test/search.js` — 레벨별 별 3개 해법 자동 탐색(격자 탐색). 결과는 `test/solutions.json`에 옮겨 둔다.
+- `test/solutions.json` — 레벨별 별 3개 해법(yaw°, 힘 0~1, 탄 종류).
+
+## 실행
+- 폰/브라우저: `index.html`을 아티팩트로 게시하거나, 아무 정적 서버로 열면 된다(인터넷 필요: jsDelivr).
+- `file://`로 직접 열어도 동작하지만 브라우저에 따라 localStorage가 막힐 수 있다(그래도 메모리 저장으로 플레이됨).
+
+## 테스트 준비 (한 번)
+헤드리스 브라우저가 CDN에 못 갈 수 있으므로 같은 버전을 로컬에 설치하고 경로를 `LIBS`로 넘긴다.
+```
+mkdir -p /tmp/tt-libs && cd /tmp/tt-libs && npm init -y && npm i three@0.170.0 cannon-es@0.20.0
+```
+Playwright(Chromium)가 설치되어 있어야 한다. WebGL은 SwiftShader 옵션으로 켠다(하네스에 포함).
+
+## 테스트 실행
+```
+cd games/toy-topple/src
+LIBS=/tmp/tt-libs/node_modules node test/e2e.js [스크린샷폴더]
+LIBS=/tmp/tt-libs/node_modules node test/rules.js
+LIBS=/tmp/tt-libs/node_modules node test/search.js 1,2,3     # 해법 탐색(느림, 레벨당 수 분)
+```
+
+## 디버그 훅 `window.__tt` (게임 동작에는 영향 없음)
+- `__tt.load(n)` 레벨 n(1~15) 시작(인트로·안정화 1초 건너뜀), `__tt.map()`, `__tt.title()`
+- `__tt.fire(yawDeg, power01, type)` 발사(yaw: +가 오른쪽, power 0~1 → 속도 10~28)
+- `__tt.preview(yaw, power01)` 궤적 미리보기 점, `__tt.state()` 상태 요약, `__tt.robot(i)` 로봇 상세
+- `__tt.hold(true)` 실시간 진행 정지, `__tt.simulate(sec)` 로직을 동기로 sec초 진행(테스트용)
+- `__tt.wake(i)` 로봇 i 깨우기, `__tt.unlockAll()`, `__tt.save` 저장 객체
