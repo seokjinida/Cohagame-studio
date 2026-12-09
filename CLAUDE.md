@@ -17,6 +17,8 @@
 
 ## 단일 진실 원천 (Source of Truth)
 
+- **오너와의 협의 사항: `docs/AGREEMENTS.md` (최우선. 다른 문서와 충돌하면 이 문서를 따른다.)**
+  - 오너와 대화하다 규칙이 확정되거나 제안되면, 디렉터는 **그 대화 턴 안에** 이 문서에 기록한다.
 - 비전·규칙·스펙: `docs/` (`VISION.md`, `GDD.md`, `ROADMAP.md`)
 - 해야 할 일: `board/BACKLOG.md` (유일한 작업 목록)
 - 현재 스프린트: `board/SPRINT.md`
