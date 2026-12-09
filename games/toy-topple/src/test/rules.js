@@ -72,6 +72,23 @@ function check(name, cond, extra) { console.log((cond ? 'PASS ' : 'FAIL ') + nam
   check('robot sleeps after wind-up, re-woken robot walks again', trap.rewake[2] === 'sleep' && trap.rewake[1] < trap.rewake[0] - 0.3, JSON.stringify(trap.rewake));
   check('L4 blocked side robot does not fall, shakes head', !trap.l4side.defeated && (trap.l4sideState === 'shake' || trap.l4sideState === 'sleep'), trap.l4sideState);
 
+  // 3b. wind-up gyro: woken robots walk off ledges upright and keep walking; a toppled robot stands back up when re-woken
+  const gy = await page.evaluate(() => {
+    const T = __tt, out = {};
+    T.load(10); T.hold(true); T.wake(1); T.wake(2); T.simulate(6); out.l10 = T.state().robots.slice(1).map(r => r.defeated);
+    T.load(4); T.hold(true); T.wake(2); T.simulate(6); const a = T.state().robots[2]; T.wake(2); T.simulate(6); const b = T.state().robots[2];
+    out.l4 = [a.upright, a.defeated, b.defeated];
+    return out;
+  });
+  check('woken outward robots on a 1-high base walk off the desk (L10 sides)', gy.l10.every(Boolean), JSON.stringify(gy.l10));
+  check('front robot walks down a 3-high tower, lands upright, stays; re-woken it walks off the front edge (L4)', gy.l4[0] && !gy.l4[1] && gy.l4[2], JSON.stringify(gy.l4));
+  const tip = await page.evaluate(() => {
+    const T = __tt; T.load(2); T.hold(true); T.tip(1); T.simulate(2); const lying = T.robot(1).up;
+    T.wake(1); T.simulate(0.8); const up = T.robot(1).up; T.simulate(5);
+    return { lyingAfterTip: !lying, upAfterWake: up, defeated: T.state().robots[1].defeated };
+  });
+  check('toppled robot stands back up when woken and walks off (L2, tipped onto its back)', tip.lyingAfterTip && tip.upAfterWake && tip.defeated, JSON.stringify(tip));
+
   // 4. sleep after settling
   const sl = await page.evaluate(() => { const T = __tt; T.load(3); T.hold(true); T.fire(25, 0, 'wood'); T.simulate(7); const s = T.state(); return [s.sleeping, s.dyn]; });
   check('bodies go to sleep when still', sl[0] >= sl[1] - 1, `${sl[0]}/${sl[1]} sleeping`);
@@ -98,7 +115,7 @@ function check(name, cond, extra) { console.log((cond ? 'PASS ' : 'FAIL ') + nam
 
   // 6. level layout counts (dynamic objects) match design
   const counts = await page.evaluate(() => __tt.LEVELS.map(l => l.e.filter(e => e.t !== 'B').length));
-  const want = [4, 11, 8, 10, 12, 15, 9, 20, 8, 11, 14, 14, 17, 15, 26];
+  const want = [4, 11, 8, 10, 12, 15, 9, 20, 8, 11, 14, 14, 17, 11, 26];
   check('dynamic object counts per level match design', JSON.stringify(counts) === JSON.stringify(want), JSON.stringify(counts));
 
   check('no console errors', errors.length === 0, errors.slice(0, 3).join(' | '));

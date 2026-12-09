@@ -259,7 +259,8 @@ const CFG = {
   slowScale: 0.3, slowDur: 0.8, slowZoom: 0.3, resultDelay: 0.4, failDelay: 1.0,
   comboGap: 0.5,
   robot: { wakeR: 2.5, hitV: 2.5, walkT: 3.0, speed: 1.0, blockT: 0.5, blockD: 0.2, mass: 0.6,
-           size: [0.7, 1.0, 0.7], surprise: 0.3, jumpV: 2.1, maxAccel: 6, walkFriction: 0 },
+           size: [0.7, 1.0, 0.7], surprise: 0.3, jumpV: 2.1, maxAccel: 6, walkFriction: 0,
+           gyroK: 9, gyroYawK: 5, gyroMaxW: 7, gyroRate: 14, hopTilt: 0.9, hopV: 2.4, hopCd: 0.6, awakeMaxExtra: 3, gyroAirV: 3 },
   step: 1/60, maxSub: 3, iters: 10, sleepSpeed: 0.15, sleepTime: 0.5,
   maxDyn: 70, ballLife: 6, killY: -8, defeatY: -1.5, floorY: -6,
   particles: 300, shards: 140, sprites: 48,
@@ -319,21 +320,21 @@ const LEVELS = [
     e: [B('L','나',-1.25,1.0,-1.6), B('L','나',1.25,1.0,-1.6), B('P','나',0,2.2,-1.6),
         B('L','나',-1.25,3.4,-1.6), B('L','나',1.25,3.4,-1.6), B('P','나',0,4.6,-1.6),
         R(0,2.9,-1.6,'b'), R(0,5.3,-1.6,'b')] },
-  { name: '막힌 길', W: 8, D: 5, ang: 12, ammo: [['wood', 5]], s: [3, 4],
+  { name: '막힌 길', W: 8, D: 5, ang: 12, ammo: [['wood', 5]], s: [4, 5],
     e: [R(-2.6,0.5,-1.5,'l'), ...GR('C','나',[-3.5],[0.5,1.5],-1.5),
         R(2.6,0.5,-1.5,'r'), ...GR('C','나',[3.5],[0.5,1.5],-1.5),
         ...GR('C','나',[0],[0.5,1.5,2.5],-1.6), R(0,3.5,-1.6,'f')] },
   { name: '유리 탁자', W: 8, D: 5, ang: 12, ammo: [['wood', 4]], s: [2, 3],
     e: [-2, 2].flatMap(x => [B('L','유',x-0.75,1.0,-1.1), B('L','유',x+0.75,1.0,-1.1), B('L','유',x-0.75,1.0,-2.3), B('L','유',x+0.75,1.0,-2.3),
         B('S','나',x,2.15,-1.7), R(x,2.8,-2.0,'b')]) },
-  { name: '유리 받침 탑', W: 9, D: 5, ang: 12, ammo: [['wood', 5]], s: [3, 4],
+  { name: '유리 받침 탑', W: 9, D: 5, ang: 12, ammo: [['wood', 5]], s: [4, 5],
     e: [...[-3,0,3].flatMap(x => [...GR('C','유',[x],[0.5,1.5],-1.9), ...GR('C','나',[x],[2.5,3.5],-1.9)]),
         R(-3,4.5,-1.9,'b'), R(0,4.5,-1.9,'f'), R(3,4.5,-1.9,'b')] },
   { name: '도미노', W: 7, D: 7, ang: 10, ammo: [['wood', 3]], s: [1, 2],
     e: [B('M','나',0,1.2,2.0), B('M','나',0,1.2,0.8), B('M','나',0,1.2,-0.4), B('M','나',0,1.2,-1.6),
         B('L','유',-0.6,1.0,-2.9), B('L','유',0.6,1.0,-2.9), B('P','나',0,2.2,-2.9),
         R(-0.8,2.9,-2.9,'b'), R(0.8,2.9,-2.9,'b')] },
-  { name: '돌 담장', W: 8, D: 5, ang: 35, ammo: [['wood', 4]], s: [2, 3],
+  { name: '돌 담장', W: 8, D: 5, ang: 35, v: [10, 15], pv: 1.3, ammo: [['wood', 4]], s: [2, 3],
     e: [...GR('C','돌',[-2.5,-1.5,-0.5,0.5,1.5,2.5],[0.5,1.5],0), ...GR('C','나',[-1.5,1.5],[0.5,1.5,2.5],-1.8),
         R(-1.5,3.5,-1.8,'b'), R(1.5,3.5,-1.8,'b')] },
   { name: '돌 기둥', W: 8, D: 5, ang: 12, ammo: [['steel', 2], ['wood', 1]], s: [2, 3], newAmmo: 'steel',
@@ -341,9 +342,9 @@ const LEVELS = [
     e: [B('L','돌',-1.25,1.0,-2.0), B('L','돌',1.25,1.0,-2.0), B('P','돌',0,2.2,-2.0), R(0,2.9,-2.0,'f'),
         ...GR('C','돌',[-3],[0.5,1.5,2.5],-1.8), R(-3,3.5,-1.8,'b')] },
   { name: '돌 성벽', W: 9, D: 5, ang: 14, ammo: [['steel', 1], ['wood', 3]], s: [2, 3],
-    e: [...GR('C','돌',[-2,-1,0,1,2],[0.5],-1.7), B('L','유',-1.25,2.0,-1.7), B('L','유',1.25,2.0,-1.7), B('P','나',0,3.2,-1.7),
-        R(0,3.9,-1.7,'f'), R(-2,1.5,-1.7,'l'), R(2,1.5,-1.7,'r')] },
-  { name: '책 더미 고지', W: 9, D: 5, ang: 30, ammo: [['steel', 2], ['wood', 3]], s: [3, 4],
+    e: [...GR('C','돌',[-2,-1,0,1,2],[0.5],-1.7), B('C','유',-1,1.5,-1.7), B('C','유',1,1.5,-1.7), B('P','나',0,2.2,-1.7),
+        R(0,2.9,-1.7,'b'), R(-2,1.5,-1.7,'l'), R(2,1.5,-1.7,'r')] },
+  { name: '책 더미 고지', W: 9, D: 5, ang: 30, v: [9, 15], pv: 1.3, ammo: [['steel', 2], ['wood', 3]], s: [3, 4],
     e: [BK(0,0.8,-2.0,3,1.6,2), R(-0.8,2.1,-2.0,'b'), R(0.8,2.1,-2.0,'b'),
         ...GR('C','돌',[-1,0,1],[0.5,1.5],-0.2), ...GR('C','나',[-3,3],[0.5,1.5],-1.8),
         R(-3,2.5,-1.8,'l'), R(3,2.5,-1.8,'r')] },
@@ -353,9 +354,9 @@ const LEVELS = [
   { name: '연쇄 폭발', W: 10, D: 5, ang: 12, ammo: [['wood', 2]], s: [1, 2],
     e: [...[-3.5,0,3.5].flatMap(x => [B('L','나',x-0.85,1.0,-1.7), B('L','나',x+0.85,1.0,-1.7), B('X','',x,0.5,-1.7), B('P','나',x,2.2,-1.7), R(x,2.9,-1.7,'b')]),
         B('X','',-1.75,0.5,-1.0), B('X','',1.75,0.5,-1.0)] },
-  { name: '돌 벙커', W: 9, D: 5, ang: 30, ammo: [['fire', 2], ['wood', 1]], s: [1, 2], newAmmo: 'fire',
-    e: [...GR('C','돌',[-1.5,-0.5,0.5,1.5],[0.5,1.5],-0.8), ...GR('C','돌',[-2.5,2.5],[0.5,1.5],-1.8),
-        R(-1,0.5,-1.9,'f'), R(0,0.5,-1.9,'f'), R(1,0.5,-1.9,'f')] },
+  { name: '돌 벙커', W: 9, D: 5, ang: 30, v: [8, 14], pv: 1.3, ammo: [['fire', 2], ['wood', 1]], s: [1, 2], newAmmo: 'fire',
+    e: [...GR('C','돌',[-1.5,-0.5,0.5,1.5],[0.5],-0.4), ...GR('C','돌',[-2.5,2.5],[0.5,1.5],-1.8),
+        R(-0.8,0.5,-1.9,'f'), R(0,0.5,-1.9,'f'), R(0.8,0.5,-1.9,'f')] },
   { name: '장난감 성채', W: 10, D: 6, ang: 18, ammo: [['steel', 2], ['fire', 2], ['wood', 3]], s: [4, 5],
     e: [...GR('C','돌',[-1,0,1],[0.5],-2.0), B('L','유',-1.0,2.0,-2.0), B('L','유',1.0,2.0,-2.0), B('X','',0,1.5,-2.0), B('P','나',0,3.2,-2.0),
         B('C','나',-1.0,3.9,-2.0), B('C','나',1.0,3.9,-2.0), R(0,3.9,-2.0,'b'),
@@ -635,6 +636,9 @@ const M = {
   fuse: std(0x222222), spark: new THREE.MeshBasicMaterial({ color: 0xFF9A2A }),
   band: std(CFG.col.band), cone: new THREE.MeshStandardMaterial({ color: 0xFF3B6B, emissive: 0xFF3B6B, emissiveIntensity: 0.6 }),
   dot: new THREE.MeshBasicMaterial({ color: 0xffffff }),
+  edgeWood: new THREE.LineBasicMaterial({ color: 0x5A3418, transparent: true, opacity: 0.55 }),
+  edgeStone: new THREE.LineBasicMaterial({ color: 0x3E444C, transparent: true, opacity: 0.6 }),
+  edgeGlass: new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6 }),
   belly: std(0x9FE3F5, { roughness: 0.3, emissive: 0x9FE3F5, emissiveIntensity: 0.25 }),
 };
 M.ballFire.map.colorSpace = THREE.SRGBColorSpace;
@@ -720,6 +724,8 @@ function makeBooks(e) {
   return { g, body };
 }
 
+const edgeCache = {};
+function edgeGeo(t) { return edgeCache[t] || (edgeCache[t] = new THREE.EdgesGeometry(boxGeo(...CFG.sizes[t]))); }
 function makeBlock(e) {
   const size = CFG.sizes[e.t], mat = CFG.mats[e.m];
   let mesh, mats = [];
@@ -736,13 +742,12 @@ function makeBlock(e) {
     else base = CFG.col.glass;
     const o = e.m === 'glass' ? { roughness: 0.05, metalness: 0, transparent: true, opacity: 0.45, depthWrite: false }
       : e.m === 'stone' ? { roughness: 1.0 } : { roughness: 0.8 };
-    const side = std(base, o), top = std(new THREE.Color(base).offsetHSL(0, 0, e.m === 'glass' ? 0 : 0.06), o);
+    // per-block shade variation so neighbours read as separate blocks (B-07)
+    const baseC = new THREE.Color(base); if (e.m !== 'glass') baseC.offsetHSL(rand(-0.012, 0.012), 0, rand(-0.045, 0.045));
+    const side = std(baseC, o), top = std(baseC.clone().offsetHSL(0, 0, e.m === 'glass' ? 0 : 0.06), o);
     mats = [side, top];
     mesh = new THREE.Mesh(boxGeo(...size), [side, side, top, side, side, side]);
-    if (e.m === 'glass') {
-      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(boxGeo(...size)), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6 }));
-      mesh.add(edges);
-    }
+    mesh.add(new THREE.LineSegments(edgeGeo(e.t), e.m === 'glass' ? M.edgeGlass : e.m === 'stone' ? M.edgeStone : M.edgeWood));
   }
   for (const m of mats) m.userData.base = m.color.clone();
   mesh.castShadow = e.m !== 'glass'; mesh.receiveShadow = true;
@@ -807,7 +812,7 @@ function makeRobot(e) {
   root.position.set(...e.p); root.quaternion.set(body.quaternion.x, body.quaternion.y, body.quaternion.z, body.quaternion.w);
   const r = { kind: 'robot', facing: e.f, root, inner, headPivot, eyesSleep, eyesAwake, eyeMat, bodyMat, antPivot, legs, arms, keyPivot, zSprite, excl, cone,
     body, state: 'sleep', timer: 0, exclT: 0, grounded: false, upright: true, defeated: false, removed: false, offDesk: false,
-    walkPhase: 0, keyAng: 0, blink: rand(2, 4), blinkT: 0, bt: 0, bpos: new CANNON.Vec3(), shakeT: 0, zT: rand(0, 1.5), tickT: 0, jumpVis: 0 };
+    yaw0: yaw, awakeT: 0, hopCd: 0, touch: false, walkPhase: 0, keyAng: 0, blink: rand(2, 4), blinkT: 0, bt: 0, bpos: new CANNON.Vec3(), shakeT: 0, zT: rand(0, 1.5), tickT: 0, jumpVis: 0 };
   body.ud = r; listen(body); world.addBody(body); body.sleep();
   return r;
 }
@@ -882,7 +887,7 @@ function clearLevel() {
   for (const b of world.bodies.slice()) world.removeBody(b);
   world.time = 0; world.stepnumber = 0; world.contacts.length = 0; world.frictionEquations.length = 0;
   hitQueue.length = 0;
-  const sharedMats = new Set(Object.values(M)), sharedGeo = new Set([...Object.values(geoCache), ...Object.values(GEO)]);
+  const sharedMats = new Set(Object.values(M)), sharedGeo = new Set([...Object.values(geoCache), ...Object.values(GEO), ...Object.values(edgeCache)]);
   while (level.children.length) {
     const o = level.children.pop();
     o.traverse(c => {
@@ -964,7 +969,7 @@ function ballMF(b) { return CFG.ammo[b.type].mf * powderMult(); }
 function wakeRobot(r) {
   if (!G || G.t < CFG.stabilize || r.defeated || r.removed) return;
   if (r.state === 'sleep' || r.state === 'shake') {
-    r.state = 'surprise'; r.timer = CFG.robot.surprise; r.exclT = 1.0; r.body.wakeUp();
+    r.state = 'surprise'; r.timer = CFG.robot.surprise; r.exclT = 1.0; r.awakeT = 0; r.hopCd = 0; r.body.wakeUp();
     r.body.velocity.y = Math.max(r.body.velocity.y, CFG.robot.jumpV); r.bt = 0; r.bpos.copy(r.body.position);
     SND.play('wake'); vib(8);
   }
@@ -1067,25 +1072,47 @@ function processHits() {
 }
 
 const _fwd = new CANNON.Vec3(), _loc = new CANNON.Vec3(0, 0, 1), _up = new CANNON.Vec3(), _locUp = new CANNON.Vec3(0, 1, 0);
+const wrapPi = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
+// Wind-up gyro: while awake the robot steers its body back upright and toward its level facing (yaw0).
+// Only rotation is corrected — hits, explosions and falls still move it freely. When it lies on its side
+// on something solid it hops a little and rolls back onto its feet (self-righting).
+function robotGyro(r, b, h) {
+  const RB = CFG.robot, up = _up;
+  r.hopCd -= h;
+  if (!r.touch && Math.hypot(b.velocity.x, b.velocity.z) > RB.gyroAirV) return; // knocked flying: tumble freely
+  const tilt = Math.acos(clamp(up.y, -1, 1));
+  let ax = -up.z, az = up.x; const al = Math.hypot(ax, az);
+  if (al < 1e-4) { if (up.y > 0) { ax = 0; az = 0; } else { ax = Math.cos(r.yaw0); az = -Math.sin(r.yaw0); } } else { ax /= al; az /= al; }
+  const wT = Math.min(RB.gyroMaxW, RB.gyroK * tilt);
+  const k = Math.min(1, RB.gyroRate * h);
+  const av = b.angularVelocity;
+  av.x += (ax * wT - av.x) * k; av.z += (az * wT - av.z) * k;
+  if (tilt < 0.6) { // heading hold
+    b.quaternion.vmult(_loc, _fwd);
+    const err = wrapPi(r.yaw0 - Math.atan2(_fwd.x, _fwd.z));
+    av.y += (clamp(err * RB.gyroYawK, -RB.gyroMaxW, RB.gyroMaxW) - av.y) * k;
+  }
+  if (tilt > RB.hopTilt && r.touch && r.hopCd <= 0) { b.velocity.y = Math.max(b.velocity.y, RB.hopV); r.hopCd = RB.hopCd; }
+  if (b.sleepState !== CANNON.Body.AWAKE) b.wakeUp();
+}
 function robotsPre(h) {
   for (const r of G.robots) {
     if (r.removed) continue;
     const b = r.body;
     b.quaternion.vmult(_locUp, _up); r.upright = _up.y > 0.8;
+    if (r.state === 'surprise' || r.state === 'walk') { robotGyro(r, b, h); r.awakeT += h; }
     if (r.state === 'surprise') { r.timer -= h; if (r.timer <= 0) { r.state = 'walk'; r.timer = CFG.robot.walkT; r.bt = 0; r.bpos.copy(b.position); } }
     if (r.state === 'walk') {
-      r.timer -= h;
       const canWalk = r.upright && r.grounded;
+      if (canWalk || r.awakeT > CFG.robot.walkT + CFG.robot.awakeMaxExtra) r.timer -= h; // wind-up only unwinds while actually walking
       b.material = canWalk ? PM.robotWalk : PM.robot;
       if (canWalk) {
-        b.quaternion.vmult(_loc, _fwd); _fwd.y = 0; const L = Math.hypot(_fwd.x, _fwd.z) || 1; _fwd.x /= L; _fwd.z /= L;
+        _fwd.set(Math.sin(r.yaw0), 0, Math.cos(r.yaw0));
         const sp = CFG.robot.speed, m = b.mass;
         let fx_ = (_fwd.x * sp - b.velocity.x) * m * 12, fz_ = (_fwd.z * sp - b.velocity.z) * m * 12;
         const fm = Math.hypot(fx_, fz_), cap = m * CFG.robot.maxAccel;
         if (fm > cap) { fx_ *= cap / fm; fz_ *= cap / fm; }
         b.applyForce(new CANNON.Vec3(fx_, 0, fz_));
-        b.angularVelocity.x *= 0.85; b.angularVelocity.z *= 0.85; b.angularVelocity.y *= 0.8;
-        if (b.sleepState !== CANNON.Body.AWAKE) b.wakeUp();
         r.bt += h;
         if (r.bt >= CFG.robot.blockT) {
           const dx = b.position.x - r.bpos.x, dz = b.position.z - r.bpos.z;
@@ -1100,11 +1127,11 @@ function robotsPre(h) {
   }
 }
 function robotsPost() {
-  for (const r of G.robots) r.grounded = false;
+  for (const r of G.robots) { r.grounded = false; r.touch = false; }
   for (const c of world.contacts) {
     const a = c.bi.ud, b = c.bj.ud;
-    if (a && a.kind === 'robot' && c.ni.y < -0.5) a.grounded = true;
-    if (b && b.kind === 'robot' && c.ni.y > 0.5) b.grounded = true;
+    if (a && a.kind === 'robot') { a.touch = true; if (c.ni.y < -0.5) a.grounded = true; }
+    if (b && b.kind === 'robot') { b.touch = true; if (c.ni.y > 0.5) b.grounded = true; }
   }
   const W2 = G.lv.W / 2, D2 = G.lv.D / 2;
   for (const r of G.robots) {
@@ -1223,16 +1250,18 @@ function finishWin() {
 // =====================================================================
 const aim = { id: null, active: false, sx: 0, sy: 0, x: 0, y: 0, fade: 0, fadeX: 0, fadeY: 0 };
 const hint = { on: false, t: 0 };
-const dots = []; for (let i = 0; i < 32; i++) { const d = new THREE.Mesh(GEO.dot, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false })); d.visible = false; d.renderOrder = 4; scene.add(d); dots.push(d); }
+const dots = []; for (let i = 0; i < 40; i++) { const d = new THREE.Mesh(GEO.dot, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false })); d.visible = false; d.renderOrder = 4; scene.add(d); dots.push(d); }
 const aimRing = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.3, 24), new THREE.MeshBasicMaterial({ color: 0xFFD23F, side: THREE.DoubleSide, transparent: true, depthWrite: false, depthTest: false }));
 aimRing.visible = false; aimRing.renderOrder = 6; scene.add(aimRing);
+// Per-level launch speed range (steep levels use a narrower range so the whole drag is useful)
+function shotSpeed(t) { const r = (G && G.lv.v) || [CFG.vMin, CFG.vMax]; return lerp(r[0], r[1], t); }
 function aimValues(dx, dy) {
   const t = clamp((dy - CFG.dragDead) / CFG.dragFull, 0, 1);
-  return { t, v: lerp(CFG.vMin, CFG.vMax, t), yaw: clamp(-dx * CFG.yawSens, -CFG.yawMax, CFG.yawMax), ok: dy >= CFG.dragDead };
+  return { t, v: shotSpeed(t), yaw: clamp(-dx * CFG.yawSens, -CFG.yawMax, CFG.yawMax), ok: dy >= CFG.dragDead };
 }
 const _ray = new CANNON.RaycastResult();
 function computePreview(yaw, v) {
-  const p0 = muzzle(), vel = shotVel(yaw, v), T = CFG.preview[save.upgrades.scope];
+  const p0 = muzzle(), vel = shotVel(yaw, v), T = CFG.preview[save.upgrades.scope] * ((G && G.lv.pv) || 1);
   const pts = []; let hit = null, hitN = null;
   let prev = p0.clone();
   for (let k = 1; k * CFG.dotStep <= T + 1e-6; k++) {
@@ -1506,7 +1535,7 @@ function updateAim(rdt) {
       fx.save(); fx.strokeStyle = 'rgba(255,255,255,.85)'; fx.lineWidth = lerp(5, 2, a.t); fx.lineCap = 'round';
       fx.beginPath(); fx.moveTo(mx, my); fx.lineTo(aim.x, aim.y); fx.stroke(); fx.restore();
       drawGauge(a.t, 1);
-    }
+    } else hidePreview();
   } else if (aim.fade > 0) {
     aim.fade -= rdt; const al = Math.max(0, aim.fade / 0.15);
     drawFinger(aim.fadeX, aim.fadeY, al, false);
@@ -1660,9 +1689,9 @@ window.__tt = {
   load(n, settle = true) { startLevel(n - 1); endIntro(); if (settle) { const h = debugHold; debugHold = true; this.simulate(CFG.stabilize + 0.05); debugHold = h; } return this.state(); },
   robot(i) { const r = G.robots[i], b = r.body; return { state: r.state, timer: r.timer, v: [b.velocity.x, b.velocity.y, b.velocity.z], p: [b.position.x, b.position.y, b.position.z], sleep: b.sleepState, mat: b.material && b.material.name, up: r.upright, g: r.grounded }; },
   map() { showMap(); }, title() { showTitle(); },
-  fire(yaw, power01 = 1, type) { if (type) selectAmmo(type, true); if (G.phase === 'intro') endIntro(); G.reloadT = 0; return fire(yaw, lerp(CFG.vMin, CFG.vMax, clamp(power01, 0, 1))); },
-  preview(yaw, power01) { return computePreview(yaw, lerp(CFG.vMin, CFG.vMax, power01)); },
-  muzzle() { return muzzle(); }, shotVel(yaw, power01) { return shotVel(yaw, lerp(CFG.vMin, CFG.vMax, power01)); },
+  fire(yaw, power01 = 1, type) { if (type) selectAmmo(type, true); if (G.phase === 'intro') endIntro(); G.reloadT = 0; return fire(yaw, shotSpeed(clamp(power01, 0, 1))); },
+  preview(yaw, power01) { return computePreview(yaw, shotSpeed(power01)); },
+  muzzle() { return muzzle(); }, shotVel(yaw, power01) { return shotVel(yaw, shotSpeed(power01)); },
   hold(on) { debugHold = !!on; },
   refit() { fitCamera(); },
   simulate(sec) { // run game logic synchronously (no rendering)
@@ -1671,6 +1700,7 @@ window.__tt = {
     return this.state();
   },
   wake(i) { G.t = Math.max(G.t, CFG.stabilize); wakeRobot(G.robots[i]); },
+  tip(i) { const r = G.robots[i], b = r.body, q = new CANNON.Quaternion(); q.setFromEuler(Math.PI / 2, 0, 0); b.quaternion = q.mult(b.quaternion); b.position.y = 0.36; b.velocity.set(0, 0, 0); b.angularVelocity.set(0, 0, 0); b.wakeUp(); },
   state() {
     if (!G) return { mode };
     return { mode, level: G.n + 1, phase: G.phase, t: +G.t.toFixed(2), shots: G.shots, score: G.score, ammo: { ...G.ammo }, sel: G.sel,
@@ -1680,6 +1710,7 @@ window.__tt = {
       dyn: world.bodies.filter(b => b.type === CANNON.Body.DYNAMIC).length, coins: save.coins, stars: save.stars.slice(), upgrades: { ...save.upgrades } };
   },
   fireBoxes() { return G.blocks.filter(b => b.m === 'fire' && !b.dead).length; },
+  fireBoxPos() { return G.blocks.filter(b => b.m === 'fire' && !b.dead).map(b => [b.body.position.x, b.body.position.y, b.body.position.z]); },
   balls() { return G.balls.filter(b => !b.dead).map(b => [b.body.position.x, b.body.position.y, b.body.position.z]); },
   unlockAll() { for (let i = 0; i < 15; i++) save.stars[i] = Math.max(save.stars[i], 1); },
 };

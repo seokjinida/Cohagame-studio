@@ -1,6 +1,7 @@
 // Brute-force shot search per level using the debug hook (window.__tt).
 // Greedy, shot by shot: scan a yaw/power grid for every ammo type, smooth the score
 // over neighbouring cells (prefer robust aims, physics is chaotic), keep the best.
+// Grid is on integer-px drags: yaw step 1° (4px), power step 1/30 (5px).
 // Usage: LIBS=... node test/search.js [levels e.g. 1,2,3] → prints one JSON line per level.
 const { open } = require('./harness');
 (async () => {
@@ -13,8 +14,8 @@ const { open } = require('./harness');
       T.save.upgrades.scope = T.save.upgrades.powder = T.save.upgrades.spare = 0;
       const lv = T.LEVELS[L - 1];
       const types = [...new Set(lv.ammo.map(a => a[0]))];
-      const yaws = []; for (let y = -24; y <= 24; y += 2) yaws.push(y);
-      const pows = []; for (let p = 0; p <= 1.0001; p += 0.05) pows.push(+p.toFixed(2));
+      const yaws = []; for (let y = -24; y <= 24; y += 1) yaws.push(y);
+      const pows = []; for (let k = 0; k <= 30; k++) pows.push(+(k / 30).toFixed(4));
       function run(seq) {
         T.load(L); T.hold(true);
         let st;
@@ -36,8 +37,8 @@ const { open } = require('./harness');
           const grid = yaws.map(y => pows.map(p => { const r = run([...seq, [y, p, t]]); return r ? (r.won ? 100 : 0) + r.def * 10 + r.broken * 0.1 : -1; }));
           for (let i = 0; i < yaws.length; i++) for (let j = 0; j < pows.length; j++) {
             let sm = 0, n = 0;
-            for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) { const g = grid[i + di] && grid[i + di][j + dj]; if (g !== undefined) { sm += g; n++; } }
-            const score = grid[i][j] * 2 + sm / n;
+            for (let di = -2; di <= 2; di++) for (let dj = -2; dj <= 2; dj++) { const g = grid[i + di] && grid[i + di][j + dj]; if (g !== undefined) { sm += g; n++; } }
+            const score = grid[i][j] + 2 * sm / n;
             if (!best || score > best.score) best = { score, raw: grid[i][j], shot: [yaws[i], pows[j], t] };
           }
         }
