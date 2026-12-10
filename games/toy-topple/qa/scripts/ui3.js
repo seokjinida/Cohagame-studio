@@ -10,7 +10,9 @@ const shot = (page, n) => page.screenshot({ path: `${DIR}/${n}.png` });
 const log = (k, v) => console.log(k, JSON.stringify(v));
 const st = page => page.evaluate(() => __tt.state());
 async function tapEl(page, sel) { const b = await page.locator(sel).first().boundingBox(); if (!b) throw new Error('no ' + sel); await tap(page, b.x + b.width / 2, b.y + b.height / 2); await page.waitForTimeout(250); }
-const OLD = (stars, extra = {}) => ({ fn: (v) => { if (!sessionStorage.getItem('qaSeeded')) { localStorage.setItem('toy-topple.v1', v); sessionStorage.setItem('qaSeeded', '1'); } }, arg: JSON.stringify({ stars, coins: 0, upgrades: { scope: 0, powder: 0, spare: 0 }, sound: true, seenTutorial: true, ...extra }) });
+const OLD = (stars, extra = {}, key = 'toy-topple.v1') => ({ fn: ([k, v]) => { if (!sessionStorage.getItem('qaSeeded')) { localStorage.setItem(k, v); sessionStorage.setItem('qaSeeded', '1'); } }, arg: [key, JSON.stringify({ stars, coins: 0, upgrades: { scope: 0, powder: 0, spare: 0 }, sound: true, seenTutorial: true, ...extra })] });
+// f16e945: save key v2 (v:2, 13 stars). NEW() seeds a current-format save.
+const NEW = (stars, extra = {}) => OLD(stars, { v: 2, ...extra }, 'toy-topple.v2');
 (async () => {
   if (SEC.includes('A')) { // fresh first-time flow
     const { browser, page, errors, requests } = await open();
@@ -49,6 +51,7 @@ const OLD = (stars, extra = {}) => ({ fn: (v) => { if (!sessionStorage.getItem('
     const cases = {
       oldAll15: OLD(new Array(15).fill(3), { coins: 525, upgrades: { scope: 2, powder: 2, spare: 2 } }),
       oldFirst5: OLD([3, 3, 2, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], { coins: 140 }),
+      oldSoundOff: OLD(new Array(15).fill(3), { coins: 525, upgrades: { scope: 2, powder: 2, spare: 2 }, sound: false, fresh: ['scope'] }),
       oldMixed: OLD([3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 0, 0], { coins: 300, upgrades: { scope: 1, powder: 0, spare: 1 } }),
       junk: { fn: () => { if (!sessionStorage.getItem('qaSeeded')) { localStorage.setItem('toy-topple.v1', '{"stars":"x","coins":-5,"upgrades":{"scope":9}}'); sessionStorage.setItem('qaSeeded', '1'); } } },
     };
@@ -57,6 +60,10 @@ const OLD = (stars, extra = {}) => ({ fn: (v) => { if (!sessionStorage.getItem('
       await tap(page, 195, 600); await page.waitForTimeout(800);
       const s = await page.evaluate(() => ({ mode: __tt.state().mode, stars: __tt.save.stars.slice(), coins: __tt.save.coins, upg: { ...__tt.save.upgrades },
         nodes: [...document.querySelectorAll('#mapPath .node')].map(n => n.classList.contains('locked') ? 'L' : (n.querySelectorAll('.star:not(.off)').length + '')).join('') }));
+      s.sound = await page.evaluate(() => __tt.save.sound); s.seen = await page.evaluate(() => __tt.save.seenTutorial);
+      s.ls = await page.evaluate(() => ({ v1: !!localStorage.getItem('toy-topple.v1'), v2: localStorage.getItem('toy-topple.v2') }));
+      await page.reload(); await page.waitForFunction(() => window.__ttReady === true); await tap(page, 195, 600); await page.waitForTimeout(800);
+      s.afterReload = await page.evaluate(() => ({ mode: __tt.state().mode, level: __tt.state().level, stars: __tt.save.stars.join(''), coins: __tt.save.coins, upg: { ...__tt.save.upgrades }, sound: __tt.save.sound }));
       log('B.' + name, { ...s, errors });
       if (name === 'oldAll15') await shot(page, 'B1-map-old15save');
       await browser.close();
@@ -91,7 +98,7 @@ const OLD = (stars, extra = {}) => ({ fn: (v) => { if (!sessionStorage.getItem('
     await browser.close();
   }
   if (SEC.includes('E')) { // buy upgrades via the shop UI (real taps), then check visuals in play
-    const seed = OLD([3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3], { coins: 470 });
+    const seed = NEW([3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3], { coins: 470 });
     const { browser, page, errors } = await open({ init: [seed] });
     await tap(page, 195, 600); await page.waitForTimeout(800);
     const buy = async (k) => { await tapEl(page, '#btnShop'); await tapEl(page, `#shopList button[data-k="${k}"]`); const r = await page.evaluate(() => ({ coins: __tt.save.coins, upg: { ...__tt.save.upgrades } })); await shot(page, `E-shop-${k}`); await tapEl(page, '#btnShopClose'); return r; };
