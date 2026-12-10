@@ -9,7 +9,7 @@ const SOL = JSON.parse(fs.readFileSync(require('path').resolve(__dirname, '../..
     const dyn = () => W().bodies.filter(b => b.type === 1);
     function pen() { let m = 0; for (const c of W().contacts) { const xi = c.bi.position.vadd(c.ri), xj = c.bj.position.vadd(c.rj); const d = xj.vsub(xi).dot(c.ni); if (-d > m) m = -d; } return +m.toFixed(3); }
     const out = {};
-    for (let L = 1; L <= 15; L++) {
+    for (let L = 1; L <= __tt.LEVELS.length; L++) {
       T.load(L); T.hold(true);
       const s0 = dyn().map(b => ({ b, p: b.position.clone(), k: b.ud.kind + ':' + (b.ud.m || '') }));
       for (const s of s0) s.b.wakeUp();
