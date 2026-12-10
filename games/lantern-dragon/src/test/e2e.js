@@ -59,7 +59,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
   // ---------- level-up cards, slot picker, synergy ----------
   await page.evaluate(() => { __qa.reset(1, { stage: 0, campaign: true }); __qa.setInput(1, 0); });
-  let s = await page.evaluate(() => { for (let k = 0; k < 2400; k++) { const x = __qa.tick(1); if (x.phase !== 'play') return x; } return __qa.state(); });
+  // steer a wide loop (radius ~375u) so the parade keeps advancing (standing still or pushing into a wall dims the lanterns)
+  let s = await page.evaluate(() => { for (let k = 0; k < 2400; k++) { __qa.setInput(Math.cos(k / 150), Math.sin(k / 150)); const x = __qa.tick(1); if (x.phase !== 'play') return x; } return __qa.state(); });
   if (s.phase !== 'cards') { await page.evaluate(() => __qa.forceCards([{ kind: 'add', hero: 'drum', syn: true }, { kind: 'add', hero: 'archer' }, { kind: 'up', seg: 0 }])); }
   await wait(150); u = await ui(page);
   check('3a', 'level-up shows 3 cards and the train row', u.mode === 'cards' && (await page.$$('.lcard')).length === 3 && (await page.$$('#row .rseg')).length >= 2);
@@ -87,7 +88,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   check('P8', 'hidden tab -> pause screen, simulation stops', u.mode === 'paused' && u.overlay.includes('pause') && hp0 === hp1, u.mode);
   await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); });
   await tapEl(page, '#resumeBtn'); await wait(100);
-  check('P8b', 'resume continues play', (await ui(page)).mode === 'play');
+  { const m = (await ui(page)).mode; check('P8b', 'resume continues play', m === 'play', m); }
+  await page.evaluate(() => __qa.clearInput()); await wait(1400); { const v = await ui(page); check('14d', 'standing still in live play: warning ring + text, dimmed lanterns, magnet off (visible)', v.mode !== 'play' || (v.stillWarn && v.dimmed && !v.magnetOn), { mode: v.mode, warn: v.stillWarn, dim: v.dimmed, magnet: v.magnetOn }); }
+  await shot(page, '06b-still');
 
   // ---------- failure screen, shop, toast ----------
   await page.evaluate(() => { __qa.reset(3, { stage: 1 }); __qa.hurt(30, 'boar'); __qa.hurt(10, 'blob'); __qa.endStage(false); });

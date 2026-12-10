@@ -238,8 +238,13 @@ const TUNE = {
   touchCd: 1.0,
   iframe: 0.8, // after any hit the whole train ignores damage this long (limits swarm bursts)
   bodyDmg: 0.3, // body segments take this share of contact/shot damage; the head takes full damage
-  vanguard: { n: 2, spearDmg: 0.60 },
-  rear: { fireDur: 1.00 },
+  vanguard: { n: 2, spearDmg: 1.30 }, // spear in segment 1-2: damage +130%
+  rear: { fireDur: 1.00, fireDps: 0.80 }, // firecracker in the last 2 segments: zone duration +100%, zone dps +80%
+  link: { dmg: 0.80 }, // every synergy link a segment has (max 2: front and back) adds +80% to its damage
+  // standing still or circling in place (every head position of the last loopWin s inside loopR of their centre): warning from 0.4 s; after 1 s
+  // the lanterns dim (hero damage x heroMul) and the magnet goes off. Stopped (not just circling): magnet off at once, and after 1 s damage taken
+  // x dmgMul (one hit <= capPct of max HP).
+  still: { warn: 0.4, grace: 1.0, dmgMul: 3.0, capPct: 0.20, heroMul: 0.5, loopWin: 6.0, loopR: 120, sample: 0.25 },
   slowCap: 0.60,
   heroes: {
     spear:  { name: '창잡이', short: '창', color: '#e2483d', dmg: [14, 20, 28], cd: [0.75, 0.65, 0.55], range: 85, cone: 60, width: 30, guard: 0.30 },
@@ -272,27 +277,29 @@ const TUNE = {
   rain: { name: '먹물비', r: 70, warn: 1.2, dmg: 12, lead: 0.8 },
   bosses: [
     { id: 'toad', name: '먹두꺼비', hp: 900, spd: 45, dmg: 15, r: 40, every: 5, warn: 1.0, leapR: 60, leapDmg: 20, landGrace: 0.8 },
-    { id: 'tiger', name: '그림자 범', hp: 1260, spd: 70, dmg: 18, r: 30, every: 6, warn: 1.0, dashLen: 520, dashSpd: 520, lane: 44, summonEvery: 10, summon: 6 },
-    { id: 'dragon', name: '먹물 용', hp: 2240, spd: 80, dmg: 18, r: 22, n: 10, gap: 30, turnDeg: 60, every: 4, rains: 3, spread: 120 },
+    { id: 'tiger', name: '그림자 범', hp: 1400, spd: 70, dmg: 18, r: 30, every: 6, warn: 1.0, dashLen: 520, dashSpd: 520, lane: 44, summonEvery: 10, summon: 6 },
+    { id: 'dragon', name: '먹물 용', hp: 1400, spd: 80, dmg: 18, r: 22, n: 10, gap: 30, turnDeg: 60, every: 5, rains: 2, spread: 120 },
   ],
   rage: { after: 45, spd: 0.30, period: 0.25 },
-  xpSlope: 2.75, xpNeed: (n) => Math.round(4 + TUNE.xpSlope * (n - 1)),
+  xpSlope: 6, xpNeed: (n) => Math.round(4 + TUNE.xpSlope * (n - 1)),
   orb: { fly: 0.25, cap: 180, merge: 10 },
   spawn: { min: 380, max: 480, minDist: 300, enemyCap: 140, margin: 24 },
   caps: { enemies: 140, arrows: 80, shots: 30, fires: 60, orbs: 180, particles: 250, numbers: 30, sounds: 6 },
   slowmo: { dur: 0.25, scale: 0.2 },
+  retryGift: 1, // retrying the chapter you just failed: +1 free card at the start (shown as 출정 선물, labelled 재도전)
   cards: { addOwned: 1.3, addNew: 1.0, up: 1.0, swap: 0.6, swapGuarantee: 4, food: 30, purse: 15 },
   firstPick: [{ kind: 'add', hero: 'drum' }, { kind: 'add', hero: 'archer' }, { kind: 'up', seg: 0 }],
+  // fodderHp / fodderXp: extra multipliers for the fodder (먹물방울, 그림자 박쥐) only. Stage 3 = a weaker, denser horde.
   stages: [
-    { name: '등불 시장 골목', floor: '#2e3a52', boss: 85, hpMul: 1.0, rateMul: 1.0, bonus: 40,
-      waves: [[0, 40, 0.8, 1.4, { blob: 100 }], [40, 70, 1.4, 2.0, { blob: 75, bat: 25 }], [70, 85, 2.0, 2.4, { blob: 65, bat: 25, brute: 10 }], [85, Infinity, 0.7, 0.7, { blob: 70, bat: 30 }]],
-      events: [[1, 'ring', 'blob', 8], [25, 'gold'], [50, 'ring', 'blob', 20], [80, 'group', 'brute', 3], [85, 'boss']] },
-    { name: '돌다리 장터', floor: '#33304f', boss: 105, hpMul: 1.15, rateMul: 0.5, bonus: 55,
-      waves: [[0, 40, 1.2, 1.8, { blob: 70, bat: 30 }], [40, 80, 1.8, 2.4, { blob: 50, bat: 25, boar: 15, brute: 10 }], [80, 105, 2.4, 3.0, { blob: 45, bat: 22, boar: 15, caster: 8, brute: 10 }], [105, Infinity, 0.9, 0.9, { blob: 60, bat: 40 }]],
-      events: [[1, 'ring', 'blob', 8], [20, 'gold'], [45, 'group', 'bat', 12], [70, 'ring', 'blob', 24], [90, 'gold'], [100, 'group', 'brute', 4], [105, 'boss']] },
-    { name: '궁궐 앞마당', floor: '#3d2b3a', boss: 125, hpMul: 1.55, rateMul: 0.3, bonus: 70,
-      waves: [[0, 40, 1.4, 2.2, { blob: 60, bat: 30, boar: 10 }], [40, 90, 2.2, 3.0, { blob: 45, bat: 22, boar: 15, caster: 8, brute: 10 }], [90, 125, 3.0, 3.6, { blob: 40, bat: 22, boar: 20, caster: 8, brute: 10 }], [125, Infinity, 1.0, 1.0, { blob: 60, bat: 40 }]],
-      events: [[1, 'ring', 'blob', 8], [20, 'gold'], [50, 'rain'], [70, 'ring', 'blob', 28], [100, 'gold'], [115, 'group', 'boar', 5], [125, 'boss']], rainEvery: 12 },
+    { name: '등불 시장 골목', floor: '#2e3a52', boss: 80, hpMul: 1.0, rateMul: 1.0, bonus: 40,
+      waves: [[0, 35, 0.8, 1.4, { blob: 100 }], [35, 62, 1.4, 2.0, { blob: 75, bat: 25 }], [62, 80, 2.0, 2.4, { blob: 65, bat: 25, brute: 10 }], [80, Infinity, 0.7, 0.7, { blob: 70, bat: 30 }]],
+      events: [[1, 'ring', 'blob', 12, 220], [22, 'gold'], [45, 'ring', 'blob', 20], [68, 'group', 'brute', 3], [80, 'boss']] },
+    { name: '돌다리 장터', floor: '#33304f', boss: 95, hpMul: 1.3, rateMul: 1.3, fodderXp: 0.75, bonus: 55,
+      waves: [[0, 35, 1.2, 1.8, { blob: 70, bat: 30 }], [35, 68, 1.8, 2.4, { blob: 50, bat: 25, boar: 15, brute: 10 }], [68, 95, 2.4, 3.0, { blob: 45, bat: 22, boar: 15, caster: 8, brute: 10 }], [95, Infinity, 0.9, 0.9, { blob: 60, bat: 40 }]],
+      events: [[1, 'ring', 'blob', 12, 220], [18, 'gold'], [38, 'group', 'bat', 12], [60, 'ring', 'blob', 24], [78, 'gold'], [88, 'group', 'brute', 4], [95, 'boss']] },
+    { name: '궁궐 앞마당', floor: '#3d2b3a', boss: 105, hpMul: 1.65, rateMul: 0.95, fodderHp: 0.5, fodderXp: 0.6, bonus: 70,
+      waves: [[0, 30, 1.4, 2.2, { blob: 60, bat: 30, boar: 10 }], [30, 72, 2.2, 3.0, { blob: 45, bat: 22, boar: 15, caster: 8, brute: 10 }], [72, 105, 3.0, 3.6, { blob: 48, bat: 22, boar: 12, caster: 8, brute: 10 }], [105, Infinity, 1.0, 1.0, { blob: 60, bat: 40 }]],
+      events: [[1, 'ring', 'blob', 12, 220], [18, 'gold'], [40, 'rain'], [57, 'ring', 'blob', 50], [80, 'gold'], [90, 'group', 'boar', 4], [105, 'boss']], rainEvery: 12 },
   ],
   meta: {
     hp:     { name: '용비늘', unit: '체력', values: [130, 155, 180, 210], costs: [40, 80, 140] },
@@ -391,22 +398,37 @@ function create(seed, o) {
     spawnAcc: 0, evIdx: 0, rainNext: Infinity, tick10: 0, lowAcc: 0,
     syn: [], synActive: [], events: [], result: null,
     stats: { kills: 0, damageBy: {}, killer: null, coinsPicked: 0, levelUpTimes: [], eventTimes: [], synergiesFormed: 0, synSeen: [], dealt: 0, dealtBy: {}, fireDealt: 0,
-      maxHit: 0, maxEnemies: 0, low: [], warnMin: {}, hits: 0, kinds: {} },
+      maxHit: 0, maxEnemies: 0, low: [], warnMin: {}, hits: 0, kinds: {}, stillHits: 0, stillSec: 0 },
+    stillT: 0,
   };
   const build = o.build || [{ type: 'spear', lv: 1 }];
   for (const b of build) st.segs.push(mkSeg(b.type, b.lv || 1));
   refreshSyn(st, true);
   placeSegs(st);
   buildHash(st);
+  if (o.retry && !st.lockBuild) { st.giftLeft += TUNE.retryGift; st.giftTotal += TUNE.retryGift; st.retry = true; }
   if (st.giftLeft > 0 && !st.lockBuild) openCards(st, true);
   return st;
 }
-function mkSeg(type, lv) { return { type, lv, cd: 0, fireT: 0, x: 0, y: 0, dir: 0, syn: {}, flash: 0, pop: 0.4 }; }
+function mkSeg(type, lv) { return { type, lv, cd: 0, fireT: 0, x: 0, y: 0, dir: 0, syn: {}, links: 0, flash: 0, pop: 0.4 }; }
+function linkMul(s) { return 1 + TUNE.link.dmg * (s.links || 0); }
+function trackStill(st, dt) { // stillT counts while the parade does not advance: stopped, or every head position of the last loopWin s within loopR of their centre
+  const W = TUNE.still, h = st.head, hist = st.posHist || (st.posHist = []), n = Math.round(W.loopWin / W.sample) + 1;
+  st.posAcc = (st.posAcc || 0) + dt;
+  if (st.posAcc >= W.sample) {
+    st.posAcc -= W.sample; hist.push(h.x, h.y); if (hist.length > 2 * n) hist.splice(0, 2);
+    st.looping = false;
+    if (hist.length === 2 * n) { let cx = 0, cy = 0; for (let k = 0; k < 2 * n; k += 2) { cx += hist[k]; cy += hist[k + 1]; } cx /= n; cy /= n;
+      let m = 0; for (let k = 0; k < 2 * n; k += 2) m = Math.max(m, Math.hypot(hist[k] - cx, hist[k + 1] - cy)); st.looping = m < W.loopR; st.loopC = [cx, cy]; }
+  }
+  if (h.moving && !st.looping) st.stillT = 0; else { st.stillT += dt; st.stats.stillSec += dt; }
+}
+function dimMul(st) { return st.stillT >= TUNE.still.grace ? TUNE.still.heroMul : 1; }
 
 function refreshSyn(st, silent) {
   const types = st.segs.map(s => s.type), pairs = synPairs(types);
-  for (const s of st.segs) s.syn = {};
-  for (const p of pairs) { st.segs[p.i].syn[p.id] = true; st.segs[p.j].syn[p.id] = true; }
+  for (const s of st.segs) { s.syn = {}; s.links = 0; }
+  for (const p of pairs) { st.segs[p.i].syn[p.id] = true; st.segs[p.j].syn[p.id] = true; st.segs[p.i].links++; st.segs[p.j].links++; }
   const before = new Set(st.syn.map(p => p.id + ':' + st.segs.indexOf(p.si) + ':' + st.segs.indexOf(p.sj)));
   const prevIds = new Set(st.synActive);
   st.syn = pairs.map(p => ({ id: p.id, i: p.i, j: p.j, si: st.segs[p.i], sj: st.segs[p.j] }));
@@ -458,8 +480,8 @@ function spawnPoint(st) {
 function addEnemy(st, type, x, y, extra) {
   if (st.enemies.length >= TUNE.caps.enemies && !(extra && extra.boss)) return null;
   const E = TUNE.enemies[type];
-  const hpMul = type === 'gold' ? 1 : st.S.hpMul;
-  const e = { id: st.eid++, type, x: clamp(x, 10, TUNE.arena - 10), y: clamp(y, 10, TUNE.arena - 10), r: E.r, hp: E.hp * hpMul, maxHp: E.hp * hpMul, spd: E.spd, dmg: E.dmg, xp: E.xp,
+  const fod = type === 'blob' || type === 'bat', hpMul = type === 'gold' ? 1 : st.S.hpMul * (fod ? st.S.fodderHp || 1 : 1);
+  const e = { id: st.eid++, type, x: clamp(x, 10, TUNE.arena - 10), y: clamp(y, 10, TUNE.arena - 10), r: E.r, hp: E.hp * hpMul, maxHp: E.hp * hpMul, spd: E.spd, dmg: E.dmg, xp: E.xp * (fod ? st.S.fodderXp || 1 : 1),
     kx: 0, ky: 0, kt: 0, slowA: 0, slowT: 0, burnT: 0, burnD: 0, flash: 0, touchCd: 0, mode: 'walk', tm: 0, ang: 0, ph: st.rng() * TAU, life: E.life || 0, boss: false, link: null, dead: false };
   if (type === 'caster') e.tm = 1 + st.rng() * TUNE.enemies.caster.every;
   if (extra) Object.assign(e, extra);
@@ -561,6 +583,7 @@ function trainHit(st, x, y, r) { // ground hazards (rain, leap) hit the head onl
 function takeDamage(st, dmg, src, seg) {
   if (st.god || st.phase !== 'play' || st.iframe > 0) return false;
   st.iframe = TUNE.iframe;
+  if (st.stillT >= TUNE.still.grace && !st.head.moving) { dmg = Math.min(dmg * TUNE.still.dmgMul, Math.max(dmg, st.maxHp * TUNE.still.capPct)); st.stats.stillHits++; }
   dmg = Math.round(dmg * 10) / 10;
   st.hp -= dmg; st.stats.hits++;
   st.stats.damageBy[src] = (st.stats.damageBy[src] || 0) + dmg; st.stats.killer = src;
@@ -573,6 +596,7 @@ function applySlow(e, a, t) { a = Math.min(a, TUNE.slowCap); if (e.slowT <= 0 ||
 function hurt(st, e, dmg, src, segIdx) {
   if (e.link) e = e.link;
   if (e.dead || e.type === 'gold') return;
+  dmg *= dimMul(st);
   e.hp -= dmg; e.flash = TUNE.hitFlash;
   st.stats.dealt += dmg; st.stats.dealtBy[src] = (st.stats.dealtBy[src] || 0) + dmg;
   if (src === 'fire') st.stats.fireDealt += dmg;
@@ -671,6 +695,7 @@ function step(st, input) {
   if (st.slowmo > 0) { st.slowmo -= dt; dt *= TUNE.slowmo.scale; }
   st.frame++; st.t += dt;
   moveHead(st, input || { x: 0, y: 0 }, dt);
+  trackStill(st, dt);
   placeSegs(st);
   timeline(st, dt);
   buildHash(st);
@@ -797,7 +822,7 @@ function heroesAct(st, dt) {
       const tg = nearest(st, s.x, s.y, H.range, s.dir, H.cone * D2R); if (!tg) continue;
       s.cd += H.cd[L]; if (s.cd < 0) s.cd = 0;
       const a = Math.atan2(tg.y - s.y, tg.x - s.x), ux = Math.cos(a), uy = Math.sin(a);
-      let dmg = H.dmg[L] * (i < TUNE.vanguard.n ? 1 + TUNE.vanguard.spearDmg : 1) * (s.syn.wall ? 1 + SYN.wall.dmg : 1);
+      let dmg = H.dmg[L] * (i < TUNE.vanguard.n ? 1 + TUNE.vanguard.spearDmg : 1) * (s.syn.wall ? 1 + SYN.wall.dmg : 1) * linkMul(s);
       const hitSet = [];
       forNear(st, s.x + ux * H.range / 2, s.y + uy * H.range / 2, H.range / 2 + 30, e => {
         if (e.type === 'gold') return;
@@ -815,7 +840,7 @@ function heroesAct(st, dt) {
       for (let k = 0; k < cnt; k++) {
         if (st.arrows.length >= TUNE.caps.arrows) st.arrows.shift();
         const a = a0 + (k - (cnt - 1) / 2) * 0.13;
-        st.arrows.push({ x: s.x, y: s.y, vx: Math.cos(a) * H.speed, vy: Math.sin(a) * H.speed, dmg: H.dmg[L], pierce: H.pierce[L], life: H.range / H.speed * 1.25, ice: !!s.syn.icearrow, last: 0, seg: i });
+        st.arrows.push({ x: s.x, y: s.y, vx: Math.cos(a) * H.speed, vy: Math.sin(a) * H.speed, dmg: H.dmg[L] * linkMul(s), pierce: H.pierce[L], life: H.range / H.speed * 1.25, ice: !!s.syn.icearrow, last: 0, seg: i });
       }
       st.events.push({ k: 'arrow' });
     } else if (s.type === 'fire') {
@@ -823,7 +848,7 @@ function heroesAct(st, dt) {
       s.fireT -= dt; if (s.fireT > 0) continue; s.fireT += H.every;
       const rear = isRear(i, n);
       if (st.fires.length >= TUNE.caps.fires) st.fires.shift();
-      st.fires.push({ x: s.x, y: s.y, r: H.r[L] * (s.syn.firewind ? 1 + SYN.firewind.fireR : 1), dps: H.dps[L] * (s.syn.chainfire ? 1 + SYN.chainfire.dmg : 1), t: H.dur * (rear ? 1 + TUNE.rear.fireDur : 1), t0: 0, seg: i });
+      st.fires.push({ x: s.x, y: s.y, r: H.r[L] * (s.syn.firewind ? 1 + SYN.firewind.fireR : 1), dps: H.dps[L] * (s.syn.chainfire ? 1 + SYN.chainfire.dmg : 1) * (rear ? 1 + TUNE.rear.fireDps : 1) * linkMul(s), t: H.dur * (rear ? 1 + TUNE.rear.fireDur : 1), t0: 0, seg: i });
     } else if (s.type === 'drum') {
       if (s.cd > 0) continue;
       const R = H.r[L]; let any = false; forNear(st, s.x, s.y, R + 30, e => { if (!any && e.type !== 'gold' && Math.hypot(e.x - s.x, e.y - s.y) < R + e.r) any = true; });
@@ -832,7 +857,7 @@ function heroesAct(st, dt) {
       const kb = H.knock * (s.syn.charge ? 1 + SYN.charge.drumKnock : 1);
       forNear(st, s.x, s.y, R + 30, e => {
         if (e.type === 'gold') return; const dx = e.x - s.x, dy = e.y - s.y, d = Math.hypot(dx, dy); if (d >= R + e.r) return;
-        hurt(st, e, H.dmg[L], 'drum', i);
+        hurt(st, e, H.dmg[L] * linkMul(s), 'drum', i);
         if (!e.boss && e.mode !== 'dash') { const ux = d > 0 ? dx / d : 1, uy = d > 0 ? dy / d : 0; e.kx = ux * kb / TUNE.knockTime; e.ky = uy * kb / TUNE.knockTime; e.kt = TUNE.knockTime; }
         if (s.syn.firewind) { e.burnT = SYN.firewind.burnDur; e.burnD = SYN.firewind.burnDps; }
         if (s.syn.frostdrum) applySlow(e.link || e, SYN.frostdrum.slow, SYN.frostdrum.slowDur);
@@ -850,7 +875,7 @@ function areaTick(st, dt) {
   // frost auras
   st.segs.forEach((s, i) => {
     if (s.type !== 'frost') return; const L = s.lv - 1, R = HS.frost.r[L];
-    forNear(st, s.x, s.y, R + 30, e => { if (e.type === 'gold') return; if (Math.hypot(e.x - s.x, e.y - s.y) >= R + e.r) return; hurt(st, e, HS.frost.dps[L] * dt, 'frost', i); applySlow(e.link || e, HS.frost.slow[L], 0.25); });
+    forNear(st, s.x, s.y, R + 30, e => { if (e.type === 'gold') return; if (Math.hypot(e.x - s.x, e.y - s.y) >= R + e.r) return; hurt(st, e, HS.frost.dps[L] * linkMul(s) * dt, 'frost', i); applySlow(e.link || e, HS.frost.slow[L], 0.25); });
   });
   // fire zones
   for (const f of st.fires) {
@@ -920,7 +945,7 @@ function orbsStep(st, dt) {
   const h = st.head, m2 = st.magnet * st.magnet;
   let any = false;
   for (const o of st.orbs) {
-    if (o.fly < 0) { const dx = o.x - h.x, dy = o.y - h.y; if (dx * dx + dy * dy < m2) o.fly = TUNE.orb.fly; continue; }
+    if (o.fly < 0) { if (!h.moving || st.stillT >= TUNE.still.grace) continue; const dx = o.x - h.x, dy = o.y - h.y; if (dx * dx + dy * dy < m2) o.fly = TUNE.orb.fly; continue; }
     o.fly -= dt; const f = clamp(dt / Math.max(o.fly + dt, 1e-3), 0, 1); o.x += (h.x - o.x) * f; o.y += (h.y - o.y) * f;
     if (o.fly <= 0) { gainXp(st, o.v); o.v = 0; any = true; if (st.events.length < 400) st.events.push({ k: 'orb', x: h.x, y: h.y, bonus: st.xpMul > 1 }); }
   }
@@ -1034,16 +1059,27 @@ function botCard(st, bot) {
   const P = bot.P, list = st.cards.list, types = st.segs.map(s => s.type);
   if (P.cards === 'random') { const i = Math.floor(bot.rng() * list.length); return { idx: i, arg: list[i].kind === 'add' ? types.length : [] }; }
   if (P.cards === 'build') return buildCard(st, bot, TUNE.builds[P.build || 'A']);
-  // novice: synergy card > add > up > swap > food/purse ; add goes to the tail unless it is the synergy card
-  let i = list.findIndex(c => c.syn);
-  if (i < 0) i = list.findIndex(c => c.kind === 'add');
-  if (i < 0) i = list.findIndex(c => c.kind === 'up');
-  if (i < 0) i = list.findIndex(c => c.kind === 'swap');
-  if (i < 0) i = 0;
-  const c = list[i];
-  if (c.kind === 'add') { bot.slotScreens++; return { idx: i, arg: c.syn ? c.synSlots[0].slot : types.length }; }
-  if (c.kind === 'swap') return { idx: i, arg: greedySwap(types, t => synPairs(t).length) };
-  return { idx: i, arg: null };
+  // novice (deliberate): read what each card lights up in the row. Score = new links + new flags (with the best "+" slot);
+  // an upgrade of a lantern that already glows (link or flag) is next best, a plain add or upgrade after that.
+  const sc = rowScore(types); let i = 0, bv = -Infinity, arg = null;
+  list.forEach((c, k) => {
+    let v, a = null;
+    if (c.kind === 'add') { a = bestSlot(types, c.hero); const t = types.slice(); t.splice(a, 0, c.hero); v = rowScore(t) - sc + 0.45; }
+    else if (c.kind === 'up') { const g = st.segs[c.seg]; v = (g.links > 0 || posBonus(g.type, c.seg, types.length) ? 0.7 : 0.35) + 0.05 * (3 - g.lv); }
+    else if (c.kind === 'swap') { a = greedySwap(types, rowScore); const t = types.slice(); for (const p of a) { const x = t[p[0]]; t[p[0]] = t[p[1]]; t[p[1]] = x; } v = rowScore(t) - sc; }
+    else v = c.kind === 'food' && st.hp < st.maxHp * 0.6 ? 0.5 : 0.1;
+    if (v > bv) { bv = v; i = k; arg = a; }
+  });
+  if (list[i].kind === 'add') bot.slotScreens++;
+  return { idx: i, arg };
+}
+// what the level-up row shows: lit synergy links and position flags (spear in the vanguard, firecracker at the rear)
+function posBonus(type, i, n) { return (type === 'spear' && i < TUNE.vanguard.n) || (type === 'fire' && isRear(i, n)); }
+function rowScore(types) { let f = 0; for (let i = 0; i < types.length; i++) if (posBonus(types[i], i, types.length)) f++; return synPairs(types).length + f; }
+function bestSlot(types, hero) { // the "+" slot whose preview lights the most links and flags; ties go toward the tail
+  let best = types.length, bv = -Infinity;
+  for (let s = types.length; s >= 0; s--) { const t = types.slice(); t.splice(s, 0, hero); const v = rowScore(t); if (v > bv) { bv = v; best = s; } }
+  return best;
 }
 function greedySwap(types, score) {
   const t = types.slice(); const swaps = [];
@@ -1080,7 +1116,7 @@ function buildCard(st, bot, target) {
 
 function runStage(profile, seed, o) {
   o = o || {};
-  const st = create(seed, { stage: o.stage, upg: o.upg, build: o.build, firstPick: o.firstPick, loops: o.loops, god: o.god, lockBuild: o.lockBuild });
+  const st = create(seed, { stage: o.stage, upg: o.upg, build: o.build, firstPick: o.firstPick, loops: o.loops, god: o.god, lockBuild: o.lockBuild, retry: o.retry });
   const bot = makeBot(profile, seed, { build: o.targetBuild });
   const maxT = o.maxTime || 600;
   let screen = 0, enemySum = 0, enemyN = 0;
@@ -1116,7 +1152,8 @@ function runCampaign(profile, seed, o) {
   let k = 0;
   while (save.stage < 3 && k < maxAttempts) {
     const stage = save.stage;
-    const r = runStage(profile, (seed | 0) * 101 + k * 7 + 1, { stage, upg: save.upg, firstPick: !save.firstPickDone, targetBuild: o.targetBuild });
+    const last = attempts[attempts.length - 1];
+    const r = runStage(profile, (seed | 0) * 101 + k * 7 + 1, { stage, upg: save.upg, firstPick: !save.firstPickDone, targetBuild: o.targetBuild, retry: !!(last && last.stage === stage && !last.cleared) });
     if (r.firstPickUsed) save.firstPickDone = true;
     k++;
     total += T.intro + r.timeSec + r.screenSec + T.result;
@@ -1132,7 +1169,7 @@ function runCampaign(profile, seed, o) {
 }
 
 root.LDSim = { TUNE, SYN, mulberry32, create, step, chooseCard, swapSegs, drawCards, refreshSyn, synPairs, synIds, newSynSlots, snapshot, counts, settle, buildOf, placeSegs, addEnemy, spawnBoss, addHazard, addRain, gainXp, takeDamage, hurt,
-  makeBot, botInput, runStage, runCampaign, profileOf, isRear, samplePath, angDiff, clamp };
+  makeBot, botInput, runStage, runCampaign, profileOf, isRear, posBonus, rowScore, bestSlot, samplePath, angDiff, clamp };
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script id="ld-game">
@@ -1257,7 +1294,7 @@ const perfS = { ft: [], fpsT: [], frames: 0 };
 
 function startStage(stage, opts) {
   opts = opts || {};
-  st = S.create(opts.seed != null ? opts.seed : (Date.now() & 0xffffff), { stage, upg: opts.upg || SD.upg, build: opts.build, firstPick: opts.firstPick != null ? opts.firstPick : !SD.firstPickDone, loops: SD.loops, god: opts.god });
+  st = S.create(opts.seed != null ? opts.seed : (Date.now() & 0xffffff), { stage, upg: opts.upg || SD.upg, build: opts.build, firstPick: opts.firstPick != null ? opts.firstPick : !SD.firstPickDone, loops: SD.loops, god: opts.god, retry: opts.retry != null ? opts.retry : !!(lastResult && !lastResult.cleared && lastResult.stage === stage) });
   parts = []; nums = []; floats = []; slashes = []; rings = []; acc = 0; joy = null; joyBlock = false;
   cam.x = st.head.x; cam.y = st.head.y; stageFlash = 0.6; bannerT = 0;
   hintOn = !SD.seenHint && !opts.noHint; moveT = 0;
@@ -1375,7 +1412,7 @@ function render() {
   ctx.setLineDash([6, 6]); ctx.strokeStyle = 'rgba(127,211,245,0.7)'; ctx.lineWidth = 2;
   for (const s of st.segs) if (s.type === 'frost') { ctx.beginPath(); ctx.arc(s.x, s.y, HEROES.frost.r[s.lv - 1], 0, TAU); ctx.stroke(); }
   // magnet circle
-  ctx.strokeStyle = 'rgba(255,230,150,0.35)'; ctx.setLineDash([4, 8]); ctx.beginPath(); ctx.arc(st.head.x, st.head.y, st.magnet, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+  ctx.strokeStyle = st.head.moving && !(mode === 'play' && st.stillT >= T.still.grace) ? 'rgba(255,230,150,0.35)' : 'rgba(160,160,170,0.18)'; ctx.setLineDash([4, 8]); ctx.beginPath(); ctx.arc(st.head.x, st.head.y, st.magnet, 0, TAU); ctx.stroke(); ctx.setLineDash([]); // magnet is off while stopped
   // telegraphs (red = enemy danger only)
   for (const hz of st.hazards) {
     const p = Math.min(1, (st.t - hz.t0) / hz.warn);
@@ -1408,6 +1445,7 @@ function render() {
   const segs = st.segs, h = st.head;
   ctx.strokeStyle = '#b3201b'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(h.x, h.y); for (const s of segs) ctx.lineTo(s.x, s.y); ctx.stroke();
   const pulse = 0.6 + 0.4 * Math.sin(now * TAU / 0.8);
+  const dimmed = mode === 'play' && st.stillT >= T.still.grace;
   for (const p of st.syn) {
     const a = p.si, b = p.sj; const big = (a.synPop || 0) > 0 ? 4 : 0;
     ctx.globalAlpha = pulse; ctx.strokeStyle = SYNM[p.id].color; ctx.lineWidth = 4 + big; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.globalAlpha = 1;
@@ -1418,7 +1456,9 @@ function render() {
     const s = segs[i], sc = 1 + (s.pop > 0 ? Math.sin((0.4 - s.pop) / 0.4 * PI) * 0.35 : 0);
     const n = segs.length;
     if (i < T.vanguard.n && s.type === 'spear') flag(s, '#e2483d'); else if (S.isRear(i, n) && s.type === 'fire') flag(s, '#ff8a2a');
+    if (s.links > 0) { ctx.globalAlpha = 0.35 + 0.35 * pulse; ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 2 + 2 * s.links; ctx.beginPath(); ctx.arc(s.x, s.y, T.seg.r + 4, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; } // link halo: thicker = more links = more damage
     drawSpr(SPR['h_' + s.type], s.x, s.y, sc * (0.92 + s.lv * 0.06));
+    if (dimmed) { ctx.fillStyle = 'rgba(8,6,20,0.6)'; ctx.beginPath(); ctx.arc(s.x, s.y, T.seg.r + 1, 0, TAU); ctx.fill(); }
     for (let k = 0; k < s.lv; k++) { ctx.fillStyle = '#ffe9a8'; ctx.beginPath(); ctx.arc(s.x - (s.lv - 1) * 3 + k * 6, s.y + 13, 2, 0, TAU); ctx.fill(); }
     if (s.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.arc(s.x, s.y, T.seg.r, 0, TAU); ctx.fill(); }
   }
@@ -1431,6 +1471,7 @@ function render() {
   if (h.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.beginPath(); ctx.arc(0, 0, T.head.r, 0, TAU); ctx.fill(); }
   if (joy && !joyBlock && mode === 'play') { ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.moveTo(26 + 12, 0); ctx.lineTo(26, -7); ctx.lineTo(26, 7); ctx.fill(); }
   ctx.restore();
+  if (mode === 'play' && st.stillT >= T.still.warn) drawStillWarn(h, now);
   // arrows, slashes, rings
   ctx.strokeStyle = '#7dff6a'; ctx.lineWidth = 2.5;
   for (const a of st.arrows) { const sp = Math.hypot(a.vx, a.vy); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(a.x - a.vx / sp * 14, a.y - a.vy / sp * 14); ctx.stroke(); }
@@ -1458,6 +1499,14 @@ function render() {
   }
   if (hintOn && mode === 'play') drawHint(now);
   if (mode !== 'title') drawHUD();
+}
+function drawStillWarn(h, now) { // ink-purple countdown ring around the head, then "lanterns out" text
+  const p = Math.min(1, (st.stillT - T.still.warn) / (T.still.grace - T.still.warn)), out = st.stillT >= T.still.grace;
+  ctx.strokeStyle = out ? 'rgba(190,120,255,' + (0.6 + 0.4 * Math.sin(now * 14)) + ')' : 'rgba(190,120,255,0.9)'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(h.x, h.y, T.head.r + 12, -PI / 2, -PI / 2 + TAU * p); ctx.stroke();
+  ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const txt = st.looping && st.head.moving ? (out ? '제자리 맴돌기: 등불·자석 꺼짐' : '제자리 맴돌기! 넓게 움직여요') : out ? '등불이 꺼져요! 받는 피해 ×' + T.still.dmgMul : '멈추면 등불이 꺼져요!';
+  ctx.fillStyle = '#12081e'; ctx.fillText(txt, h.x + 1, h.y - T.head.r - 25); ctx.fillStyle = '#e0b8ff'; ctx.fillText(txt, h.x, h.y - T.head.r - 26);
 }
 function flag(s, col) { ctx.fillStyle = col; ctx.fillRect(s.x + 9, s.y - 22, 2, 14); ctx.beginPath(); ctx.moveTo(s.x + 11, s.y - 22); ctx.lineTo(s.x + 21, s.y - 18); ctx.lineTo(s.x + 11, s.y - 14); ctx.fill(); }
 function offscreenArrows() {
@@ -1518,13 +1567,13 @@ function cardInfo(c) {
   if (c.kind === 'food') return { col: '#f7f1e3', ico: '饅', t: '만두', d: '체력 +' + T.cards.food };
   return { col: '#ffd27a', ico: '錢', t: '엽전 꾸러미', d: '엽전 +' + T.cards.purse };
 }
-function heroDesc(k) { return { spear: '앞을 찌르는 창. 선봉(1~2번)에서 +40%', archer: '가장 가까운 적에게 화살', fire: '지나간 자리에 불길. 꼬리에서 오래 탐', drum: '둘레 충격파로 밀쳐냄', frost: '둘레 냉기로 적을 느리게', medic: '행렬 회복, 이웃 공격 속도 증가' }[k]; }
+function heroDesc(k) { return { spear: '앞을 찌르는 창. 선봉(1~2번)에서 피해 +' + Math.round(T.vanguard.spearDmg * 100) + '%', archer: '가장 가까운 적에게 화살', fire: '지나간 자리에 불길. 꼬리(뒤 2칸)에서 오래·세게 탐', drum: '둘레 충격파로 밀쳐냄', frost: '둘레 냉기로 적을 느리게', medic: '행렬 회복, 이웃 공격 속도 증가' }[k]; }
 function openCardsUI() {
   if (manual && mode !== 'play' && mode !== 'cards') return;
   mode = 'cards'; joyBlock = true; joy = null;
   cardUI = { phase: 'pick', idx: -1, types: st.segs.map(s => s.type), swaps: [], sel: -1 };
   if (!st.cards.gift) { sfx('level'); vib(20); }
-  $('cardTitle').textContent = st.cards.gift ? '출정 선물 ' + (st.giftTotal - st.giftLeft) + '/' + st.giftTotal : '레벨 업! Lv ' + st.lv;
+  $('cardTitle').textContent = st.cards.gift ? (st.retry ? '출정 선물(재도전 +' + T.retryGift + ') ' : '출정 선물 ') + (st.giftTotal - st.giftLeft) + '/' + st.giftTotal : '레벨 업! Lv ' + st.lv;
   const list = $('cardList'); list.innerHTML = '';
   st.cards.list.forEach((c, i) => {
     const inf = cardInfo(c), b = document.createElement('button'); b.className = 'lcard'; b.dataset.i = i;
@@ -1556,9 +1605,9 @@ function drawRow() {
   const types = cardUI.types, lvs = cardUI.phase === 'swap' ? cardUI.lvs || (cardUI.lvs = st.segs.map(s => s.lv)) : st.segs.map(s => s.lv);
   const pairs = S.synPairs(types);
   const c = cardUI.idx >= 0 ? st.cards.list[cardUI.idx] : null;
-  lab.textContent = cardUI.phase === 'slot' ? '어디에 넣을까?' : cardUI.phase === 'swap' ? '바꿀 두 마디를 차례로 눌러요' : '내 행렬';
+  lab.textContent = (cardUI.phase === 'slot' ? '어디에 넣을까? (⚑ 자리 보너스)' : cardUI.phase === 'swap' ? '바꿀 두 마디를 차례로 눌러요' : '내 행렬') + ' · 빛줄 하나에 피해 +' + Math.round(T.link.dmg * 100) + '%';
   const headEl = document.createElement('div'); headEl.className = 'rseg head'; headEl.textContent = '龍'; row.appendChild(headEl);
-  const slotBtn = s => { const b = document.createElement('button'); b.className = 'rslot'; b.dataset.slot = s; const t2 = types.slice(); t2.splice(s, 0, c.hero); const cur = new Set(pairs.map(p => p.id)); const gain = [...new Set(S.synPairs(t2).map(p => p.id))].filter(id => !cur.has(id)); b.innerHTML = '+' + (gain.length ? '<small>' + gain.map(id => SYNM[id].icon).join('') + '</small>' : ''); if (gain.length) b.style.background = '#ffbf2e'; b.addEventListener('click', e => { e.stopPropagation(); commitCard(cardUI.idx, s); }); return b; };
+  const slotBtn = s => { const b = document.createElement('button'); b.className = 'rslot'; b.dataset.slot = s; const t2 = types.slice(); t2.splice(s, 0, c.hero); const cur = new Set(pairs.map(p => p.id)); const gain = [...new Set(S.synPairs(t2).map(p => p.id))].filter(id => !cur.has(id)); const pos = S.posBonus(c.hero, s, types.length + 1); b.innerHTML = '+' + (gain.length || pos ? '<small>' + gain.map(id => SYNM[id].icon).join('') + (pos ? '⚑' : '') + '</small>' : ''); if (gain.length || pos) b.style.background = '#ffbf2e'; b.addEventListener('click', e => { e.stopPropagation(); commitCard(cardUI.idx, s); }); return b; };
   for (let i = 0; i < types.length; i++) {
     if (cardUI.phase === 'slot') row.appendChild(slotBtn(i));
     else { const l = document.createElement('div'); l.className = 'rlink'; if (i > 0) { const p = pairs.find(p => p.i === i - 1); if (p) { l.className = 'rlink syn'; l.style.background = SYNM[p.id].color; l.style.color = SYNM[p.id].color; l.title = SYNM[p.id].name; } } row.appendChild(l); }
@@ -1689,7 +1738,7 @@ window.__qa = {
   tick(frames) { for (let i = 0; i < (frames || 1); i++) { if (mode !== 'play') break; simStep(); } render(); return S.snapshot(st); },
   live(on) { manual = !on; },
   state() { return st ? Object.assign(S.snapshot(st), { mode }) : { mode }; },
-  ui() { return { mode, cardUI: cardUI ? { phase: cardUI.phase, idx: cardUI.idx } : null, joy: !!(joy && !joyBlock), joyPos: joy ? [joy.bx, joy.by] : null, hint: hintOn, audio: AU.ctx ? AU.ctx.state : 'none', sound: SD.sound, overlay: OVERLAYS.filter(o => !$(o).classList.contains('hidden')), coins: SD.coins, upg: Object.assign({}, SD.upg), save: JSON.parse(JSON.stringify(SD)), saveOk: save.ok, quality: Q.low, toast: [...document.querySelectorAll('.gm-toast')].map(t => t.textContent), hpBarW: st ? (W * 0.5) * st.maxHp / T.meta.hp.values[3] : 0, magnetPx: st ? st.magnet * K : 0, chips: st ? Object.keys(st.upg).filter(k => st.upg[k] > 0) : [], stageFlash, result: lastResult }; },
+  ui() { return { mode, cardUI: cardUI ? { phase: cardUI.phase, idx: cardUI.idx } : null, joy: !!(joy && !joyBlock), joyPos: joy ? [joy.bx, joy.by] : null, hint: hintOn, audio: AU.ctx ? AU.ctx.state : 'none', sound: SD.sound, overlay: OVERLAYS.filter(o => !$(o).classList.contains('hidden')), coins: SD.coins, upg: Object.assign({}, SD.upg), save: JSON.parse(JSON.stringify(SD)), saveOk: save.ok, quality: Q.low, toast: [...document.querySelectorAll('.gm-toast')].map(t => t.textContent), hpBarW: st ? (W * 0.5) * st.maxHp / T.meta.hp.values[3] : 0, magnetPx: st ? st.magnet * K : 0, chips: st ? Object.keys(st.upg).filter(k => st.upg[k] > 0) : [], stageFlash, result: lastResult, stillWarn: !!(st && mode === 'play' && st.stillT >= T.still.warn), dimmed: !!(st && mode === 'play' && st.stillT >= T.still.grace), magnetOn: !!(st && st.head.moving && st.stillT < T.still.grace) }; },
   choose(cardIndex, slot) { if (!st || st.phase !== 'cards') return false; const c = st.cards.list[cardIndex]; commitCard(cardIndex, c && c.kind === 'add' ? (slot == null ? st.segs.length : slot) : (slot || null)); return S.snapshot(st); },
   setBuild(list) { st.segs = list.map(b => ({ type: b.type, lv: b.lv || 1, cd: 0, fireT: 0, x: 0, y: 0, dir: 0, syn: {}, flash: 0, pop: 0.4 })); S.refreshSyn(st, false); S.placeSegs(st); handleEvents(); return S.snapshot(st); },
   setUpgrades(u) { SD.upg = Object.assign({ hp: 0, gift: 0, magnet: 0, xp: 0 }, SD.upg, u); persist(); return SD.upg; },
