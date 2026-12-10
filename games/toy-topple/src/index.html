@@ -71,6 +71,19 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .ammo.newpulse{animation:newpulse .8s ease-in-out infinite}
 @keyframes pop115{50%{transform:scale(1.15)}}
 @keyframes newpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.2)}}
+#upg{position:absolute;left:calc(var(--sal) + 12px);top:calc(var(--sat) + 104px);display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+.chip{font-size:13px;padding:3px 9px;border-radius:10px;background:rgba(43,47,92,.78);border:2px solid #FFD23F;color:#FFD23F}
+.chip.pw{border-color:#FF7A3A;color:#FFB08a}
+#tip{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 62px);max-width:250px;font-size:14px;line-height:1.35;text-align:center;
+  background:rgba(43,47,92,.82);border-radius:12px;padding:6px 12px;color:#fff;border:2px solid rgba(255,255,255,.25)}
+#toast{position:absolute;left:12px;right:12px;bottom:calc(var(--sab) + 92px);text-align:center;font-size:15px;line-height:1.5;z-index:13;
+  background:rgba(43,47,92,.94);border:3px solid #5BE37D;border-radius:16px;padding:8px 12px;color:#fff}
+#toast.in{animation:toastIn .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes toastIn{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+.ammo.bonus{border-color:#F2C14E;background:rgba(120,82,10,.85)}
+.ammo.bonus.sel{border-color:#FFD23F}
+.ammo.bonus .cnt{background:#2fae5a}
+.ammo .tag{position:absolute;bottom:-14px;left:50%;transform:translateX(-50%);font-size:10px;white-space:nowrap;background:#2B2F5C;border-radius:6px;padding:0 4px;color:#F2C14E}
 #combo{position:absolute;left:0;right:0;top:calc(var(--sat) + 120px);text-align:center;font-size:40px;font-weight:900;pointer-events:none;z-index:12;opacity:0;
   text-shadow:2px 0 0 #3a1d6e,-2px 0 0 #3a1d6e,0 2px 0 #3a1d6e,0 -2px 0 #3a1d6e,2px 2px 0 #3a1d6e,-2px 2px 0 #3a1d6e,2px -2px 0 #3a1d6e,-2px -2px 0 #3a1d6e,0 5px 0 #3a1d6e}
 #combo.show{animation:comboIn 1.0s ease-out forwards}
@@ -151,6 +164,9 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
       </div>
     </div>
     <div id="robotsLeft"><img id="robotIcon" alt=""><span id="robotsN">1</span></div>
+    <div id="upg"></div>
+    <div id="tip" class="hidden"></div>
+    <div id="toast" class="hidden"></div>
     <div id="tray"></div>
   </div>
 
@@ -276,13 +292,15 @@ const CFG = {
     wood:  { r: 0.35, m: 1.5, mf: 1.0, re: 0.1,  name: '나무공' },
     steel: { r: 0.35, m: 5.0, mf: 3.0, re: 0.05, name: '쇠공' },
     fire:  { r: 0.35, m: 1.5, mf: 1.0, re: 0.1,  name: '폭죽공' },
+    spare: { r: 0.35, m: 1.5, mf: 1.0, re: 0.1,  name: '예비탄' },   // bonus wood ball: does not count toward stars
   },
+  powderFx: { flash: [1.6, 2.4, 3.2], impactR: [0, 0.9, 1.3], shake: [0, 0.08, 0.14] },
   upg: {
-    scope:  { name: '조준경', cost: [40, 90],  label: '궤적', desc: ['0.9초', '1.3초', '1.8초'] },
-    powder: { name: '화약',   cost: [50, 110], mult: [1, 1.2, 1.4], label: '위력', desc: ['×1.0', '×1.2', '×1.4'] },
-    spare:  { name: '예비탄', cost: [60, 120], label: '나무공', desc: ['+0', '+1', '+2'] },
+    scope:  { name: '조준경', cost: [40, 90],  label: '궤적 길이', desc: ['0.9초', '1.3초', '1.8초'], toast: ['', '조준경 Lv1: 궤적이 더 길게 보여요', '조준경 Lv2: 궤적이 끝까지 보여요'] },
+    powder: { name: '화약',   cost: [50, 110], mult: [1, 1.8, 3], label: '위력', desc: ['×1', '×1.8 (나무공 두 방에 돌)', '×3 (나무공 한 방에 돌)'], toast: ['', '화약 Lv1: 공이 1.8배 세게! 나무공 두 방이면 돌도 깨져요', '화약 Lv2: 공이 3배 세게! 나무공 한 방에 돌이 깨져요'] },
+    spare:  { name: '예비탄', cost: [60, 120], label: '별에 안 세는 나무공', desc: ['+0', '+1', '+2'], toast: ['', '예비탄 +1: 별에 안 세는 나무공 1개 (탄 트레이 +1)', '예비탄 +2: 별에 안 세는 나무공 2개 (탄 트레이 +2)'] },
   },
-  sizes: { C: [1,1,1], L: [0.5,2,0.5], P: [3,0.4,1], S: [2,0.3,2], M: [2,2.4,0.35], X: [1,1,1], W: [1,1,2] },
+  sizes: { C: [1,1,1], L: [0.5,2,0.5], P: [3,0.4,1], S: [2,0.3,2], M: [2,2.4,0.35], X: [1,1,1], W: [1,1.6,2] },
   col: {
     woodA: 0xE2AE6C, woodB: 0xEDC48A, glass: 0x9FE3F5, stoneA: 0x9AA3AD, stoneB: 0x8A939E,
     fire: 0xE8443A, band: 0xFFD23F, deskTop: 0xC98B5B, deskSide: 0xA86B42, carpet: 0x2A2245,
@@ -293,8 +311,8 @@ const CFG = {
   chapters: [
     { name: '1장 나무 블록', color: '#E9B872', from: 1, to: 4 },
     { name: '2장 유리', color: '#9FE3F5', from: 5, to: 7 },
-    { name: '3장 돌과 쇠공', color: '#9AA3AD', from: 8, to: 11 },
-    { name: '4장 폭죽', color: '#E8443A', from: 12, to: 15 },
+    { name: '3장 돌과 쇠공', color: '#9AA3AD', from: 8, to: 10 },
+    { name: '4장 폭죽', color: '#E8443A', from: 11, to: 13 },
   ],
 };
 const DEG = Math.PI / 180;
@@ -312,74 +330,64 @@ function GR(t, m, xs, ys, z) { const a = []; for (const x of xs) for (const y of
 function R(x, y, z, f) { return { t: 'R', p: [x, y, z], f }; }
 function BK(x, y, z, sx, sy, sz) { return { t: 'B', p: [x, y, z], s: [sx, sy, sz] }; }
 const LEVELS = [
+  // ---- 1장 나무 블록과 태엽 로봇 ----
   { name: '첫 발', W: 6, D: 5, ang: 12, ammo: [['wood', 3]], s: [1, 2],
     e: [...GR('C','나',[0],[0.5,1.5,2.5],-1.6), R(0,3.5,-1.6,'b')] },
-  { name: '태엽 로봇', W: 8, D: 5, ang: 12, ammo: [['wood', 3]], s: [1, 2],
+  { name: '태엽 로봇', W: 8, D: 5, ang: 12, ammo: [['wood', 3]], s: [1, 2], tip: '근처를 맞히면 로봇이 깨어나 얼굴 쪽으로 걸어가요',
     e: [...GR('C','나',[-1.5,-0.5,0.5,1.5],[0.5,1.5],0), R(-1.5,0.5,-1.2,'b'), R(0,0.5,-1.2,'b'), R(1.5,0.5,-1.2,'b')] },
-  { name: '2층 선반', W: 8, D: 5, ang: 12, ammo: [['wood', 3]], s: [1, 2],
-    e: [B('L','나',-1.25,1.0,-1.6), B('L','나',1.25,1.0,-1.6), B('P','나',0,2.2,-1.6),
-        B('L','나',-1.25,3.4,-1.6), B('L','나',1.25,3.4,-1.6), B('P','나',0,4.6,-1.6),
-        R(0,2.9,-1.6,'b'), R(0,5.3,-1.6,'b')] },
-  { name: '막힌 길', W: 8, D: 5, ang: 12, ammo: [['wood', 5]], s: [4, 5],
-    e: [R(-2.6,0.5,-1.5,'l'), ...GR('C','나',[-3.5],[0.5,1.5],-1.5),
-        R(2.6,0.5,-1.5,'r'), ...GR('C','나',[3.5],[0.5,1.5],-1.5),
-        ...GR('C','나',[0],[0.5,1.5,2.5],-1.6), R(0,3.5,-1.6,'f')] },
-  { name: '유리 탁자', W: 8, D: 5, ang: 12, ammo: [['wood', 4]], s: [2, 3],
-    e: [-2, 2].flatMap(x => [B('L','유',x-0.75,1.0,-1.1), B('L','유',x+0.75,1.0,-1.1), B('L','유',x-0.75,1.0,-2.3), B('L','유',x+0.75,1.0,-2.3),
-        B('S','나',x,2.15,-1.7), R(x,2.8,-2.0,'b')]) },
-  { name: '유리 받침 탑', W: 9, D: 5, ang: 12, ammo: [['wood', 5]], s: [4, 5],
-    e: [...[-3,0,3].flatMap(x => [...GR('C','유',[x],[0.5,1.5],-1.9), ...GR('C','나',[x],[2.5,3.5],-1.9)]),
-        R(-3,4.5,-1.9,'b'), R(0,4.5,-1.9,'f'), R(3,4.5,-1.9,'b')] },
-  { name: '도미노', W: 7, D: 7, ang: 10, ammo: [['wood', 3]], s: [1, 2],
-    e: [B('M','나',0,1.2,2.0), B('M','나',0,1.2,0.8), B('M','나',0,1.2,-0.4), B('M','나',0,1.2,-1.6),
-        B('L','유',-0.6,1.0,-2.9), B('L','유',0.6,1.0,-2.9), B('P','나',0,2.2,-2.9),
-        R(-0.8,2.9,-2.9,'b'), R(0.8,2.9,-2.9,'b')] },
-  { name: '돌 담장', W: 8, D: 5, ang: 35, v: [10, 15], pv: 1.3, ammo: [['wood', 4]], s: [2, 3],
-    e: [...GR('C','돌',[-2.5,-1.5,-0.5,0.5,1.5,2.5],[0.5,1.5],0), ...GR('C','나',[-1.5,1.5],[0.5,1.5,2.5],-1.8),
-        R(-1.5,3.5,-1.8,'b'), R(1.5,3.5,-1.8,'b')] },
-  { name: '돌 기둥', W: 8, D: 5, ang: 12, ammo: [['steel', 2], ['wood', 1]], s: [2, 3], newAmmo: 'steel',
-    // tuning (design §12 조정 원칙): gate moved z −1.7 → −2.0 so the toppled front-facing robot drops off more often
-    e: [B('L','돌',-1.25,1.0,-2.0), B('L','돌',1.25,1.0,-2.0), B('P','돌',0,2.2,-2.0), R(0,2.9,-2.0,'f'),
-        ...GR('C','돌',[-3],[0.5,1.5,2.5],-1.8), R(-3,3.5,-1.8,'b')] },
-  { name: '돌 성벽', W: 9, D: 5, ang: 14, ammo: [['steel', 1], ['wood', 3]], s: [2, 3],
-    e: [...GR('C','돌',[-2,-1,0,1,2],[0.5],-1.7), B('C','유',-1,1.5,-1.7), B('C','유',1,1.5,-1.7), B('P','나',0,2.2,-1.7),
-        R(0,2.9,-1.7,'b'), R(-2,1.5,-1.7,'l'), R(2,1.5,-1.7,'r')] },
-  { name: '책 더미 고지', W: 9, D: 5, ang: 30, v: [9, 15], pv: 1.3, ammo: [['steel', 2], ['wood', 3]], s: [3, 4],
-    e: [BK(0,0.8,-2.0,3,1.6,2), R(-0.8,2.1,-2.0,'b'), R(0.8,2.1,-2.0,'b'),
-        ...GR('C','돌',[-1,0,1],[0.5,1.5],-0.2), ...GR('C','나',[-3,3],[0.5,1.5],-1.8),
-        R(-3,2.5,-1.8,'l'), R(3,2.5,-1.8,'r')] },
-  { name: '폭죽 상자', W: 8, D: 5, ang: 12, ammo: [['wood', 2]], s: [1, 2],
-    e: [...GR('C','나',[-1,0,1],[0.5,1.5,2.5],-1.6).map(b => (b.p[0] === 0 && b.p[1] === 0.5) ? B('X','',0,0.5,-1.6) : b),
-        R(-1,3.5,-1.6,'b'), R(0,3.5,-1.6,'b'), R(1,3.5,-1.6,'b'), R(-2.3,0.5,-1.6,'l'), R(2.3,0.5,-1.6,'r')] },
-  { name: '연쇄 폭발', W: 10, D: 5, ang: 12, ammo: [['wood', 2]], s: [1, 2],
-    e: [...[-3.5,0,3.5].flatMap(x => [B('L','나',x-0.85,1.0,-1.7), B('L','나',x+0.85,1.0,-1.7), B('X','',x,0.5,-1.7), B('P','나',x,2.2,-1.7), R(x,2.9,-1.7,'b')]),
-        B('X','',-1.75,0.5,-1.0), B('X','',1.75,0.5,-1.0)] },
-  { name: '돌 벙커', W: 9, D: 5, ang: 30, v: [8, 14], pv: 1.3, ammo: [['fire', 2], ['wood', 1]], s: [1, 2], newAmmo: 'fire',
-    e: [...GR('C','돌',[-1.5,-0.5,0.5,1.5],[0.5],-0.4), ...GR('C','돌',[-2.5,2.5],[0.5,1.5],-1.8),
-        R(-0.8,0.5,-1.9,'f'), R(0,0.5,-1.9,'f'), R(0.8,0.5,-1.9,'f')] },
-  { name: '장난감 성채', W: 10, D: 6, ang: 18, ammo: [['steel', 2], ['fire', 2], ['wood', 3]], s: [4, 5],
-    e: [...GR('C','돌',[-1,0,1],[0.5],-2.0), B('L','유',-1.0,2.0,-2.0), B('L','유',1.0,2.0,-2.0), B('X','',0,1.5,-2.0), B('P','나',0,3.2,-2.0),
-        B('C','나',-1.0,3.9,-2.0), B('C','나',1.0,3.9,-2.0), R(0,3.9,-2.0,'b'),
-        ...GR('C','나',[-3.5],[0.5,1.5,2.5,3.5],-2.0), R(-3.5,4.5,-2.0,'l'),
-        ...GR('C','돌',[3.5],[0.5,1.5],-2.0), ...GR('C','유',[3.5],[2.5,3.5],-2.0), R(3.5,4.5,-2.0,'r'),
-        ...GR('C','돌',[-1.5,-0.5,0.5,1.5],[0.5],-0.2),
-        R(-2.0,0.5,-2.6,'f'), R(2.0,0.5,-2.6,'f')] },
+  { name: '막힌 길', W: 8, D: 5, ang: 12, ammo: [['wood', 3]], s: [2, 3], tip: '로봇 앞을 막은 블록을 치워 길을 열어 주세요',
+    e: [R(-2.0,0.5,-1.6,'l'), B('C','나',-3.4,0.5,-1.6), BK(-1.85,0.7,-1.05,1.5,1.4,0.4),
+        R(2.0,0.5,-1.6,'r'), B('C','나',3.4,0.5,-1.6), BK(1.85,0.7,-1.05,1.5,1.4,0.4)] },
+  { name: '알람 블록', W: 9, D: 5, ang: 14, ammo: [['wood', 3]], s: [2, 3],
+    e: [BK(0,1.2,-0.15,2.6,2.4,2.7), R(-0.7,0.5,-2.0,'b'), R(0.7,0.5,-2.0,'b'),
+        ...GR('C','나',[-2.3],[0.5,1.5],-1.8), ...GR('C','나',[2.3],[0.5,1.5],-1.8), R(2.3,2.5,-1.8,'l')] },
+  // ---- 2장 유리 ----
+  { name: '유리 다리', W: 9, D: 5, ang: 12, ammo: [['wood', 3]], s: [2, 3], tip: '유리는 살짝만 맞아도 깨져요. 다리를 받친 유리를 노려요',
+    e: [...[-1, 1].flatMap(k => [...GR('C','유',[k * 0.5, k * 3.5],[0.5,1.5],-1.8), B('P','나',k * 2,2.2,-1.8), B('C','나',k * 3.0,2.9,-1.8), R(k * 2.0,2.9,-1.8,k < 0 ? 'l' : 'r')]),
+        BK(0,1.75,-0.9,5.0,3.5,0.5)] },
+  { name: '두 번 깨우기', W: 9, D: 5, ang: 12, ammo: [['wood', 3]], s: [2, 3], tip: '태엽은 3초만 돌아요. 멈춘 곳 근처에서 한 번 더 깨워요',
+    e: [BK(0.3,1.2,-0.15,3.6,2.4,2.7), R(-1.0,0.5,-2.0,'r'), ...GR('C','나',[-3.0],[0.5,1.5],-1.8), ...GR('C','유',[3.6],[0.5,1.5],-1.8)] },
+  { name: '유리 성', W: 9, D: 5, ang: 12, ammo: [['wood', 4]], s: [3, 4],
+    e: [...GR('C','유',[-3.5,-0.5],[0.5,1.5],-1.8), B('P','나',-2.0,2.2,-1.8), B('C','나',-3.0,2.9,-1.8), R(-2.0,2.9,-1.8,'l'),
+        BK(-1.9,1.75,-0.9,1.4,3.5,0.5),
+        R(0.7,0.5,-2.0,'r'), BK(1.15,1.2,-0.15,2.1,2.4,2.7), ...GR('C','유',[3.8],[0.5,1.5],-1.8)] },
+  // ---- 3장 돌과 쇠공 ----
+  { name: '돌 문', W: 8, D: 5, ang: 12, ammo: [['wood', 2], ['steel', 1]], s: [2, 3], newAmmo: 'steel', tip: '돌은 나무공을 튕겨 내요. 쇠공이면 깨져요',
+    e: [R(-1.2,0.5,-1.0,'l'), B('C','나',-2.8,0.5,-1.0), BK(-1.05,0.7,-0.45,1.4,1.4,0.4),
+        R(1.2,0.5,-1.0,'r'), B('W','돌',2.8,0.8,-1.3), BK(1.05,0.7,-0.45,1.4,1.4,0.4)] },
+  { name: '담장 너머', W: 8, D: 5, ang: 35, v: [10, 15], pv: 1.3, ammo: [['wood', 3]], s: [2, 3], tip: '높이 쏘면 담장 너머로 떨어져요',
+    e: [...GR('C','돌',[-2.5,-1.5,-0.5,0.5,1.5,2.5],[0.5,1.5],1.4),
+        R(-1.6,0.5,-0.8,'l'), B('C','나',-3.1,0.5,-0.8), R(1.6,0.5,-0.8,'r'), B('C','나',3.1,0.5,-0.8)] },
+  { name: '돌 요새', W: 9, D: 5, ang: 14, ammo: [['wood', 3], ['steel', 1]], s: [3, 4],
+    e: [BK(0.3,1.2,-0.15,3.6,2.4,2.7), R(-1.0,0.5,-2.0,'r'), ...GR('C','나',[-3.0],[0.5,1.5],-1.8), R(-3.0,2.5,-1.8,'r'), B('W','돌',3.6,0.8,-1.6)] },
+  // ---- 4장 폭죽 ----
+  { name: '폭죽 상자', W: 10, D: 5, ang: 12, ammo: [['wood', 2]], s: [1, 2], tip: '빨간 폭죽 상자를 맞히면 펑! 옆 상자도 연쇄로 터져요', mark: [[2.8,0.5,1.6]],
+    e: [BK(0,1.2,0.4,3.6,2.4,2.0), R(-1.2,0.5,-2.1,'f'), R(0,0.5,-2.1,'f'), R(1.2,0.5,-2.1,'f'),
+        B('X','',-1.2,0.5,-1.1), B('X','',0,0.5,-1.1), B('X','',1.2,0.5,-1.1), B('X','',3.0,0.5,-1.0), B('X','',2.8,0.5,1.6)] },
+  { name: '폭죽공', W: 9, D: 5, ang: 12, ammo: [['wood', 2], ['fire', 1]], s: [1, 2], newAmmo: 'fire', tip: '폭죽공은 닿자마자 터져요. 숨은 상자 앞 책에 맞혀요', mark: [[2.0,0.5,-1.4]],
+    e: [BK(-0.3,1.2,-0.05,2.9,2.4,2.9), R(-0.7,0.5,-2.0,'f'), R(0.5,0.5,-2.0,'f'), B('X','',2.0,0.5,-1.4), BK(2.0,0.8,-0.65,1.4,1.6,0.5)] },
+  { name: '장난감 성채', W: 9, D: 5, ang: 12, ammo: [['wood', 2], ['steel', 1], ['fire', 1]], s: [2, 3], mark: [[3.0,0.5,-1.1]],
+    e: [BK(0.7,1.2,0.4,2.4,2.4,2.0), R(0.2,0.5,-2.1,'f'), R(1.2,0.5,-2.1,'f'), B('X','',0.2,0.5,-1.1), B('X','',1.2,0.5,-1.1),
+        BK(3.0,0.8,-0.35,1.2,1.6,0.5), B('X','',3.0,0.5,-1.1),
+        R(-2.3,0.5,-1.0,'l'), B('W','돌',-3.6,0.8,-1.3), BK(-2.25,0.7,-0.45,1.1,1.4,0.4)] },
 ];
 
 // =====================================================================
 // SAVE (localStorage may be missing/throw → memory only)
 // =====================================================================
 const SAVE_KEY = 'toy-topple.v1';
-const save = { stars: new Array(15).fill(0), coins: 0, upgrades: { scope: 0, powder: 0, spare: 0 }, sound: true, seenTutorial: false };
+const NLV = LEVELS.length;
+const save = { stars: new Array(NLV).fill(0), coins: 0, upgrades: { scope: 0, powder: 0, spare: 0 }, sound: true, seenTutorial: false, fresh: [] };
 try {
   const raw = window.localStorage && window.localStorage.getItem(SAVE_KEY);
   if (raw) {
     const s = JSON.parse(raw);
-    if (Array.isArray(s.stars)) for (let i = 0; i < 15; i++) save.stars[i] = clamp(s.stars[i] | 0, 0, 3);
+    if (Array.isArray(s.stars)) for (let i = 0; i < NLV; i++) save.stars[i] = clamp(s.stars[i] | 0, 0, 3);
     if (typeof s.coins === 'number') save.coins = Math.max(0, s.coins | 0);
     if (s.upgrades) for (const k of ['scope', 'powder', 'spare']) save.upgrades[k] = clamp(s.upgrades[k] | 0, 0, 2);
     if (typeof s.sound === 'boolean') save.sound = s.sound;
     save.seenTutorial = !!s.seenTutorial;
+    if (Array.isArray(s.fresh)) save.fresh = s.fresh.filter(k => k === 'scope' || k === 'powder' || k === 'spare');
   }
 } catch (e) { /* memory only */ }
 function persist() { try { window.localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* memory only */ } }
@@ -630,6 +638,7 @@ const M = {
   key: std(CFG.col.key, { roughness: 0.5, metalness: 0.3 }),
   limb: std(0x5a44c8, { roughness: 0.6 }),
   ballWood: std(CFG.col.ballWood, { roughness: 0.75 }),
+  ballSpare: std(0xF2C14E, { roughness: 0.5, metalness: 0.2, emissive: 0x7a5200, emissiveIntensity: 0.35 }),
   ballSteel: new THREE.MeshStandardMaterial({ color: CFG.col.ballSteel, metalness: 0.9, roughness: 0.25 }),
   ballFire: new THREE.MeshStandardMaterial({ color: CFG.col.ballFire, emissive: 0xff4400, emissiveIntensity: 0.3, roughness: 0.5,
     map: canvasTex(64, 32, (g, w, h) => { g.fillStyle = '#FF7A1A'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; for (let i = 0; i < 4; i++) g.fillRect(i * 16 + 4, 0, 5, h); }) }),
@@ -647,7 +656,7 @@ const GEO = {
   cone: new THREE.ConeGeometry(0.22, 0.45, 8), fuse: new THREE.CylinderGeometry(0.03, 0.03, 0.3, 5), spark: new THREE.SphereGeometry(0.07, 6, 4),
   antennaBall: new THREE.SphereGeometry(0.06, 8, 6), antenna: new THREE.CylinderGeometry(0.02, 0.02, 0.22, 5),
 };
-const ballMat = t => t === 'steel' ? M.ballSteel : t === 'fire' ? M.ballFire : M.ballWood;
+const ballMat = t => t === 'steel' ? M.ballSteel : t === 'fire' ? M.ballFire : t === 'spare' ? M.ballSpare : M.ballWood;
 
 // =====================================================================
 // PHYSICS
@@ -657,7 +666,7 @@ world.broadphase = new CANNON.SAPBroadphase(world);
 world.allowSleep = true;
 world.solver.iterations = CFG.iters;
 const PM = {};
-const pmDefs = { wood: [.5, .1], glass: [.3, .1], stone: [.6, .05], fire: [.5, .1], robot: [.35, .1], robotWalk: [CFG.robot.walkFriction, .1], static: [.5, .1], ballwood: [.4, .1], ballsteel: [.4, .05], ballfire: [.4, .1] };
+const pmDefs = { wood: [.5, .1], glass: [.3, .1], stone: [.6, .05], fire: [.5, .1], robot: [.35, .1], robotWalk: [CFG.robot.walkFriction, .1], static: [.5, .1], ballwood: [.4, .1], ballsteel: [.4, .05], ballfire: [.4, .1], ballspare: [.4, .1] };
 for (const k in pmDefs) PM[k] = new CANNON.Material(k);
 {
   const keys = Object.keys(pmDefs);
@@ -835,11 +844,18 @@ const cannon = (function () {
   const rimMat = std(CFG.col.barrelBand, { roughness: 0.5 });
   for (const z of [-1.1, -0.2]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(z < -1 ? 0.27 : 0.32, z < -1 ? 0.27 : 0.32, 0.12, 12), rimMat); b.rotation.x = -Math.PI / 2; b.position.z = z; scaleG.add(b); }
   const back = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), barrelMat); back.position.z = 0.2; scaleG.add(back);
+  // powder tier: glowing red rings on the barrel (1 per level)
+  const powderMat = new THREE.MeshStandardMaterial({ color: 0xFF5A2A, emissive: 0xFF3B00, emissiveIntensity: 0.9, roughness: 0.4 });
+  const powderRings = [-0.75, -0.5].map(z => { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.1, 12), powderMat); r.rotation.x = -Math.PI / 2; r.position.z = z; r.visible = false; scaleG.add(r); return r; });
   const loaded = new THREE.Mesh(GEO.ball, M.ballWood); loaded.scale.setScalar(0.7); loaded.position.set(0, 0.32, 0.3); recoilG.add(loaded);
   const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.radial, color: 0xFFE070, transparent: true, depthWrite: false, opacity: 0 }));
   flash.scale.setScalar(1.6); scene.add(flash);
-  return { g, yawG, pitchG, recoilG, scaleG, barrelMat, loaded, flash, recoil: 0, flashT: 0, glowT: 0, loadAnim: 0, yaw: 0, power: 0 };
+  return { g, yawG, pitchG, recoilG, scaleG, barrelMat, loaded, flash, powderRings, powderMat, recoil: 0, flashT: 0, glowT: 0, loadAnim: 0, yaw: 0, power: 0 };
 })();
+
+// target markers for fire-box levels (yellow arrows bobbing over the box until the first shot)
+const markerMat = new THREE.MeshBasicMaterial({ color: 0xFFD23F, depthTest: false, transparent: true, opacity: 0.95 });
+const markers = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.6, 10), markerMat); m.rotation.x = Math.PI; m.renderOrder = 7; m.visible = false; m.userData.p = V(0, 0, 0); scene.add(m); return m; });
 
 // =====================================================================
 // CAMERA
@@ -914,9 +930,11 @@ function loadLevel(n) {
   }
   G.startRobots = G.robots.length;
   for (const [t, c] of lv.ammo) { G.ammo[t] = c; G.order.push(t); }
-  if (save.upgrades.spare) G.ammo.wood = (G.ammo.wood || 0) + save.upgrades.spare;
-  if (!G.order.includes('wood') && G.ammo.wood) G.order.push('wood');
+  if (save.upgrades.spare) { G.ammo.spare = save.upgrades.spare; G.order.push('spare'); }   // bonus balls: last in the tray, not counted for stars
   G.sel = G.order[0];
+  cannon.powderRings.forEach((r, i) => { r.visible = i < save.upgrades.powder; });
+  for (const mk of markers) mk.visible = false;
+  (lv.mark || []).forEach((q, i) => { if (markers[i]) { markers[i].userData.p = V(q[0], q[1] + 1.15, q[2]); markers[i].visible = true; } });
   cannon.g.position.set(0, 0.6, lv.D / 2 + 6.0); cannon.g.scale.setScalar(CFG.cam.cannonScale);
   cannon.pitchG.rotation.x = lv.ang * DEG; cannon.yawG.rotation.y = 0; cannon.scaleG.scale.z = 1;
   cannon.loaded.material = ballMat(G.sel);
@@ -942,19 +960,22 @@ function dynCount() { return G.blocks.filter(b => !b.dead).length + G.robots.fil
 function fire(yawDeg, v) {
   if (!G || (G.phase !== 'aim') || totalAmmo() <= 0) return false;
   let type = G.sel; if (!G.ammo[type]) { type = G.order.find(t => G.ammo[t] > 0); G.sel = type; }
-  G.ammo[type]--; G.shots++; G.lastShotT = G.t; G.firstShot = true;
+  if (!G.firstShot) { clearTimeout(UI._tipT); UI._tipT = setTimeout(() => $('tip').classList.add('hidden'), 1500); }
+  G.ammo[type]--; if (type !== 'spare') G.shots++; G.lastShotT = G.t; G.firstShot = true;
   const a = CFG.ammo[type], p0 = muzzle(), vel = shotVel(yawDeg, v);
   const body = new CANNON.Body({ mass: a.m, material: PM['ball' + type], collisionFilterGroup: GRP_BALL, linearDamping: 0, angularDamping: 0.1, allowSleep: true,
     sleepSpeedLimit: CFG.sleepSpeed, sleepTimeLimit: CFG.sleepTime });
   body.addShape(new CANNON.Sphere(a.r)); body.position.set(p0.x, p0.y, p0.z); body.velocity.set(vel.x, vel.y, vel.z);
   const mesh = new THREE.Mesh(GEO.ball, ballMat(type)); mesh.castShadow = true; mesh.position.copy(p0); level.add(mesh);
-  const ball = { kind: 'ball', type, body, mesh, born: G.t, dead: false, exploded: false, shrink: 0 };
+  const ball = { kind: 'ball', type, body, mesh, born: G.t, dead: false, exploded: false, shrink: 0, impacted: false };
   body.ud = ball; listen(body); world.addBody(body); G.balls.push(ball);
   while (dynCount() > CFG.maxDyn) { const old = G.balls.find(b => !b.dead); if (!old) break; removeBall(old); }
   // feel
   cannon.recoil = 1; cannon.flashT = 0.1; CAM.recoilT = 0.12;
   const tip = V(0, 0, -1.25).applyMatrix4(cannon.scaleG.matrixWorld);
-  cannon.flash.position.copy(tip); flashLight.position.copy(tip); flashLight.intensity = 6;
+  const pw = save.upgrades.powder;
+  cannon.flash.position.copy(tip); cannon.flash.scale.setScalar(CFG.powderFx.flash[pw]); flashLight.position.copy(tip); flashLight.intensity = 6 + pw * 4;
+  if (pw) { shake(CFG.powderFx.shake[pw], 0.15); for (let i = 0; i < 5 * pw; i++) PART.sprite(tip.clone(), V(rand(-1.5, 1.5), rand(0.2, 1.8), rand(-2.5, 0)), 0.25, 0.05, 0xFF8A2A, 1, rand(0.25, 0.45), CFG.gravity); }
   for (let i = 0; i < 6; i++) PART.sprite(tip.clone(), V(rand(-1, 1), rand(0.3, 1.5), rand(-1.5, 0.5)), 0.35, 1.2, 0xffffff, 0.7, rand(0.5, 0.8));
   SND.play('fire'); vib(15);
   G.reloadT = CFG.reload;
@@ -1036,6 +1057,10 @@ function processHits() {
     const su = self.ud, ou = other.ud || { kind: 'static' };
     if (!su || su.dead || su.removed) continue;
     if (su.kind === 'ball') {
+      if (!su.impacted && v > 4) {
+        su.impacted = true; const pw = save.upgrades.powder;
+        if (pw && su.type !== 'fire') { const p = V(self.position.x, self.position.y, self.position.z); PART.ring(p, CFG.powderFx.impactR[pw], 0.22, 0xFF8A2A); burst('sparks', p); burst('sparks', p); shake(CFG.powderFx.shake[pw] + 0.04, 0.18); }
+      }
       if (su.type === 'fire' && !su.exploded) {
         su.exploded = true;
         const p = V(self.position.x, self.position.y, self.position.z);
@@ -1278,9 +1303,10 @@ function computePreview(yaw, v) {
 }
 function showPreview(yaw, v, alpha = 1) {
   const { pts, hit, hitN } = computePreview(yaw, v);
+  const baseN = Math.floor(CFG.preview[0] * ((G && G.lv.pv) || 1) / CFG.dotStep + 1e-6);   // dots beyond this come from the scope upgrade
   for (let i = 0; i < dots.length; i++) {
     const d = dots[i];
-    if (i < pts.length) { d.visible = true; d.position.copy(pts[i]); d.material.opacity = alpha * lerp(0.9, 0.3, pts.length > 1 ? i / (pts.length - 1) : 0); }
+    if (i < pts.length) { d.visible = true; d.position.copy(pts[i]); d.material.color.setHex(i >= baseN ? 0xFFD23F : 0xffffff); d.scale.setScalar(i >= baseN ? 1.3 : 1); d.material.opacity = alpha * (i >= baseN ? 0.85 : lerp(0.9, 0.3, pts.length > 1 ? i / (pts.length - 1) : 0)); }
     else d.visible = false;
   }
   if (hit) { aimRing.visible = true; aimRing.position.copy(hit).addScaledVector(hitN, 0.03); aimRing.lookAt(hit.clone().add(hitN)); aimRing.material.opacity = alpha; }
@@ -1343,6 +1369,7 @@ const ICON = {
   wood: iconURL((g) => { const gr = g.createRadialGradient(24, 22, 4, 32, 32, 28); gr.addColorStop(0, '#f2c58e'); gr.addColorStop(1, '#a8743e'); g.fillStyle = gr; g.beginPath(); g.arc(32, 32, 26, 0, 7); g.fill(); g.strokeStyle = 'rgba(120,70,30,.5)'; g.lineWidth = 3; g.beginPath(); g.arc(32, 32, 15, 0.4, 2.4); g.stroke(); }),
   steel: iconURL((g) => { const gr = g.createRadialGradient(22, 20, 2, 32, 32, 28); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.35, '#C9D1D9'); gr.addColorStop(1, '#5d6670'); g.fillStyle = gr; g.beginPath(); g.arc(32, 32, 26, 0, 7); g.fill(); }),
   fire: iconURL((g) => { g.save(); g.beginPath(); g.arc(32, 32, 26, 0, 7); g.clip(); g.fillStyle = '#FF7A1A'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#fff'; for (let i = -2; i < 6; i++) { g.beginPath(); g.moveTo(i * 14, 0); g.lineTo(i * 14 + 6, 0); g.lineTo(i * 14 + 26, 64); g.lineTo(i * 14 + 20, 64); g.fill(); } g.restore(); g.fillStyle = '#222'; g.fillRect(30, 0, 4, 10); g.fillStyle = '#FFD23F'; g.beginPath(); g.arc(32, 3, 4, 0, 7); g.fill(); }),
+  spare: iconURL((g) => { const gr = g.createRadialGradient(24, 22, 4, 32, 32, 28); gr.addColorStop(0, '#fff1b8'); gr.addColorStop(1, '#c9921f'); g.fillStyle = gr; g.beginPath(); g.arc(32, 32, 26, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 5; g.beginPath(); g.moveTo(32, 20); g.lineTo(32, 44); g.moveTo(20, 32); g.lineTo(44, 32); g.stroke(); }),
   empty: iconURL((g) => { g.setLineDash([6, 5]); g.strokeStyle = '#9a9cc0'; g.lineWidth = 4; g.beginPath(); g.arc(32, 32, 24, 0, 7); g.stroke(); }),
 };
 const SVG = {
@@ -1369,8 +1396,8 @@ const UI = {
   buildTray() {
     const tray = $('tray'); tray.innerHTML = '';
     for (const t of G.order) {
-      const b = document.createElement('button'); b.className = 'ammo'; b.dataset.t = t;
-      b.innerHTML = `<img src="${ICON[t]}" alt=""><span class="cnt"></span>`;
+      const b = document.createElement('button'); b.className = 'ammo' + (t === 'spare' ? ' bonus' : ''); b.dataset.t = t;
+      b.innerHTML = `<img src="${ICON[t]}" alt=""><span class="cnt"></span>` + (t === 'spare' ? '<span class="tag">별 제외</span>' : '');
       b.addEventListener('click', () => selectAmmo(t));
       tray.appendChild(b);
     }
@@ -1378,15 +1405,31 @@ const UI = {
   updateHud(pop, popType) {
     if (!G) return;
     $('hudLvl').textContent = '레벨 ' + (G.n + 1);
+    const u = save.upgrades, chips = [];
+    if (u.powder) chips.push(`<span class="chip pw">화약 Lv${u.powder}</span>`);
+    if (u.scope) chips.push(`<span class="chip sc">조준경 Lv${u.scope}</span>`);
+    const ch = chips.join(''); if ($('upg').innerHTML !== ch) $('upg').innerHTML = ch;
     const st = $('hudStars').children, s = G.lv.s;
     st[1].classList.toggle('off', G.shots > s[1]); st[2].classList.toggle('off', G.shots > s[0]);
     $('robotsN').textContent = G.robots.filter(r => !r.defeated).length;
     for (const b of $('tray').children) {
       const t = b.dataset.t, n = G.ammo[t] || 0;
-      b.querySelector('.cnt').textContent = n; b.classList.toggle('sel', G.sel === t); b.classList.toggle('empty', n === 0);
+      b.querySelector('.cnt').textContent = t === 'spare' ? '+' + n : n; b.classList.toggle('sel', G.sel === t); b.classList.toggle('empty', n === 0);
       b.classList.toggle('newpulse', G.lv.newAmmo === t && !G.firstShot);
       if (pop && popType === t) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
     }
+  },
+  toast(msgs) {
+    const t = $('toast'); clearTimeout(this._toastT);
+    if (!msgs.length) { t.classList.add('hidden'); return; }
+    t.innerHTML = msgs.map(m => `<div>${m}</div>`).join(''); t.classList.remove('hidden'); t.classList.remove('in'); void t.offsetWidth; t.classList.add('in');
+    this._toastT = setTimeout(() => t.classList.add('hidden'), 3800);
+  },
+  tip(text) {
+    const t = $('tip'); clearTimeout(this._tipT);
+    if (!text) { t.classList.add('hidden'); return; }
+    t.textContent = text; t.classList.remove('hidden');
+    this._tipT = setTimeout(() => t.classList.add('hidden'), 6000);
   },
   bumpRobots() { const e = $('robotsLeft'); e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); },
   popup(text, p, big) {
@@ -1405,7 +1448,7 @@ const UI = {
   },
   showWin(stars, score, coins) {
     const n = G.n;
-    const hasNext = n < 14;
+    const hasNext = n < NLV - 1;
     $('resultPanel').innerHTML = `<h2>클리어!</h2>
       <div class="bigstars"><span class="star ${stars < 1 ? 'off' : ''}">★</span><span class="star ${stars < 2 ? 'off' : ''}">★</span><span class="star ${stars < 3 ? 'off' : ''}">★</span></div>
       <div class="score">점수 ${score.toLocaleString()}</div>
@@ -1433,23 +1476,23 @@ const UI = {
   renderMap() {
     $('mapCoins').textContent = save.coins;
     const path = $('mapPath'); path.innerHTML = '';
-    const stepY = 118, pad = 90, H = pad * 2 + stepY * 14;
+    const stepY = 118, pad = 90, H = pad * 2 + stepY * (NLV - 1);
     const w = $('mapScroll').clientWidth || viewW;
     path.style.height = H + 'px';
     const yOf = i => H - pad - i * stepY;
     const xOf = i => w / 2 + [-0.24, 0, 0.24, 0][i % 4] * w;
     for (const ch of CFG.chapters) {
-      const top = ch.to === 15 ? 0 : yOf(ch.to - 1) - stepY / 2, bot = ch.from === 1 ? H : yOf(ch.from - 1) + stepY / 2;
+      const top = ch.to === NLV ? 0 : yOf(ch.to - 1) - stepY / 2, bot = ch.from === 1 ? H : yOf(ch.from - 1) + stepY / 2;
       const d = document.createElement('div'); d.className = 'chap'; d.style.top = top + 'px'; d.style.height = (bot - top) + 'px'; d.style.background = ch.color;
       d.innerHTML = `<div class="cname">${ch.name}</div>`; path.appendChild(d);
     }
     const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
     svg.setAttribute('class', 'road'); svg.setAttribute('width', w); svg.setAttribute('height', H);
-    let dstr = ''; for (let i = 0; i < 15; i++) dstr += (i ? ' L' : 'M') + xOf(i) + ' ' + yOf(i);
+    let dstr = ''; for (let i = 0; i < NLV; i++) dstr += (i ? ' L' : 'M') + xOf(i) + ' ' + yOf(i);
     const pl = document.createElementNS(ns, 'path'); pl.setAttribute('d', dstr); pl.setAttribute('fill', 'none'); pl.setAttribute('stroke', 'rgba(255,255,255,.75)'); pl.setAttribute('stroke-width', '10'); pl.setAttribute('stroke-dasharray', '2 16'); pl.setAttribute('stroke-linecap', 'round');
     svg.appendChild(pl); path.appendChild(svg);
-    let cur = 0; for (let i = 0; i < 15; i++) if (isUnlocked(i)) cur = i;
-    for (let i = 0; i < 15; i++) {
+    let cur = 0; for (let i = 0; i < NLV; i++) if (isUnlocked(i)) cur = i;
+    for (let i = 0; i < NLV; i++) {
       const b = document.createElement('button'); const un = isUnlocked(i);
       b.className = 'node press' + (un ? '' : ' locked') + (i === cur && save.stars[i] === 0 ? ' cur' : '');
       b.style.left = xOf(i) + 'px'; b.style.top = yOf(i) + 'px';
@@ -1473,7 +1516,7 @@ const UI = {
         <button class="btn" data-k="${k}" ${maxed || save.coins < cost ? 'disabled' : ''}>${maxed ? '완료' : '<span class="coin"></span>' + cost}</button>`;
       d.querySelector('button').addEventListener('click', () => {
         if (maxed || save.coins < cost) return;
-        save.coins -= cost; save.upgrades[k]++; persist(); SND.play('buy'); this.showShop(); $('mapCoins').textContent = save.coins;
+        save.coins -= cost; save.upgrades[k]++; if (!save.fresh.includes(k)) save.fresh.push(k); persist(); SND.play('buy'); this.showShop(); $('mapCoins').textContent = save.coins;
       });
       list.appendChild(d);
     }
@@ -1495,6 +1538,11 @@ function startLevel(n) {
   mode = 'play'; hideAll(); $('hud').classList.remove('hidden');
   loadLevel(n); UI.buildTray(); UI.updateHud();
   CAM.intro = 0; G.phase = 'intro';
+  // first level after a purchase: say what the new upgrade does
+  const msgs = save.fresh.map(k => CFG.upg[k].toast[save.upgrades[k]]).filter(Boolean);
+  if (msgs.length) { save.fresh = []; persist(); }
+  UI.toast(msgs);
+  UI.tip(G.lv.tip || '');
 }
 function showTitle() {
   mode = 'title'; hideAll(); $('title').classList.remove('hidden');
@@ -1518,6 +1566,8 @@ function drawGauge(t, alpha) {
   fx.fillStyle = 'rgba(43,47,92,.8)'; fx.beginPath(); fx.roundRect(x - 4, y0 - h - 4, w + 8, h + 8, 9); fx.fill();
   const col = t < 0.5 ? mixHex('#5BE37D', '#FFD23F', t * 2) : mixHex('#FFD23F', '#FF5A4E', (t - 0.5) * 2);
   fx.fillStyle = col; fx.beginPath(); fx.roundRect(x, y0 - h * t, w, Math.max(2, h * t), 6); fx.fill();
+  if (save.upgrades.scope) { fx.font = '800 13px sans-serif'; fx.textAlign = 'left'; fx.fillStyle = '#FFD23F'; fx.strokeStyle = 'rgba(43,47,92,.9)'; fx.lineWidth = 3;
+    const lbl = '조준경 Lv' + save.upgrades.scope; fx.strokeText(lbl, x - 4, y0 - h - 12); fx.fillText(lbl, x - 4, y0 - h - 12); }
   fx.restore();
 }
 function mixHex(a, b, t) { const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16); const c = k => Math.round(lerp((pa >> k) & 255, (pb >> k) & 255, t)); return `rgb(${c(16)},${c(8)},${c(0)})`; }
@@ -1614,6 +1664,9 @@ function syncVisuals(rdt, gdt) {
       r.cone.visible = true; r.cone.position.set(b.position.x, b.position.y + 1.2 + Math.sin(now * 6) * 0.12, b.position.z);
     } else if (r.cone.visible || r.bodyMat.emissiveIntensity !== 0.18) { r.bodyMat.emissive.set(CFG.col.robotBody); r.bodyMat.emissiveIntensity = 0.18; r.cone.visible = false; }
   }
+  // fire-box target markers
+  for (const mk of markers) { if (!mk.userData.p) continue; mk.visible = mk.visible && !G.firstShot && (G.phase === 'aim' || G.phase === 'intro'); if (mk.visible) mk.position.copy(mk.userData.p).add(V(0, 0.18 * Math.abs(Math.sin(now * 4)), 0)); }
+  cannon.powderMat.emissiveIntensity = 0.6 + 0.4 * Math.sin(now * 6);
   // cannon
   cannon.yawG.rotation.y = -cannon.yaw * DEG;
   cannon.scaleG.scale.z = lerp(1, 0.88, cannon.power);
@@ -1709,11 +1762,12 @@ window.__tt = {
       sleeping: world.bodies.filter(b => b.type === CANNON.Body.DYNAMIC && b.sleepState === CANNON.Body.SLEEPING).length,
       dyn: world.bodies.filter(b => b.type === CANNON.Body.DYNAMIC).length, coins: save.coins, stars: save.stars.slice(), upgrades: { ...save.upgrades } };
   },
+  ui() { return { tip: $('tip').classList.contains('hidden') ? '' : $('tip').textContent, toast: $('toast').classList.contains('hidden') ? '' : $('toast').textContent, chips: $('upg').textContent, tray: [...$('tray').children].map(b => b.dataset.t + ':' + b.querySelector('.cnt').textContent), markers: markers.filter(m => m.visible).length }; },
   fireBoxes() { return G.blocks.filter(b => b.m === 'fire' && !b.dead).length; },
   fireBoxPos() { return G.blocks.filter(b => b.m === 'fire' && !b.dead).map(b => [b.body.position.x, b.body.position.y, b.body.position.z]); },
   blocksInfo() { return G.blocks.map(b => ({ t: b.t, m: b.m, dead: b.dead, hp: Math.round(b.hp), p: [b.body.position.x, b.body.position.y, b.body.position.z].map(v => +v.toFixed(2)) })); },
   balls() { return G.balls.filter(b => !b.dead).map(b => [b.body.position.x, b.body.position.y, b.body.position.z]); },
-  unlockAll() { for (let i = 0; i < 15; i++) save.stars[i] = Math.max(save.stars[i], 1); },
+  unlockAll() { for (let i = 0; i < NLV; i++) save.stars[i] = Math.max(save.stars[i], 1); },
 };
 
 // =====================================================================

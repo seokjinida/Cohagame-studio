@@ -67,7 +67,7 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: `$
 
     // ---------- fail ----------
     await page.evaluate(() => { __tt.load(3); });
-    for (let i = 0; i < 3; i++) await page.evaluate(() => __tt.fire(25, 0.0));   // aim far left, weak → miss
+    for (let i = 0; i < 3; i++) await page.evaluate(() => __tt.fire(0, 0.0));   // aim centre, weakest → lands short, misses
     await page.waitForTimeout(8500);
     st = await page.evaluate(() => __tt.state());
     check('running out of ammo fails the level', st.phase === 'lost' && st.resultShown, st.phase);
@@ -81,7 +81,7 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: `$
     st = await page.evaluate(() => __tt.state());
     check('map screen', st.mode === 'map' && await page.isVisible('#mapPath .node'));
     const nodes = await page.$$eval('#mapPath .node', ns => ns.map(n => n.className));
-    check('15 nodes, L1+L2 unlocked, L3 locked', nodes.length === 15 && !/locked/.test(nodes[0]) && !/locked/.test(nodes[1]) && /locked/.test(nodes[2]), nodes.length + '');
+    check('13 nodes, L1+L2 unlocked, L3 locked', nodes.length === 13 && !/locked/.test(nodes[0]) && !/locked/.test(nodes[1]) && /locked/.test(nodes[2]), nodes.length + '');
     await shot(page, '07-map');
     await page.click('#btnShop');
     await page.waitForTimeout(200);
@@ -96,7 +96,13 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: `$
     await page.click('#btnShopClose');
     await page.evaluate(() => __tt.load(1));
     st = await page.evaluate(() => __tt.state());
-    check('spare upgrade adds 2 wood balls', st.ammo.wood === 5, JSON.stringify(st.ammo));
+    const ui = await page.evaluate(() => __tt.ui());
+    check('spare upgrade adds a separate "+2" bonus slot (wood stays 3)', st.ammo.wood === 3 && st.ammo.spare === 2 && ui.tray.includes('spare:+2'), JSON.stringify(st.ammo) + ' ' + JSON.stringify(ui.tray));
+    check('upgrade toasts shown on the first level after purchase', /화약 Lv2/.test(ui.toast) && /조준경 Lv2/.test(ui.toast) && /예비탄/.test(ui.toast), ui.toast);
+    check('HUD chips show powder / scope tier', /화약 Lv2/.test(ui.chips) && /조준경 Lv2/.test(ui.chips), ui.chips);
+    await shot(page, '09-upgraded');
+    const ui2 = await page.evaluate(() => { __tt.load(1); return __tt.ui(); });
+    check('toasts only once (next level start is quiet)', ui2.toast === '', ui2.toast);
     const plen = await page.evaluate(() => __tt.preview(25, 1).pts.length);
     check('scope upgrade lengthens preview (1.8s → up to 30 dots)', plen > 15, String(plen));
 

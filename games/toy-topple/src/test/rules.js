@@ -12,7 +12,7 @@ function check(name, cond, extra) { console.log((cond ? 'PASS ' : 'FAIL ') + nam
   // 1. preview accuracy vs. actual ball path (before contact)
   const acc = await page.evaluate(() => {
     const T = __tt, C = T.CFG; let worst = 0, worstPrev = 0;
-    for (const [L, yaw, pw] of [[1, 0, 0.3], [8, 10, 0.6], [14, -12, 0.9], [7, 20, 1.0]]) {
+    for (const [L, yaw, pw] of [[1, 0, 0.3], [9, 10, 0.6], [10, -12, 0.9], [11, 20, 1.0]]) {
       T.load(L); T.hold(true);
       const pv = T.preview(yaw, pw), p0 = T.muzzle(), v = T.shotVel(yaw, pw);
       T.fire(yaw, pw);
@@ -35,30 +35,32 @@ function check(name, cond, extra) { console.log((cond ? 'PASS ' : 'FAIL ') + nam
   // 2. materials & ammo
   const r = await page.evaluate(() => {
     const T = __tt, out = {};
-    const stoneAlive = () => T.state().blocksAlive;
-    T.load(8); T.hold(true); const s0 = stoneAlive(); T.fire(0, 1, 'wood'); T.simulate(3); out.woodVsStone = s0 - stoneAlive();
-    T.load(9); T.hold(true); const s1 = stoneAlive(); T.fire(0, 1, 'steel'); T.simulate(3); out.steelVsStone = s1 - stoneAlive();
-    T.load(6); T.hold(true); const g0 = stoneAlive(); T.fire(0, 0.15, 'wood'); T.simulate(2); out.woodVsGlass = g0 - stoneAlive();
-    // fire box chain in level 13: hit middle hut
-    T.load(13); T.hold(true); T.fire(0, 0.2, 'wood'); T.simulate(4);
+    const stone = () => T.blocksInfo().find(b => b.m === 'stone');
+    const glassAlive = () => T.blocksInfo().filter(b => b.m === 'glass' && !b.dead).length;
+    // L8: the stone wall (W) that blocks the right robot. Wood ball at full power and at the best push power: not broken, still blocking.
+    out.woodVsStone = [1, 0.4].map(pw => { T.load(8); T.hold(true); T.fire(18, pw, 'wood'); T.simulate(4); const st = stone(); return !st.dead && !T.state().robots[1].p.every(v => v === 0) && !T.state().robots[1].defeated; });
+    T.load(8); T.hold(true); T.fire(18, 0.3, 'steel'); T.simulate(4); out.steelVsStone = stone().dead;
+    T.load(5); T.hold(true); const g0 = glassAlive(); T.fire(21, 0.3, 'wood'); T.simulate(2); out.woodVsGlass = g0 - glassAlive();
+    // fire box chain in level 11: hit the front box → all 5 boxes go off
+    T.load(11); T.hold(true); T.fire(21, 0.3, 'wood'); T.simulate(4);
     out.chain = T.fireBoxes();
     // fire ball explodes on desk: shoot short onto desk
-    T.load(14); T.hold(true); T.fire(0, 0, 'fire'); const b0 = T.balls().length; T.simulate(1.2); out.fireBallGone = b0 === 1 && T.balls().length === 0;
+    T.load(12); T.hold(true); T.fire(0, 0, 'fire'); const b0 = T.balls().length; T.simulate(1.2); out.fireBallGone = b0 === 1 && T.balls().length === 0;
     return out;
   });
-  check('wood ball cannot break stone (L8 wall, full power)', r.woodVsStone === 0, 'broken=' + r.woodVsStone);
-  check('steel ball breaks stone at full power (L9)', r.steelVsStone > 0, 'broken=' + r.steelVsStone);
-  check('wood ball breaks glass (L6)', r.woodVsGlass > 0, 'broken=' + r.woodVsGlass);
-  check('fire-box chain: one hit detonates all 5 boxes in L13', r.chain === 0, 'boxes left=' + r.chain);
+  check('wood ball neither breaks nor clears the stone wall (L8, power 1.0 and 0.4)', r.woodVsStone.every(Boolean), JSON.stringify(r.woodVsStone));
+  check('steel ball breaks the stone wall (L8)', r.steelVsStone);
+  check('wood ball breaks glass (L5)', r.woodVsGlass > 0, 'broken=' + r.woodVsGlass);
+  check('fire-box chain: one hit detonates all 5 boxes in L11', r.chain === 0, 'boxes left=' + r.chain);
   check('fire ball explodes on first contact (desk)', r.fireBallGone);
 
   // 3. traps: front-facing robots that are only woken do not fall (L4 center, L14 all)
   const trap = await page.evaluate(() => {
     const T = __tt, out = {};
-    T.load(4); T.hold(true); T.wake(2); T.simulate(8); out.l4 = T.state().robots[2];
-    T.load(14); T.hold(true); T.wake(0); T.wake(1); T.wake(2); T.simulate(8); out.l14 = T.state().robots.map(r => r.defeated);
-    // side robots of L4 walk into blocking cubes and stop (shake), do not push through
-    T.load(4); T.hold(true); T.wake(0); T.simulate(1.0); out.l4sideState = T.state().robots[0].state; T.simulate(4); out.l4side = T.state().robots[0];
+    T.load(4); T.hold(true); T.fire(17, 0.45, 'wood'); T.simulate(8); out.l4 = T.state().robots[2]; out.l4b = T.state().robots[1].defeated;
+    T.load(11); T.hold(true); T.wake(0); T.wake(1); T.wake(2); T.simulate(8); out.l14 = T.state().robots.map(r => r.defeated);
+    // blocked robots of L3 walk into the blocking cube and stop (shake), do not push through
+    T.load(3); T.hold(true); T.wake(0); T.simulate(2.0); out.l4sideState = T.state().robots[0].state; T.simulate(4); out.l4side = T.state().robots[0];
     // re-wake works: wake, let it fall asleep, wake again → walks again
     T.CFG.robot.walkT = 0.6;
     T.load(2); T.hold(true); T.wake(1); T.simulate(1.5); const zA = T.state().robots[1].p[2], stA = T.state().robots[1].state;
@@ -67,21 +69,22 @@ function check(name, cond, extra) { console.log((cond ? 'PASS ' : 'FAIL ') + nam
     out.rewake = [zA, zB, stA];
     return out;
   });
-  check('L4 front robot woken only stays on desk', !trap.l4.defeated, JSON.stringify(trap.l4.p));
-  check('L14 front robots woken only stay (blocked by wall)', trap.l14.every(d => !d));
+  check('L4 order matters: hitting the right tower first frees the alarm robot but the inward robot on top falls and stays on the desk', trap.l4b && !trap.l4.defeated && trap.l4.upright, JSON.stringify(trap.l4));
+  check('L11 front robots woken only stay (blocked by books)', trap.l14.every(d => !d));
   check('robot sleeps after wind-up, re-woken robot walks again', trap.rewake[2] === 'sleep' && trap.rewake[1] < trap.rewake[0] - 0.3, JSON.stringify(trap.rewake));
-  check('L4 blocked side robot does not fall, shakes head', !trap.l4side.defeated && (trap.l4sideState === 'shake' || trap.l4sideState === 'sleep'), trap.l4sideState);
+  check('L3 blocked robot does not fall, shakes head', !trap.l4side.defeated && (trap.l4sideState === 'shake' || trap.l4sideState === 'sleep'), trap.l4sideState);
 
   // 3b. wind-up gyro: woken robots walk off ledges upright and keep walking; a toppled robot stands back up when re-woken
   const gy = await page.evaluate(() => {
     const T = __tt, out = {};
-    T.load(10); T.hold(true); T.wake(1); T.wake(2); T.simulate(6); out.l10 = T.state().robots.slice(1).map(r => r.defeated);
-    T.load(4); T.hold(true); T.wake(2); T.simulate(6); const a = T.state().robots[2]; T.wake(2); T.simulate(6); const b = T.state().robots[2];
-    out.l4 = [a.upright, a.defeated, b.defeated];
+    // L6: robot walks 3, stops behind the books (glass column in its way); without the column a second wake takes it off the edge
+    T.load(6); T.hold(true); T.wake(0); T.simulate(5); const a = T.state().robots[0];
+    T.load(1); T.hold(true); T.wake(0); T.simulate(6); out.l1 = T.state().robots[0].defeated;
+    out.l6 = [a.p[0], a.defeated];
     return out;
   });
-  check('woken outward robots on a 1-high base walk off the desk (L10 sides)', gy.l10.every(Boolean), JSON.stringify(gy.l10));
-  check('front robot walks down a 3-high tower, lands upright, stays; re-woken it walks off the front edge (L4)', gy.l4[0] && !gy.l4[1] && gy.l4[2], JSON.stringify(gy.l4));
+  check('woken robot walks off the top of a 3-high tower and the desk edge, landing gyro (L1)', gy.l1);
+  check('one wind-up walks ~3 units then stops (L6: from x=-1.0 to ~2.0, still on desk)', gy.l6[0] > 1.5 && gy.l6[0] < 2.8 && !gy.l6[1], JSON.stringify(gy.l6));
   const tip = await page.evaluate(() => {
     const T = __tt; T.load(2); T.hold(true); T.tip(1); T.simulate(2); const lying = T.robot(1).up;
     T.wake(1); T.simulate(0.8); const up = T.robot(1).up; T.simulate(5);
@@ -113,9 +116,28 @@ function check(name, cond, extra) { console.log((cond ? 'PASS ' : 'FAIL ') + nam
     check(`L${L} 3-star clear with ${SOL[L].length} shot(s) ≤ ${res.s3}`, res.exact && res.shots <= res.s3, `aim-jitter robustness ${res.wins}/${res.n}`);
   }
 
-  // 6. level layout counts (dynamic objects) match design
+  // 6. meta upgrades have a felt effect in play
+  const meta = await page.evaluate(() => {
+    const T = __tt, U = T.save.upgrades, out = {};
+    // powder: wood ball damage on stone x1 / x1.8 / x3
+    const stoneHits = lv => { U.scope = U.spare = 0; U.powder = lv; T.load(8); T.hold(true); const r = [];
+      for (let k = 0; k < 2; k++) { T.fire(18, 0.3, 'wood'); T.simulate(4); r.push(T.blocksInfo().find(b => b.m === 'stone').dead); } return r; };
+    out.powder = [0, 1, 2].map(stoneHits);
+    // spare: bonus ball sits last in the tray and is not counted for stars
+    U.powder = 0; U.spare = 1; T.load(1); T.hold(true); const a0 = T.state().ammo; T.fire(25, 0, 'spare'); T.simulate(2); const s1 = T.state();
+    T.fire(-3, 0.6333, 'wood'); const s2 = T.simulate(8);
+    out.spare = { ammo0: a0, shotsAfterSpare: s1.shots, won: s2.won, shots: s2.shots, tray: T.ui().tray };
+    // scope: longer preview at higher levels
+    U.spare = 0; out.scope = [0, 1, 2].map(lv => { U.scope = lv; T.load(9); return T.preview(0, 1).pts.length; }); U.scope = 0;
+    return out;
+  });
+  check('powder: wood balls vs the L8 stone wall — Lv0 two hits hold, Lv1 breaks on the 2nd hit, Lv2 on the 1st', JSON.stringify(meta.powder) === '[[false,false],[false,true],[true,true]]', JSON.stringify(meta.powder));
+  check('spare ball: extra tray slot "+1", firing it does not count as a shot', meta.spare.ammo0.spare === 1 && meta.spare.shotsAfterSpare === 0 && meta.spare.won && meta.spare.shots === 1 && meta.spare.tray.includes('spare:+0'), JSON.stringify(meta.spare));
+  check('scope levels lengthen the preview (L9 lob)', meta.scope[0] < meta.scope[1] && meta.scope[1] < meta.scope[2], JSON.stringify(meta.scope));
+
+  // 7. level layout counts (dynamic objects) match design
   const counts = await page.evaluate(() => __tt.LEVELS.map(l => l.e.filter(e => e.t !== 'B').length));
-  const want = [4, 11, 8, 10, 12, 15, 9, 20, 8, 11, 14, 14, 17, 11, 26];
+  const want = [4, 11, 4, 7, 14, 5, 10, 4, 16, 5, 8, 3, 7];
   check('dynamic object counts per level match design', JSON.stringify(counts) === JSON.stringify(want), JSON.stringify(counts));
 
   check('no console errors', errors.length === 0, errors.slice(0, 3).join(' | '));

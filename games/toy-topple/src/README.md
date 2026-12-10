@@ -6,10 +6,10 @@
   - 모든 수치는 스크립트 앞쪽 `CFG` 블록, 레벨 배치는 `LEVELS` 배열에 모여 있다.
 - `test/harness.js` — Playwright 공통 하네스(가짜 origin으로 페이지를 띄우고, CDN URL을 로컬 npm 패키지로 대체).
 - `test/e2e.js` — 폰 에뮬레이션(390×844, 터치) 종단 테스트.
-- `test/rules.js` — 규칙·밸런스 테스트(궤적 정확도, 재질·탄, 함정 로봇, sleep, 15레벨 별 3개 재현).
+- `test/rules.js` — 규칙·밸런스 테스트(궤적 정확도, 재질·탄, 함정 로봇, sleep, 13레벨 별 3개 재현, 업그레이드 체감: 화약 돌 파괴 횟수·예비탄 슬롯·조준경 궤적 길이).
 - `test/search.js` — 레벨별 별 3개 해법 자동 탐색(격자 탐색). 결과는 `test/solutions.json`에 옮겨 둔다.
 - `test/solutions.json` — 레벨별 별 3개 해법(yaw°, 힘 0~1, 탄 종류). 모두 정수 px 드래그로 낼 수 있는 값(yaw 0.25° 단위, 힘 1/150 단위)이다.
-- `test/robust.js` — 손 오차 견고성 측정(QA 모델: 발사마다 yaw ±1.5°, 힘 ±0.05, 정수 px로 반올림). 정책: direct(남은 첫 로봇 조준), box(폭죽 상자 조준), expert(기록 해법 + 남은 탄 재탐색).
+- `test/robust.js` — 손 오차 견고성 측정(QA 모델: 발사마다 yaw ±1.5°, 힘 ±0.05, 정수 px로 반올림). 정책: direct(남은 첫 로봇 조준), rdirect(남은 로봇 중 무작위 조준), box(폭죽 상자 조준), expert(기록 해법 + 남은 탄 재탐색). 환경변수 `JY`/`JP`로 오차 크기, `UPG='{"spare":1}'`로 업그레이드 상태를 바꿔 측정.
 
 ## 실행
 - 폰/브라우저: `index.html`을 아티팩트로 게시하거나, 아무 정적 서버로 열면 된다(인터넷 필요: jsDelivr).
@@ -28,12 +28,12 @@ cd games/toy-topple/src
 LIBS=/tmp/tt-libs/node_modules node test/e2e.js [스크린샷폴더]
 LIBS=/tmp/tt-libs/node_modules node test/rules.js
 LIBS=/tmp/tt-libs/node_modules node test/search.js 1,2,3     # 해법 탐색(느림, 레벨당 수 분)
-LIBS=/tmp/tt-libs/node_modules POL=direct,box,expert node test/robust.js 1,2,3 40 [결과.json]   # 견고성(느림)
+LIBS=/tmp/tt-libs/node_modules POL=direct,rdirect,box,expert node test/robust.js 1,2,3 40 [결과.json]   # 견고성(느림)
 ```
 
 ## 디버그 훅 `window.__tt` (게임 동작에는 영향 없음)
-- `__tt.load(n)` 레벨 n(1~15) 시작(인트로·안정화 1초 건너뜀), `__tt.map()`, `__tt.title()`
+- `__tt.load(n)` 레벨 n(1~13) 시작(인트로·안정화 1초 건너뜀), `__tt.map()`, `__tt.title()`
 - `__tt.fire(yawDeg, power01, type)` 발사(yaw: +가 오른쪽, power 0~1 → 레벨 속도 범위, 기본 10~28)
 - `__tt.preview(yaw, power01)` 궤적 미리보기 점, `__tt.state()` 상태 요약, `__tt.robot(i)` 로봇 상세
 - `__tt.hold(true)` 실시간 진행 정지, `__tt.simulate(sec)` 로직을 동기로 sec초 진행(테스트용)
-- `__tt.wake(i)` 로봇 i 깨우기, `__tt.tip(i)` 로봇 i를 눕히기(일어서기 테스트용), `__tt.fireBoxPos()` 남은 폭죽 상자 위치, `__tt.unlockAll()`, `__tt.save` 저장 객체
+- `__tt.wake(i)` 로봇 i 깨우기, `__tt.tip(i)` 로봇 i를 눕히기(일어서기 테스트용), `__tt.fireBoxPos()` 남은 폭죽 상자 위치, `__tt.unlockAll()`, `__tt.save` 저장 객체, `__tt.blocksInfo()` 블록 목록(재질·hp·위치), `__tt.ui()` 화면 표시 상태(팁·토스트·업그레이드 칩·탄 트레이·목표 표시)

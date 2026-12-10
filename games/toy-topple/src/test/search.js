@@ -5,7 +5,7 @@
 // Usage: LIBS=... node test/search.js [levels e.g. 1,2,3] → prints one JSON line per level.
 const { open } = require('./harness');
 (async () => {
-  const levels = (process.argv[2] || '1,2,3,4,5,6,7,8,9,10,11,12,13,14,15').split(',').map(Number);
+  const levels = (process.argv[2] || '1,2,3,4,5,6,7,8,9,10,11,12,13').split(',').map(Number);
   const { browser, page, errors } = await open();
   page.setDefaultTimeout(0);
   for (const L of levels) {
