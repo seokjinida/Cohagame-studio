@@ -48,7 +48,7 @@ function play(style, seed, upgRule = 'cheap60', maxMin = 30) {
     if (st.p.stack.length > (st._ln || 0)) lastPick = st.t; st._ln = st.p.stack.length;
     if (st.t - stuck.t > 2) { if (d.path && hyp(st.p.x - stuck.x, st.p.z - stuck.z) < 0.3) { const a = Math.atan2(0 - st.p.x, 1.5 - st.p.z) + (d.rng() - 0.5) * 1.5; escDir = [Math.sin(a), Math.cos(a)]; esc = 0.6; } stuck = { t: st.t, x: st.p.x, z: st.p.z }; }
     const sp0 = st.stats.spills; S.step(st, inp, C.dt);
-    if (firstWarn < 0 && st.p.stack.length && S.risk(st) >= 0.6) firstWarn = st.t;
+    if (firstWarn < 0 && st.p.stack.length && require("./drivers").shownLevel(st) >= 1) firstWarn = st.t;
     if (firstSale < 0 && st.stats.earned > 0) firstSale = st.t;
     const b = st.built.join(), u = JSON.stringify(st.upg);
     // director metric: from the last purchase until something (next pad remainder or any upgrade) is affordable with money in hand

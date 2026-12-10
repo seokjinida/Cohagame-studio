@@ -5,10 +5,15 @@
 //   beeline  : careless, but aims straight at the target (no path), sliding along props.
 //   slow     : always mag 0.5.   low2: careless but leaves the source with 2 slots.
 //   novice   : careless thumb at first; after its 2nd spill it eases to mag 0.6 when the gauge turns red (learns from the tip). delay 0.5-1.0 s, aim noise 8 deg, sloppy waypoints.
+// Gauge (since fix 4d582e8): drivers read the DISPLAYED level = max(st.warn predictive level, level from current r), as the game
+// draws it, and react only after it has been shown for REACT s (human reaction). Set QA_GAUGE=r to use the old r-only rule.
 const path = require('path');
 const { load } = require(path.resolve(__dirname, '../../src/test/load-sim.js'));
 const S = load(), C = S.CFG;
 const hyp = Math.hypot, D2R = Math.PI / 180;
+const REACT = +(process.env.QA_REACT || 0.25);
+// displayed gauge level 0/1/2, as drawn by the game (predictive level never below the current-r level)
+function shownLevel(st) { const r = S.risk(st), lr = r >= C.sway.danger ? 2 : r >= C.sway.warn ? 1 : 0; return process.env.QA_GAUGE === 'r' ? lr : Math.max(st.warn || 0, lr); }
 
 const STY = {
   careless: { rot: 1800, noise: 6, delay: [0.15, 0.4], sw: [0.15, 0.6] },
@@ -45,12 +50,15 @@ function steer(d, st, arriveR) {
   const want = Math.atan2(dx, dz) + d.aimErr * D2R;
   if (d.thMag === 0) d.th = want; else { const m = P.rot * D2R * C.dt, da = angBetween(d.th, want); d.th += Math.max(-m, Math.min(m, da)); }
   let mag = P.mag || 1;
-  const r = S.risk(st), loaded = p.stack.length > 0;
+  const loaded = p.stack.length > 0, lv = shownLevel(st);
+  // how long has the gauge shown >= yellow / red (reaction delay)
+  d.y0 = lv >= 1 ? (d.y0 == null ? st.t : d.y0) : null; d.r0 = lv >= 2 ? (d.r0 == null ? st.t : d.r0) : null;
+  const seenY = d.y0 != null && st.t - d.y0 >= REACT, seenR = d.r0 != null && st.t - d.r0 >= REACT;
   if (P.careful && loaded) {
     let bend = 0; if (!last) { const nx = d.path[d.wi + 1]; bend = Math.abs(angBetween(Math.atan2(dx, dz), Math.atan2(nx[0] - wp[0], nx[1] - wp[1]))) / D2R; }
-    if ((bend >= 45 && dist < 1.2) || (last && dist < 1.5) || r >= 0.6 || Math.abs(angBetween(d.th, want)) > 30 * D2R) mag = 0.5;
+    if ((bend >= 45 && dist < 1.2) || (last && dist < 1.5) || seenY || Math.abs(angBetween(d.th, want)) > 30 * D2R) mag = 0.5;
   }
-  if (P.learn && loaded && st.stats.spills >= 2 && r >= 0.85) mag = 0.6;
+  if (P.learn && loaded && st.stats.spills >= 2 && seenR) mag = 0.6;
   d.thMag = mag;
   return { x: Math.sin(d.th) * mag, z: Math.cos(d.th) * mag };
 }
@@ -80,4 +88,4 @@ function routeTest({ style, seed, preset, upg, src, dst, minutes, feed }) {
   return { style, carries, full, spillRateFull: full ? spilledFull / full : 0, spilledAny, earnedPerMin: st.stats.earned / minutes, legSec: legT.reduce((a, b) => a + b, 0) / Math.max(1, legT.length), reasons };
 }
 let this_full = false;
-module.exports = { S, C, STY, mkDriver, goTo, steer, pause, routeTest };
+module.exports = { shownLevel, S, C, STY, mkDriver, goTo, steer, pause, routeTest };
