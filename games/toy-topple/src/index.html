@@ -269,7 +269,7 @@ const CFG = {
   mats: {
     wood:  { den: 0.6, hp: 100, fr: 0.5, re: 0.1,  score: 100 },
     glass: { den: 0.8, hp: 25,  fr: 0.3, re: 0.1,  score: 50 },
-    stone: { den: 2.0, hp: 900, fr: 0.6, re: 0.05, score: 250 },
+    stone: { den: 5.0, hp: 600, fr: 0.6, re: 0.05, score: 250 },
     fire:  { den: 0.5, hp: 20,  fr: 0.5, re: 0.1,  score: 150 },
   },
   ammo: {
@@ -282,7 +282,7 @@ const CFG = {
     powder: { name: '화약',   cost: [50, 110], mult: [1, 1.2, 1.4], label: '위력', desc: ['×1.0', '×1.2', '×1.4'] },
     spare:  { name: '예비탄', cost: [60, 120], label: '나무공', desc: ['+0', '+1', '+2'] },
   },
-  sizes: { C: [1,1,1], L: [0.5,2,0.5], P: [3,0.4,1], S: [2,0.3,2], M: [2,2.4,0.35], X: [1,1,1] },
+  sizes: { C: [1,1,1], L: [0.5,2,0.5], P: [3,0.4,1], S: [2,0.3,2], M: [2,2.4,0.35], X: [1,1,1], W: [1,1,2] },
   col: {
     woodA: 0xE2AE6C, woodB: 0xEDC48A, glass: 0x9FE3F5, stoneA: 0x9AA3AD, stoneB: 0x8A939E,
     fire: 0xE8443A, band: 0xFFD23F, deskTop: 0xC98B5B, deskSide: 0xA86B42, carpet: 0x2A2245,
@@ -1711,6 +1711,7 @@ window.__tt = {
   },
   fireBoxes() { return G.blocks.filter(b => b.m === 'fire' && !b.dead).length; },
   fireBoxPos() { return G.blocks.filter(b => b.m === 'fire' && !b.dead).map(b => [b.body.position.x, b.body.position.y, b.body.position.z]); },
+  blocksInfo() { return G.blocks.map(b => ({ t: b.t, m: b.m, dead: b.dead, hp: Math.round(b.hp), p: [b.body.position.x, b.body.position.y, b.body.position.z].map(v => +v.toFixed(2)) })); },
   balls() { return G.balls.filter(b => !b.dead).map(b => [b.body.position.x, b.body.position.y, b.body.position.z]); },
   unlockAll() { for (let i = 0; i < 15; i++) save.stars[i] = Math.max(save.stars[i], 1); },
 };
