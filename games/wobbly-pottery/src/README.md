@@ -35,7 +35,9 @@ LIBS=/path/to/node_modules node test/e2e.js [스크린샷폴더]   # 약 1~2분
 - `maneuver(code)`: C1~C7 최대 r(h = 1.0, s = 0). `maneuverInfo(code, {h, s, spill, n})`: 쏟아짐과 이유까지.
 - `runBot(profile, seconds, opts)`: 헤드리스 봇. `opts = { seed, scenario: 'full' | 'bowlLine', rack, rope, shoes, noGrace }`. 실시간보다 훨씬 빠르게 돈다(30분 ≈ 0.5초).
 - `setTimeScale(x)`: 실시간 진행 배율.
+- 상태의 `warn`(0 초록 / 1 노랑 / 2 빨강)이 예측 경고 단계다. `WPSim.warnLevel(st, ix, iz)`, `WPSim.aheadR(st, ix, iz, T)`(스틱을 유지할 때 T초 안의 최대 r)로 직접 계산할 수 있다. 빨강을 늦춰 버티면 `save` 이벤트와 `stats.saves`가 늘어난다.
+- `runBot` 결과의 `cycleTime`: 경로 운반의 출발-출발 간격(왕복 시간).
 
 ## 수치 위치
-- `CFG.sway`(ω0, ζ, K, 속도 평활 spTau, 높이 계수 hAdd/hDiv, 임계 T), `CFG.accel`, `CFG.props`(소품 위치), `CFG.priceMul`, `CFG.cust`, `CFG.appr`, `CFG.botNoise`(봇 손 오차).
+- `CFG.sway`(ω0, ζ, K, 속도 평활 spTau, 높이 계수 hAdd/hDiv, 임계 T), `CFG.accel`, `CFG.speeds`·`CFG.upgrades`(짚신은 빈손일 때만, `maxSpeed`), `CFG.predict`(예측 경고), `CFG.props`(소품 위치), `CFG.priceMul`, `CFG.cust`, `CFG.appr`, `CFG.botNoise`(봇 손 오차).
 - 봇 novice의 업그레이드 규칙은 설계대로다. `WPSim.PROFILES.novice.upgMax = 0.6`으로 "다음 패드 가격의 60% 이하인 업그레이드만 먼저 산다" 규칙을 시험할 수 있다(기본은 꺼짐).

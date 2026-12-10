@@ -13,7 +13,7 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#3a3129;overscroll-behavior:none}
 body{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Segoe UI",Roboto,sans-serif;color:var(--ink);font-weight:800;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #frame{position:absolute;top:0;bottom:0;left:0;right:0;overflow:hidden;touch-action:none;background:#BFE3F0}
-@media (orientation:landscape){#frame{left:50%;right:auto;width:calc(100vh * 9 / 19.5);transform:translateX(-50%);box-shadow:0 0 40px rgba(0,0,0,.5)}}
+@media (orientation:landscape){#money{min-width:0;font-size:16px;padding:4px 8px 4px 4px}.coin{width:18px;height:18px}.coin:after{left:5px;top:5px}#hud .row{gap:4px}#hud .ibtn{width:38px;height:38px}#prog{font-size:12px}#frame{left:50%;right:auto;width:calc(100vh * 9 / 19.5);transform:translateX(-50%);box-shadow:0 0 40px rgba(0,0,0,.5)}}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block}
 .hidden{display:none!important}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation;background:none}
@@ -28,6 +28,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .pop{font-size:22px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.45),0 0 6px rgba(0,0,0,.3)}
 .pop.reason{font-size:28px;color:#fff;-webkit-text-stroke:1px #7a1c15;text-shadow:0 3px 0 #E2483D,0 5px 8px rgba(0,0,0,.4);text-align:center;line-height:1.05}
 .pop.reason small{display:block;font-size:15px;-webkit-text-stroke:0;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.5)}
+.pop.saved{font-size:22px;color:#fff;text-shadow:0 2px 0 #3f8a43,0 4px 6px rgba(0,0,0,.35)}
 .pop.full{font-size:18px;color:var(--danger);text-shadow:0 2px 0 #fff}
 .pop.money{color:var(--gold);text-shadow:0 2px 0 #6b4a00}
 .heart{font-size:20px;color:#ff5d7a;text-shadow:0 2px 0 #fff}
@@ -40,7 +41,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .coin:after{content:"";position:absolute;left:8px;top:8px;width:8px;height:8px;background:rgba(43,38,34,.85);border-radius:1px}
 #money.bump{animation:bump .4s}
 @keyframes bump{30%{transform:scale(1.18)}}
-#prog{flex:1;max-width:150px;text-align:center;color:#fff;font-size:14px;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+#prog{flex:1;max-width:150px;white-space:nowrap;text-align:center;color:#fff;font-size:14px;text-shadow:0 1px 2px rgba(0,0,0,.5)}
 #prog .bar{height:8px;border-radius:5px;background:rgba(43,38,34,.45);overflow:hidden;margin-top:3px}
 #prog .bar i{display:block;height:100%;background:var(--gold);width:0;transition:width .4s}
 .ibtn{pointer-events:auto;width:46px;height:46px;border-radius:15px;background:rgba(43,38,34,.78);display:flex;align-items:center;justify-content:center;color:#fff}
@@ -60,7 +61,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #joy .base{position:absolute;width:120px;height:120px;left:-60px;top:-60px;border-radius:50%;background:rgba(255,255,255,.28);border:2px solid rgba(255,255,255,.55)}
 #joy .knob{position:absolute;width:44px;height:44px;left:-22px;top:-22px;border-radius:50%;background:rgba(255,255,255,.92);border:4px solid var(--safe);box-shadow:0 2px 6px rgba(0,0,0,.25)}
 /* hint */
-#hint{position:absolute;left:50%;bottom:calc(var(--sab) + 16%);transform:translateX(-50%);pointer-events:none;z-index:4;text-align:center;color:#fff;font-size:18px;text-shadow:0 2px 3px rgba(0,0,0,.5)}
+#hint{position:absolute;left:50%;bottom:calc(var(--sab) + 16%);transform:translateX(-50%);white-space:nowrap;pointer-events:none;z-index:4;text-align:center;color:#fff;font-size:18px;text-shadow:0 2px 3px rgba(0,0,0,.5)}
 #hint .finger{width:44px;height:44px;margin:0 auto 6px;border-radius:50%;background:rgba(255,255,255,.8);border:3px solid rgba(43,38,34,.4);animation:drag 1.4s ease-in-out infinite}
 @keyframes drag{0%{transform:translateY(40px);opacity:0}15%{opacity:1}70%{transform:translateY(-40px);opacity:1}100%{transform:translateY(-40px);opacity:0}}
 /* sheet */
@@ -290,13 +291,17 @@ const GM = root.GameMeta;
 // ---------- all tunable numbers live here ----------
 const CFG = {
   dt: 1 / 60,
-  speeds: [3.5, 4.0, 4.5], accel: 12, turnRate: 720, playerR: 0.4,
+  speeds: [3.5, 4.3, 5.0, 5.6], accel: 12, turnRate: 720, playerR: 0.4,
   sway: { omega0: 4.5, zetaStop: 0.7, zetaFast: 0.35, vRef: 3.5, K: 37, afTau: 0.05, spTau: 0.8, hAdd: 0.6, hDiv: 2.0, T: 24, warn: 0.6, danger: 0.85 },
+  // shoes: the speed bonus applies only with empty hands; anything on the rack walks at speeds[0], and the tower never feels
+  // the part of the velocity above speeds[0], so buying shoes does not raise the spill risk (B-03)
+  // predictive gauge (design 4-3): look ahead with the stick held as it is, and with a hard 90 deg turn from here
+  predict: { horizon: 0.8, holdRed: 0.9, holdYellow: 0.75, turnYellow: 1.0, minSpeed: 1.0, saveMag: 0.6 },
   spill: { frac: 0.35, grace: 2, protect: 0.8, stagger: 0.5, staggerSpeed: 0.5, keep: 0.4 },
   pickInt: 0.12, dropInt: 0.10, zoneR: 1.0, cashR: 1.3,
   cust: { interval: 2.5, maxQ: 4, take: 0.25, speed: 1.6, orders: { pot: [2, 4], bowl: [1, 3], jar: [1, 2] } },
   priceMul: 0.9,
-  appr: { cap: 3, speed: 2.6 },
+  appr: { cap: 3, speed: 2.6, suniHold: 12 },
   map: { x0: -6, x1: 6, z0: -10, z1: 10 },
   items: {
     pot:     { h: 0.28, slots: 1, value: 4,  name: '화분' },
@@ -304,16 +309,16 @@ const CFG = {
     bowl:    { h: 0.22, slots: 1, value: 9,  name: '백자 사발' },
     rawJar:  { h: 0.40, slots: 2, value: 0,  name: '날항아리' },
     bisque:  { h: 0.40, slots: 2, value: 0,  name: '초벌 항아리' },
-    jar:     { h: 0.40, slots: 2, value: 24, name: '청자 항아리' },
+    jar:     { h: 0.40, slots: 2, value: 42, name: '청자 항아리' },
   },
   wheels: {
     potWheel:  { pos: [-4.5, 0],   size: [1.2, 1.2], zone: [-3.3, 0],   item: 'pot',     interval: 0.8, max: 12, pad: -1 },
-    bowlWheel: { pos: [-4.5, 5],   size: [1.2, 1.2], zone: [-3.3, 5],   item: 'rawBowl', interval: 1.0, max: 12, pad: 1 },
-    jarWheel:  { pos: [-2, 8.5],   size: [1.2, 1.2], zone: [-2, 7.3],   item: 'rawJar',  interval: 1.6, max: 8,  pad: 4 },
+    bowlWheel: { pos: [-4.5, 5],   size: [1.2, 1.2], zone: [-3.3, 5],   item: 'rawBowl', interval: 0.8, max: 12, pad: 1 },
+    jarWheel:  { pos: [-2, 8.5],   size: [1.2, 1.2], zone: [-2, 7.3],   item: 'rawJar',  interval: 1.2, max: 8,  pad: 4 },
   },
-  kiln:  { pos: [0, 4], size: [2.4, 2.0], inZone: [-1.8, 4], outZone: [1.8, 4], time: 1.2, slots: 3, inMax: 16, outMax: 16, pad: 2,
+  kiln:  { pos: [0, 4], size: [2.4, 2.0], inZone: [-1.8, 4], outZone: [1.8, 4], time: 1.2, slots: 4, inMax: 16, outMax: 24, pad: 2,
            map: { rawBowl: 'bowl', rawJar: 'bisque' } },
-  glaze: { pos: [4.5, 5], size: [1.6, 1.2], inZone: [3.8, 6.0], outZone: [4.5, 3.6], time: 1.0, slots: 1, inMax: 8, outMax: 8, pad: 5,
+  glaze: { pos: [4.5, 5], size: [1.6, 1.2], inZone: [3.8, 6.0], outZone: [4.5, 3.6], time: 1.0, slots: 2, inMax: 8, outMax: 8, pad: 5,
            map: { bisque: 'jar' } },
   bench: { pos: [4.8, 0], size: [1.2, 1.0], zone: [3.6, 0], pad: 0 },
   stall: { box: [-4.5, 4.5, -5.6, -4.4], lanes: [
@@ -327,19 +332,19 @@ const CFG = {
   ],
   pads: [
     { id: 'bench',  name: '공방 작업대', price: 20,  pos: [4.8, 0],  size: [1.2, 1.0] },
-    { id: 'bowlWheel', name: '사발 물레', price: 60, pos: [-4.5, 5], size: [1.2, 1.2] },
-    { id: 'kiln',   name: '오름가마', price: 100, pos: [0, 4],   size: [2.4, 2.0] },
-    { id: 'dolsoe', name: '견습생 돌쇠', price: 180, pos: [-5.0, -2.4], size: [1.0, 1.0] },
-    { id: 'jarWheel', name: '항아리 물레', price: 240, pos: [-2, 8.5], size: [1.2, 1.2] },
-    { id: 'glaze',  name: '유약 공방', price: 320, pos: [4.5, 5], size: [1.6, 1.2] },
-    { id: 'suni',   name: '견습생 순이', price: 420, pos: [-5.0, 2.6], size: [1.0, 1.0] },
-    { id: 'sign',   name: '장터 현판', price: 800, pos: [0, -9],  size: [2.4, 1.0] },
+    { id: 'bowlWheel', name: '사발 물레', price: 295, pos: [-4.5, 5], size: [1.2, 1.2] },
+    { id: 'kiln',   name: '오름가마', price: 210, pos: [0, 4],   size: [2.4, 2.0] },
+    { id: 'dolsoe', name: '견습생 돌쇠', price: 235, pos: [-5.0, -2.4], size: [1.0, 1.0] },
+    { id: 'jarWheel', name: '항아리 물레', price: 285, pos: [-2, 8.5], size: [1.2, 1.2] },
+    { id: 'glaze',  name: '유약 공방', price: 235, pos: [4.5, 5], size: [1.6, 1.2] },
+    { id: 'suni',   name: '견습생 순이', price: 300, pos: [-5.0, 2.6], size: [1.0, 1.0] },
+    { id: 'sign',   name: '장터 현판', price: 440, pos: [0, -9],  size: [2.4, 1.0] },
   ],
   padR: 1.0,
   upgrades: {
-    rack:  { name: '지게',   values: [4, 6, 8, 10, 12],      costs: [30, 80, 170, 300] },
-    rope:  { name: '새끼줄', values: [0, 0.15, 0.28, 0.38], costs: [50, 140, 280] },
-    shoes: { name: '짚신',   values: [3.5, 4.0, 4.5],        costs: [60, 160] },
+    rack:  { name: '지게',   values: [3, 6, 9, 12],          costs: [30, 100, 180] },
+    rope:  { name: '새끼줄', values: [0, 0.15, 0.28, 0.38], costs: [35, 55, 80] },
+    shoes: { name: '짚신',   values: [3.5, 4.3, 5.0, 5.6],   costs: [20, 45, 80] },   // walking speed with empty hands only (loaded = speeds[0])
   },
   start: { pos: [0.5, -1.5], potStock: 0 },
   botNoise: { deg: 6, tau: 0.3, swR: [0.15, 0.5] },   // bots: human hand error (aim wander) and late/early corner switching
@@ -387,7 +392,10 @@ function ev(st, e) { if (st.emit) { e.t = st.t; st.events.push(e); if (st.events
 // ---------- derived ----------
 const cap = st => UPG.value('rack', st.upg.rack);
 const ropeS = st => st.ropeOverride != null ? st.ropeOverride : UPG.value('rope', st.upg.rope);
-const maxSpeed = st => UPG.value('shoes', st.upg.shoes);
+function shoeLight(st) {   // 1 = shoe bonus on (empty hands), 0 = barefoot speed (anything on the rack). B-03
+  const p = st.p; return !p.stack.length && p.hOverride == null ? 1 : 0;
+}
+function maxSpeed(st) { const b = CFG.speeds[0], v = UPG.value('shoes', st.upg.shoes); return v <= b ? v : b + (v - b) * shoeLight(st); }
 function slotsUsed(stack) { let s = 0; for (const t of stack) s += CFG.items[t].slots; return s; }
 function stackH(stack) { let h = 0; for (const t of stack) h += CFG.items[t].h; return h; }
 function hFactor(st) { const p = st.p; return p.hOverride != null ? p.hOverride : (stackH(p.stack) + CFG.sway.hAdd) / CFG.sway.hDiv; }
@@ -462,18 +470,56 @@ function targetRoom(st, t) {
   if (t.lane != null) return t.open ? CFG.stall.displayMax - st.lanes[t.lane].display : 0;
   const f = st[t.fac], c = CFG[t.fac]; return c.inMax - f.inQ.length;
 }
+// an item is only picked up if a built facility or an open lane can take it (no dead load, e.g. raw bowls before the kiln)
+function hasTaker(st, it) { for (const t of dropTargets(st)) if (t.open && t.accepts.includes(it)) return true; return false; }
 function takeFrom(st, s, room) {   // returns type or null
   if (s.kind === 'wheel') {
     const w = st.wheels[s.key], it = CFG.wheels[s.key].item;
-    if (w.stock > 0 && CFG.items[it].slots <= room) { w.stock--; return it; } return null;
+    if (w.stock > 0 && CFG.items[it].slots <= room && hasTaker(st, it)) { w.stock--; return it; } return null;
   }
   const q = st[s.fac].outQ;
-  for (let i = q.length - 1; i >= 0; i--) if (CFG.items[q[i]].slots <= room) return q.splice(i, 1)[0];
+  for (let i = q.length - 1; i >= 0; i--) if (CFG.items[q[i]].slots <= room && hasTaker(st, q[i])) return q.splice(i, 1)[0];
   return null;
 }
 function putTo(st, t, type) {
   if (t.lane != null) st.lanes[t.lane].display++;
   else st[t.fac].inQ.push(type);
+}
+
+// ---------- predictive warning ----------
+// Integrates the same movement + sway equations ahead (no collisions) with the stick held at (ix, iz); returns the max r.
+function aheadR(st, ix, iz, T) {
+  const p = st.p, SW = CFG.sway, dt = CFG.dt, n = Math.round(T / dt);
+  let vx = p.vx, vz = p.vz, afx = p.afx, afz = p.afz, thx = p.thx, thz = p.thz, wx = p.wx, wz = p.wz, spf = p.spf || 0;
+  const vmax = maxSpeed(st) * (p.stagger > 0 ? CFG.spill.staggerSpeed : 1), tx = ix * vmax, tz = iz * vmax, lim = CFG.accel * dt, vb = CFG.speeds[0];
+  const force = SW.K * hFactor(st) * (1 - ropeS(st)), w0 = SW.omega0, al = 1 - Math.exp(-dt / SW.afTau), sb = 1 - Math.exp(-dt / SW.spTau);
+  let mx = hyp(thx, thz);
+  for (let i = 0; i < n; i++) {
+    const pvx = vx, pvz = vz; let dvx = tx - vx, dvz = tz - vz; const dl = hyp(dvx, dvz);
+    if (dl > lim) { dvx *= lim / dl; dvz *= lim / dl; }
+    vx += dvx; vz += dvz;
+    const kN = Math.min(1, vb / Math.max(1e-9, hyp(vx, vz))), kP = Math.min(1, vb / Math.max(1e-9, hyp(pvx, pvz)));   // as in step()
+    afx += ((vx * kN - pvx * kP) / dt - afx) * al; afz += ((vz * kN - pvz * kP) / dt - afz) * al;
+    spf += (hyp(vx, vz) - spf) * sb;
+    const zeta = lerp(SW.zetaStop, SW.zetaFast, clamp(spf / SW.vRef, 0, 1));
+    wx += (-w0 * w0 * thx - 2 * zeta * w0 * wx - force * afx) * dt; wz += (-w0 * w0 * thz - 2 * zeta * w0 * wz - force * afz) * dt;
+    thx += wx * dt; thz += wz * dt;
+    const r = hyp(thx, thz); if (r > mx) mx = r;
+  }
+  return mx / SW.T;
+}
+// 0 green, 1 yellow, 2 red. Red: keeping the stick as it is will spill (or r >= danger now).
+// Yellow: r >= warn now, the held stick is heading to a high r, or a hard 90 deg turn from this speed would spill.
+function warnLevel(st, ix, iz) {
+  const P = CFG.predict, SW = CFG.sway, p = st.p, r = risk(st);
+  const mag = hyp(ix, iz), nx = mag > 1 ? ix / mag : ix, nz = mag > 1 ? iz / mag : iz;
+  const rh = aheadR(st, nx, nz, P.horizon);
+  st.predR = rh;
+  if (r >= SW.danger || rh >= P.holdRed) return 2;
+  if (r >= SW.warn || rh >= P.holdYellow) return 1;
+  const sp = hyp(p.vx, p.vz);
+  if (sp >= P.minSpeed) { const ux = p.vx / sp, uz = p.vz / sp; if (Math.max(aheadR(st, -uz, ux, P.horizon), aheadR(st, uz, -ux, P.horizon)) >= P.turnYellow) return 1; }
+  return 0;
 }
 
 // ---------- spill ----------
@@ -492,7 +538,7 @@ function doSpill(st) {
   const th = hyp(p.thx, p.thz) || 1;
   const e = { type: 'spill', items: lost, k, reason, x: p.x, z: p.z, vx: p.vx, vz: p.vz, dx: p.thx / th, dz: p.thz / th, n };
   p.thx *= S.keep; p.thz *= S.keep; p.wx = p.wz = 0; p.protect = S.protect; p.stagger = S.stagger;
-  st.stats.spills++; st.stats.lost += k; st.bigArmed = false;
+  st.stats.spills++; st.stats.lost += k; st.bigArmed = false; st.redEp = null;
   if (st.carry) st.carry.spilled += k;
   if (st.t - st.lastSpillT > CFG.slowmo.cooldown) st.slowT = CFG.slowmo.dur;
   st.lastSpillT = st.t; st.lastReason = reason;
@@ -525,7 +571,10 @@ function step(st, input, dt) {
     const m = CFG.turnRate * Math.PI / 180 * dt; p.face += clamp(d, -m, m);
   }
   // --- filtered acceleration
-  const ax = (p.vx - pvx) / dt, az = (p.vz - pvz) / dt, al = 1 - Math.exp(-dt / SW.afTau);
+  // the tower feels the walking velocity only up to the base (barefoot) speed: the straw shoes' extra speed is never a jolt,
+  // so braking from shoe speed into a pickup or turning on the light return leg costs no more sway than barefoot (B-03)
+  const vb = CFG.speeds[0], kN = Math.min(1, vb / Math.max(1e-9, hyp(p.vx, p.vz))), kP = Math.min(1, vb / Math.max(1e-9, hyp(pvx, pvz)));
+  const ax = (p.vx * kN - pvx * kP) / dt, az = (p.vz * kN - pvz * kP) / dt, al = 1 - Math.exp(-dt / SW.afTau);
   p.afx += (ax - p.afx) * al; p.afz += (az - p.afz) * al;
   // reason accumulator (heading frame, ~0.35 s memory) for the spill label
   { const fx = Math.sin(p.face), fz = Math.cos(p.face), f = p.afx * fx + p.afz * fz, l = -p.afx * fz + p.afz * fx;
@@ -541,6 +590,10 @@ function step(st, input, dt) {
   p.wz += (-w0 * w0 * p.thz - 2 * zeta * w0 * p.wz - force * p.afz) * dt;
   p.thx += p.wx * dt; p.thz += p.wz * dt;
   if (!st.noSpill && !empty && p.protect <= 0 && hyp(p.thx, p.thz) >= SW.T && p.stack.length > 0) doSpill(st);
+  st.warn = empty || p.protect > 0 ? 0 : warnLevel(st, ix, iz);
+  // "버텨 냈다": a red episode that ends without a spill after the player eased the stick (mag <= saveMag)
+  if (st.warn === 2) { if (!st.redEp) st.redEp = { t0: st.t, eased: false }; if (mag <= CFG.predict.saveMag) st.redEp.eased = true; }
+  else if (st.warn === 0 && st.redEp) { if (st.redEp.eased) { st.stats.saves = (st.stats.saves || 0) + 1; ev(st, { type: 'save', x: p.x, z: p.z }); } st.redEp = null; }
   // --- zones: pickup & drop
   const room = cap(st) - slotsUsed(p.stack);
   p.pickT += dt; p.dropT += dt;
@@ -690,7 +743,9 @@ function stepApprentices(st, dt) {
       if (slotsUsed(a.stack) >= CFG.appr.cap) { a.mode = 'toDst'; }
     } else if (a.mode === 'drop') {
       const tg = dropTargets(st).find(t => t.key === R.dstKey);
-      if (a.t >= CFG.dropInt && a.stack.length && targetRoom(st, tg) > 0) { putTo(st, tg, a.stack.pop()); a.t = 0; ev(st, { type: 'adrop', who: a.kind }); }
+      // Suni waits while 12+ finished bowls are already waiting at the kiln, so jars still get kiln slots
+      const hold = a.kind === 'suni' && st.kiln.outQ.filter(t => t === 'bowl').length >= CFG.appr.suniHold;
+      if (a.t >= CFG.dropInt && a.stack.length && targetRoom(st, tg) > 0 && !hold) { putTo(st, tg, a.stack.pop()); a.t = 0; ev(st, { type: 'adrop', who: a.kind }); }
       if (!a.stack.length) a.mode = 'toSrc';
     }
     const vx = (a.x - ox) / dt, vz = (a.z - oz) / dt;
@@ -718,14 +773,20 @@ function guide(st) {
     if (best) return { pos: best.zone, kind: 'drop' };
   }
   const cash = st.lanes.map((l, i) => [l.cash, i]).filter(c => c[0] > 0).sort((a, b) => b[0] - a[0]);
-  if (ap >= 0 && cash.length && money + cashTotal(st) >= padPrice(ap) - st.pads[ap]) return { pos: cashZ(cash[0][1]), kind: 'cash' };
+  // collect cash when it completes the next pad, or once a sizable pile is waiting (so the next purchase is not delayed)
+  if (ap >= 0 && cash.length && (money + cashTotal(st) >= padPrice(ap) - st.pads[ap] || cashTotal(st) >= Math.max(30, 0.15 * (padPrice(ap) - st.pads[ap])))) return { pos: cashZ(cash[0][1]), kind: 'cash' };
   // a line that earns money: most downstream source with stock
   const order = [['glazeOut', 5], ['kilnOut', 2], ['jarWheel', 5], ['bowlWheel', 2], ['potWheel', -1]];
+  // most downstream source that can fill at least half the jige; otherwise the one with the most takeable stock
+  let fb = null, fbN = 0; const half = cap(st) / 2;
   for (const [k, need] of order) {
     const s = pickSources(st).find(x => x.key === k); if (!s || (need >= 0 && !st.built[need])) continue;
     if (k === 'bowlWheel' && st.built[6]) continue; if (k === 'potWheel' && st.built[3] && st.built[2]) continue;
-    if (srcStock(st, s).n > 0) return { pos: s.zone, kind: 'pick' };
+    let n = 0; for (const t of srcStock(st, s).types) if (hasTaker(st, t)) n += CFG.items[t].slots;
+    if (n >= half) return { pos: s.zone, kind: 'pick' };
+    if (n > fbN) { fbN = n; fb = s; }
   }
+  if (fb) return { pos: fb.zone, kind: 'pick' };
   if (cash.length) return { pos: cashZ(cash[0][1]), kind: 'cash' };
   return { pos: CFG.wheels.potWheel.zone, kind: 'pick' };
 }
@@ -753,7 +814,7 @@ function fromSave(d, seed) {
     for (const f of ['kiln', 'glaze']) if (s[f]) { st[f].inQ = (s[f].inQ || []).filter(t => CFG.items[t]); st[f].outQ = (s[f].outQ || []).filter(t => CFG.items[t]); }
     if (s.display) st.lanes.forEach((l, i) => { l.display = s.display[i] | 0; l.cash = (s.cash || [])[i] | 0; });
     if (s.carry) st.p.stack = s.carry.filter(t => CFG.items[t]).slice(0, 12);
-    if (s.pos) { st.p.x = +s.pos[0] || st.p.x; st.p.z = +s.pos[1] || st.p.z; }
+    if (Array.isArray(s.pos)) { const x = +s.pos[0], z = +s.pos[1], M = CFG.map; if (Number.isFinite(x) && Number.isFinite(z)) { st.p.x = clamp(x, M.x0, M.x1); st.p.z = clamp(z, M.z0, M.z1); } }
     if (d.stats) Object.assign(st.stats, d.stats, { sold: Object.assign({ pot: 0, bowl: 0, jar: 0 }, d.stats.sold || {}) });
     st.done = !!d.done; st.free = !!d.free; st.doneT = d.doneT == null ? -1 : d.doneT; if (Array.isArray(d.stamps)) st.stamps = d.stamps.slice(0, 3).map(Boolean);
     st.seenHint = !!d.seenHint; st.tipShown = !!d.tipShown; st.graceLeft = d.graceLeft == null ? CFG.spill.grace : d.graceLeft | 0;
@@ -791,6 +852,14 @@ function segHits(ax, az, bx, bz, r) {   // Liang-Barsky segment vs rect [x0,x1,z
 const inRect = (x, z, r) => x > r[0] && x < r[1] && z > r[2] && z < r[3];
 function findPath(st, ax, az, bx, bz) {
   const R = CFG.playerR, hard = navRects(st, R + 0.08), soft = navRects(st, R + 0.35), M = CFG.map;
+  // a start point pushed against a facility can lie inside its padded rect: plan from the nearest edge instead
+  // (the edge point itself is not returned as a waypoint; it is at most a few cm away)
+  // (only edges that lead onto walkable floor: never out past the map border or into another facility)
+  for (const r of hard) if (inRect(ax, az, r)) { const e = 0.02;
+    const c = [[ax - r[0], r[0] - e, az], [r[1] - ax, r[1] + e, az], [az - r[2], ax, r[2] - e], [r[3] - az, ax, r[3] + e]]
+      .filter(([, x, z]) => x >= M.x0 + R && x <= M.x1 - R && z >= M.z0 + R && z <= M.z1 - R && !hard.some(h => h !== r && inRect(x, z, h)))
+      .sort((u, v) => u[0] - v[0]);
+    if (c.length) { ax = c[0][1]; az = c[0][2]; } }
   const clear = (x0, z0, x1, z1) => { for (const r of hard) { if (inRect(x0, z0, r) || inRect(x1, z1, r)) continue; if (segHits(x0, z0, x1, z1, r)) return false; } return true; };
   if (clear(ax, az, bx, bz)) return [[bx, bz]];
   const nodes = [[ax, az], [bx, bz]];
@@ -885,7 +954,7 @@ function nextDrop(st) {   // nearest open target that accepts something in the s
   }
   return best;
 }
-const LINE_VALUE = { pot: 4, rawBowl: 6, bowl: 9, rawJar: 13, bisque: 18, jar: 24 };
+const LINE_VALUE = { pot: 4, rawBowl: 6, bowl: 9, rawJar: 22, bisque: 31, jar: 42 };
 function chooseSource(bot, st) {
   const p = st.p; let best = null, bs = -1;
   const C = cap(st);
@@ -1024,6 +1093,7 @@ function runBot(profile, seconds, opts) {
     sold: Object.assign({}, st.stats.sold), spills: st.stats.spills, lost: st.stats.lost,
     carries: route.length, fullCarries: full.length, spilledFull, spillRate: full.length ? spilledFull / full.length : 0,
     carryTime: full.length ? full.reduce((a, c) => a + c.dur, 0) / full.length : 0,
+    cycleTime: route.length > 1 ? (route[route.length - 1].t0 - route[0].t0) / (route.length - 1) : 0,   // departure to departure (loaded leg + empty return)
     upg: Object.assign({}, st.upg), maxR, warnSeen, bestStack: st.stats.bestStack, frames,
   };
 }
@@ -1059,7 +1129,7 @@ function maneuver(code, opts) {
   return { maxR, reasons, spills: st.stats.spills };
 }
 
-root.WPSim = { guide, rebuildUpg, _resetObs: () => { obsCache.key = ''; }, botGo, CFG, UPG, create, step, risk, cap, slotsUsed, stackH, hFactor, activePad, padPrice, laneOpen, wheelBuilt, pickSources, dropTargets, srcStock,
+root.WPSim = { aheadR, warnLevel, maxSpeed, shoeLight, guide, rebuildUpg, _resetObs: () => { obsCache.key = ''; }, botGo, CFG, UPG, create, step, risk, cap, slotsUsed, stackH, hFactor, activePad, padPrice, laneOpen, wheelBuilt, pickSources, dropTargets, srcStock,
   obstacles, findPath, toSave, fromSave, applyPreset, runBot, maneuver, mkBot, botInput, PROFILES, canBuyHere, buy, cashTotal, inZone, mulberry32, LANE_OF };
 })(typeof window !== 'undefined' ? window : globalThis);
 /* ==== end WPSim ==== */
@@ -1119,6 +1189,7 @@ const SFX = {
   coin() { tone(1318, 0.08, 'square', 0.07); tone(1760, 0.14, 'square', 0.07, null, 0.06); },
   build() { tone(110, 0.3, 'sine', 0.5, 0.5); noise(0.25, 0.3, 300, 0.8); tone(1046, 0.6, 'sine', 0.18, null, 0.12); tone(1568, 0.5, 'sine', 0.1, null, 0.16); },
   tick() { tone(2200, 0.03, 'square', 0.06); },
+  save() { tone(660, 0.08, 'triangle', 0.14); tone(990, 0.16, 'triangle', 0.14, null, 0.07); },
   crash() { noise(0.35, 0.55, 2500, 0.6); tone(2600, 0.25, 'triangle', 0.12, 1.4); tone(3400, 0.18, 'sine', 0.08, 0.8, 0.05); },
   buy() { tone(784, 0.1, 'triangle', 0.2); tone(1046, 0.1, 'triangle', 0.2, null, 0.08); tone(1318, 0.2, 'triangle', 0.2, null, 0.16); },
   fail() { tone(220, 0.15, 'square', 0.1, 0.8); },
@@ -1441,7 +1512,7 @@ const sndToggles = sndBtns.map(b => GM.soundToggle({ button: b, get: () => sound
 const UPG_INFO = {
   rack:  { icon: '<svg viewBox="0 0 48 48"><path d="M14 44 20 6M34 44 28 6M16 34h16M17 26h14M18 18h12M19 10h10" stroke="#7A4E2D" stroke-width="4" stroke-linecap="round"/></svg>', val: v => v + '칸', toast: (l, v) => `지게 Lv${l}: ${v}칸` },
   rope:  { icon: '<svg viewBox="0 0 48 48"><rect x="15" y="6" width="18" height="36" rx="6" fill="#C8673F"/><path d="M12 16h24M12 26h24M12 36h24" stroke="#b8955a" stroke-width="5" stroke-linecap="round"/></svg>', val: v => '흔들림 −' + Math.round(v * 100) + '%', toast: (l, v) => `새끼줄 Lv${l}: 흔들림 −${Math.round(v * 100)}%` },
-  shoes: { icon: '<svg viewBox="0 0 48 48"><path d="M8 32c0-8 6-14 14-14l6 4c4 3 9 3 13 4 3 1 3 6 0 7H10c-1 0-2-.5-2-1z" fill="#c9a15a" stroke="#7A4E2D" stroke-width="3"/><path d="M4 40h8M14 42h8" stroke="#d9c7a7" stroke-width="3" stroke-linecap="round"/></svg>', val: v => '속도 ' + v.toFixed(1), toast: (l) => `짚신 Lv${l}: 빨라짐` },
+  shoes: { icon: '<svg viewBox="0 0 48 48"><path d="M8 32c0-8 6-14 14-14l6 4c4 3 9 3 13 4 3 1 3 6 0 7H10c-1 0-2-.5-2-1z" fill="#c9a15a" stroke="#7A4E2D" stroke-width="3"/><path d="M4 40h8M14 42h8" stroke="#d9c7a7" stroke-width="3" stroke-linecap="round"/></svg>', val: v => '속도 ' + v.toFixed(1), toast: (l) => `짚신 Lv${l}: 빈손일 때만 빨라짐` },
 };
 const cardsEl = $('cards'), cards = {};
 for (const id of ['rack', 'rope', 'shoes']) {
@@ -1474,7 +1545,10 @@ function refreshHud(dt) {
 }
 let tipT = 0;
 function showTip(text, dur) { const t = $('tip'); t.textContent = text; t.classList.remove('hidden'); t.style.opacity = 1; tipT = dur; }
-function toast(text) { GM.toast($('toasts'), text, { ms: 2500 }); }
+function toast(text) {   // newest toast at the bottom, older ones pushed up so each stays readable (B-05)
+  const box = $('toasts'); for (const el of box.children) el.style.bottom = (parseFloat(el.style.bottom) || 0) + 40 + 'px';
+  GM.toast(box, text, { ms: 2500 });
+}
 
 // ======================= game modes =======================
 let mode = 'loading';   // loading | title | play | celebrate | done
@@ -1510,7 +1584,7 @@ function resetVisuals() {
 
 // ======================= events -> feedback =======================
 const REASON = { turn: '급회전!', stop: '급정지!', start: '급출발!' };
-let flashPart = { id: null, t: 0 }, camShake = 0, lastTick = 0;
+let flashPart = { id: null, t: 0 }, camShake = 0, lastTick = 0, lastSavePop = -1e9;
 function handleEvents() {
   for (const e of st.events) {
     switch (e.type) {
@@ -1523,6 +1597,7 @@ function handleEvents() {
       case 'buyFail': { SFX.fail(); const c = cards[e.id]; if (c) { c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); } break; }
       case 'full': pop('full', '가득!', e.zone[0], 1.6, e.zone[1], 1.0); break;
       case 'spill': spillFx(e); break;
+      case 'save': if (performance.now() - lastSavePop > 3000) { lastSavePop = performance.now(); SFX.save(); pop('saved', '버텼다!', e.x, 2.8, e.z, 1.0, 0.6); } break;
       case 'done': mode = 'celebrate'; celebrateT = 2.5; SFX.done(); release(); $('sheet').classList.remove('open'); $('flash').style.opacity = 0.6; setTimeout(() => $('flash').style.opacity = 0, 250); break;
     }
   }
@@ -1545,7 +1620,8 @@ function spillFx(e) {
 function towerBase() { const p = st.p, f = p.face; return new THREE.Vector3(p.x - Math.sin(f) * 0.42, 0.68, p.z - Math.cos(f) * 0.42); }
 let walkPhase = 0, titleT = 0;
 const tmpQ = new THREE.Quaternion(), axis = new THREE.Vector3();
-function riskColor(r, prot, t) { if (prot) return '#9a9a9a'; if (r >= C.sway.danger) return (Math.floor(t * 8) % 2) ? '#E2483D' : '#ff9d94'; if (r >= C.sway.warn) return '#F5C03A'; return '#6CC070'; }
+// colour follows the predictive warning level st.warn (0 green, 1 yellow, 2 red), not only the current tilt
+function riskColor(lv, prot, t) { if (prot) return '#9a9a9a'; if (lv >= 2) return (Math.floor(t * 8) % 2) ? '#E2483D' : '#ff9d94'; if (lv >= 1) return '#F5C03A'; return '#6CC070'; }
 function updateVisuals(dt, now) {
   const p = st.p, t = now / 1000;
   // player
@@ -1555,7 +1631,7 @@ function updateVisuals(dt, now) {
   player.rotation.y = p.face;
   player.rotation.x = p.stagger > 0 ? Math.sin(t * 30) * 0.12 : 0;
   if (jigeLevel !== st.upg.rack) { jigeLevel = st.upg.rack; buildJige(jigeLevel); }
-  const shoeCol = ['#b49a6a', '#d8bf86', '#f3dfa6'][st.upg.shoes];
+  const shoeCol = ['#b49a6a', '#d8bf86', '#f3dfa6', '#ffe9b0'][st.upg.shoes];
   shoes.forEach((s, i) => { s.material = mat(shoeCol); s.position.z = 0.03 + Math.sin(walkPhase + i * Math.PI) * 0.12 * Math.min(1, sp / 2); });
   if (st.upg.shoes > 0 && sp > 2 && Math.random() < dt * 10 * st.upg.shoes) dust(p.x - Math.sin(p.face) * 0.3, 0.08, p.z - Math.cos(p.face) * 0.3, 1, 0.2, 0.6);
   // part flash on purchase
@@ -1569,7 +1645,8 @@ function updateVisuals(dt, now) {
   const stack = mode === 'title' ? ['pot', 'pot', 'bowl', 'bowl', 'pot'] : p.stack;
   const base = towerBase(); let H = 0; for (const tp of stack) H += C.items[tp].h; H = Math.max(H, 0.01);
   axis.set(dirz, 0, -dirx);
-  const glow = r >= C.sway.danger ? '#E2483D' : r >= C.sway.warn ? '#F5C03A' : null;
+  const lv = mode === 'title' ? 0 : Math.max(st.warn || 0, r >= C.sway.danger ? 2 : r >= C.sway.warn ? 1 : 0),   // predicted level, never below the current tilt
+    glow = lv >= 2 ? '#E2483D' : lv >= 1 ? '#F5C03A' : null;
   let y = 0;
   for (let i = 0; i < tower.length; i++) {
     const tw = tower[i], tp = stack[i];
@@ -1581,7 +1658,7 @@ function updateVisuals(dt, now) {
     tw.g.visible = true;
     tw.g.position.set(base.x + dirx * d, base.y + y + (tw.settle > 0 ? tw.settle / 0.15 * 0.2 : 0), base.z + dirz * d);
     tw.g.quaternion.setFromAxisAngle(axis, rad * yc / H);
-    if (i === stack.length - 1 && r >= C.sway.danger) tw.g.position.x += Math.sin(t * 60) * 0.03;
+    if (i === stack.length - 1 && lv >= 2) tw.g.position.x += Math.sin(t * 60) * 0.03;
     let sc = 1; if (tw.pop > 0) { tw.pop -= dt; sc = 1 + 0.25 * Math.sin(Math.PI * Math.max(0, tw.pop) / 0.25); }
     tw.g.scale.set(sc, sc, sc);
     if (glow) tw.m.material.emissive.set(glow).multiplyScalar(0.45); else tw.m.material.emissive.setRGB(0, 0, 0);
@@ -1596,7 +1673,7 @@ function updateVisuals(dt, now) {
     b.quaternion.setFromAxisAngle(axis, rad * yc / H); tmpQ.setFromAxisAngle(_v.set(1, 0, 0), Math.PI / 2); b.quaternion.multiply(tmpQ);
   });
   // gauge + joystick colour
-  const prot = p.protect > 0, col = riskColor(r, prot, t), hasStack = p.stack.length > 0 && mode !== 'title';
+  const prot = p.protect > 0, col = riskColor(lv, prot, t), hasStack = p.stack.length > 0 && mode !== 'title';
   gaugeRing.visible = gaugeEdge.visible = gaugeSec.visible = hasStack;
   if (hasStack) setGauge(p.x, p.z, dirx, dirz, r, col);
   knob.style.borderColor = hasStack ? col : '#6CC070';
@@ -1604,7 +1681,7 @@ function updateVisuals(dt, now) {
   if (hasStack) { cntLabel.style.display = ''; cntLabel.textContent = S.slotsUsed(p.stack) + '/' + S.cap(st); place(cntLabel, base.x, base.y + H + 0.3, base.z, 0, 0); } else cntLabel.style.display = 'none';
   // sound: creak and warning tick
   if (creakG && AC) { const v = hasStack && r >= C.sway.warn && soundOn ? Math.min(0.5, (r - 0.5) * 0.8) : 0; creakG.gain.setTargetAtTime(v, AC.currentTime, 0.05); creakF.frequency.setTargetAtTime(700 + r * 600, AC.currentTime, 0.1); }
-  if (hasStack && r >= C.sway.danger && !prot && now - lastTick > 250) { lastTick = now; SFX.tick(); vib(20); }
+  if (hasStack && lv >= 2 && !prot && now - lastTick > 250) { lastTick = now; SFX.tick(); vib(20); }
   // facilities
   pads.forEach((pd, i) => {
     const built = st.built[i], active = S.activePad(st) === i && mode !== 'title';
@@ -1729,7 +1806,7 @@ window.__qa = {
   setInput(dx, dy) { input.x = dx; input.z = dy; },
   tick(frames) { for (let i = 0; i < (frames | 0); i++) S.step(st, stepInput(), C.dt); return this.state(); },
   live(on) { qaManual = on === false; },
-  state() { const p = st.p; return { t: st.t, money: st.money, pos: [p.x, p.z], vel: [p.vx, p.vz], face: p.face, stack: p.stack.slice(), slots: S.slotsUsed(p.stack), cap: S.cap(st), theta: [p.thx, p.thz], r: S.risk(st), protect: p.protect, stagger: p.stagger,
+  state() { const p = st.p; return { t: st.t, money: st.money, pos: [p.x, p.z], vel: [p.vx, p.vz], face: p.face, stack: p.stack.slice(), slots: S.slotsUsed(p.stack), cap: S.cap(st), theta: [p.thx, p.thz], r: S.risk(st), warn: st.warn || 0, protect: p.protect, stagger: p.stagger,
     pads: st.pads.slice(), built: st.built.slice(), upg: Object.assign({}, st.upg), stats: JSON.parse(JSON.stringify(st.stats)), done: st.done, free: st.free, mode, graceLeft: st.graceLeft, stamps: st.stamps.slice(),
     lanes: st.lanes.map(l => ({ display: l.display, cash: l.cash, queue: l.queue.length })), kiln: { in: st.kiln.inQ.length + st.kiln.slots.length, out: st.kiln.outQ.slice() }, glaze: { in: st.glaze.inQ.length + st.glaze.slots.length, out: st.glaze.outQ.slice() },
     wheels: Object.fromEntries(Object.keys(st.wheels).map(k => [k, st.wheels[k].stock])), appr: st.appr.map(a => ({ kind: a.kind, x: a.x, z: a.z, n: a.stack.length, mode: a.mode })), activePad: S.activePad(st), seenHint: st.seenHint, fps }; },
