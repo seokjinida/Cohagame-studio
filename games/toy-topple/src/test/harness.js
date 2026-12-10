@@ -36,7 +36,7 @@ async function open(opts = {}) {
     });
   }
   if (opts.initSave) {
-    await page.addInitScript(s => { try { localStorage.setItem('toy-topple.v1', s); } catch (e) {} }, JSON.stringify(opts.initSave));
+    await page.addInitScript(([k, s]) => { try { if (!sessionStorage.getItem('__seeded')) { localStorage.setItem(k, s); sessionStorage.setItem('__seeded', '1'); } } catch (e) {} }, [opts.initSaveKey || 'toy-topple.v2', JSON.stringify(opts.initSave)]);
   }
   await page.goto(ORIGIN);
   if (!opts.blockCdn) await page.waitForFunction(() => window.__ttReady === true, null, { timeout: 30000 });

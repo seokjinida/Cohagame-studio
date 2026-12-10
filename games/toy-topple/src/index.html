@@ -74,12 +74,12 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #upg{position:absolute;left:calc(var(--sal) + 12px);top:calc(var(--sat) + 104px);display:flex;flex-direction:column;align-items:flex-start;gap:5px}
 .chip{font-size:13px;padding:3px 9px;border-radius:10px;background:rgba(43,47,92,.78);border:2px solid #FFD23F;color:#FFD23F}
 .chip.pw{border-color:#FF7A3A;color:#FFB08a}
-#tip{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 62px);max-width:250px;font-size:14px;line-height:1.35;text-align:center;
+#tip{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 62px);max-width:300px;font-size:14px;line-height:1.35;text-align:center;white-space:pre-line;word-break:keep-all;width:max-content;
   background:rgba(43,47,92,.82);border-radius:12px;padding:6px 12px;color:#fff;border:2px solid rgba(255,255,255,.25)}
-#toast{position:absolute;left:12px;right:12px;bottom:calc(var(--sab) + 92px);text-align:center;font-size:15px;line-height:1.5;z-index:13;
-  background:rgba(43,47,92,.94);border:3px solid #5BE37D;border-radius:16px;padding:8px 12px;color:#fff}
+#toast{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 178px);width:max-content;max-width:300px;text-align:left;font-size:13px;line-height:1.45;z-index:13;white-space:nowrap;
+  background:rgba(43,47,92,.94);border:2px solid #5BE37D;border-radius:12px;padding:5px 10px;color:#fff}
 #toast.in{animation:toastIn .35s cubic-bezier(.3,1.6,.5,1)}
-@keyframes toastIn{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+@keyframes toastIn{from{transform:translate(-50%,-14px);opacity:0}to{transform:translateX(-50%);opacity:1}}
 .ammo.bonus{border-color:#F2C14E;background:rgba(120,82,10,.85)}
 .ammo.bonus.sel{border-color:#FFD23F}
 .ammo.bonus .cnt{background:#2fae5a}
@@ -265,6 +265,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
 // =====================================================================
 const CFG = {
   gravity: -15,
+  introCam: { dur: 1.3, a0: 0.62, r: 11, h: 7.5, lookY: 0.8, lookZ: -1.5 },   // level intro orbit (start angle ×π, radius, height above look point)
   cam: { y: 12.5, zOff: 11, lookY: 0.0, lookZ: -0.5, margin: 2, minW: 7, shiftY: 0.07, cannonScale: 0.8 },
   vMin: 10, vMax: 28, dragDead: 15, dragFull: 150, yawSens: 0.25, yawMax: 25,
   reload: 0.6, preview: [0.9, 1.3, 1.8], dotStep: 0.06,
@@ -278,7 +279,7 @@ const CFG = {
            size: [0.7, 1.0, 0.7], surprise: 0.3, jumpV: 2.1, maxAccel: 6, walkFriction: 0,
            gyroK: 9, gyroYawK: 5, gyroMaxW: 7, gyroRate: 14, hopTilt: 0.9, hopV: 2.4, hopCd: 0.6, awakeMaxExtra: 3, gyroAirV: 3 },
   step: 1/60, maxSub: 3, iters: 10, sleepSpeed: 0.15, sleepTime: 0.5,
-  maxDyn: 70, ballLife: 6, killY: -8, defeatY: -1.5, floorY: -6,
+  maxDyn: 70, ballLife: 6, killY: -8, ballOffY: -2.0, offKillY: -4.0, ballSpentV: 0.8, ballSpentT: 0.3, defeatY: -1.5, floorY: -6,
   particles: 300, shards: 140, sprites: 48,
   scoreRobot: 1000, scoreAmmo: 1500, comboBonus: 50,
   coinPerStar: 10, coinFirstClear: 5,
@@ -296,15 +297,15 @@ const CFG = {
   },
   powderFx: { flash: [1.6, 2.4, 3.2], impactR: [0, 0.9, 1.3], shake: [0, 0.08, 0.14] },
   upg: {
-    scope:  { name: '조준경', cost: [40, 90],  label: '궤적 길이', desc: ['0.9초', '1.3초', '1.8초'], toast: ['', '조준경 Lv1: 궤적이 더 길게 보여요', '조준경 Lv2: 궤적이 끝까지 보여요'] },
-    powder: { name: '화약',   cost: [50, 110], mult: [1, 1.8, 3], label: '위력', desc: ['×1', '×1.8 (나무공 두 방에 돌)', '×3 (나무공 한 방에 돌)'], toast: ['', '화약 Lv1: 공이 1.8배 세게! 나무공 두 방이면 돌도 깨져요', '화약 Lv2: 공이 3배 세게! 나무공 한 방에 돌이 깨져요'] },
-    spare:  { name: '예비탄', cost: [60, 120], label: '별에 안 세는 나무공', desc: ['+0', '+1', '+2'], toast: ['', '예비탄 +1: 별에 안 세는 나무공 1개 (탄 트레이 +1)', '예비탄 +2: 별에 안 세는 나무공 2개 (탄 트레이 +2)'] },
+    scope:  { name: '조준경', cost: [40, 90],  label: '보이는 것', desc: ['궤적', '+깨울 범위·깨어날 로봇', '+로봇이 걸어갈 길'], toast: ['', '조준경 Lv1: 깨어날 로봇에 ! 표시', '조준경 Lv2: 로봇이 걸어갈 길 표시'] },
+    powder: { name: '화약',   cost: [50, 110], mult: [1, 1.8, 3], label: '위력', desc: ['×1', '×1.8 (나무공 두 방에 돌)', '×3 (나무공 한 방에 돌)'], toast: ['', '화약 Lv1: 공 1.8배, 돌은 나무공 두 방', '화약 Lv2: 공 3배, 돌도 나무공 한 방'] },
+    spare:  { name: '예비탄', cost: [60, 120], label: '별에 안 세는 나무공', desc: ['+0', '+1', '+2'], toast: ['', '예비탄 +1: 별에 안 세는 공 1개', '예비탄 +2: 별에 안 세는 공 2개'] },
   },
   sizes: { C: [1,1,1], L: [0.5,2,0.5], P: [3,0.4,1], S: [2,0.3,2], M: [2,2.4,0.35], X: [1,1,1], W: [1,1.6,2] },
   col: {
     woodA: 0xE2AE6C, woodB: 0xEDC48A, glass: 0x9FE3F5, stoneA: 0x9AA3AD, stoneB: 0x8A939E,
     fire: 0xE8443A, band: 0xFFD23F, deskTop: 0xC98B5B, deskSide: 0xA86B42, carpet: 0x2A2245,
-    robotBody: 0x7B5CFF, robotHead: 0xB9A7FF, eye: 0xFF3B6B, key: 0xFFC93C,
+    robotBody: 0x7B5CFF, ghost: 0xC9B8FF, ghostFail: 0xFF3B6B, robotHead: 0xB9A7FF, eye: 0xFF3B6B, key: 0xFFC93C,
     barrel: 0x2F6FDE, barrelBand: 0xFFC93C, wheel: 0xE8443A,
     ballWood: 0xD9A066, ballSteel: 0xC9D1D9, ballFire: 0xFF7A1A, yellow: 0xFFD23F,
   },
@@ -329,65 +330,74 @@ function B(t, m, x, y, z) { return { t, m: t === 'X' ? 'fire' : MAT[m] || m, p: 
 function GR(t, m, xs, ys, z) { const a = []; for (const x of xs) for (const y of ys) a.push(B(t, m, x, y, z)); return a; }
 function R(x, y, z, f) { return { t: 'R', p: [x, y, z], f }; }
 function BK(x, y, z, sx, sy, sz) { return { t: 'B', p: [x, y, z], s: [sx, sy, sz] }; }
+function SW(x, y, z, nx, ny) { return { t: 'B', p: [x, y, z], s: [nx, ny, 1], stone: true }; }   // fixed stone wall (static)
 const LEVELS = [
   // ---- 1장 나무 블록과 태엽 로봇 ----
   { name: '첫 발', W: 6, D: 5, ang: 12, ammo: [['wood', 3]], s: [1, 2],
     e: [...GR('C','나',[0],[0.5,1.5,2.5],-1.6), R(0,3.5,-1.6,'b')] },
-  { name: '태엽 로봇', W: 8, D: 5, ang: 12, ammo: [['wood', 3]], s: [1, 2], tip: '근처를 맞히면 로봇이 깨어나 얼굴 쪽으로 걸어가요',
+  { name: '태엽 로봇', W: 8, D: 5, ang: 12, ammo: [['wood', 3]], s: [1, 2], tip: '근처를 맞히면 로봇이 깨어나\n얼굴 쪽으로 걸어가요',
     e: [...GR('C','나',[-1.5,-0.5,0.5,1.5],[0.5,1.5],0), R(-1.5,0.5,-1.2,'b'), R(0,0.5,-1.2,'b'), R(1.5,0.5,-1.2,'b')] },
-  { name: '막힌 길', W: 8, D: 5, ang: 12, ammo: [['wood', 3]], s: [2, 3], tip: '로봇 앞을 막은 블록을 치워 길을 열어 주세요',
+  { name: '막힌 길', W: 8, D: 5, ang: 12, ammo: [['wood', 3]], s: [2, 3], tip: '로봇 앞을 막은 블록을 치워\n길을 열어 주세요',
     e: [R(-2.0,0.5,-1.6,'l'), B('C','나',-3.4,0.5,-1.6), BK(-1.85,0.7,-1.05,1.5,1.4,0.4),
         R(2.0,0.5,-1.6,'r'), B('C','나',3.4,0.5,-1.6), BK(1.85,0.7,-1.05,1.5,1.4,0.4)] },
   { name: '알람 블록', W: 9, D: 5, ang: 14, ammo: [['wood', 3]], s: [2, 3],
     e: [BK(0,1.2,-0.15,2.6,2.4,2.7), R(-0.7,0.5,-2.0,'b'), R(0.7,0.5,-2.0,'b'),
         ...GR('C','나',[-2.3],[0.5,1.5],-1.8), ...GR('C','나',[2.3],[0.5,1.5],-1.8), R(2.3,2.5,-1.8,'l')] },
   // ---- 2장 유리 ----
-  { name: '유리 다리', W: 9, D: 5, ang: 12, ammo: [['wood', 3]], s: [2, 3], tip: '유리는 살짝만 맞아도 깨져요. 다리를 받친 유리를 노려요',
+  { name: '유리 다리', W: 9, D: 5, ang: 12, ammo: [['wood', 3]], s: [2, 3], tip: '유리는 살짝만 맞아도 깨져요\n다리를 받친 유리를 노려요',
     e: [...[-1, 1].flatMap(k => [...GR('C','유',[k * 0.5, k * 3.5],[0.5,1.5],-1.8), B('P','나',k * 2,2.2,-1.8), B('C','나',k * 3.0,2.9,-1.8), R(k * 2.0,2.9,-1.8,k < 0 ? 'l' : 'r')]),
-        BK(0,1.75,-0.9,5.0,3.5,0.5)] },
-  { name: '두 번 깨우기', W: 9, D: 5, ang: 12, ammo: [['wood', 3]], s: [2, 3], tip: '태엽은 3초만 돌아요. 멈춘 곳 근처에서 한 번 더 깨워요',
+        BK(0,1.75,-0.9,4.4,3.5,0.5)] },
+  { name: '두 번 깨우기', W: 9, D: 5, ang: 12, ammo: [['wood', 3]], s: [2, 3], tip: '태엽은 3초만 돌아요\n멈춘 곳 근처에서 한 번 더 깨워요',
     e: [BK(0.3,1.2,-0.15,3.6,2.4,2.7), R(-1.0,0.5,-2.0,'r'), ...GR('C','나',[-3.0],[0.5,1.5],-1.8), ...GR('C','유',[3.6],[0.5,1.5],-1.8)] },
   { name: '유리 성', W: 9, D: 5, ang: 12, ammo: [['wood', 4]], s: [3, 4],
     e: [...GR('C','유',[-3.5,-0.5],[0.5,1.5],-1.8), B('P','나',-2.0,2.2,-1.8), B('C','나',-3.0,2.9,-1.8), R(-2.0,2.9,-1.8,'l'),
-        BK(-1.9,1.75,-0.9,1.4,3.5,0.5),
-        R(0.7,0.5,-2.0,'r'), BK(1.15,1.2,-0.15,2.1,2.4,2.7), ...GR('C','유',[3.8],[0.5,1.5],-1.8)] },
+        BK(-1.725,1.75,-0.9,1.05,3.5,0.5),
+        R(0.7,0.5,-2.0,'r'), BK(0.8,1.2,-0.15,1.4,2.4,2.7), ...GR('C','유',[2.85],[0.5,1.5],-1.8)] },
   // ---- 3장 돌과 쇠공 ----
-  { name: '돌 문', W: 8, D: 5, ang: 12, ammo: [['wood', 2], ['steel', 1]], s: [2, 3], newAmmo: 'steel', tip: '돌은 나무공을 튕겨 내요. 쇠공이면 깨져요',
+  { name: '돌 문', W: 8, D: 5, ang: 12, ammo: [['wood', 2], ['steel', 1]], s: [2, 3], newAmmo: 'steel', tip: '돌은 나무공을 튕겨 내요\n쇠공이면 깨져요',
     e: [R(-1.2,0.5,-1.0,'l'), B('C','나',-2.8,0.5,-1.0), BK(-1.05,0.7,-0.45,1.4,1.4,0.4),
         R(1.2,0.5,-1.0,'r'), B('W','돌',2.8,0.8,-1.3), BK(1.05,0.7,-0.45,1.4,1.4,0.4)] },
-  { name: '담장 너머', W: 8, D: 5, ang: 35, v: [10, 15], pv: 1.3, ammo: [['wood', 3]], s: [2, 3], tip: '높이 쏘면 담장 너머로 떨어져요',
-    e: [...GR('C','돌',[-2.5,-1.5,-0.5,0.5,1.5,2.5],[0.5,1.5],1.4),
+  { name: '담장 너머', W: 8, D: 5, ang: 35, v: [10, 13], pv: 1.3, ammo: [['wood', 3]], s: [2, 3], tip: '높이 쏘면 담장 너머로 떨어져요',
+    e: [SW(0,1.0,1.4,6,2),
         R(-1.6,0.5,-0.8,'l'), B('C','나',-3.1,0.5,-0.8), R(1.6,0.5,-0.8,'r'), B('C','나',3.1,0.5,-0.8)] },
-  { name: '돌 요새', W: 9, D: 5, ang: 14, ammo: [['wood', 3], ['steel', 1]], s: [3, 4],
-    e: [BK(0.3,1.2,-0.15,3.6,2.4,2.7), R(-1.0,0.5,-2.0,'r'), ...GR('C','나',[-3.0],[0.5,1.5],-1.8), R(-3.0,2.5,-1.8,'r'), B('W','돌',3.6,0.8,-1.6)] },
+  { name: '돌 요새', W: 9, D: 5, ang: 14, ammo: [['wood', 2], ['steel', 1]], s: [2, 3],
+    e: [BK(0.3,1.2,-0.15,2.4,2.4,2.7), R(-0.6,0.5,-2.0,'r'), ...GR('C','나',[-2.8],[0.5,1.5],-1.8), R(-2.8,2.5,-1.8,'r'), B('W','돌',2.85,0.8,-1.6)] },
   // ---- 4장 폭죽 ----
-  { name: '폭죽 상자', W: 10, D: 5, ang: 12, ammo: [['wood', 2]], s: [1, 2], tip: '빨간 폭죽 상자를 맞히면 펑! 옆 상자도 연쇄로 터져요', mark: [[2.8,0.5,1.6]],
+  { name: '폭죽 상자', W: 10, D: 5, ang: 12, ammo: [['wood', 2]], s: [1, 2], tip: '빨간 폭죽 상자를 맞히면 펑!\n옆 상자도 연쇄로 터져요', mark: [[2.8,0.5,1.6]],
     e: [BK(0,1.2,0.4,3.6,2.4,2.0), R(-1.2,0.5,-2.1,'f'), R(0,0.5,-2.1,'f'), R(1.2,0.5,-2.1,'f'),
         B('X','',-1.2,0.5,-1.1), B('X','',0,0.5,-1.1), B('X','',1.2,0.5,-1.1), B('X','',3.0,0.5,-1.0), B('X','',2.8,0.5,1.6)] },
-  { name: '폭죽공', W: 9, D: 5, ang: 12, ammo: [['wood', 2], ['fire', 1]], s: [1, 2], newAmmo: 'fire', tip: '폭죽공은 닿자마자 터져요. 숨은 상자 앞 책에 맞혀요', mark: [[2.0,0.5,-1.4]],
+  { name: '폭죽공', W: 9, D: 5, ang: 12, ammo: [['wood', 1], ['fire', 1]], s: [1, 2], newAmmo: 'fire', tip: '폭죽공은 닿자마자 터져요\n숨은 상자 앞 책에 맞혀요', mark: [[2.0,0.5,-1.4]],
     e: [BK(-0.3,1.2,-0.05,2.9,2.4,2.9), R(-0.7,0.5,-2.0,'f'), R(0.5,0.5,-2.0,'f'), B('X','',2.0,0.5,-1.4), BK(2.0,0.8,-0.65,1.4,1.6,0.5)] },
-  { name: '장난감 성채', W: 9, D: 5, ang: 12, ammo: [['wood', 2], ['steel', 1], ['fire', 1]], s: [2, 3], mark: [[3.0,0.5,-1.1]],
-    e: [BK(0.7,1.2,0.4,2.4,2.4,2.0), R(0.2,0.5,-2.1,'f'), R(1.2,0.5,-2.1,'f'), B('X','',0.2,0.5,-1.1), B('X','',1.2,0.5,-1.1),
-        BK(3.0,0.8,-0.35,1.2,1.6,0.5), B('X','',3.0,0.5,-1.1),
-        R(-2.3,0.5,-1.0,'l'), B('W','돌',-3.6,0.8,-1.3), BK(-2.25,0.7,-0.45,1.1,1.4,0.4)] },
+  { name: '장난감 성채', W: 9, D: 5, ang: 12, ammo: [['wood', 1], ['steel', 1], ['fire', 1]], s: [2, 3], mark: [[2.7,0.5,-1.1]],
+    e: [BK(0.5,1.2,0.4,1.6,2.4,2.0), R(0.2,0.5,-2.1,'f'), R(1.2,0.5,-2.1,'f'), B('X','',0.2,0.5,-1.1), B('X','',1.2,0.5,-1.1),
+        BK(2.7,0.8,-0.35,1.2,1.6,0.5), B('X','',2.7,0.5,-1.1),
+        R(-2.0,0.5,-1.0,'l'), B('W','돌',-3.0,0.8,-1.3), BK(-1.85,0.7,-0.45,0.9,1.4,0.4)] },
 ];
 
 // =====================================================================
 // SAVE (localStorage may be missing/throw → memory only)
 // =====================================================================
-const SAVE_KEY = 'toy-topple.v1';
+// Save format v2 (13-level rework). The old 15-level save (key 'toy-topple.v1') is NOT migrated:
+// its stars/coins/upgrades belong to levels that no longer exist, so old players start fresh.
+// Only the sound setting carries over. (B-10)
+const SAVE_KEY = 'toy-topple.v2', SAVE_VER = 2, OLD_SAVE_KEYS = ['toy-topple.v1'];
 const NLV = LEVELS.length;
-const save = { stars: new Array(NLV).fill(0), coins: 0, upgrades: { scope: 0, powder: 0, spare: 0 }, sound: true, seenTutorial: false, fresh: [] };
+const save = { v: SAVE_VER, stars: new Array(NLV).fill(0), coins: 0, upgrades: { scope: 0, powder: 0, spare: 0 }, sound: true, seenTutorial: false, fresh: [] };
 try {
   const raw = window.localStorage && window.localStorage.getItem(SAVE_KEY);
-  if (raw) {
-    const s = JSON.parse(raw);
-    if (Array.isArray(s.stars)) for (let i = 0; i < NLV; i++) save.stars[i] = clamp(s.stars[i] | 0, 0, 3);
+  const s = raw ? JSON.parse(raw) : null;
+  if (s && s.v === SAVE_VER && Array.isArray(s.stars) && s.stars.length === NLV) {
+    for (let i = 0; i < NLV; i++) save.stars[i] = clamp(s.stars[i] | 0, 0, 3);
     if (typeof s.coins === 'number') save.coins = Math.max(0, s.coins | 0);
     if (s.upgrades) for (const k of ['scope', 'powder', 'spare']) save.upgrades[k] = clamp(s.upgrades[k] | 0, 0, 2);
     if (typeof s.sound === 'boolean') save.sound = s.sound;
     save.seenTutorial = !!s.seenTutorial;
     if (Array.isArray(s.fresh)) save.fresh = s.fresh.filter(k => k === 'scope' || k === 'powder' || k === 'spare');
+  } else {
+    if (s && typeof s.sound === 'boolean') save.sound = s.sound;
+    for (const k of OLD_SAVE_KEYS) {   // old-version save: keep only the sound setting, start the new levels fresh
+      try { const o = JSON.parse(window.localStorage.getItem(k) || 'null'); if (o && typeof o.sound === 'boolean') save.sound = o.sound; } catch (e) { /* ignore broken old save */ }
+    }
   }
 } catch (e) { /* memory only */ }
 function persist() { try { window.localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* memory only */ } }
@@ -643,7 +653,13 @@ const M = {
   ballFire: new THREE.MeshStandardMaterial({ color: CFG.col.ballFire, emissive: 0xff4400, emissiveIntensity: 0.3, roughness: 0.5,
     map: canvasTex(64, 32, (g, w, h) => { g.fillStyle = '#FF7A1A'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; for (let i = 0; i < 4; i++) g.fillRect(i * 16 + 4, 0, 5, h); }) }),
   fuse: std(0x222222), spark: new THREE.MeshBasicMaterial({ color: 0xFF9A2A }),
-  band: std(CFG.col.band), cone: new THREE.MeshStandardMaterial({ color: 0xFF3B6B, emissive: 0xFF3B6B, emissiveIntensity: 0.6 }),
+  band: std(CFG.col.band), cone: new THREE.MeshStandardMaterial({ color: 0xFF3B6B, emissive: 0xFF3B6B, emissiveIntensity: 0.6, depthTest: false, transparent: true }),
+  // x-ray silhouette for robots hidden behind books (B-11): drawn only where something static is in front (GreaterDepth)
+  ghostBody: new THREE.MeshBasicMaterial({ color: CFG.col.ghost, transparent: true, opacity: 0.75, depthWrite: false, depthFunc: THREE.GreaterDepth }),
+  ghostEdge: new THREE.LineBasicMaterial({ color: 0x2B1B5C, transparent: true, opacity: 0.9, depthWrite: false, depthFunc: THREE.GreaterDepth }),
+  ghostEye: new THREE.MeshBasicMaterial({ color: 0xFF5C8A, transparent: true, opacity: 1, depthWrite: false, depthFunc: THREE.GreaterDepth }),
+  ghostArrow: new THREE.MeshBasicMaterial({ color: 0xFFE27A, transparent: true, opacity: 0.95, depthWrite: false, depthFunc: THREE.GreaterDepth, side: THREE.DoubleSide }),
+  faceArrow: new THREE.MeshBasicMaterial({ color: 0xFFD23F, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }),
   dot: new THREE.MeshBasicMaterial({ color: 0xffffff }),
   edgeWood: new THREE.LineBasicMaterial({ color: 0x5A3418, transparent: true, opacity: 0.55 }),
   edgeStone: new THREE.LineBasicMaterial({ color: 0x3E444C, transparent: true, opacity: 0.6 }),
@@ -653,7 +669,8 @@ const M = {
 M.ballFire.map.colorSpace = THREE.SRGBColorSpace;
 const GEO = {
   ball: new THREE.IcosahedronGeometry(0.35, 1), dot: new THREE.SphereGeometry(0.06, 8, 6), eyeRound: new THREE.CylinderGeometry(0.065, 0.065, 0.03, 10),
-  cone: new THREE.ConeGeometry(0.22, 0.45, 8), fuse: new THREE.CylinderGeometry(0.03, 0.03, 0.3, 5), spark: new THREE.SphereGeometry(0.07, 6, 4),
+  cone: new THREE.ConeGeometry(0.22, 0.45, 8),
+  faceArrow: (() => { const sh = new THREE.Shape(); sh.moveTo(0, 0.42); sh.lineTo(0.3, 0); sh.lineTo(0.12, 0); sh.lineTo(0.12, -0.2); sh.lineTo(-0.12, -0.2); sh.lineTo(-0.12, 0); sh.lineTo(-0.3, 0); sh.closePath(); return new THREE.ShapeGeometry(sh); })(), fuse: new THREE.CylinderGeometry(0.03, 0.03, 0.3, 5), spark: new THREE.SphereGeometry(0.07, 6, 4),
   antennaBall: new THREE.SphereGeometry(0.06, 8, 6), antenna: new THREE.CylinderGeometry(0.02, 0.02, 0.22, 5),
 };
 const ballMat = t => t === 'steel' ? M.ballSteel : t === 'fire' ? M.ballFire : t === 'spare' ? M.ballSpare : M.ballWood;
@@ -717,6 +734,13 @@ const floorBody = makeFloor();
 function makeBooks(e) {
   const [x, y, z] = e.p, [sx, sy, sz] = e.s;
   const g = new THREE.Group(); g.position.set(x, y, z);
+  if (e.stone) { // fixed stone wall (static, unbreakable): drawn as a grid of stone cubes
+    for (let i = 0; i < sx; i++) for (let j = 0; j < sy; j++) {
+      const c = new THREE.Color(Math.random() < 0.5 ? CFG.col.stoneA : CFG.col.stoneB); c.offsetHSL(0, 0, rand(-0.04, 0.04));
+      const m = new THREE.Mesh(boxGeo(1, 1, sz), [std(c, { roughness: 1 }), std(c, { roughness: 1 }), std(c.clone().offsetHSL(0, 0, 0.06), { roughness: 1 }), std(c, { roughness: 1 }), std(c, { roughness: 1 }), std(c, { roughness: 1 })]);
+      m.position.set(-sx / 2 + 0.5 + i, -sy / 2 + 0.5 + j, 0); m.add(new THREE.LineSegments(edgeGeo('C'), M.edgeStone)); m.castShadow = m.receiveShadow = true; g.add(m);
+    }
+  } else {
   const covers = [0x3D7DD8, 0xE8443A, 0xF2C14E, 0x4CB5AE];
   const n = Math.round(sy / 0.4), th = sy / n;
   const paper = std(0xF5EBDD, { roughness: 0.9 });
@@ -726,6 +750,7 @@ function makeBooks(e) {
     const book = new THREE.Mesh(boxGeo(w, th, d), [c, paper, c, c, paper, paper]);
     book.position.set((i % 2 ? 0.05 : -0.04), -sy / 2 + th * (i + 0.5), 0); book.rotation.y = (i % 2 ? 0.02 : -0.015);
     book.castShadow = book.receiveShadow = true; g.add(book);
+  }
   }
   const body = new CANNON.Body({ type: CANNON.Body.STATIC, material: PM.static, collisionFilterGroup: GRP_STATIC });
   body.addShape(new CANNON.Box(new CANNON.Vec3(sx / 2, sy / 2, sz / 2))); body.position.set(x, y, z); body.ud = { kind: 'static' };
@@ -771,6 +796,8 @@ function makeBlock(e) {
   return blk;
 }
 
+const ghostEdgeCache = new Map();
+function ghostEdgeGeo(g) { if (!ghostEdgeCache.has(g)) ghostEdgeCache.set(g, new THREE.EdgesGeometry(g)); return ghostEdgeCache.get(g); }
 function makeRobot(e) {
   const root = new THREE.Group(); const inner = new THREE.Group(); root.add(inner);
   const bodyMat = std(CFG.col.robotBody, { roughness: 0.45, metalness: 0.15, emissive: CFG.col.robotBody, emissiveIntensity: 0.18 });
@@ -805,12 +832,22 @@ function makeRobot(e) {
   const axle = new THREE.Mesh(boxGeo(0.05, 0.05, 0.12), M.key); axle.position.z = -0.04; keyPivot.add(axle);
   const k1 = new THREE.Mesh(boxGeo(0.34, 0.1, 0.04), M.key); k1.position.z = -0.1; keyPivot.add(k1);
   const k2 = new THREE.Mesh(boxGeo(0.1, 0.34, 0.04), M.key); k2.position.z = -0.1; keyPivot.add(k2);
-  root.traverse(o => { if (o.isMesh) o.castShadow = true; });
-  const zSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.zzz, transparent: true, depthWrite: false, opacity: 0.8, toneMapped: false }));
+  // facing arrow floating flat over the head (which way the robot will walk; readable from the high camera)
+  const arrow = new THREE.Mesh(GEO.faceArrow, M.faceArrow); arrow.rotation.x = Math.PI / 2; arrow.position.set(0, 0.82, 0.12); arrow.renderOrder = 3; inner.add(arrow);
+  root.traverse(o => { if (o.isMesh && o !== arrow) o.castShadow = true; });
+  // x-ray ghost: a copy of every part, visible only through occluders, switched on while a book hides the robot
+  const ghostMat = M.ghostBody.clone(), ghosts = [], parts = [];
+  root.traverse(o => { if (o.isMesh) parts.push(o); });
+  for (const o of parts) {
+    const gm = new THREE.Mesh(o.geometry, o.material === eyeMat ? M.ghostEye : o === arrow ? M.ghostArrow : ghostMat);
+    gm.renderOrder = o.material === eyeMat || o === arrow ? 10 : 9; gm.visible = false; o.add(gm); ghosts.push(gm);
+    if (o === torso || o === head) { const ed = new THREE.LineSegments(ghostEdgeGeo(o.geometry), M.ghostEdge); ed.renderOrder = 10; ed.visible = false; o.add(ed); ghosts.push(ed); }
+  }
+  const zSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.zzz, transparent: true, depthWrite: false, depthTest: false, opacity: 0.8, toneMapped: false }));
   zSprite.scale.setScalar(0.28); level.add(zSprite);
   const excl = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.excl, transparent: true, depthWrite: false, depthTest: false, toneMapped: false }));
   excl.scale.set(0.28, 0.56, 1); excl.visible = false; excl.renderOrder = 5; level.add(excl);
-  const cone = new THREE.Mesh(GEO.cone, M.cone); cone.rotation.x = Math.PI; cone.visible = false; level.add(cone);
+  const cone = new THREE.Mesh(GEO.cone, M.cone); cone.rotation.x = Math.PI; cone.visible = false; cone.renderOrder = 11; level.add(cone);
   level.add(root);
   const yaw = { b: Math.PI, f: 0, l: -Math.PI / 2, r: Math.PI / 2 }[e.f];
   const s = CFG.robot.size;
@@ -819,7 +856,7 @@ function makeRobot(e) {
   body.addShape(new CANNON.Box(new CANNON.Vec3(s[0] / 2, s[1] / 2, s[2] / 2)));
   body.position.set(...e.p); body.quaternion.setFromEuler(0, yaw, 0);
   root.position.set(...e.p); root.quaternion.set(body.quaternion.x, body.quaternion.y, body.quaternion.z, body.quaternion.w);
-  const r = { kind: 'robot', facing: e.f, root, inner, headPivot, eyesSleep, eyesAwake, eyeMat, bodyMat, antPivot, legs, arms, keyPivot, zSprite, excl, cone,
+  const r = { kind: 'robot', facing: e.f, root, inner, headPivot, eyesSleep, eyesAwake, eyeMat, bodyMat, antPivot, legs, arms, keyPivot, zSprite, excl, cone, arrow, ghosts, ghostMat, ghostOn: false,
     body, state: 'sleep', timer: 0, exclT: 0, grounded: false, upright: true, defeated: false, removed: false, offDesk: false,
     yaw0: yaw, awakeT: 0, hopCd: 0, touch: false, walkPhase: 0, keyAng: 0, blink: rand(2, 4), blinkT: 0, bt: 0, bpos: new CANNON.Vec3(), shakeT: 0, zT: rand(0, 1.5), tickT: 0, jumpVis: 0 };
   body.ud = r; listen(body); world.addBody(body); body.sleep();
@@ -883,10 +920,13 @@ function updateCamera(rdt) {
     CAM.titleT += rdt; const a = Math.sin(CAM.titleT * 0.25) * 0.35; const d = CAM.base.distanceTo(CAM.target) * 0.82;
     pos.set(Math.sin(a) * d * 0.45, CAM.base.y - 1.5, CAM.target.z + Math.cos(a) * d * 0.9); look.set(0, 2, -1.2);
   } else if (G && CAM.intro >= 0) {
-    const W = G.lv.W, t = CAM.intro;
-    const A = V(-W * 0.32, 4.6, 3.2), Bp = V(W * 0.32, 4.2, 3.0), lookS = V(0, 2.0, -1.8);
-    if (t < 0.8) { const k = easeInOut(t / 0.8); pos.lerpVectors(A, Bp, k); look.copy(lookS); }
-    else { const k = easeInOut(Math.min(1, (t - 0.8) / 0.5)); pos.lerpVectors(Bp, CAM.base, k); look.lerpVectors(lookS, CAM.target, k); }
+    // B-12: orbit around the desk from the back-right (robots behind the books are seen from behind, facing visible)
+    // to the cannon view. Horizontal radius stays ≥ 9 from the look point, so the camera never enters the books.
+    const I = CFG.introCam, k = easeInOut(Math.min(1, CAM.intro / I.dur));
+    const lookS = V(0, I.lookY, I.lookZ); look.lerpVectors(lookS, CAM.target, k);
+    const rel = CAM.base.clone().sub(CAM.target), Rb = Math.hypot(rel.x, rel.z);
+    const R = lerp(I.r, Rb, k), H = lerp(I.h, rel.y, k), a = I.a0 * Math.PI * (1 - k);
+    pos.set(look.x + Math.sin(a) * R, look.y + H, look.z + Math.cos(a) * R);
   } else {
     if (CAM.zoom > 0) { pos.lerp(CAM.zoomTo, CFG.slowZoom * CAM.zoom); }
     if (CAM.failOut > 0) pos.addScaledVector(CAM.dir, CAM.failOut);
@@ -903,7 +943,7 @@ function clearLevel() {
   for (const b of world.bodies.slice()) world.removeBody(b);
   world.time = 0; world.stepnumber = 0; world.contacts.length = 0; world.frictionEquations.length = 0;
   hitQueue.length = 0;
-  const sharedMats = new Set(Object.values(M)), sharedGeo = new Set([...Object.values(geoCache), ...Object.values(GEO), ...Object.values(edgeCache)]);
+  const sharedMats = new Set(Object.values(M)), sharedGeo = new Set([...Object.values(geoCache), ...Object.values(GEO), ...Object.values(edgeCache), ...ghostEdgeCache.values()]);
   while (level.children.length) {
     const o = level.children.pop();
     o.traverse(c => {
@@ -1169,7 +1209,7 @@ function robotsPost() {
       if (alive === 0 && !G.slowmoDone && G.robots.length > 0) startSlowmo(r);
     }
     if (!r.defeated && p.y < CFG.defeatY) defeatRobot(r);
-    if (p.y < CFG.killY) { r.removed = true; world.removeBody(r.body); r.root.visible = false; r.zSprite.visible = false; r.excl.visible = false; }
+    if (p.y < CFG.killY || (r.defeated && p.y < CFG.offKillY)) { r.removed = true; world.removeBody(r.body); r.root.visible = false; r.zSprite.visible = false; r.excl.visible = false; }
   }
 }
 function defeatRobot(r) {
@@ -1230,11 +1270,16 @@ function physicsStep(h) {
   for (const b of G.balls) {
     if (b.dead) continue;
     const age = G.t - b.born;
-    if (b.body.position.y < CFG.killY) removeBall(b);
+    if (b.body.position.y < CFG.ballOffY) removeBall(b);   // fell off the desk: gone (no floor rolling that delays the result)
     else if (age > CFG.ballLife) removeBall(b);
-    else if (age > CFG.ballLife - 0.3) b.shrink = (age - (CFG.ballLife - 0.3)) / 0.3;
+    else {
+      // spent ball (almost stopped): fades out quickly so the result is not held up by a ball creeping on the desk
+      const sp = b.body.velocity.length(); b.slowT = (age > 0.5 && sp < CFG.ballSpentV) ? (b.slowT || 0) + h : 0;
+      if (b.slowT > CFG.ballSpentT) { b.fadeT = (b.fadeT || 0) + h; b.shrink = Math.max(b.shrink, b.fadeT / 0.25); if (b.fadeT >= 0.25) { removeBall(b); continue; } }
+      if (age > CFG.ballLife - 0.3) b.shrink = Math.max(b.shrink, (age - (CFG.ballLife - 0.3)) / 0.3);
+    }
   }
-  for (const b of G.blocks) if (!b.dead && b.body.position.y < CFG.killY) { b.dead = true; world.removeBody(b.body); level.remove(b.mesh); }
+  for (const b of G.blocks) if (!b.dead && b.body.position.y < CFG.offKillY) { b.dead = true; world.removeBody(b.body); level.remove(b.mesh); }
   if (G.phase === 'aim' || G.phase === 'settle') {
     if (G.reloadT > 0) { G.reloadT -= h; if (G.reloadT <= 0 && G.queued) { const q = G.queued; G.queued = null; fire(q.yaw, q.v); } }
   }
@@ -1246,7 +1291,7 @@ function tickReal(rdt) {
   if (G.slowmo > 0) { G.slowmo -= rdt; CAM.zoom = Math.min(1, CAM.zoom + rdt / 0.25); if (G.slowmo <= 0) G.slowmo = 0; }
   else if (CAM.zoom > 0) CAM.zoom = Math.max(0, CAM.zoom - rdt / 0.3);
   timeScale = G.slowmo > 0 ? CFG.slowScale : 1;
-  if (CAM.intro >= 0) { CAM.intro += rdt; if (CAM.intro >= 1.3) endIntro(); }
+  if (CAM.intro >= 0) { CAM.intro += rdt; if (CAM.intro >= CFG.introCam.dur) endIntro(); }
   if (G.phase === 'won') {
     if (G.slowmo <= 0) { G.endT += rdt; if (G.endT >= CFG.resultDelay && !G.resultShown) { G.resultShown = true; finishWin(); } }
   } else if (G.phase === 'lost') {
@@ -1311,8 +1356,48 @@ function showPreview(yaw, v, alpha = 1) {
   }
   if (hit) { aimRing.visible = true; aimRing.position.copy(hit).addScaledVector(hitN, 0.03); aimRing.lookAt(hit.clone().add(hitN)); aimRing.material.opacity = alpha; }
   else aimRing.visible = false;
+  showScope(hit, alpha);
 }
-function hidePreview() { for (const d of dots) d.visible = false; aimRing.visible = false; }
+function hidePreview() { for (const d of dots) d.visible = false; aimRing.visible = false; hideScope(); }
+// ---- scope upgrade (B-13): Lv1 = wake range at the landing point + "!" over every robot that shot would wake,
+//      Lv2 = also each such robot's walk path (green = walks off the desk, grey = stops on the desk)
+const scopeRingMat = new THREE.MeshBasicMaterial({ color: 0xFFD23F, transparent: true, opacity: 0.55, depthWrite: false, depthTest: false, side: THREE.DoubleSide });
+const scopeRing = new THREE.Mesh(new THREE.RingGeometry(CFG.robot.wakeR - 0.09, CFG.robot.wakeR, 48), scopeRingMat);
+scopeRing.rotation.x = -Math.PI / 2; scopeRing.renderOrder = 6; scopeRing.visible = false; scene.add(scopeRing);
+const scopeFill = new THREE.Mesh(new THREE.CircleGeometry(CFG.robot.wakeR - 0.09, 48), new THREE.MeshBasicMaterial({ color: 0xFFD23F, transparent: true, opacity: 0.12, depthWrite: false, depthTest: false, side: THREE.DoubleSide }));
+scopeFill.rotation.x = -Math.PI / 2; scopeFill.renderOrder = 5; scopeFill.visible = false; scene.add(scopeFill);
+const scopeExcl = [0, 1, 2, 3].map(() => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.excl, color: 0xFFD23F, transparent: true, depthWrite: false, depthTest: false, toneMapped: false })); sp.scale.set(0.3, 0.6, 1); sp.renderOrder = 8; sp.visible = false; scene.add(sp); return sp; });
+const pathMatGo = new THREE.MeshBasicMaterial({ color: 0x5BE37D, transparent: true, opacity: 0.95, depthWrite: false, depthTest: false });
+const pathMatStop = new THREE.MeshBasicMaterial({ color: 0xB8BCD8, transparent: true, opacity: 0.9, depthWrite: false, depthTest: false });
+const pathDots = []; for (let i = 0; i < 40; i++) { const d = new THREE.Mesh(GEO.dot, pathMatGo); d.scale.setScalar(1.25); d.renderOrder = 8; d.visible = false; scene.add(d); pathDots.push(d); }
+const _pathRay = new CANNON.RaycastResult();
+function hideScope() { scopeRing.visible = scopeFill.visible = false; for (const e of scopeExcl) e.visible = false; for (const d of pathDots) d.visible = false; }
+function walkPath(r) { // where a woken robot would walk: straight along its facing, stopped by the first obstacle
+  const b = r.body, p = b.position, dir = V(Math.sin(r.yaw0), 0, Math.cos(r.yaw0)), L = CFG.robot.speed * CFG.robot.walkT;
+  let len = L; _pathRay.reset();
+  world.raycastClosest(new CANNON.Vec3(p.x, p.y, p.z), new CANNON.Vec3(p.x + dir.x * (L + 0.35), p.y, p.z + dir.z * (L + 0.35)), { collisionFilterMask: GRP_STATIC | GRP_DYN, skipBackfaces: true }, _pathRay);
+  if (_pathRay.hasHit && _pathRay.body !== b) len = Math.max(0, _pathRay.distance - 0.35);
+  const end = V(p.x + dir.x * len, p.y, p.z + dir.z * len);
+  const off = Math.abs(end.x) > G.lv.W / 2 || Math.abs(end.z) > G.lv.D / 2;
+  return { from: V(p.x, p.y - 0.45, p.z), dir, len, off };
+}
+function showScope(hit, alpha) {
+  hideScope();
+  const lvl = save.upgrades.scope; if (!lvl || !hit || !G) return;
+  const pulse = 0.75 + 0.25 * Math.sin(performance.now() / 160);
+  scopeRing.visible = scopeFill.visible = true; scopeRing.position.set(hit.x, hit.y + 0.04, hit.z); scopeFill.position.copy(scopeRing.position);
+  scopeRingMat.opacity = 0.6 * alpha * pulse;
+  let ei = 0, di = 0;
+  for (const r of G.robots) {
+    const q = r.body.position; if (r.defeated || r.removed || Math.hypot(q.x - hit.x, q.z - hit.z) > CFG.robot.wakeR || Math.abs(q.y - hit.y) > 3) continue;   // flat range, like the ring
+    const bp = r.body.position;
+    if (ei < scopeExcl.length) { const e = scopeExcl[ei++]; e.visible = true; e.position.set(bp.x, bp.y + 1.3 + 0.08 * pulse, bp.z); e.material.opacity = alpha * pulse; }
+    if (lvl >= 2) {
+      const w = walkPath(r), n = Math.max(1, Math.round(w.len / 0.3));
+      for (let k = 1; k <= n && di < pathDots.length; k++) { const d = pathDots[di++]; d.visible = true; d.material = w.off ? pathMatGo : pathMatStop; d.position.copy(w.from).addScaledVector(w.dir, w.len * k / n); }
+    }
+  }
+}
 function canAim() { return G && mode === 'play' && G.phase === 'aim' && totalAmmo() > 0; }
 function aimCancel(silent) {
   if (aim.active && !silent) { aim.fade = 0.15; aim.fadeX = aim.x; aim.fadeY = aim.y; }
@@ -1610,6 +1695,16 @@ function updateAim(rdt) {
 // VISUAL SYNC
 // =====================================================================
 const _q = new THREE.Quaternion();
+const _cGhost = new THREE.Color(CFG.col.ghost), _cGhostFail = new THREE.Color(CFG.col.ghostFail), _occRay = new CANNON.RaycastResult();
+function robotOccluded(p) { // a static body (book) between the camera and the robot's head or feet?
+  const c = camera.position;
+  for (const dy of [0.45, -0.3]) {
+    _occRay.reset();
+    world.raycastClosest(new CANNON.Vec3(c.x, c.y, c.z), new CANNON.Vec3(p.x, p.y + dy, p.z), { collisionFilterMask: GRP_STATIC, skipBackfaces: true }, _occRay);
+    if (_occRay.hasHit) return true;
+  }
+  return false;
+}
 function syncVisuals(rdt, gdt) {
   if (!G) return;
   for (const b of G.blocks) {
@@ -1657,6 +1752,12 @@ function syncVisuals(rdt, gdt) {
     // "!"
     if (r.exclT > 0) { r.exclT -= rdt; r.excl.visible = true; r.excl.position.set(b.position.x, b.position.y + 1.05 + Math.sin(Math.min(1, (1 - r.exclT) * 4) * Math.PI) * 0.1, b.position.z); r.excl.material.opacity = Math.min(1, r.exclT / 0.2); }
     else r.excl.visible = false;
+    // x-ray ghost while a static object (book) hides the robot from the camera (B-11)
+    const occ = !r.defeated && robotOccluded(b.position);
+    if (occ !== r.ghostOn) { r.ghostOn = occ; for (const gm of r.ghosts) gm.visible = occ; }
+    r.arrow.visible = !r.defeated;
+    if (G.phase === 'lost' && !r.defeated) r.ghostMat.color.lerpColors(_cGhost, _cGhostFail, 0.6 + 0.4 * Math.sin(now / 0.6 * Math.PI * 2));
+    else r.ghostMat.color.copy(_cGhost);
     // fail highlight
     if (G.phase === 'lost' && !r.defeated) {
       const k = 0.5 + 0.5 * Math.sin(now / 0.6 * Math.PI * 2);
@@ -1767,6 +1868,8 @@ window.__tt = {
   fireBoxPos() { return G.blocks.filter(b => b.m === 'fire' && !b.dead).map(b => [b.body.position.x, b.body.position.y, b.body.position.z]); },
   blocksInfo() { return G.blocks.map(b => ({ t: b.t, m: b.m, dead: b.dead, hp: Math.round(b.hp), p: [b.body.position.x, b.body.position.y, b.body.position.z].map(v => +v.toFixed(2)) })); },
   balls() { return G.balls.filter(b => !b.dead).map(b => [b.body.position.x, b.body.position.y, b.body.position.z]); },
+  scopeView(yaw, power01) { showPreview(yaw, shotSpeed(power01)); const r = { ring: scopeRing.visible, excl: scopeExcl.filter(e => e.visible).length, path: pathDots.filter(d => d.visible).length, pathOff: pathDots.some(d => d.visible && d.material === pathMatGo) }; hidePreview(); return r; },
+  ghosts() { updateCamera(0); return G.robots.map(r => !r.defeated && robotOccluded(r.body.position)); },
   unlockAll() { for (let i = 0; i < NLV; i++) save.stars[i] = Math.max(save.stars[i], 1); },
 };
 

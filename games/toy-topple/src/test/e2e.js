@@ -45,7 +45,7 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: `$
     await shot(page, '05-clear');
     check('clear panel shown', await page.isVisible('#rNext'));
     check('stars/coins saved (3★ → 35 coins)', st.stars[0] === 3 && st.coins === 35, `stars=${st.stars[0]} coins=${st.coins}`);
-    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('toy-topple.v1')));
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('toy-topple.v2')));
     check('localStorage written', saved && saved.stars[0] === 3 && saved.coins === 35);
 
     // ---------- next level & cancel ----------
@@ -109,7 +109,7 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: `$
     // ---------- sound toggle persists ----------
     await page.evaluate(() => __tt.map());
     await page.click('#btnSound');
-    const snd = await page.evaluate(() => JSON.parse(localStorage.getItem('toy-topple.v1')).sound);
+    const snd = await page.evaluate(() => JSON.parse(localStorage.getItem('toy-topple.v2')).sound);
     check('sound toggle saved', snd === false);
 
     // ---------- reload keeps progress ----------
@@ -133,6 +133,21 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: `$
     const nonCdn = [...new Set(requests)].filter(u => !u.startsWith('http://toy-topple.test/') && !u.startsWith('https://cdn.jsdelivr.net/npm/'));
     check('no requests outside cdn.jsdelivr.net', nonCdn.length === 0, nonCdn.join(','));
     check('no console errors', errors.length === 0, errors.slice(0, 3).join(' | '));
+    await browser.close();
+  }
+  // ---------- 1b. old 15-level save (toy-topple.v1) → new levels start fresh, sound carries over (B-10) ----------
+  {
+    const old = { stars: new Array(15).fill(3), coins: 525, upgrades: { scope: 2, powder: 2, spare: 2 }, sound: false, seenTutorial: true, fresh: [] };
+    const { browser, page, errors } = await open({ initSave: old, initSaveKey: 'toy-topple.v1' });
+    const st = await page.evaluate(() => __tt.state());
+    check('[old save] stars/coins/upgrades start fresh', st.stars.every(s => s === 0) && st.coins === 0 && st.upgrades.scope + st.upgrades.powder + st.upgrades.spare === 0, JSON.stringify(st.stars) + ' ' + st.coins);
+    check('[old save] sound setting carried over', (await page.evaluate(() => __tt.save.sound)) === false);
+    await tap(page, 195, 500); await page.waitForTimeout(300);
+    const st2 = await page.evaluate(() => __tt.state());
+    check('[old save] title tap → level 1 (new player), level 2 locked', st2.mode === 'play' && st2.level === 1 && (await page.evaluate(() => { __tt.map(); return document.querySelector('#mapPath .node[data-level="2"]').classList.contains('locked'); })));
+    const v2 = await page.evaluate(() => { __tt.save.coins = 7; document.querySelector('#btnSound').click(); return JSON.parse(localStorage.getItem('toy-topple.v2')); });
+    check('[old save] new progress goes to the v2 key', v2 && v2.v === 2 && v2.stars.length === 13, JSON.stringify(v2));
+    check('[old save] no errors', errors.length === 0, errors.join(' | '));
     await browser.close();
   }
   // ---------- 2. localStorage throws ----------

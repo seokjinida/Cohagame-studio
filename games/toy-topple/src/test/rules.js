@@ -12,7 +12,7 @@ function check(name, cond, extra) { console.log((cond ? 'PASS ' : 'FAIL ') + nam
   // 1. preview accuracy vs. actual ball path (before contact)
   const acc = await page.evaluate(() => {
     const T = __tt, C = T.CFG; let worst = 0, worstPrev = 0;
-    for (const [L, yaw, pw] of [[1, 0, 0.3], [9, 10, 0.6], [10, -12, 0.9], [11, 20, 1.0]]) {
+    for (const [L, yaw, pw] of [[1, 0, 0.3], [9, 10, 0.95], [10, -12, 0.9], [11, 20, 1.0]]) {   // L9: speed range is 10~13 now; 0.95 clears the wall
       T.load(L); T.hold(true);
       const pv = T.preview(yaw, pw), p0 = T.muzzle(), v = T.shotVel(yaw, pw);
       T.fire(yaw, pw);
@@ -135,9 +135,16 @@ function check(name, cond, extra) { console.log((cond ? 'PASS ' : 'FAIL ') + nam
   check('spare ball: extra tray slot "+1", firing it does not count as a shot', meta.spare.ammo0.spare === 1 && meta.spare.shotsAfterSpare === 0 && meta.spare.won && meta.spare.shots === 1 && meta.spare.tray.includes('spare:+0'), JSON.stringify(meta.spare));
   check('scope levels lengthen the preview (L9 lob)', meta.scope[0] < meta.scope[1] && meta.scope[1] < meta.scope[2], JSON.stringify(meta.scope));
 
+  // 6b. scope (B-13): Lv0 nothing, Lv1 wake range + "!" over the robot the L6 alarm shot wakes, Lv2 + its walk path
+  const sc = await page.evaluate(() => { const T = __tt, U = T.save.upgrades; const o = [0, 1, 2].map(lv => { U.scope = lv; T.load(6); return T.scopeView(-20, 0.5); }); U.scope = 0; return o; });
+  check('scope: Lv0 none / Lv1 range + "!" / Lv2 + walk path', !sc[0].ring && sc[0].excl === 0 && sc[1].ring && sc[1].excl === 1 && sc[1].path === 0 && sc[2].excl === 1 && sc[2].path > 3, JSON.stringify(sc));
+  // 6c. robots hidden behind big books get the x-ray ghost (B-11)
+  const gh = await page.evaluate(() => { const T = __tt; T.save.upgrades.scope = 0; T.save.seenTutorial = true; const o = {}; for (const L of [4, 6, 7, 10, 12]) { T.load(L); o[L] = T.ghosts(); } T.load(1); o[1] = T.ghosts(); return o; });
+  check('x-ray ghost on robots behind big books (L4 back 2, L6, L7 right, L10 book robot, L12 both), none on L1', gh[4][0] && gh[4][1] && gh[6][0] && gh[7][1] && gh[10][0] && gh[12][0] && gh[12][1] && !gh[1][0], JSON.stringify(gh));
+
   // 7. level layout counts (dynamic objects) match design
   const counts = await page.evaluate(() => __tt.LEVELS.map(l => l.e.filter(e => e.t !== 'B').length));
-  const want = [4, 11, 4, 7, 14, 5, 10, 4, 16, 5, 8, 3, 7];
+  const want = [4, 11, 4, 7, 14, 5, 10, 4, 4, 5, 8, 3, 7];   // L9 stone wall is a fixed (static) wall
   check('dynamic object counts per level match design', JSON.stringify(counts) === JSON.stringify(want), JSON.stringify(counts));
 
   check('no console errors', errors.length === 0, errors.slice(0, 3).join(' | '));

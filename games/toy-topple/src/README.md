@@ -36,4 +36,5 @@ LIBS=/tmp/tt-libs/node_modules POL=direct,rdirect,box,expert node test/robust.js
 - `__tt.fire(yawDeg, power01, type)` 발사(yaw: +가 오른쪽, power 0~1 → 레벨 속도 범위, 기본 10~28)
 - `__tt.preview(yaw, power01)` 궤적 미리보기 점, `__tt.state()` 상태 요약, `__tt.robot(i)` 로봇 상세
 - `__tt.hold(true)` 실시간 진행 정지, `__tt.simulate(sec)` 로직을 동기로 sec초 진행(테스트용)
-- `__tt.wake(i)` 로봇 i 깨우기, `__tt.tip(i)` 로봇 i를 눕히기(일어서기 테스트용), `__tt.fireBoxPos()` 남은 폭죽 상자 위치, `__tt.unlockAll()`, `__tt.save` 저장 객체, `__tt.blocksInfo()` 블록 목록(재질·hp·위치), `__tt.ui()` 화면 표시 상태(팁·토스트·업그레이드 칩·탄 트레이·목표 표시)
+- `__tt.wake(i)` 로봇 i 깨우기, `__tt.tip(i)` 로봇 i를 눕히기(일어서기 테스트용), `__tt.fireBoxPos()` 남은 폭죽 상자 위치, `__tt.unlockAll()`, `__tt.save` 저장 객체, `__tt.blocksInfo()` 블록 목록(재질·hp·위치), `__tt.ui()` 화면 표시 상태(팁·토스트·업그레이드 칩·탄 트레이·목표 표시), `__tt.scopeView(yaw, power01)` 조준경 표시(범위 원·"!" 수·걸을 길 점 수), `__tt.ghosts()` 로봇별 투시 실루엣 여부
+- 저장 키는 `toy-topple.v2`(버전 2). 구버전 `toy-topple.v1`은 소리 설정만 읽는다. 테스트 하네스의 `open({ initSave, initSaveKey })`로 시작 저장을 넣을 수 있다.
