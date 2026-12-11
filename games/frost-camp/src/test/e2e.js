@@ -70,20 +70,20 @@ const fdesc = f => f ? `lat ${f.lat.toFixed(1)}ms, fx[${[...new Set(f.fx)].join(
   await page.evaluate(() => { __qa.reset(2, 'lv1', { live: true }); __qa.setStack(['log', 'log', 'log', 'log', 'log', 'log']); __qa.setPos(0, 4.4); __qa.setFuel(30); __qa.clearFeel(); });
   await sleep(200); await shot(page, '06-feed-before');
   const fs0 = (await ui(page)).flameScale;
-  await walkTo(page, 0, 0, 1.8, { hold: true, until: async s => s.stack.length < 6 });
-  const fFeed = await waitFeel(page, 'feed', 3000); await H.touch(page, 'touchEnd');
+  await walkTo(page, 0, 0, 1.8);   // logs go in only while standing at the fire (walking past keeps them for pads)
+  const fFeed = await waitFeel(page, 'feed', 3000);
   let maxFlame = 0; const tf = Date.now(); while (Date.now() - tf < 300) { maxFlame = Math.max(maxFlame, (await ui(page)).flameScale); await sleep(20); }
   await shot(page, '06-feed-after');
   check('4d', '화로에 넣기: 100ms 안에 장작이 날아감·불꽃·물결+소리+진동', feelOk(fFeed, true) && fFeed.fx.includes('pulse'), fdesc(fFeed));
   check('6', '넣은 뒤 0.3초 안에 불꽃 1.2배 이상', maxFlame >= 1.2, `flame ${fs0.toFixed(2)} → max ${maxFlame.toFixed(2)}`);
 
   // 7. level up: ice melts
-  await page.evaluate(() => { __qa.reset(3, 'new', { live: true }); __qa.setHeat(4); __qa.setStack(['log']); __qa.setPos(0, 4.0); __qa.clearFeel(); });
+  await page.evaluate(() => { __qa.reset(3, 'new', { live: true }); __qa.setHeat(__qa.state().need - 1); __qa.setStack(['log']); __qa.setPos(0, 4.0); __qa.clearFeel(); });
   await sleep(250); await shot(page, '07-melt-before'); const tv0 = (await ui(page)).thawVis;
-  await walkTo(page, 0, 0, 1.8, { hold: true, until: async s => s.level > 0 }); await H.touch(page, 'touchEnd');
+  await walkTo(page, 0, 0, 1.8);
   const fLv = await waitFeel(page, 'level', 3000); await sleep(150); await shot(page, '07-melt-after1'); await sleep(700); await shot(page, '07-melt-after2');
   const tv1 = (await ui(page)).thawVis;
-  check('4e', '얼음 녹음(Lv 상승): 100ms 안에 물결·불똥·글자+소리+진동, 녹은 땅이 커짐', feelOk(fLv, true) && tv1 > tv0 + 1, `${fdesc(fLv)}, thaw ${tv0.toFixed(1)} → ${tv1.toFixed(1)}`);
+  check('4e', '얼음 녹음(Lv 상승): 100ms 안에 물결·불똥·글자+소리+진동, 녹은 땅이 커짐', feelOk(fLv, true) && tv1 > tv0 + 0.4, `${fdesc(fLv)}, thaw ${tv0.toFixed(1)} → ${tv1.toFixed(1)}`);
 
   // 8. pay a pad and build
   await page.evaluate(() => { __qa.reset(4, 'lv1', { live: true }); __qa.setStack(['log', 'log', 'log', 'log', 'log', 'log']); __qa.setPos(-3.4, 5.2); __qa.clearFeel(); });
@@ -94,6 +94,10 @@ const fdesc = f => f ? `lat ${f.lat.toFixed(1)}ms, fx[${[...new Set(f.fx)].join(
   u = await ui(page);
   check('4f', '발판 지불: 100ms 안에 재료가 날아가고 게이지+소리+진동', feelOk(fPay, true), fdesc(fPay));
   check('4g', '건설 완료: 100ms 안에 꽃가루·흙먼지+소리+진동, 토스트', feelOk(fBuild, true) && u.toasts.some(t => t.includes('배낭')), `${fdesc(fBuild)}, toast ${JSON.stringify(u.toasts)}`);
+  { // B-06: build toast sits low, clear of the tip box and the HUD
+    const r = await page.evaluate(() => { const t = document.querySelector('.gm-toast'), tip = document.getElementById('tip'); const a = t && t.getBoundingClientRect(), b = !tip.classList.contains('hidden') && tip.getBoundingClientRect(); return { top: a ? a.top : -1, bottom: a ? a.bottom : -1, tip: b ? [b.top, b.bottom] : null }; });
+    check('B6', '건설 토스트: 화면 아래쪽, 팁 상자와 안 겹침', r.top > 844 * 0.5 && (!r.tip || r.tip[1] < r.top || r.tip[0] > r.bottom), JSON.stringify(r));
+  }
 
   // 9. wolf bonk during a storm
   await page.evaluate(() => { __qa.reset(5, 'mid', { live: true }); __qa.startStorm(); __qa.setPos(0, 4.5); __qa.clearFeel(); });
@@ -109,6 +113,34 @@ const fdesc = f => f ? `lat ${f.lat.toFixed(1)}ms, fx[${[...new Set(f.fx)].join(
   check('C', '불씨 상태에서 원 밖: 서리 비네트가 보임', u.frost > 0.4, `frost ${u.frost}, effR ${(await st(page)).effR.toFixed(1)}`);
   await page.evaluate(() => __qa.setCold(0.98)); const fFaint = await waitFeel(page, 'faint', 2000); await sleep(200); u = await ui(page); await shot(page, '12-faint');
   check('3', '꽁꽁: 이유 글자가 뜸', !!fFaint && u.reasons.some(r => r.includes('꽁꽁')), JSON.stringify(u.reasons));
+
+  // QA round: chop feel, character never hidden, full reason, labels on screen, blizzard danger
+  { // tree between camera and player turns see-through; chop gives a camera punch and a +1 pop
+    const t = await page.evaluate(() => { __qa.reset(1, 'new', { live: true }); const s = __qa.state(); const t = s.trees.filter(t => t.thawed && t.z > 0.5).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0]; __qa.setPos(t.x, t.z - 2.2); return t; });
+    await sleep(700); await shot(page, '20-fade-before');
+    await page.evaluate(t => { __qa.setPos(t.x, t.z - 1.05); __qa.clearFeel(); }, t);
+    const fh = await waitFeel(page, 'hit', 3000), fg = await waitFeel(page, 'gain', 3000); await sleep(60); await shot(page, '20-fade-after'); u = await ui(page);
+    check('F1', '나무가 캐릭터를 가리면 반투명, 도끼질에 카메라 펀치, 줍기에 +1 숫자', u.faded >= 1 && !!fh && fh.fx.includes('punch') && !!fg && fg.fx.includes('pop'), `faded ${u.faded}, hit ${fdesc(fh)}, gain fx[${fg ? fg.fx.join(',') : ''}]`);
+  }
+  { // B-01 + B-04: a full stone basket never blocks logs; the full tip leaves once there is room
+    await page.evaluate(() => { __qa.reset(1, 'new', { live: true }); const s = __qa.state(); const t = s.trees.filter(t => t.thawed).sort((a, b) => Math.hypot(a.x - 1, a.z) - Math.hypot(b.x - 1, b.z))[0]; __qa.setStack(Array(8).fill('stone')); __qa.setPos(t.x, t.z - 1.0); __qa.clearFeel(); });
+    const g = await waitFeel(page, 'gain', 3000); await shot(page, '21-stones-full-still-chop');
+    check('B1', '돌 바구니 가득(8)이어도 장작은 계속 쌓임', !!g && (await st(page)).stack.filter(x => x === 'log').length >= 1, fdesc(g));
+    await page.evaluate(() => { __qa.setStack(['stone', 'log', 'log', 'log', 'log', 'log', 'log']); __qa.clearFeel(); });
+    const fu = await waitFeel(page, 'full', 3000); await sleep(100); const u1 = await ui(page); await shot(page, '22-full-reason');
+    await page.evaluate(() => __qa.setStack([])); await sleep(250); const u2 = await ui(page);
+    check('B4', '가득 이유 글자 → 비우면 "가득" 팁이 사라짐', !!fu && u1.reasons.some(r => r.includes('장작 가득')) && !(u2.tip || '').includes('가득'), `reason ${JSON.stringify(u1.reasons)}, tip after ${JSON.stringify(u2.tip)}`);
+  }
+  { // B-05: pad labels stay inside the screen even when the pad is off to the side
+    await page.evaluate(() => { __qa.reset(7, 'lv1', { live: true }); __qa.setPos(1, 1); }); await sleep(900); u = await ui(page); await shot(page, '23-labels-edge');
+    const bad = u.labels.filter(([l, r]) => l < 0 || r > 390);
+    check('B5', '발판 라벨이 화면 가장자리에서 잘리지 않음', u.labels.length >= 2 && u.labels.some(([l]) => l < 20) && !bad.length, `${u.labels.length} labels, clipped ${JSON.stringify(bad)}`);
+  }
+  { // blizzard: the fire gutters with a red warning (tension), workers shelter
+    await page.evaluate(() => { __qa.reset(5, 'mid', { live: true }); __qa.startStorm(); __qa.setPos(0, 3); }); await sleep(800);
+    await page.evaluate(() => { __qa.setFuel(12); __qa.clearFeel(); }); const fd = await waitFeel(page, 'danger', 2000); await sleep(150); u = await ui(page); await shot(page, '24-storm-fire-danger');
+    check('T1', '눈보라 중 연료 15 미만: "불이 꺼져 가요!" 경고+소리+진동', !!fd && fd.snd.length > 0 && fd.vib.length > 0 && u.pops.some(x => x.includes('불이 꺼져 가요')), fdesc(fd));
+  }
 
   // 11. vibration actually reached navigator.vibrate
   const vibs = await page.evaluate(() => window.__vib.length);

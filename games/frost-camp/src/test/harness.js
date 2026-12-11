@@ -5,7 +5,7 @@ const path = require('path');
 const fs = require('fs');
 const LIBS = process.env.LIBS || path.resolve(__dirname, '..', '..', '..', '..', 'node_modules');
 const { chromium } = require(require.resolve('playwright', { paths: [LIBS, __dirname, process.cwd()] }));
-const SRC = path.resolve(__dirname, '..', 'index.html');
+const SRC = process.env.FC_SRC || path.resolve(__dirname, '..', 'index.html');   // FC_SRC: another build (before/after shots)
 const CDN = { 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js': path.join(LIBS, 'three/build/three.module.js') };
 const ORIGIN = 'http://frost-camp.test/';
 
