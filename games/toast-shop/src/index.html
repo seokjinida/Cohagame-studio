@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>해뜰참 토스트</title>
+<meta name="claude:search" content="새벽 골목 토스트 노점의 알바생이 되어 버터를 녹이고 계란 패티를 뒤집어 줄 선 손님에게 토스트를 건네는 1인칭 타임 매니지먼트 요리 게임이다. 단골의 늘 먹던 메뉴를 기억하면 주문 전에 미리 구워 기억 보너스를 받는다.">
+<meta name="theme-color" content="#1b1d3a">
+<style>
+  html, body { margin: 0; height: 100%; background: #0c0d1c; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; color: #fff4e0; }
+  #frame { position: fixed; top: 0; bottom: 0; left: 50%; transform: translateX(-50%); width: 100vw; overflow: hidden; background: #1b1d3a; }
+  @media (orientation: landscape) { #frame { width: calc(100vh * 9 / 19.5); box-shadow: 0 0 40px #000; } }
+  #cv { position: absolute; left: 0; right: 0; top: env(safe-area-inset-top); bottom: env(safe-area-inset-bottom); width: 100%; height: calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom)); display: block; }
+  .overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: calc(16px + env(safe-area-inset-top)) 18px calc(16px + env(safe-area-inset-bottom)); box-sizing: border-box; background: rgba(12, 13, 28, 0.86); text-align: center; z-index: 10; }
+  .hidden { display: none !important; }
+  h1 { margin: 0; font-size: 36px; color: #ffcf5a; text-shadow: 0 3px 0 #8a3b12; }
+  h2 { margin: 0; font-size: 26px; color: #ffcf5a; }
+  p { margin: 0; font-size: 15px; line-height: 1.5; }
+  button { font: inherit; color: #3a1a06; background: #ffcf5a; border: 0; border-radius: 14px; min-width: 44px; min-height: 48px; padding: 10px 22px; font-size: 18px; font-weight: 700; box-shadow: 0 4px 0 #a8621c; }
+  button:active, button.pressed { transform: translateY(3px); box-shadow: 0 1px 0 #a8621c; }
+  button.sec { background: #3b3f6e; color: #fff4e0; box-shadow: 0 4px 0 #1e2040; }
+  button.off { opacity: 0.55; }
+  .big { min-width: 220px; font-size: 21px; }
+  #topBtns { position: absolute; z-index: 5; right: 6px; top: calc(env(safe-area-inset-top) + 6px); display: flex; gap: 6px; }
+  #topBtns button { width: 44px; height: 44px; min-height: 44px; padding: 0; font-size: 16px; border-radius: 12px; background: rgba(40, 42, 80, 0.85); color: #fff; box-shadow: none; }
+  #intro { background: transparent; pointer-events: none; }
+  #intro .card { background: rgba(20, 18, 40, 0.9); border: 2px solid #ffcf5a; border-radius: 16px; padding: 18px 28px; display: flex; flex-direction: column; gap: 8px; }
+  .chips { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+  .chip { background: #ffcf5a; color: #3a1a06; border-radius: 10px; padding: 3px 9px; font-size: 14px; font-weight: 700; animation: pop 0.6s ease-out 3; }
+  @keyframes pop { 50% { transform: scale(1.18); } }
+  table.sum { border-collapse: collapse; font-size: 16px; min-width: 260px; }
+  table.sum td { padding: 3px 6px; text-align: left; } table.sum td:last-child { text-align: right; font-weight: 700; }
+  .pass { color: #7df08a; } .failc { color: #ff7a6a; }
+  #reason { font-size: 16px; color: #ffd0c0; background: rgba(255, 90, 70, 0.15); border-radius: 10px; padding: 8px 12px; }
+  #shopList { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 380px; }
+  .scard { display: flex; align-items: center; gap: 10px; text-align: left; background: #fff1d6; color: #3a1a06; border-radius: 14px; padding: 10px 12px; min-height: 64px; box-shadow: 0 4px 0 #b8874a; }
+  .scard .ic { flex: 0 0 44px; height: 44px; border-radius: 50%; background: #ffcf5a; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+  .scard .tx { flex: 1; } .scard .tx b { display: block; font-size: 17px; } .scard .tx span { font-size: 13px; color: #6a4a2a; }
+  .scard .pr { font-weight: 800; font-size: 17px; } .scard.poor .pr { color: #d33; } .scard.max { opacity: 0.6; }
+  .scard.shake { animation: shake 0.3s; }
+  @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  .pips { letter-spacing: 2px; color: #c0782a; }
+  #coinsLine { font-size: 18px; font-weight: 700; color: #ffcf5a; }
+  .gm-toast { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); background: rgba(20, 18, 40, 0.94); color: #ffcf5a; border: 2px solid #ffcf5a; border-radius: 12px; padding: 8px 16px; font-size: 16px; font-weight: 700; z-index: 30; white-space: nowrap; transition: opacity 0.3s; }
+  .gm-toast.out { opacity: 0; }
+  #loading { z-index: 40; background: #1b1d3a; }
+  #error { z-index: 50; }
+</style>
+</head>
+<body>
+<div id="frame">
+  <canvas id="cv"></canvas>
+  <div id="topBtns" class="hidden"><button id="soundBtn" aria-label="소리">♪</button><button id="pauseBtn" aria-label="일시정지">II</button></div>
+  <div id="title" class="overlay" style="background: linear-gradient(#1b1d3a, #5a3050 60%, #e8894a);">
+    <h1>해뜰참 토스트</h1>
+    <p>새벽 골목 토스트 노점, 오늘 첫 출근!<br>버터 → 계란 → 뒤집기 → 토핑 → 포장 → 건네기</p>
+    <p style="color:#ffcf5a">단골의 "늘 먹던 걸로"를 기억해 두세요.</p>
+    <button id="goBtn" class="big">탭해서 시작</button>
+    <button id="newBtn" class="sec hidden">처음부터</button>
+  </div>
+  <div id="intro" class="overlay hidden"><div class="card"><h2 id="introDay"></h2><p id="introGoal"></p><div id="introChips" class="chips"></div></div></div>
+  <div id="summary" class="overlay hidden">
+    <h2 id="sumTitle"></h2>
+    <table class="sum" id="sumTable"></table>
+    <p id="reason" class="hidden"></p>
+    <button id="sumNext" class="big"></button>
+  </div>
+  <div id="shop" class="overlay hidden" style="justify-content:flex-start; padding-top: calc(28px + env(safe-area-inset-top));">
+    <h2>가게 꾸미기</h2>
+    <p id="coinsLine"></p>
+    <div id="shopList"></div>
+    <button id="shopGo" class="big"></button>
+  </div>
+  <div id="end" class="overlay hidden" style="background: linear-gradient(#e8894a, #5a3050);">
+    <h1>골목 명물 등극!</h1>
+    <p>해뜰참 토스트가 골목의 명물이 되었어요.</p>
+    <table class="sum" id="endTable"></table>
+    <button id="againBtn" class="big">처음부터</button>
+  </div>
+  <div id="pause" class="overlay hidden"><h2>잠깐 쉬는 중</h2><button id="resumeBtn" class="big">계속</button></div>
+  <div id="loading" class="overlay"><p>불 켜는 중…</p></div>
+  <div id="error" class="overlay hidden"><h2>앗, 문제가 생겼어요</h2><p id="errMsg"></p><button id="reloadBtn">다시 불러오기</button></div>
+</div>
+<script id="ts-boot">
+  (function () {
+    function showErr(msg) { try { var e = document.getElementById('error'); e.classList.remove('hidden'); document.getElementById('loading').classList.add('hidden'); document.getElementById('errMsg').textContent = String(msg || '').slice(0, 160); } catch (x) {} }
+    window.addEventListener('error', function (ev) { showErr(ev && ev.message); });
+    window.addEventListener('unhandledrejection', function (ev) { showErr(ev && ev.reason); });
+    document.getElementById('reloadBtn').addEventListener('click', function () { location.reload(); });
+  })();
+</script>
+<script id="gm-meta">
+/* ==== GameMeta: common meta module (v1) ====================================
+ * Self-contained, no dependencies. Copy this block into an MVP's HTML as a
+ * classic <script> (it defines window.GameMeta / globalThis.GameMeta).
+ * The pure parts (save data, wallet, upgrades) also run in Node.
+ *
+ * API
+ *  GameMeta.createSave({ key, version, defaults, migrate? })
+ *      -> { data, ok, load(), save(), reset(), clear() }
+ *      Versioned JSON in localStorage. Every storage call is in try/catch;
+ *      when storage is blocked `ok` is false and data lives in memory only.
+ *      load() merges stored data over a deep copy of `defaults`; an older
+ *      version is passed to migrate(old) (or dropped if migrate is absent).
+ *  GameMeta.wallet(obj, field = 'money')
+ *      -> { get(), add(n), canAfford(n), spend(n) -> bool }   (integer currency)
+ *  GameMeta.upgrades(defs)        defs: { id: { name, values:[v0..vN], costs:[c1..cN] } }
+ *      -> { defs, max(id), value(id, lvl), cost(id, lvl) -> cost of next level or null,
+ *           canBuy(id, lvl, money), buy(levels, id, wallet) -> new level or -1,
+ *           cheapestAffordable(levels, money, ids?) -> id or null }
+ *      `levels` is a plain object { id: level } owned by the game (e.g. in save data).
+ *  GameMeta.toast(parent, text, { ms = 2500, className = 'gm-toast' })
+ *      Short purchase/info toast (DOM). Returns the element.
+ *  GameMeta.soundToggle({ button, get, set, onChange? })
+ *      Wires a button to a boolean sound setting; updates aria-pressed and
+ *      the 'off' class. Returns { refresh() }.
+ * ========================================================================= */
+(function (root) {
+  'use strict';
+  function clone(o) { return o == null ? o : JSON.parse(JSON.stringify(o)); }
+  function merge(base, over) {
+    if (!over || typeof over !== 'object' || Array.isArray(over)) return over === undefined ? base : over;
+    const out = (base && typeof base === 'object' && !Array.isArray(base)) ? base : {};
+    for (const k of Object.keys(over)) out[k] = merge(out[k], over[k]);
+    return out;
+  }
+  function storage() { try { const s = root.localStorage; if (!s) return null; const t = '__gm_probe'; s.setItem(t, '1'); s.removeItem(t); return s; } catch (e) { return null; } }
+
+  function createSave(opt) {
+    const key = opt.key, version = opt.version || 1;
+    const api = { data: clone(opt.defaults), ok: false };
+    api.load = function () {
+      const s = storage(); api.ok = !!s;
+      let raw = null;
+      try { raw = s ? s.getItem(key) : null; } catch (e) { raw = null; }
+      api.data = clone(opt.defaults);
+      if (raw) {
+        try {
+          let d = JSON.parse(raw);
+          if (d && d.v !== version) d = opt.migrate ? opt.migrate(d) : null;
+          if (d) api.data = merge(api.data, d);
+        } catch (e) { /* corrupt save: start fresh */ }
+      }
+      api.data.v = version;
+      return api.data;
+    };
+    api.save = function () {
+      api.data.v = version;
+      try { const s = root.localStorage; s.setItem(key, JSON.stringify(api.data)); api.ok = true; return true; } catch (e) { api.ok = false; return false; }
+    };
+    api.reset = function () { api.data = clone(opt.defaults); api.data.v = version; api.save(); return api.data; };
+    api.clear = function () { try { root.localStorage.removeItem(key); } catch (e) {} };
+    return api;
+  }
+
+  function wallet(obj, field) {
+    field = field || 'money';
+    return {
+      get: function () { return obj[field] || 0; },
+      add: function (n) { obj[field] = (obj[field] || 0) + Math.round(n); return obj[field]; },
+      canAfford: function (n) { return (obj[field] || 0) >= n; },
+      spend: function (n) { if ((obj[field] || 0) < n) return false; obj[field] -= n; return true; },
+    };
+  }
+
+  function upgrades(defs) {
+    const r = { defs: defs };
+    r.max = function (id) { return defs[id].values.length - 1; };
+    r.value = function (id, lvl) { const v = defs[id].values; return v[Math.max(0, Math.min(v.length - 1, lvl | 0))]; };
+    r.cost = function (id, lvl) { const c = defs[id].costs; return (lvl | 0) < c.length ? c[lvl | 0] : null; };
+    r.canBuy = function (id, lvl, money) { const c = r.cost(id, lvl); return c != null && money >= c; };
+    r.buy = function (levels, id, w) {
+      const lvl = levels[id] | 0, c = r.cost(id, lvl);
+      if (c == null || !w.spend(c)) return -1;
+      levels[id] = lvl + 1; return lvl + 1;
+    };
+    r.cheapestAffordable = function (levels, money, ids) {
+      let best = null, bc = Infinity;
+      for (const id of (ids || Object.keys(defs))) { const c = r.cost(id, levels[id] | 0); if (c != null && c <= money && c < bc) { bc = c; best = id; } }
+      return best;
+    };
+    return r;
+  }
+
+  function toast(parent, text, o) {
+    o = o || {};
+    if (!parent || !root.document) return null;
+    const el = root.document.createElement('div');
+    el.className = o.className || 'gm-toast';
+    el.textContent = text;
+    parent.appendChild(el);
+    setTimeout(function () { el.classList.add('out'); }, Math.max(0, (o.ms || 2500) - 300));
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, o.ms || 2500);
+    return el;
+  }
+
+  function soundToggle(o) {
+    function refresh() { const on = !!o.get(); o.button.setAttribute('aria-pressed', on ? 'true' : 'false'); o.button.classList.toggle('off', !on); }
+    o.button.addEventListener('click', function (e) { e.stopPropagation(); o.set(!o.get()); refresh(); if (o.onChange) o.onChange(!!o.get()); });
+    refresh();
+    return { refresh: refresh };
+  }
+
+  root.GameMeta = { version: 1, createSave: createSave, wallet: wallet, upgrades: upgrades, toast: toast, soundToggle: soundToggle };
+})(typeof window !== 'undefined' ? window : globalThis);
+/* ==== end GameMeta ==== */
+</script>
+<script id="ts-sim">
+(function (root) {
+  'use strict';
+  // ===== all tunable numbers (design.md sections 4-9) =====
+  const CAB = 1, HAM = 2, CHEESE = 4, SAUCE = 8, SUGAR = 16, GRIDDLE_MASK = CAB | HAM;
+  const TUNE = {
+    dt: 1 / 60,
+    dayLen: 100,
+    days: [
+      { gap: [9, 12], target: 42 }, { gap: [7, 10], target: 61 }, { gap: [5.5, 7.5], target: 84 },
+      { gap: [4.8, 6.5], target: 105 }, { gap: [4.2, 5.6], target: 124 },
+    ],
+    spots: 3, queueMax: 3, trayMax: 3,
+    walkIn: 0.6, approach: 7, think: 1.0, spell: 5.0, recogWin: 3.0, recogBonus: 0.5,
+    patience: 24, queueRate: 0.4, wrongPenalty: 0.25,
+    egg: { raw: 2.6, good: 4.0, burn: 5.5, sideB: 2.0, hold: 8 },
+    cold: 14,
+    cost: { base: 2, ham: 1, cheese: 1 },
+    price: { base: 6, cab: 1, ham: 3, cheese: 3, sauce: 1, sugar: 1 },
+    tip: [[0.6, 0.4], [0.3, 0.2]], comboStep: 0.1, comboMax: 10,
+    quality: { raw: { price: 0.7, tip: 0, label: '덜 익음' }, good: { price: 1, tip: 1, label: '노릇!' }, over: { price: 1, tip: 0.5, label: '조금 탐' } },
+    upg: {
+      griddle: { name: '철판 넓히기', values: [1, 2, 3], costs: [40, 110] },
+      butter: { name: '고급 버터', values: [2.4, 1.4, 0.6], costs: [30, 70] },
+      radio: { name: '라디오', values: [1, 1.3, 1.6], costs: [35, 80] },
+      menu: { name: '메뉴판', values: [0, 1, 2], costs: [50, 120] },
+    },
+    menu: [
+      { name: '해뜰참 기본', mask: CAB | SAUCE | SUGAR, lv: 0 },
+      { name: '햄 토스트', mask: HAM | SAUCE, lv: 0 },
+      { name: '치즈 토스트', mask: CHEESE | SUGAR, lv: 0 },
+      { name: '햄치즈', mask: HAM | CHEESE | SAUCE, lv: 1, price: 16 },
+      { name: '채소 햄', mask: CAB | HAM | SUGAR, lv: 1, price: 15 },
+      { name: '골목 스페셜', mask: CAB | HAM | CHEESE | SAUCE | SUGAR, lv: 2, price: 22 },
+      { name: '달콤 치즈', mask: CAB | CHEESE | SUGAR, lv: 2, price: 17 },
+    ],
+    regulars: [
+      { name: '택시 아저씨', mask: HAM | SAUCE | SUGAR, day: 1, menu: 0, body: '#8a5a2b', hat: '#f2c230', shape: 'cap' },
+      { name: '새벽 간호사', mask: CAB | CHEESE, day: 2, menu: 0, body: '#f4f4f4', hat: '#8fd3f4', shape: 'cap' },
+      { name: '공시생 민지', mask: SAUCE, day: 1, menu: 1, body: '#7a4fb0', hat: '#3a2a50', shape: 'glasses' },
+      { name: '배달 형', mask: CAB | HAM | CHEESE | SAUCE, day: 1, menu: 1, body: '#333a44', hat: '#d8322b', shape: 'helmet' },
+      { name: '꼬마 손님', mask: CAB | SUGAR, day: 1, menu: 2, body: '#f0a040', hat: '#3fa34d', shape: 'kid' },
+      { name: '경비 할아버지', mask: HAM | CHEESE | SUGAR, day: 1, menu: 2, body: '#2d3a6b', hat: '#888', shape: 'cap' },
+    ],
+    regSpacing: 4, regShare: 0.4,
+    time: { intro: 2, summary: 8, shop: 6, perBuy: 3 },
+    presets: { 2: { griddle: 1 }, 3: { griddle: 1, menu: 1 }, 4: { griddle: 2, menu: 1, radio: 1 }, 5: { griddle: 2, menu: 2, radio: 1, butter: 1 } },
+    shopOrder: ['griddle', 'menu', 'radio', 'butter'],
+  };
+  const ING = { cab: CAB, ham: HAM, cheese: CHEESE, sauce: SAUCE, sugar: SUGAR };
+  const ING_NAME = { butter: '버터', egg: '계란', cab: '양배추', ham: '햄', cheese: '치즈', sauce: '소스', sugar: '설탕' };
+  function price(mask) { const p = TUNE.price; return p.base + (mask & CAB ? p.cab : 0) + (mask & HAM ? p.ham : 0) + (mask & CHEESE ? p.cheese : 0) + (mask & SAUCE ? p.sauce : 0) + (mask & SUGAR ? p.sugar : 0); }
+  function rng(seed) { let a = seed >>> 0 || 1; return function () { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  const UP = root.GameMeta.upgrades(TUNE.upg);
+  function val(st, id) { return UP.value(id, st.upg[id] | 0); }
+  function menuFor(lv) { return TUNE.menu.filter(m => m.lv <= lv); }
+  function regsFor(day, lv) { const out = []; TUNE.regulars.forEach((r, i) => { if (r.day <= day && r.menu <= lv) out.push(i); }); return out; }
+
+  // ----- day setup -----
+  function create(seed, o) {
+    o = o || {};
+    const day = o.day || 1, D = TUNE.days[day - 1], R = rng(seed * 7919 + day * 104729 + 17);
+    const upg = Object.assign({ griddle: 0, butter: 0, radio: 0, menu: 0 }, o.upg || {});
+    const st = { R, seed, day, upg, t: 0, dayT: 0, arrT: 0, phase: 'play', met: (o.met || []).slice(), tutorial: !!o.tutorial,
+      slots: [], board: null, tray: [], spots: [null, null, null], queue: [], street: [], arrivals: [], ai: 0, sel: 0, nextId: 1, combo: 0, events: [],
+      stats: { served: 0, sales: 0, tips: 0, bonus: 0, bonusN: 0, cost: 0, made: 0, wasteN: 0, wasteCost: 0, walkouts: 0, lost: 0, wrong: 0, bestCombo: 0, cookTimes: [], good: 0, firstSale: -1, firstGood: -1, burnt: 0, cold: 0, priceSum: 0, regServed: 0 } };
+    const n = val(st, 'griddle'); for (let i = 0; i < n; i++) st.slots.push(emptySlot());
+    // arrivals
+    const menu = menuFor(upg.menu); let t = st.tutorial ? 0.5 : 1.5; const list = [];
+    if (st.tutorial) { list.push({ at: 0.5, mask: TUNE.menu[0].mask, reg: -1, tut: true }); t = 0.5 + D.gap[0]; }
+    while (t < TUNE.dayLen - 4) { { const m = menu[Math.floor(R() * menu.length)]; list.push({ at: t, mask: m.mask, price: m.price, reg: -1 }); } t += D.gap[0] + R() * (D.gap[1] - D.gap[0]); }
+    const regs = regsFor(day, upg.menu), first = st.tutorial ? 2 : 0;
+    let visits = [];
+    for (const ri of regs) { const met = st.met.includes(ri); visits.push(ri); if (met && day > 2) visits.push(ri); }
+    visits.sort((a, b) => (st.met.includes(a) ? 1 : 0) - (st.met.includes(b) ? 1 : 0) || R() - 0.5);
+    visits = visits.slice(0, Math.max(1, Math.floor(list.length * TUNE.regShare)));
+    for (const ri of visits) {
+      for (let tries = 0; tries < 40; tries++) {
+        const k = first + Math.floor(R() * (list.length - first));
+        if (list[k].reg >= 0) continue;
+        let ok = true; for (let j = Math.max(0, k - TUNE.regSpacing + 1); j < Math.min(list.length, k + TUNE.regSpacing); j++) if (list[j].reg === ri) ok = false;
+        if (!ok) continue;
+        list[k].reg = ri; list[k].mask = TUNE.regulars[ri].mask; list[k].price = null; break;
+      }
+    }
+    // intro visit = first visit of a regular not yet met
+    const seen = {}; for (const a of list) if (a.reg >= 0) { a.intro = !st.met.includes(a.reg) && !seen[a.reg]; seen[a.reg] = 1; }
+    st.arrivals = list;
+    return st;
+  }
+  function emptySlot() { return { s: 'empty', t: 0, mask: 0, q: null, cost: 0, t0: 0 }; }
+  function ev(st, type, o) { const e = Object.assign({ type, t: st.t, seq: (st.evSeq = (st.evSeq || 0) + 1) }, o || {}); st.events.push(e); if (st.events.length > 60) st.events.shift(); return e; }
+  function custKnown(c) { return c.spotT >= TUNE.think && (c.reg < 0 || c.intro || c.spotT >= TUNE.think + TUNE.spell); }
+
+  // ----- step -----
+  function step(st) {
+    if (st.phase !== 'play') return;
+    const dt = TUNE.dt, rad = val(st, 'radio');
+    st.t += dt;
+    const tutBlock = st.tutorial && st.stats.served === 0;
+    if (!tutBlock) { st.dayT += dt; st.arrT += dt; }
+    while (st.ai < st.arrivals.length) {
+      const a0 = st.arrivals[st.ai];
+      if (!(a0.tut ? st.t >= a0.at : (!tutBlock && a0.at <= st.arrT))) break;
+      const a = st.arrivals[st.ai++];
+      const pm = TUNE.patience * rad;
+      const c = { id: st.nextId++, reg: a.reg, intro: !!a.intro, mask: a.mask, price: a.price || price(a.mask), pat: pm, patMax: pm, spotT: -1, tut: !!a.tut };
+      c.app = a.tut ? 0 : TUNE.approach; c.appMax = c.app || 1;
+      st.street.push(c); ev(st, 'arrive', { id: c.id, reg: c.reg });
+    }
+    for (let i = 0; i < st.street.length; i++) {
+      const c = st.street[i]; c.app -= dt; if (c.app > 0) continue;
+      st.street.splice(i--, 1);
+      if (st.queue.length >= TUNE.queueMax + st.spots.filter(s => !s).length) { st.stats.lost++; ev(st, 'lost', { id: c.id, msg: '줄이 꽉 찼네…' }); continue; }
+      st.queue.push(c);
+    }
+    for (let i = 0; i < st.spots.length; i++) if (!st.spots[i] && st.queue.length) { const c = st.queue.shift(); c.spotT = -TUNE.walkIn; st.spots[i] = c; }
+    for (let i = 0; i < st.spots.length; i++) {
+      const c = st.spots[i]; if (!c) continue;
+      const before = c.spotT; c.spotT += dt;
+      if (before < TUNE.think && c.spotT >= TUNE.think) { if (c.reg >= 0 && !st.met.includes(c.reg)) { st.met.push(c.reg); ev(st, 'meet', { reg: c.reg }); } ev(st, 'bubble', { id: c.id }); }
+      if (c.reg >= 0 && !c.intro && before < TUNE.think + TUNE.spell && c.spotT >= TUNE.think + TUNE.spell) ev(st, 'spell', { id: c.id });
+      if (c.spotT >= 0 && !c.tut) c.pat -= dt;
+      if (c.pat <= 0) { st.spots[i] = null; st.stats.walkouts++; breakCombo(st); ev(st, 'walkout', { id: c.id, spot: i, msg: '기다리다 갔어요' }); }
+    }
+    for (let i = st.queue.length - 1; i >= 0; i--) { const c = st.queue[i]; c.pat -= dt * TUNE.queueRate; if (c.pat <= 0) { st.queue.splice(i, 1); st.stats.walkouts++; breakCombo(st); ev(st, 'walkout', { id: c.id, msg: '기다리다 갔어요' }); } }
+    const E = TUNE.egg, melt = val(st, 'butter');
+    st.slots.forEach((s, i) => {
+      s.t += dt;
+      if (s.s === 'melt' && s.t >= melt) { s.s = 'bread'; s.t = 0; }
+      else if (s.s === 'egg' && s.t >= E.burn) burn(st, s, i);
+      else if (s.s === 'flip' && s.t >= E.sideB) { s.s = 'ready'; s.t = 0; ev(st, 'ready', { slot: i }); }
+      else if (s.s === 'ready' && s.t >= E.hold) burn(st, s, i);
+    });
+    for (let i = st.tray.length - 1; i >= 0; i--) { const it = st.tray[i]; it.warm -= dt; if (it.warm <= 0) { st.tray.splice(i, 1); waste(st, it); st.stats.cold++; ev(st, 'cold', { msg: '식어서 버렸어요 −' + it.cost }); } }
+    if (st.dayT >= TUNE.dayLen) endDay(st);
+  }
+  function burn(st, s, i) { s.s = 'burnt'; s.t = 0; st.stats.burnt++; ev(st, 'burnt', { slot: i, msg: '탔다!' }); }
+  function waste(st, it) { st.stats.wasteN++; st.stats.wasteCost += it.cost; }
+  function breakCombo(st) { st.combo = 0; }
+  function endDay(st) {
+    st.phase = 'over';
+    const s = st.stats; s.net = s.sales + s.tips + s.bonus - s.cost; s.target = TUNE.days[st.day - 1].target; s.pass = s.net >= s.target;
+    s.reason = reason(st);
+    ev(st, 'end', {});
+  }
+  function reason(st) {
+    const s = st.stats, opts = [
+      [s.walkouts * 9, '손님 ' + s.walkouts + '명이 기다리다 갔어요'],
+      [s.wasteCost * 1.5, '버린 토스트 ' + s.wasteN + '개 (식거나 탐)'],
+      [s.wrong * 6, '잘못 건넨 토스트 ' + s.wrong + '번'],
+      [s.lost * 6, '줄이 꽉 차서 손님 ' + s.lost + '명이 그냥 갔어요'],
+    ].sort((a, b) => b[0] - a[0]);
+    return opts[0][0] > 0 ? opts[0][1] : '팁을 더 받아 보세요 (빠르게, 노릇하게)';
+  }
+
+  // ----- actions (shared by touch UI and bots) -----
+  function fail(msg) { return { ok: false, msg }; }
+  function okRes(o) { return Object.assign({ ok: true }, o || {}); }
+  const canPlace = {
+    butter: s => s.s === 'empty',
+    egg: s => s.s === 'bread',
+    cab: s => s.s === 'egg' && !(s.mask & CAB),
+    ham: s => (s.s === 'bread' || s.s === 'egg') && !(s.mask & HAM),
+  };
+  function whyNot(ing, s) {
+    if (!s) return '철판이 없어요';
+    if (ing === 'butter') return '빈 칸이 없어요';
+    if (s.s === 'melt') return '버터가 아직 안 녹았어요';
+    if (s.s === 'empty') return '버터부터 올려요';
+    if (s.s === 'flip' || s.s === 'ready') return '뒤집은 뒤엔 못 넣어요';
+    if (ing === 'cab' && s.s === 'bread') return '계란을 먼저 부어요';
+    if (s.s === 'burnt') return '탄 토스트를 버려요';
+    return '이미 넣었어요';
+  }
+  function act(st, a) {
+    if (st.phase !== 'play') return fail('영업 끝');
+    const S = st.slots, st_ = st.stats;
+    switch (a.type) {
+      case 'ing': {
+        if (a.ing === 'cheese' || a.ing === 'sauce' || a.ing === 'sugar') return top(st, a.ing);
+        const can = canPlace[a.ing]; if (!can) return fail('?');
+        let i = a.slot;
+        if (i == null) { i = can(S[st.sel] || {}) ? st.sel : S.findIndex(can); }
+        const s = S[i];
+        if (!s || !can(s)) return fail(whyNot(a.ing, s || S[st.sel]));
+        if (a.ing === 'butter') { s.s = 'melt'; s.t = 0; s.mask = 0; s.q = null; s.cost = TUNE.cost.base; s.t0 = st.t; st_.cost += TUNE.cost.base; st_.made++; }
+        else if (a.ing === 'egg') { s.s = 'egg'; s.t = 0; }
+        else { s.mask |= ING[a.ing]; if (a.ing === 'ham') { s.cost += TUNE.cost.ham; st_.cost += TUNE.cost.ham; } }
+        st.sel = i;
+        return okRes({ slot: i });
+      }
+      case 'tap': {
+        const i = a.slot, s = S[i]; if (!s) return fail('?');
+        if (s.s === 'egg') {
+          const E = TUNE.egg; s.q = s.t < E.raw ? 'raw' : s.t < E.good ? 'good' : 'over'; s.flipA = s.t; s.s = 'flip'; s.t = 0;
+          ev(st, 'flip', { slot: i, q: s.q, msg: TUNE.quality[s.q].label }); return okRes({ flip: s.q });
+        }
+        if (s.s === 'burnt') { waste(st, s); S[i] = emptySlot(); ev(st, 'trash', { slot: i }); return okRes({ trash: true }); }
+        if (s.s === 'ready') {
+          if (st.board) return fail('도마를 비워요');
+          st.board = { mask: s.mask, q: s.q, cost: s.cost, t0: s.t0 }; S[i] = emptySlot(); return okRes({ pick: true });
+        }
+        st.sel = i; return okRes({ select: i });
+      }
+      case 'wrap': {
+        if (!st.board) return fail('도마가 비었어요');
+        if (st.tray.length >= TUNE.trayMax) return fail('쟁반이 꽉 찼어요');
+        const b = st.board; st.board = null; st_.cookTimes.push(st.t - b.t0);
+        st.tray.push({ id: st.nextId++, mask: b.mask, q: b.q, cost: b.cost, warm: TUNE.cold }); return okRes();
+      }
+      case 'serve': return serve(st, a.tray, a.spot);
+      case 'trash': {
+        const it = st.tray[a.tray]; if (!it) return fail('?');
+        st.tray.splice(a.tray, 1); waste(st, it); ev(st, 'trash', {}); return okRes();
+      }
+    }
+    return fail('?');
+  }
+  function top(st, ing) {
+    const b = st.board; if (!b) return fail('도마가 비었어요');
+    if (b.mask & ING[ing]) return fail('이미 넣었어요');
+    b.mask |= ING[ing]; if (ing === 'cheese') { b.cost += TUNE.cost.cheese; st.stats.cost += TUNE.cost.cheese; }
+    return okRes();
+  }
+  function serve(st, ti, si) {
+    const it = st.tray[ti], c = st.spots[si]; if (!it || !c || c.spotT < 0) return fail('손님이 없어요');
+    const s = st.stats;
+    if (it.mask !== c.mask) {
+      c.pat -= c.patMax * TUNE.wrongPenalty; s.wrong++; breakCombo(st);
+      ev(st, 'wrong', { spot: si, msg: '이거 아닌데요!' }); return fail('이거 아닌데요!');
+    }
+    st.tray.splice(ti, 1); st.spots[si] = null;
+    const Q = TUNE.quality[it.q || 'good'], pf = c.pat / c.patMax;
+    let rate = 0; for (const [th, r] of TUNE.tip) if (pf >= th) { rate = r; break; }
+    const pay = Math.round(c.price * Q.price);
+    const tip = Math.round(c.price * rate * Q.tip * (1 + TUNE.comboStep * Math.min(st.combo, TUNE.comboMax)));
+    let bonus = 0;
+    if (c.reg >= 0 && !c.intro && c.spotT <= TUNE.recogWin) { bonus = Math.round(c.price * TUNE.recogBonus); s.bonusN++; st.combo++; }
+    if (tip > 0) st.combo++; else if (!bonus) breakCombo(st);
+    s.bestCombo = Math.max(s.bestCombo, st.combo);
+    s.served++; s.sales += pay; s.tips += tip; s.bonus += bonus; s.priceSum += c.price; if (c.reg >= 0) s.regServed++;
+    if (it.q === 'good') s.good++;
+    if (s.firstSale < 0) s.firstSale = st.t; if (it.q === 'good' && s.firstGood < 0) s.firstGood = st.t;
+    ev(st, 'sale', { spot: si, pay, tip, bonus, reg: c.reg, msg: bonus ? '기억해 줬네!' : (tip > 0 ? '고마워요!' : '') });
+    return okRes({ pay, tip, bonus });
+  }
+
+  // ----- bots -----
+  const PROFILES = {
+    reading: { act: 0.42, flipAim: 3.2, flipSd: 0.3, read: 0.5, memory: 0, mistake: 0 },
+    memorizer: { act: 0.42, flipAim: 3.2, flipSd: 0.3, read: 0.5, memory: 1, mistake: 0 },
+    spam: { act: 0.42, flipAim: 3.2, flipSd: 0.3, read: 0.5, memory: 0, mistake: 0, spam: true },
+    blind: { act: 0.42, flipAim: 3.2, flipSd: 0.3, read: 0.5, memory: 0, mistake: 0, blind: true },
+    novice: { act: 0.6, flipAim: 3.3, flipSd: 0.5, read: 0.9, memory: 0.5, mistake: 0.03 },
+  };
+  function bitsOf(m) { const o = []; for (const k of ['cab', 'ham', 'cheese', 'sauce', 'sugar']) if (m & ING[k]) o.push(k); return o; }
+  function makeBot(st, profile, o) {
+    const P = Object.assign({}, PROFILES[profile]), R = rng(st.seed * 31 + st.day * 7 + 3);
+    const remember = o && o.remember ? o.remember : (ri => P.memory >= 1 || (P.memory > 0 && R() < P.memory));
+    const mem = {}; for (let i = 0; i < TUNE.regulars.length; i++) mem[i] = remember(i);
+    return { P, R, next: 0, mem, rot: 0, seenT: {} };
+  }
+  function botKnows(bot, st, c) {
+    if (c.reg >= 0 && !c.intro && bot.mem[c.reg] && st.met.includes(c.reg)) return true;
+    const P = bot.P;
+    if (c.spotT < 0) return false;
+    if (c.reg >= 0 && !c.intro) return c.spotT >= TUNE.think + TUNE.spell + P.read;
+    return c.spotT >= TUNE.think + P.read;
+  }
+  function botStep(bot, st) {
+    if (st.phase !== 'play' || st.t < bot.next) return;
+    const a = botChoose(bot, st);
+    if (a) {
+      const P = bot.P;
+      if (a.type === 'ing' && P.mistake && ['cab', 'ham', 'cheese', 'sauce', 'sugar'].includes(a.ing) && bot.R() < P.mistake) {
+        const alt = ['cab', 'ham'].includes(a.ing) ? (a.ing === 'cab' ? 'ham' : 'cab') : ['cheese', 'sauce', 'sugar'][Math.floor(bot.R() * 3)];
+        a.ing = alt;
+      }
+      const r = act(st, a);
+      if (r.ok && a.plan != null) { if (a.ing === 'butter') st.slots[r.slot].plan = a.plan; else if (r.pick) st.board.plan = a.plan; }
+      bot.next = st.t + P.act * (0.8 + 0.4 * bot.R());
+    }
+  }
+  function botChoose(bot, st) {
+    const P = bot.P, S = st.slots;
+    // customers whose order the bot knows (spots first, then queue)
+    const cust = st.spots.filter(c => c).concat(st.queue, st.street);
+    const known = P.blind ? [] : cust.filter(c => botKnows(bot, st, c));
+    // pipeline masks
+    const pipe = [];
+    st.tray.forEach(it => pipe.push(it.mask));
+    if (st.board) pipe.push(st.board.plan != null ? st.board.plan : st.board.mask);
+    S.forEach(s => { if (s.s !== 'empty' && s.s !== 'burnt') pipe.push(s.plan != null ? s.plan : s.mask); });
+    const needs = []; const pool = pipe.slice();
+    for (const c of known) { const k = pool.indexOf(c.mask); if (k >= 0) pool.splice(k, 1); else needs.push(c.mask); }
+    // 1. griddle toppings before flip / flip
+    for (let i = 0; i < S.length; i++) {
+      const s = S[i]; if (s.s !== 'egg') continue;
+      const want = (s.plan || 0) & GRIDDLE_MASK, miss = want & ~s.mask;
+      if (miss) return { type: 'ing', ing: miss & HAM ? 'ham' : 'cab', slot: i };
+    }
+    for (let i = 0; i < S.length; i++) { const s = S[i]; if (s.s === 'egg' && s.t >= s.flipAt) return { type: 'tap', slot: i }; }
+    for (let i = 0; i < S.length; i++) if (S[i].s === 'burnt') return { type: 'tap', slot: i };
+    // 2. serve
+    let best = null;
+    st.tray.forEach((it, ti) => st.spots.forEach((c, si) => {
+      if (!c || c.spotT < 0 || c.mask !== it.mask) return;
+      if (!P.blind && !botKnows(bot, st, c)) return;
+      if (!best || c.pat < best.p) best = { ti, si, p: c.pat };
+    }));
+    if (best) return { type: 'serve', tray: best.ti, spot: best.si };
+    // 3. board
+    if (st.board) {
+      const b = st.board, plan = b.plan != null ? b.plan : b.mask, miss = plan & ~b.mask & ~GRIDDLE_MASK;
+      if (miss) return { type: 'ing', ing: bitsOf(miss)[0] };
+      if (st.tray.length < TUNE.trayMax) return { type: 'wrap' };
+      // tray full of unneeded toasts: drop the coldest one nobody wants
+      const wanted = known.map(c => c.mask);
+      const k = st.tray.findIndex(it => !wanted.includes(it.mask));
+      if (k >= 0) return { type: 'trash', tray: k };
+    }
+    // 4. pick ready
+    if (!st.board) {
+      let bi = -1; S.forEach((s, i) => { if (s.s === 'ready' && (bi < 0 || s.t > S[bi].t)) bi = i; });
+      if (bi >= 0) return { type: 'tap', slot: bi, plan: S[bi].plan };
+    }
+    // 5. egg on melted bread (ham can go first)
+    for (let i = 0; i < S.length; i++) if (S[i].s === 'bread') { const s = S[i]; s.flipAt = P.flipAim + gauss(bot.R) * P.flipSd; return { type: 'ing', ing: 'egg', slot: i }; }
+    // 6. start a toast
+    const free = S.findIndex(s => s.s === 'empty');
+    if (free >= 0) {
+      let plan = null;
+      if (needs.length) plan = needs[0];
+      else if (P.spam || P.blind) { const m = menuFor(st.upg.menu); plan = P.blind ? m[(bot.rot++) % m.length].mask : m[Math.floor(bot.R() * m.length)].mask; }
+      if (plan != null) return { type: 'ing', ing: 'butter', slot: free, plan };
+    }
+    return null;
+  }
+  function gauss(R) { return Math.sqrt(-2 * Math.log(1 - R())) * Math.cos(2 * Math.PI * R()); }
+
+  function runDay(profile, seed, o) {
+    o = o || {};
+    const st = create(seed, o), bot = makeBot(st, profile, o);
+    let g = 0; while (st.phase === 'play' && g++ < 60 * 400) { botStep(bot, st); step(st); }
+    const s = st.stats; s.playT = st.t; s.met = st.met.slice();
+    return s;
+  }
+  function metBefore(day, menu) { return regsFor(day - 1, menu); }
+  function runCampaign(profile, seed, o) {
+    o = o || {};
+    const upg = { griddle: 0, butter: 0, radio: 0, menu: 0 }, P = PROFILES[profile];
+    let coins = 0, day = 1, met = [], time = 0, attempts = 0, firstTry = 0, firstTryN = 0, retries = 0, buys = 0;
+    const R = rng(seed * 13 + 5), memo = {}; const remember = ri => { if (!(ri in memo)) memo[ri] = P.memory >= 1 || (P.memory > 0 && R() < P.memory); return memo[ri]; };
+    const days = []; let lastDay = 0, first = null;
+    while (day <= TUNE.days.length && attempts < 40) {
+      attempts++;
+      const s = runDay(profile, seed * 100 + attempts, { day, upg, met, tutorial: day === 1 && attempts === 1, remember });
+      if (!first) first = s;
+      met = s.met; coins = Math.max(0, coins + s.net);
+      const T = TUNE.time; time += s.playT + T.intro + T.summary;
+      if (day !== lastDay) { firstTryN++; if (s.pass) firstTry++; lastDay = day; }
+      days.push({ day, net: s.net, pass: s.pass, served: s.served, walkouts: s.walkouts, wasteN: s.wasteN });
+      if (s.pass) {
+        day++;
+        if (day <= TUNE.days.length && !o.noShop) {
+          time += T.shop;
+          for (let k = 0; k < 8; k++) { const id = TUNE.shopOrder.find(id => UP.canBuy(id, upg[id], coins)); if (!id) break; const w = { spend: n => { coins -= n; return true; } }; UP.buy(upg, id, w); buys++; time += T.perBuy; }
+        }
+      } else retries++;
+    }
+    return { done: day > TUNE.days.length, time, minutes: time / 60, attempts, retries, firstTryRate: firstTry / Math.max(1, firstTryN), upg, coins, days, first };
+  }
+  function snapshot(st) {
+    return { t: st.t, dayT: st.dayT, day: st.day, phase: st.phase, upg: Object.assign({}, st.upg), combo: st.combo, sel: st.sel, met: st.met.slice(),
+      slots: st.slots.map(s => ({ s: s.s, t: s.t, mask: s.mask, q: s.q })), board: st.board && { mask: st.board.mask, q: st.board.q },
+      tray: st.tray.map(t => ({ mask: t.mask, warm: t.warm, q: t.q })),
+      spots: st.spots.map(c => c && { id: c.id, reg: c.reg, intro: c.intro, mask: c.mask, pat: c.pat / c.patMax, spotT: c.spotT, known: custKnown(c) }),
+      queue: st.queue.map(c => ({ id: c.id, reg: c.reg, pat: c.pat / c.patMax })), street: st.street.map(c => ({ id: c.id, reg: c.reg, app: c.app })), stats: Object.assign({}, st.stats, { cookTimes: undefined }),
+      net: st.stats.sales + st.stats.tips + st.stats.bonus - st.stats.cost };
+  }
+  root.TSSim = { TUNE, ING, ING_NAME, CAB, HAM, CHEESE, SAUCE, SUGAR, UP, price, rng, create, step, act, val, menuFor, regsFor, metBefore, custKnown, bitsOf, PROFILES, makeBot, botStep, runDay, runCampaign, snapshot };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script id="ts-game">
+(function () {
+  'use strict';
+  const S = window.TSSim, T = S.TUNE, GM = window.GameMeta;
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const LW = 390, LH = 844;
+  const ING_COLOR = { butter: '#ffe08a', egg: '#fff', cab: '#6cc04a', ham: '#f39ab0', cheese: '#ffc928', sauce: '#e0402a', sugar: '#f4f4ff' };
+  const GRID_ING = ['butter', 'egg', 'cab', 'ham'], TOP_ING = ['cheese', 'sauce', 'sugar'];
+
+  // ---------- save ----------
+  const SAVE = GM.createSave({ key: 'toast-shop', version: 1, defaults: { day: 1, coins: 0, upg: { griddle: 0, butter: 0, radio: 0, menu: 0 }, met: [], stats: { served: 0, bonus: 0, bestCombo: 0, playMs: 0, retries: 0 }, done: false, sound: true, tutDone: false } });
+  let save = SAVE.load();
+
+  // ---------- state ----------
+  let st = null, mode = 'loading', manual = false, acc = 0, lastT = 0, scale = 1, offX = 0, offY = 0, dpr = 1;
+  let fx = [], lastSeq = 0, pressed = null, shakeK = null, drag = null, selTray = -1, chips = [], hintOn = false, lastMsg = '', newBuys = [];
+  const now = () => performance.now();
+
+  // ---------- audio ----------
+  let AC = null;
+  function audioOn() { if (AC) { if (AC.state === 'suspended') AC.resume(); return; } try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } }
+  function tone(f, d, type, vol, f2) {
+    if (!AC || !save.sound) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+    g.gain.setValueAtTime(vol || 0.15, t); g.gain.exponentialRampToValueAtTime(0.001, t + d); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d);
+  }
+  function sizzle(d) {
+    if (!AC || !save.sound) return; const n = Math.floor(AC.sampleRate * d), b = AC.createBuffer(1, n, AC.sampleRate), a = b.getChannelData(0);
+    for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / n) * 0.25;
+    const s = AC.createBufferSource(), f = AC.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 2500; s.buffer = b; s.connect(f); f.connect(AC.destination); s.start();
+  }
+  const SFX = { tap: () => tone(660, 0.05, 'triangle', 0.08), bad: () => tone(180, 0.15, 'square', 0.08), sizzle: () => sizzle(0.35), ding: () => { tone(1320, 0.25, 'sine', 0.12); }, coin: () => { tone(988, 0.08, 'square', 0.07); setTimeout(() => tone(1319, 0.15, 'square', 0.07), 70); }, flip: () => tone(440, 0.12, 'triangle', 0.12, 880), wrap: () => tone(300, 0.1, 'sawtooth', 0.05, 200) };
+
+  // ---------- layout (logical 390x844) ----------
+  const SPOT_X = [68, 195, 322], SPOT_BASE = 330;
+  function L() {
+    const n = st ? st.slots.length : 1, gw = (370 - 10 * (n + 1)) / n;
+    return {
+      tray: [0, 1, 2].map(i => ({ x: 12 + i * 92, y: 336, w: 84, h: 60 })), trash: { x: 300, y: 336, w: 78, h: 60 },
+      slots: Array.from({ length: n }, (_, i) => ({ x: 20 + i * (gw + 10), y: 412, w: gw, h: 186 })),
+      board: { x: 12, y: 612, w: 250, h: 76 }, wrap: { x: 272, y: 612, w: 106, h: 76 },
+      btn: GRID_ING.map((k, i) => ({ k, x: 12 + i * 93, y: 698, w: 87, h: 70 })).concat(TOP_ING.map((k, i) => ({ k, x: 12 + i * 124, y: 774, w: 118, h: 64 }))),
+      spots: SPOT_X.map(x => ({ x: x - 62, y: 146, w: 124, h: 184 })),
+    };
+  }
+  const inR = (r, x, y) => r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+
+  function resize() {
+    const r = cv.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    scale = Math.min(r.width / LW, r.height / LH); offX = (r.width - LW * scale) / 2; offY = (r.height - LH * scale) / 2;
+  }
+  function toLogical(cx, cy) { const r = cv.getBoundingClientRect(); return [(cx - r.left - offX) / scale, (cy - r.top - offY) / scale]; }
+
+  // ---------- feedback ----------
+  function float(text, x, y, color, size) { fx.push({ text, x, y, color: color || '#fff', size: size || 18, t: 0, life: 1.2 }); }
+  function bad(key, msg, x, y) { shakeK = { key, t: now() }; lastMsg = msg || ''; if (msg) float(msg, x || 195, y || 640, '#ff9a8a', 16); SFX.bad(); }
+  function doAct(a, key, x, y) {
+    const r = S.act(st, a); eventsFx();
+    if (!r.ok) { if (r.msg !== '이거 아닌데요!') bad(key, r.msg, x, y); return r; }
+    lastMsg = '';
+    if (a.type === 'ing') { if (a.ing === 'butter' || a.ing === 'egg') SFX.sizzle(); else SFX.tap(); }
+    else if (a.type === 'wrap') SFX.wrap(); else if (r.pick) SFX.tap(); else if (r.select != null) SFX.tap();
+    return r;
+  }
+  function eventsFx() {
+    for (const e of st.events) {
+      if (e.seq <= lastSeq) continue; lastSeq = e.seq;
+      const sx = e.spot != null ? SPOT_X[e.spot] : 195;
+      if (e.type === 'sale') { SFX.coin(); float('+' + (e.pay + e.tip + e.bonus), sx, 240, '#ffcf5a', 24); if (e.msg) float(e.msg, sx, 205, e.bonus ? '#7df0ff' : '#fff', e.bonus ? 20 : 16); for (let i = 0; i < 8; i++) fx.push({ coin: 1, x: sx, y: 220, vx: (Math.random() - 0.5) * 160, vy: -120 - Math.random() * 120, t: 0, life: 0.9 }); }
+      else if (e.type === 'flip') { SFX.flip(); const r = L().slots[e.slot]; float(e.msg, r.x + r.w / 2, r.y + 30, e.q === 'good' ? '#7df08a' : '#ffb070', e.q === 'good' ? 22 : 17); }
+      else if (e.type === 'ready') { SFX.ding(); }
+      else if (e.type === 'burnt') { const r = L().slots[e.slot]; float('탔다!', r.x + r.w / 2, r.y + 40, '#ff7a6a', 22); SFX.bad(); }
+      else if (e.type === 'walkout') { float('기다리다 갔어요', e.spot != null ? sx : 195, e.spot != null ? 190 : 150, '#ff9a8a', 16); SFX.bad(); }
+      else if (e.type === 'wrong') { float('이거 아닌데요!', sx, 170, '#ff9a8a', 18); SFX.bad(); }
+      else if (e.type === 'cold') { float(e.msg, 160, 330, '#9ad0ff', 15); }
+      else if (e.type === 'lost') { float('줄이 꽉 찼네…', 300, 110, '#ccc', 13); }
+      else if (e.type === 'meet') { float('새 단골: ' + T.regulars[e.reg].name + ' (기억해 두세요!)', 195, 100, '#7df0ff', 16); }
+    }
+  }
+
+  // ---------- input ----------
+  function hit(x, y) {
+    const l = L();
+    for (const b of l.btn) if (inR(b, x, y)) return { kind: 'btn', k: b.k, r: b };
+    for (let i = 0; i < l.slots.length; i++) if (inR(l.slots[i], x, y)) return { kind: 'slot', i, r: l.slots[i] };
+    if (inR(l.board, x, y)) return { kind: 'board', r: l.board };
+    if (inR(l.wrap, x, y)) return { kind: 'wrap', r: l.wrap };
+    for (let i = 0; i < 3; i++) if (inR(l.tray[i], x, y)) return { kind: 'tray', i, r: l.tray[i] };
+    if (inR(l.trash, x, y)) return { kind: 'trash', r: l.trash };
+    for (let i = 0; i < 3; i++) if (inR(l.spots[i], x, y)) return { kind: 'spot', i, r: l.spots[i] };
+    return null;
+  }
+  let ptr = null;
+  cv.addEventListener('pointerdown', e => {
+    if (mode !== 'play' || ptr) return; e.preventDefault(); audioOn();
+    const [x, y] = toLogical(e.clientX, e.clientY), h = hit(x, y);
+    ptr = { id: e.pointerId, x0: x, y0: y, x, y, h, moved: false };
+    if (h) pressed = { key: h.kind + (h.k || h.i || ''), t: now() };
+    if (h && h.kind === 'tray' && st.tray[h.i]) drag = { from: 'tray', i: h.i, x, y, active: false };
+    else if (h && h.kind === 'btn') drag = { from: 'btn', k: h.k, x, y, active: false };
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!ptr || e.pointerId !== ptr.id) return; e.preventDefault();
+    const [x, y] = toLogical(e.clientX, e.clientY); ptr.x = x; ptr.y = y;
+    if (Math.hypot(x - ptr.x0, y - ptr.y0) > 12) ptr.moved = true;
+    if (drag) { drag.x = x; drag.y = y; if (ptr.moved) drag.active = true; }
+  });
+  function up(e) {
+    if (!ptr || e.pointerId !== ptr.id) return; e.preventDefault();
+    const [x, y] = toLogical(e.clientX, e.clientY), p = ptr, d = drag; ptr = null; drag = null;
+    if (mode !== 'play') return;
+    if (d && d.active) { drop(d, hit(x, y), x, y); return; }
+    if (!p.moved) tapOn(p.h, x, y);
+  }
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', e => { ptr = null; drag = null; });
+  function drop(d, h, x, y) {
+    if (d.from === 'btn') {
+      if (!h) return bad('btn' + d.k, '여기에 놓을 수 없어요', x, y);
+      if (TOP_ING.includes(d.k)) { if (h.kind === 'board' || h.kind === 'wrap') doAct({ type: 'ing', ing: d.k }, 'btn' + d.k, x, y); else bad('btn' + d.k, '토핑은 도마에 놓아요', x, y); }
+      else if (h.kind === 'slot') doAct({ type: 'ing', ing: d.k, slot: h.i }, 'btn' + d.k, x, y);
+      else bad('btn' + d.k, '철판 칸에 놓아요', x, y);
+    } else if (d.from === 'tray') {
+      if (h && h.kind === 'spot') serve(d.i, h.i);
+      else if (h && h.kind === 'trash') { doAct({ type: 'trash', tray: d.i }, 'trash'); float('버림', 340, 330, '#ccc', 15); }
+    }
+  }
+  function serve(ti, si) { selTray = -1; const r = S.act(st, { type: 'serve', tray: ti, spot: si }); eventsFx(); if (!r.ok && r.msg !== '이거 아닌데요!') bad('spot' + si, r.msg, SPOT_X[si], 200); }
+  function tapOn(h, x, y) {
+    if (!h) { selTray = -1; return; }
+    if (h.kind === 'btn') doAct({ type: 'ing', ing: h.k }, 'btn' + h.k, h.r.x + h.r.w / 2, 690);
+    else if (h.kind === 'slot') doAct({ type: 'tap', slot: h.i }, 'slot' + h.i, h.r.x + h.r.w / 2, h.r.y + 60);
+    else if (h.kind === 'wrap') doAct({ type: 'wrap' }, 'wrap', 320, 600);
+    else if (h.kind === 'tray') { selTray = st.tray[h.i] ? (selTray === h.i ? -1 : h.i) : -1; if (selTray >= 0) SFX.tap(); }
+    else if (h.kind === 'spot') { if (selTray >= 0) serve(selTray, h.i); else if (st.tray.length === 1) serve(0, h.i); }
+    else if (h.kind === 'trash' && selTray >= 0) { doAct({ type: 'trash', tray: selTray }, 'trash'); selTray = -1; }
+  }
+
+  // ---------- drawing helpers ----------
+  function rr(x, y, w, h, r, fill, stroke, lw) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 2; ctx.stroke(); } }
+  function circ(x, y, r, fill, stroke, lw) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 2; ctx.stroke(); } }
+  function text(s, x, y, size, color, align, bold) { ctx.font = (bold === false ? '' : '700 ') + size + 'px -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif'; ctx.fillStyle = color || '#fff'; ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle'; ctx.fillText(s, x, y); }
+  function icon(k, x, y, r) {
+    if (k === 'butter') { rr(x - r, y - r * 0.7, r * 2, r * 1.4, r * 0.3, '#ffe08a', '#c9a23a'); }
+    else if (k === 'egg') { circ(x, y, r, '#fff', '#ddd'); circ(x, y, r * 0.45, '#ffb21e'); }
+    else if (k === 'cab') { circ(x, y, r, '#6cc04a', '#3d8a2a'); ctx.strokeStyle = '#c8f0a0'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x - r * 0.6, y); ctx.lineTo(x + r * 0.6, y); ctx.moveTo(x, y - r * 0.6); ctx.lineTo(x, y + r * 0.6); ctx.stroke(); }
+    else if (k === 'ham') { rr(x - r, y - r * 0.6, r * 2, r * 1.2, r * 0.5, '#f39ab0', '#c0607a'); }
+    else if (k === 'cheese') { rr(x - r * 0.85, y - r * 0.85, r * 1.7, r * 1.7, 3, '#ffc928', '#c99a10'); circ(x - r * 0.3, y - r * 0.2, r * 0.18, '#e8a800'); circ(x + r * 0.35, y + r * 0.3, r * 0.15, '#e8a800'); }
+    else if (k === 'sauce') { ctx.strokeStyle = '#e0402a'; ctx.lineWidth = r * 0.45; ctx.lineCap = 'round'; ctx.beginPath(); for (let i = 0; i <= 8; i++) { const px = x - r + i * r / 4, py = y + Math.sin(i * 1.4) * r * 0.45; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke(); ctx.lineCap = 'butt'; }
+    else if (k === 'sugar') { circ(x, y, r, 'rgba(255,255,255,0.15)', '#ccd'); for (let i = 0; i < 7; i++) circ(x + Math.cos(i * 2.4) * r * 0.55, y + Math.sin(i * 2.4) * r * 0.55, r * 0.15, '#fff'); }
+  }
+  function maskIcons(mask, x, y, r, gap) { const b = S.bitsOf(mask), ks = ['egg'].concat(b); const w = (ks.length - 1) * gap; ks.forEach((k, i) => icon(k, x - w / 2 + i * gap, y, r)); }
+  const NAME = S.ING_NAME;
+
+  function person(c, x, base, s, t, badge) {
+    const R = c.reg >= 0 ? T.regulars[c.reg] : null;
+    const hue = (c.id * 67) % 360, body = R ? R.body : 'hsl(' + hue + ',35%,45%)';
+    const kid = R && R.shape === 'kid', k = kid ? s * 0.78 : s;
+    const bob = Math.sin(t * 3 + c.id) * 1.5 * k;
+    rr(x - 40 * k, base - 92 * k, 80 * k, 92 * k, 26 * k, body);
+    circ(x, base - 116 * k + bob, 27 * k, '#f2c9a0');
+    circ(x - 9 * k, base - 118 * k + bob, 3 * k, '#3a2a20'); circ(x + 9 * k, base - 118 * k + bob, 3 * k, '#3a2a20');
+    if (c.pat != null && c.pat < 0.3) { ctx.strokeStyle = '#a03020'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 8 * k, base - 104 * k + bob); ctx.lineTo(x + 8 * k, base - 104 * k + bob); ctx.stroke(); }
+    else { ctx.strokeStyle = '#7a3a20'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, base - 108 * k + bob, 6 * k, 0.2, Math.PI - 0.2); ctx.stroke(); }
+    if (R) {
+      const hy = base - 136 * k + bob;
+      if (R.shape === 'helmet') { ctx.beginPath(); ctx.arc(x, hy + 10 * k, 30 * k, Math.PI, 0); ctx.fillStyle = R.hat; ctx.fill(); }
+      else if (R.shape === 'glasses') { circ(x - 9 * k, base - 118 * k + bob, 7 * k, null, R.hat, 2.5); circ(x + 9 * k, base - 118 * k + bob, 7 * k, null, R.hat, 2.5); }
+      else { rr(x - 26 * k, hy - 4 * k, 52 * k, 16 * k, 8 * k, R.hat); rr(x - 6 * k, hy + 6 * k, 40 * k, 6 * k, 3 * k, R.hat); }
+      const tag = R.name; ctx.font = '700 12px sans-serif'; const tw = ctx.measureText(tag).width + 10, ty = badge ? base - 52 * k : base - 172 * k + bob;
+      rr(x - tw / 2, ty - 4, tw, 17, 6, 'rgba(255,240,200,0.95)', '#c08030', 1.5); text(tag, x, ty + 4.5, 12, '#5a2a08');
+    }
+  }
+  function bubble(c, x) {
+    const known = c.spotT >= T.think, spelled = c.spotT >= T.think + T.spell;
+    if (!known) { if (c.spotT >= 0) text('…', x, 190, 20, '#fff'); return; }
+    const R = c.reg >= 0 ? T.regulars[c.reg] : null, bw = 120, by = 146, bh = 56;
+    rr(x - bw / 2, by, bw, bh, 12, '#fffdf4', '#d0b080', 2);
+    ctx.beginPath(); ctx.moveTo(x - 8, by + bh); ctx.lineTo(x, by + bh + 10); ctx.lineTo(x + 8, by + bh); ctx.fillStyle = '#fffdf4'; ctx.fill();
+    if (R && c.intro) { text("처음! '늘 먹던 걸로' =", x, by + 11, 11, '#c0402a'); maskIcons(c.mask, x, by + 36, 8, 19); }
+    else if (R && !spelled) { text('늘 먹던 걸로!', x, by + 22, 15, '#5a2a08'); text('(기억나요?)', x, by + 40, 11, '#a08060', 'center', false); }
+    else if (R) { text('…그러니까 이거요', x, by + 11, 11, '#a08060'); maskIcons(c.mask, x, by + 35, 9, 21); }
+    else { const m = T.menu.find(q => q.mask === c.mask); text(m ? m.name : '', x, by + 11, 12, '#5a2a08'); maskIcons(c.mask, x, by + 35, 9, 21); }
+  }
+
+  // ---------- frame draw ----------
+  function draw(t) {
+    const W = cv.width, H = cv.height;
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#1b1d3a'; ctx.fillRect(0, 0, W, H);
+    ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * offX, dpr * offY);
+    // sky + alley
+    const sg = ctx.createLinearGradient(0, 56, 0, 330); sg.addColorStop(0, '#2a2d5a'); sg.addColorStop(0.6, '#8a4a6a'); sg.addColorStop(1, '#f0a060');
+    ctx.fillStyle = sg; ctx.fillRect(0, 56, LW, 274);
+    ctx.fillStyle = '#3a3050'; ctx.fillRect(0, 150, 60, 180); ctx.fillRect(330, 140, 60, 190); ctx.fillStyle = '#ffd88a'; for (let i = 0; i < 4; i++) { ctx.fillRect(14, 170 + i * 34, 16, 14); ctx.fillRect(350, 160 + i * 36, 16, 14); }
+    ctx.fillStyle = '#5a4a60'; ctx.fillRect(0, 300, LW, 30);
+    if (!st) return;
+    const tt = st.t;
+    // street (approaching), queue, spots
+    ctx.fillStyle = 'rgba(30,25,50,0.35)'; ctx.fillRect(0, 128, LW, 16);
+    for (const c of st.street) { const p = 1 - c.app / c.appMax; person(c, 16 + p * 214, 140, 0.34, tt); }
+    const QX = [258, 300, 342];
+    for (let i = Math.min(2, st.queue.length - 1); i >= 0; i--) { const c = st.queue[i]; person(c, QX[i], 146, 0.42, tt); pbar(QX[i], 82, 30, c.pat / c.patMax, false); }
+    if (st.queue.length > 3) text('+' + (st.queue.length - 3), 376, 120, 13, '#fff');
+    text('줄', 300, 152, 10, 'rgba(255,255,255,0.5)');
+    // awning
+    ctx.fillStyle = '#c0402a'; ctx.fillRect(0, 56, LW, 12); for (let i = 0; i < 13; i++) { ctx.fillStyle = i % 2 ? '#f4efe0' : '#c0402a'; ctx.beginPath(); ctx.moveTo(i * 30, 68); ctx.lineTo(i * 30 + 30, 68); ctx.lineTo(i * 30 + 15, 80); ctx.fill(); }
+    const rad = st.upg.radio, menu = S.menuFor(st.upg.menu);
+    st.spots.forEach((c, i) => { if (!c) return; const walk = c.spotT < 0 ? (c.spotT / T.walkIn) * -40 : 0; person({ id: c.id, reg: c.reg, pat: c.pat / c.patMax }, SPOT_X[i], SPOT_BASE + walk, 0.8, tt + (rad ? tt * 0.6 * rad : 0), true); });
+    // window frame with the menu board (menu upgrade visible) and the radio (radio upgrade visible)
+    ctx.fillStyle = '#5a3520'; ctx.fillRect(0, 316, LW, 16);
+    text('메뉴 ' + menu.length + ': ' + menu.map(m => m.name.replace('해뜰참 ', '').replace(' 토스트', '')).join('·'), 8, 324, 10, '#ffe0a0', 'left');
+    if (rad > 0) { rr(334, 296, 50, 28, 6, '#6a3a2a', '#ffcf5a', 1.5); circ(348, 310, 7, '#2a1a10'); rr(360, 303, 18, 4, 2, '#ffcf5a'); for (let i = 0; i < rad + 1; i++) text('♪', 342 + i * 14 + Math.sin(tt * 3 + i) * 3, 290 - ((tt * 20 + i * 12) % 26), 14, '#ffe08a'); }
+    st.spots.forEach((c, i) => { if (!c) return; pbar(SPOT_X[i], 207, 92, c.pat / c.patMax, rad > 0); bubble(c, SPOT_X[i]); if (selTray >= 0 || (drag && drag.from === 'tray' && drag.active)) rr(SPOT_X[i] - 60, 144, 120, 172, 14, null, 'rgba(255,220,90,0.8)', 3); });
+    // HUD
+    ctx.fillStyle = '#16182e'; ctx.fillRect(0, 0, LW, 56);
+    text(st.day + '일 차', 12, 17, 17, '#ffcf5a', 'left');
+    const left = Math.max(0, T.dayLen - st.dayT); rr(12, 34, 150, 10, 5, '#333'); rr(12, 34, 150 * left / T.dayLen, 10, 5, left < 10 ? '#ff6a4a' : '#7df08a');
+    text(Math.ceil(left) + '초', 168, 39, 12, left < 10 ? '#ff6a4a' : '#ccc', 'left');
+    const s = st.stats, net = s.sales + s.tips + s.bonus - s.cost, tgt = T.days[st.day - 1].target;
+    text('순수익 ' + net + ' / ' + tgt, 82, 17, 15, net >= tgt ? '#7df08a' : '#fff', 'left');
+    if (st.combo > 1) text('콤보 x' + st.combo, 206, 39, 13, '#ffcf5a', 'left');
+    if (left < 10 && left > 0) text('마감 ' + Math.ceil(left) + '초!', 195, 104, 24, '#ff6a4a');
+    // counter: tray + trash
+    ctx.fillStyle = '#7a4a2a'; ctx.fillRect(0, 332, LW, 70);
+    L().tray.forEach((r, i) => {
+      rr(r.x, r.y, r.w, r.h, 10, 'rgba(0,0,0,0.25)', selTray === i ? '#ffcf5a' : 'rgba(255,255,255,0.15)', selTray === i ? 3 : 1.5);
+      const it = st.tray[i]; if (!it || (drag && drag.from === 'tray' && drag.active && drag.i === i)) return;
+      wrapped(it, r.x + r.w / 2, r.y + r.h / 2 - 4, 1);
+      rr(r.x + 8, r.y + r.h - 8, (r.w - 16) * it.warm / T.cold, 4, 2, it.warm < 4 ? '#7ab0ff' : '#ffb070');
+    });
+    const tr = L().trash; rr(tr.x, tr.y, tr.w, tr.h, 10, '#3a3a44', '#777'); text('🗑', tr.x + tr.w / 2, tr.y + 24, 20); text('버리기', tr.x + tr.w / 2, tr.y + 47, 11, '#ccc');
+    // griddle
+    rr(8, 404, 374, 202, 14, '#2a2a30', '#555', 2);
+    const melt = S.val(st, 'butter');
+    L().slots.forEach((r, i) => slotDraw(st.slots[i], r, i, melt, tt));
+    if (st.upg.butter > 0) { rr(300, 592, 76, 16, 6, '#ffe08a'); text('고급 버터 ' + st.upg.butter, 338, 600, 10, '#6a4a10'); }
+    // board + wrap
+    const b = L().board; rr(b.x, b.y, b.w, b.h, 12, '#d8a868', '#a07040', 2);
+    if (st.board) { toastTop(st.board, b.x + b.w / 2, b.y + b.h / 2, 1); } else text('도마', b.x + b.w / 2, b.y + b.h / 2, 14, 'rgba(90,50,20,0.6)');
+    const wr = L().wrap; rr(wr.x, wr.y, wr.w, wr.h, 12, st.board ? '#ffcf5a' : '#6a6050', null); text('포장', wr.x + wr.w / 2, wr.y + wr.h / 2, 20, st.board ? '#3a1a06' : '#aaa');
+    // buttons
+    for (const bt of L().btn) {
+      const isP = pressed && pressed.key === 'btn' + bt.k && now() - pressed.t < 140, sh = shakeK && shakeK.key === 'btn' + bt.k && now() - shakeK.t < 300 ? Math.sin((now() - shakeK.t) / 20) * 5 : 0;
+      const top = TOP_ING.includes(bt.k);
+      rr(bt.x + sh, bt.y + (isP ? 3 : 0), bt.w, bt.h, 14, top ? '#4a3a6a' : '#3a4a6a', isP ? '#ffcf5a' : 'rgba(255,255,255,0.25)', isP ? 3 : 1.5);
+      icon(bt.k, bt.x + bt.w / 2 + sh, bt.y + 24 + (isP ? 3 : 0), 13); text(NAME[bt.k], bt.x + bt.w / 2 + sh, bt.y + bt.h - 14 + (isP ? 3 : 0), 14, '#fff');
+    }
+    // tutorial hint
+    hintOn = false;
+    if (st.tutorial && st.stats.served === 0) tutorial(tt);
+    // drag ghost
+    if (drag && drag.active) { if (drag.from === 'btn') icon(drag.k, drag.x, drag.y - 20, 18); else if (st.tray[drag.i]) wrapped(st.tray[drag.i], drag.x, drag.y - 20, 1.1); }
+    // fx
+    for (const f of fx) {
+      const a = Math.max(0, 1 - f.t / f.life);
+      if (f.coin) circ(f.x + f.vx * f.t, f.y + f.vy * f.t + 300 * f.t * f.t, 5, 'rgba(255,207,90,' + a + ')', 'rgba(160,100,20,' + a + ')', 1);
+      else { ctx.globalAlpha = a; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.font = '700 ' + f.size + 'px sans-serif'; ctx.textAlign = 'center'; ctx.strokeText(f.text, f.x, f.y - f.t * 30); text(f.text, f.x, f.y - f.t * 30, f.size, f.color); ctx.globalAlpha = 1; }
+    }
+    if (lastMsg && shakeK && now() - shakeK.t < 1500) { rr(70, 560, 250, 30, 10, 'rgba(0,0,0,0.75)'); text(lastMsg, 195, 575, 14, '#ffb0a0'); }
+  }
+  function pbar(x, y, w, f, music) { rr(x - w / 2, y, w, 8, 4, 'rgba(0,0,0,0.5)'); rr(x - w / 2, y, Math.max(0, w * f), 8, 4, f >= 0.6 ? '#7df08a' : f >= 0.3 ? '#ffd040' : (Math.floor(performance.now() / 200) % 2 ? '#ff4a3a' : '#ff8a6a')); if (music) text('♪', x + w / 2 + 8, y + 4, 12, '#ffe08a'); }
+  function wrapped(it, x, y, k) { rr(x - 30 * k, y - 18 * k, 60 * k, 36 * k, 8 * k, '#f4efe0', '#c0a070', 1.5); ctx.fillStyle = '#c0402a'; ctx.fillRect(x - 30 * k, y - 4 * k, 60 * k, 6 * k); const b = S.bitsOf(it.mask); b.forEach((q, i) => icon(q, x - (b.length - 1) * 7 * k + i * 14 * k, y + 10 * k, 5 * k)); if (it.warm > 4) { ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 1.5; ctx.beginPath(); const s = (performance.now() / 300) % 6; ctx.moveTo(x - 6, y - 20 * k); ctx.quadraticCurveTo(x - 12 + s, y - 28 * k, x - 6, y - 36 * k); ctx.stroke(); } }
+  function toastTop(b, x, y, k) { rr(x - 56 * k, y - 26 * k, 112 * k, 52 * k, 12 * k, '#e8b870', '#a87038', 2); ellipse(x, y, 40 * k, 18 * k, b.q === 'over' ? '#c88a30' : b.q === 'raw' ? '#fff0a0' : '#f4c040'); if (b.mask & S.CAB) for (let i = 0; i < 6; i++) circ(x - 24 + i * 10, y + Math.sin(i) * 6, 3, '#6cc04a'); if (b.mask & S.HAM) rr(x - 30, y - 8, 60, 16, 7, 'rgba(243,154,176,0.9)'); const tops = TOP_ING.filter(q => b.mask & S.ING[q]); tops.forEach((q, i) => icon(q, x - 20 + i * 20, y - 2, 8)); }
+  function ellipse(x, y, rx, ry, fill) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill(); }
+  function slotDraw(s, r, i, melt, tt) {
+    const sel = st.sel === i && st.slots.length > 1, sh = shakeK && shakeK.key === 'slot' + i && now() - shakeK.t < 300 ? Math.sin((now() - shakeK.t) / 20) * 4 : 0;
+    const x = r.x + sh, cx = x + r.w / 2, cy = r.y + r.h / 2 + 6;
+    rr(x, r.y, r.w, r.h, 10, '#3a3a42', sel ? '#ffcf5a' : '#4a4a55', sel ? 3 : 1.5);
+    const bw = Math.min(r.w - 20, 140), E = T.egg;
+    if (s.s === 'empty') { text('+', cx, cy, 28, 'rgba(255,255,255,0.15)'); text('빈 칸', cx, r.y + r.h - 16, 11, 'rgba(255,255,255,0.3)'); return; }
+    if (s.s === 'melt') { const f = Math.min(1, s.t / melt); ellipse(cx, cy, 24 * (1 - f * 0.5) + 10, 14 + f * 18, 'rgba(255,224,138,' + (1 - f * 0.4) + ')'); rr(x + 12, r.y + r.h - 20, (r.w - 24) * f, 6, 3, '#ffe08a'); text('버터 녹는 중', cx, r.y + 18, 12, '#ffe08a'); return; }
+    rr(cx - bw / 2, cy - 36, bw / 2 - 3, 72, 10, s.s === 'burnt' ? '#2a1a10' : '#e8b870', '#a87038', 1.5); rr(cx + 3, cy - 36, bw / 2 - 3, 72, 10, s.s === 'burnt' ? '#2a1a10' : '#e8b870', '#a87038', 1.5);
+    if (s.mask & S.HAM) rr(cx + 6, cy - 14, bw / 2 - 9, 28, 10, s.s === 'burnt' ? '#3a2018' : '#f39ab0', '#c0607a', 1.5);
+    if (s.s === 'bread') { text('계란을 부어요', cx, r.y + 18, 12, '#fff'); return; }
+    if (s.s === 'burnt') { ellipse(cx - bw / 4, cy, bw / 4 - 2, 26, '#1a1008'); text('탔다! 탭: 버리기', cx, r.y + 18, 12, '#ff8a7a'); for (let k = 0; k < 3; k++) circ(cx - 10 + k * 10, r.y + 40 - ((tt * 30 + k * 10) % 30), 6, 'rgba(120,120,120,0.4)'); return; }
+    const col = s.s === 'egg' ? (s.t < E.raw ? '#fff6c0' : s.t < E.good ? '#ffd860' : '#e8a030') : s.q === 'over' ? '#c88a30' : s.q === 'raw' ? '#fff0a0' : '#f4c040';
+    ellipse(cx - bw / 4, cy, bw / 4 - 2, 26, col); circ(cx - bw / 4, cy, 9, s.s === 'egg' ? '#ffb21e' : 'rgba(255,178,30,0.5)');
+    if (s.mask & S.CAB) for (let k = 0; k < 6; k++) circ(cx - bw / 4 + Math.cos(k * 1.7) * 14, cy + Math.sin(k * 1.7) * 14, 3, '#6cc04a');
+    if (s.s === 'egg') {
+      // flip gauge: ring with green window
+      const gx = cx - bw / 4, gy = cy, gr = 34, a0 = -Math.PI / 2, A = f => a0 + Math.PI * 2 * f / E.burn;
+      ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.arc(gx, gy, gr, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#3ad05a'; ctx.beginPath(); ctx.arc(gx, gy, gr, A(E.raw), A(E.good)); ctx.stroke();
+      ctx.strokeStyle = '#ff9040'; ctx.beginPath(); ctx.arc(gx, gy, gr, A(E.good), A(E.burn)); ctx.stroke();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + Math.cos(A(s.t)) * (gr + 6), gy + Math.sin(A(s.t)) * (gr + 6)); ctx.stroke();
+      const inG = s.t >= E.raw && s.t < E.good; text(inG ? '지금! 탭해서 뒤집기' : s.t < E.raw ? '굽는 중…' : '빨리 뒤집어요!', cx, r.y + 18, 12, inG ? '#7df08a' : s.t < E.raw ? '#fff' : '#ff9040');
+      if (inG) rr(x + 2, r.y + 2, r.w - 4, r.h - 4, 9, null, 'rgba(125,240,138,' + (0.5 + 0.5 * Math.sin(tt * 12)) + ')', 3);
+    } else if (s.s === 'flip') { rr(x + 12, r.y + r.h - 20, (r.w - 24) * Math.min(1, s.t / E.sideB), 6, 3, '#f4c040'); text('뒷면 굽는 중', cx, r.y + 18, 12, '#fff'); }
+    else if (s.s === 'ready') { const f = s.t / E.hold; rr(x + 2, r.y + 2, r.w - 4, r.h - 4, 9, null, 'rgba(255,207,90,' + (0.5 + 0.5 * Math.sin(tt * 8)) + ')', 3); text('완성! 탭→도마', cx, r.y + 18, 12, '#ffcf5a'); rr(x + 12, r.y + r.h - 20, (r.w - 24) * (1 - f), 6, 3, f > 0.6 ? '#ff6a4a' : '#7df08a'); }
+  }
+  function tutorial(tt) {
+    const l = L(), s = st.slots[0], c = st.spots.find(q => q && q.tut);
+    let target = null, msg = '';
+    if (st.tray.length) { target = c ? l.spots[st.spots.indexOf(c)] : null; msg = '포장한 토스트를 손님에게 끌어다 주세요'; }
+    else if (st.board) { const need = TOP_ING.filter(q => (T.menu[0].mask & S.ING[q]) && !(st.board.mask & S.ING[q])); if (need.length) { target = l.btn.find(b => b.k === need[0]); msg = NAME[need[0]] + ' 넣기'; } else { target = l.wrap; msg = '포장!'; } }
+    else if (!c || c.spotT < T.think) { msg = '첫 손님이 와요…'; }
+    else if (s.s === 'empty') { target = l.btn[0]; msg = '버터를 철판에!'; }
+    else if (s.s === 'melt') msg = '버터가 녹는 중…';
+    else if (s.s === 'bread') { target = l.btn[1]; msg = '계란 붓기'; }
+    else if (s.s === 'egg' && !(s.mask & S.CAB)) { target = l.btn[2]; msg = '주문에 양배추가 있어요'; }
+    else if (s.s === 'egg') { target = s.t >= T.egg.raw ? l.slots[0] : null; msg = s.t >= T.egg.raw ? '초록 구간! 칸을 탭해서 뒤집기' : '초록 구간이 오면 뒤집어요'; }
+    else if (s.s === 'flip') msg = '뒷면 굽는 중…';
+    else if (s.s === 'ready') { target = l.slots[0]; msg = '칸을 탭해서 도마로'; }
+    else if (s.s === 'burnt') { target = l.slots[0]; msg = '탄 건 탭해서 버려요'; }
+    hintOn = true;
+    rr(40, 556, 310, 32, 12, 'rgba(20,18,40,0.9)', '#ffcf5a', 2); text(msg, 195, 572, 15, '#ffcf5a');
+    if (target) { const k = (Math.sin(tt * 6) + 1) * 6, hx = target.x + target.w / 2, hy = target.y + target.h / 2; circ(hx, hy + 10 + k, 13, 'rgba(255,255,255,0.75)', '#333', 2); ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.fillRect(hx - 5, hy + 18 + k, 10, 22); }
+  }
+
+  // ---------- flow ----------
+  function show(id) { for (const o of ['title', 'intro', 'summary', 'shop', 'end', 'pause', 'loading']) $(o).classList.toggle('hidden', o !== id); $('topBtns').classList.toggle('hidden', !(id === null || id === 'intro')); }
+  function startDay() {
+    st = S.create((Math.random() * 1e9) | 0, { day: save.day, upg: save.upg, met: save.met, tutorial: save.day === 1 && !save.tutDone });
+    lastSeq = 0; fx = []; selTray = -1; drag = null; ptr = null;
+    $('introDay').textContent = save.day + '일 차'; $('introGoal').textContent = '목표 순수익 ' + T.days[save.day - 1].target + ' · 영업 ' + T.dayLen + '초';
+    chips = newBuys.slice(); newBuys = [];
+    $('introChips').innerHTML = chips.map(c => '<span class="chip">' + c + '</span>').join('');
+    mode = 'intro'; show('intro'); manual = false;
+    setTimeout(() => { if (mode === 'intro') { mode = 'play'; show(null); } }, T.time.intro * 1000);
+  }
+  function endDay() {
+    const s = st.stats; mode = 'summary';
+    save.met = st.met.slice(); save.coins = Math.max(0, save.coins + s.net);
+    save.stats.served += s.served; save.stats.bonus += s.bonusN; save.stats.bestCombo = Math.max(save.stats.bestCombo, s.bestCombo);
+    if (st.tutorial && s.served > 0) save.tutDone = true;
+    if (s.pass) save.day++; else save.stats.retries++;
+    const fin = save.day > T.days.length; if (fin) save.done = true;
+    SAVE.save();
+    $('sumTitle').innerHTML = (st.day) + '일 차 마감 · ' + (s.pass ? '<span class="pass">목표 달성!</span>' : '<span class="failc">목표 미달</span>');
+    const rows = [['판매', s.served + '개'], ['매출', s.sales], ['팁', s.tips], ['기억 보너스', s.bonus + (s.bonusN ? ' (' + s.bonusN + '번)' : '')], ['재료비', '−' + s.cost], ['버림', s.wasteN + '개 (−' + s.wasteCost + ')'], ['떠난 손님', s.walkouts + s.lost + '명'], ['순수익', s.net + ' / 목표 ' + s.target], ['보유 동전', save.coins]];
+    $('sumTable').innerHTML = rows.map(r => '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>').join('');
+    $('reason').classList.toggle('hidden', s.pass); $('reason').textContent = s.pass ? '' : '가장 큰 손실: ' + s.reason;
+    $('sumNext').textContent = fin ? '완성!' : '가게 꾸미기 →';
+    show('summary');
+  }
+  $('sumNext').addEventListener('click', () => { audioOn(); if (save.done && save.day > T.days.length) showEnd(); else openShop(); });
+  const ICON = { griddle: '▦', butter: '🧈', radio: '📻', menu: '📋' };
+  function valText(id, lv) { const v = S.UP.value(id, lv); return id === 'griddle' ? v + '칸' : id === 'butter' ? '버터 ' + v + '초' : id === 'radio' ? '인내심 ×' + v : ['기본 3종', '+햄치즈·채소햄, 단골 2명', '+스페셜·달콤치즈, 단골 2명'][lv]; }
+  function openShop() {
+    mode = 'shop'; show('shop'); renderShop();
+    $('shopGo').textContent = save.day + '일 차 시작';
+  }
+  function renderShop() {
+    $('coinsLine').textContent = '동전 ' + save.coins;
+    $('shopList').innerHTML = Object.keys(T.upg).map(id => {
+      const lv = save.upg[id] | 0, c = S.UP.cost(id, lv), mx = c == null;
+      return '<div class="scard' + (mx ? ' max' : save.coins < c ? ' poor' : '') + '" data-id="' + id + '"><div class="ic">' + ICON[id] + '</div><div class="tx"><b>' + T.upg[id].name + ' <span class="pips">' + '●'.repeat(lv) + '○'.repeat(S.UP.max(id) - lv) + '</span></b><span>' + (mx ? valText(id, lv) + ' (최대)' : valText(id, lv) + ' → ' + valText(id, lv + 1)) + '</span></div><div class="pr">' + (mx ? '완료' : c) + '</div></div>';
+    }).join('');
+    for (const el of document.querySelectorAll('.scard')) el.addEventListener('click', () => buy(el.dataset.id, el));
+  }
+  function buy(id, el) {
+    const lv = S.UP.buy(save.upg, id, GM.wallet(save, 'coins'));
+    if (lv < 0) { if (el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); } SFX.bad(); return false; }
+    SFX.coin(); const msg = T.upg[id].name + ' Lv' + lv + ': ' + valText(id, lv); GM.toast($('frame'), msg, { ms: 2200 });
+    newBuys.push(T.upg[id].name + ' Lv' + lv); SAVE.save(); renderShop(); return true;
+  }
+  $('shopGo').addEventListener('click', () => { audioOn(); startDay(); });
+  function showEnd() {
+    mode = 'end'; show('end');
+    const S2 = save.stats; $('endTable').innerHTML = [['총 플레이', Math.round(S2.playMs / 60000 * 10) / 10 + '분'], ['판매', S2.served + '개'], ['기억 보너스', S2.bonus + '번'], ['최고 콤보', S2.bestCombo], ['다시 한 날', S2.retries]].map(r => '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>').join('');
+  }
+  function newGame() { const snd = save.sound; save = SAVE.reset(); save.sound = snd; SAVE.save(); }
+  $('goBtn').addEventListener('click', () => { audioOn(); if (save.done && save.day > T.days.length) showEnd(); else startDay(); });
+  $('newBtn').addEventListener('click', () => { audioOn(); newGame(); startDay(); });
+  $('againBtn').addEventListener('click', () => { newGame(); startDay(); });
+  $('pauseBtn').addEventListener('click', e => { e.stopPropagation(); if (mode === 'play') { mode = 'paused'; show('pause'); } });
+  $('resumeBtn').addEventListener('click', () => { audioOn(); mode = 'play'; show(null); lastT = now(); });
+  const snd = GM.soundToggle({ button: $('soundBtn'), get: () => save.sound, set: v => { save.sound = v; SAVE.save(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && (mode === 'play' || mode === 'intro')) { mode = 'paused'; show('pause'); } });
+  window.addEventListener('resize', resize);
+
+  // ---------- loop ----------
+  function frame(ts) {
+    const dt = Math.min(0.1, (ts - (lastT || ts)) / 1000); lastT = ts;
+    if (mode === 'play' && st) {
+      save.stats.playMs += dt * 1000;
+      if (!manual) { acc += dt; while (acc >= T.dt) { S.step(st); acc -= T.dt; if (st.phase !== 'play') break; } }
+      eventsFx();
+      if (st.phase !== 'play' && !manual) endDay();
+    }
+    for (const f of fx) f.t += dt; fx = fx.filter(f => f.t < f.life);
+    draw(ts / 1000);
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- QA hooks ----------
+  window.__qa = {
+    reset(seed, o) { o = o || {}; st = S.create(seed || 1, { day: o.day || 1, upg: o.upg || save.upg, met: o.met || [], tutorial: !!o.tutorial }); manual = true; mode = 'play'; show(null); lastSeq = 0; fx = []; return S.snapshot(st); },
+    act(a) { const r = S.act(st, a); eventsFx(); return r; },
+    tick(n) { for (let i = 0; i < (n || 1); i++) { S.step(st); if (st.phase !== 'play') break; } eventsFx(); return S.snapshot(st); },
+    live(on) { manual = !on; lastT = now(); },
+    state() { return st ? S.snapshot(st) : null; },
+    ui() {
+      return { mode, overlay: ['title', 'intro', 'summary', 'shop', 'end', 'pause', 'loading', 'error'].filter(o => !$(o).classList.contains('hidden')), audio: AC ? AC.state : 'none', hint: hintOn && !!st && st.tutorial && st.stats.served === 0, chips: chips.slice(),
+        griddleSlots: st ? st.slots.length : 0, butterTag: !!(st && st.upg.butter > 0), radio: st ? st.upg.radio : 0, menuRows: st ? S.menuFor(st.upg.menu).length : 0,
+        pressed: pressed && now() - pressed.t < 300 ? pressed.key : null, shake: shakeK && now() - shakeK.t < 400 ? shakeK.key : null, msg: lastMsg, drag: drag && drag.active ? drag.from : null, selTray,
+        fx: fx.filter(f => f.text).map(f => f.text), coins: save.coins, day: save.day, save: { ok: SAVE.ok, upg: Object.assign({}, save.upg), met: save.met.slice(), sound: save.sound },
+        toast: Array.from(document.querySelectorAll('.gm-toast')).map(e => e.textContent), layout: L() };
+    },
+    runDay: (p, seed, o) => S.runDay(p, seed, o), runCampaign: (p, seed, o) => S.runCampaign(p, seed, o),
+    setUpgrades(u) { Object.assign(save.upg, u); SAVE.save(); }, setCoins(n) { save.coins = n; SAVE.save(); if (mode === 'shop') renderShop(); },
+    setDay(d) { save.day = d; save.done = d > T.days.length; SAVE.save(); }, buy: id => buy(id, document.querySelector('.scard[data-id="' + id + '"]')),
+    endDay(pass) { if (st) { if (pass) st.stats.sales += T.days[st.day - 1].target; st.dayT = T.dayLen; S.step(st); if (st.phase !== 'play') endDay(); } }, startDay, openShop,
+  };
+
+  resize(); save.sound = save.sound !== false; snd.refresh();
+  if (save.day > 1 || save.done) { $('goBtn').textContent = save.done ? '완성 기록 보기' : save.day + '일 차 이어 하기'; $('newBtn').classList.remove('hidden'); }
+  mode = 'title'; show('title');
+  requestAnimationFrame(frame);
+  window.__tsReady = true;
+})();
+</script>
+</body>
+</html>
