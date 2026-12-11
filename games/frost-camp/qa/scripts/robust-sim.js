@@ -1,14 +1,7 @@
-const S = require(process.argv[2]).load();
-const med = a => { const b = [...a].sort((x, y) => x - y); return b[b.length >> 1]; };
-function run(label, seeds, prof) {
-  const rs = seeds.map(s => S.runBot(prof, 1800, { seed: s }));
-  const T = rs.map(r => r.done ? r.doneT / 60 : 99), G = rs.map(r => r.maxGap);
-  const st = [0, 1, 2].map(k => rs.filter(r => r.storms[k] === true).length + '/' + rs.filter(r => r.storms.length > k).length);
-  console.log(label, 'done', rs.filter(r => r.done).length + '/' + rs.length, 'medT', med(T).toFixed(2), 'maxT', Math.max(...T).toFixed(2), 'gap max', Math.max(...G).toFixed(1), 'gap>45', G.filter(g => g > 45).length, 'gap>40', G.filter(g => g > 40).length, 'storms', st.join(' '), 'freezes', med(rs.map(r=>r.stats.freezes||r.stats.faints||0)));
+const S = require(process.argv[2]).load(); const med=a=>{const b=[...a].sort((x,y)=>x-y);return b[b.length>>1]};
+for (const [lab,prof,seeds] of [['novice s21-60','novice',40],['slow s1-20','slow',20]]) {
+ const base = lab.startsWith('novice')?21:1; const rs=[...Array(seeds)].map((_,i)=>S.runBot(prof,1800,{seed:base+i}));
+ const G=rs.map(r=>r.maxGap), T=rs.map(r=>r.done?r.doneT/60:99);
+ const lt = rs[0].levelT; const ints = lt? lt.slice(1).map((t,i)=>t-lt[i]) : [];
+ console.log(lab,'done',rs.filter(r=>r.done).length,'medT',med(T).toFixed(2),'gapMax',Math.max(...G).toFixed(1),'>45',G.filter(g=>g>45).length,'storms',[0,1,2].map(k=>rs.filter(r=>r.storms[k]===true).length+'/'+rs.length).join(' '),'fireOuts med',med(rs.map(r=>r.stats.fireOuts)),'lvl interval med/max',ints.length?med(ints).toFixed(1)+'/'+Math.max(...ints).toFixed(1):'-');
 }
-const seeds = Array.from({ length: 60 }, (_, i) => i + 21);
-run('novice s21-80', seeds, 'novice');
-const P = S.PROFILES;
-P.slow = Object.assign({}, P.novice, { think: 1.0, noiseDeg: 22, mag: 0.75, pauseEvery: 15, pauseLen: [1.5, 4] });
-run('slow-novice s1-20', Array.from({ length: 20 }, (_, i) => i + 1), 'slow');
-const one = S.runBot('novice', 1500, { seed: 1 }); console.log('stats keys', Object.keys(one.stats).join(','), Object.keys(one).join(','));

@@ -9,55 +9,61 @@
   "id": "4a",
   "name": "도끼질: 100ms 안에 화면(나뭇조각·흔들림)+소리+진동",
   "ok": true,
-  "detail": "lat 0.1ms, fx[burst:chip,burst:snow], snd[chop], vib [10]"
+  "detail": "lat 0.5ms, fx[burst:chip,burst:snow,punch], snd[chop], vib [14]"
  },
  {
   "id": "4b",
   "name": "장작 줍기: 100ms 안에 날아와 쌓임+소리+진동",
   "ok": true,
-  "detail": "lat 0.4ms, fx[fly:log], snd[pick], vib [8]"
+  "detail": "lat 0.2ms, fx[fly:log,pop], snd[pick], vib [8]"
  },
  {
   "id": "4c",
   "name": "나무 쓰러짐: 눈가루+소리+진동",
   "ok": true,
-  "detail": "lat 0.7ms, fx[burst:snow], snd[fell], vib [20]"
+  "detail": "lat 0.9ms, fx[burst:snow], snd[fell], vib [20]"
  },
  {
   "id": "5",
   "name": "등짐 흔들림: 멈추면 0.05rad 이상 휘청 → 1.5초 뒤에는 0.02 아래",
   "ok": true,
-  "detail": "max 0.093 rad, 처음 0.02 아래 634ms, 1.5~2.2초 최대 0.011"
+  "detail": "max 0.087 rad, 처음 0.02 아래 515ms, 1.5~2.2초 최대 0.007"
  },
  {
   "id": "4d",
   "name": "화로에 넣기: 100ms 안에 장작이 날아감·불꽃·물결+소리+진동",
   "ok": true,
-  "detail": "lat 0.0ms, fx[fly:log,burst:spark,pulse], snd[feed], vib [12]"
+  "detail": "lat 0.1ms, fx[fly:log,burst:spark,pulse], snd[feed], vib [12]"
  },
  {
   "id": "6",
   "name": "넣은 뒤 0.3초 안에 불꽃 1.2배 이상",
   "ok": true,
-  "detail": "flame 0.91 → max 1.55"
+  "detail": "flame 0.91 → max 1.28"
  },
  {
   "id": "4e",
   "name": "얼음 녹음(Lv 상승): 100ms 안에 물결·불똥·글자+소리+진동, 녹은 땅이 커짐",
   "ok": true,
-  "detail": "lat 0.6ms, fx[pulse,burst:spark,pop], snd[level], vib [[30,40,30]], thaw 6.0 → 7.4"
+  "detail": "lat 0.9ms, fx[pulse,burst:spark,pop], snd[level], vib [[30,40,30]], thaw 6.0 → 6.5"
  },
  {
   "id": "4f",
   "name": "발판 지불: 100ms 안에 재료가 날아가고 게이지+소리+진동",
   "ok": true,
-  "detail": "lat 0.0ms, fx[fly:log], snd[pay], vib [6]"
+  "detail": "lat 0.1ms, fx[fly:log], snd[pay], vib [6]"
  },
  {
   "id": "4g",
   "name": "건설 완료: 100ms 안에 꽃가루·흙먼지+소리+진동, 토스트",
   "ok": true,
-  "detail": "lat 0.3ms, fx[burst:dust,burst:confetti,pop], snd[build], vib [40], toast [\"큰 배낭 Lv1: 10개까지\"]"
+  "detail": "lat 0.2ms, fx[burst:dust,burst:confetti,pop], snd[build], vib [40], toast [\"큰 배낭 Lv1: 장작 10개 + 쓰러질 때 +2\"]"
+ },
+ {
+  "id": "B6",
+  "name": "건설 토스트: 화면 아래쪽, 팁 상자와 안 겹침",
+  "ok": true,
+  "detail": "{\"top\":593,\"bottom\":633,\"tip\":null}"
  },
  {
   "id": "4h",
@@ -75,7 +81,7 @@
   "id": "C",
   "name": "불씨 상태에서 원 밖: 서리 비네트가 보임",
   "ok": true,
-  "detail": "frost 0.54, effR 3.0"
+  "detail": "frost 0.62, effR 2.8"
  },
  {
   "id": "3",
@@ -84,10 +90,40 @@
   "detail": "[\"꽁꽁 얼었어요!불이 약하면 원이 줄어요. 원 안에 있어요\"]"
  },
  {
+  "id": "F1",
+  "name": "나무가 캐릭터를 가리면 반투명, 도끼질에 카메라 펀치, 줍기에 +1 숫자",
+  "ok": true,
+  "detail": "faded 1, hit lat 0.0ms, fx[burst:chip,burst:snow,punch], snd[chop], vib [14], gain fx[fly:log,pop]"
+ },
+ {
+  "id": "B1",
+  "name": "돌 바구니 가득(8)이어도 장작은 계속 쌓임",
+  "ok": true,
+  "detail": "lat 0.2ms, fx[fly:log,pop], snd[pick], vib [8]"
+ },
+ {
+  "id": "B4",
+  "name": "가득 이유 글자 → 비우면 \"가득\" 팁이 사라짐",
+  "ok": true,
+  "detail": "reason [\"장작 가득!화로나 발판으로 가져가요 (6개)\"], tip after null"
+ },
+ {
+  "id": "B5",
+  "name": "발판 라벨이 화면 가장자리에서 잘리지 않음",
+  "ok": true,
+  "detail": "2 labels, clipped []"
+ },
+ {
+  "id": "T1",
+  "name": "눈보라 중 연료 15 미만: \"불이 꺼져 가요!\" 경고+소리+진동",
+  "ok": true,
+  "detail": "lat 0.0ms, fx[pop], snd[fail], vib [[30,30,30]]"
+ },
+ {
   "id": "V",
   "name": "navigator.vibrate 호출됨",
   "ok": true,
-  "detail": "30 calls"
+  "detail": "44 calls"
  },
  {
   "id": "15",
@@ -99,7 +135,7 @@
   "id": "14a",
   "name": "저장 후 새로고침: 온기 Lv·발판·연료 유지",
   "ok": true,
-  "detail": "Lv 6→6, fuel 32.9→32.9"
+  "detail": "Lv 18→18, fuel 32.9→32.9"
  },
  {
   "id": "16a",

@@ -3,12 +3,12 @@
   "2": {
    "name": "첫 온기 Lv 상승 중앙값 ≤ 60초 (novice 20시드)",
    "ok": true,
-   "detail": "median 10.1s, max 14.9s"
+   "detail": "median 10.1s, max 12.2s"
   },
   "8": {
    "name": "완성 시간 중앙값 9.5~12.5분 (novice 20시드)",
    "ok": true,
-   "detail": "median 10.00분, 범위 9.37~10.39"
+   "detail": "median 9.75분, 범위 9.39~10.59"
   },
   "9": {
    "name": "방치·화로 옆 대기 10분: 온기 Lv 0, 건설 0",
@@ -18,22 +18,22 @@
   "10": {
    "name": "정체 구간 ≤ 45초 (novice 모든 시드)",
    "ok": true,
-   "detail": "max 43.8s (seed 1), median 40.0s"
+   "detail": "max 40.0s (seed 1), median 40.0s"
   },
   "11": {
-   "name": "눈보라별 첫 시도 생존 ≥ 85% (novice)",
+   "name": "눈보라별 첫 시도 생존 85~95% (novice, 너무 쉽지 않게)",
    "ok": true,
-   "detail": "1: 100%, 2: 100%, 3: 100%"
+   "detail": "1: 90%, 2: 90%, 3: 85%"
   },
   "13": {
    "name": "efficient가 novice보다 빠름",
    "ok": true,
-   "detail": "efficient median 7.62분"
+   "detail": "efficient median 7.79분"
   },
   "14": {
    "name": "저장 왕복(온기 Lv·발판·연료·등짐) + 깨진 저장 복구",
    "ok": true,
-   "detail": "Lv8 heat 5"
+   "detail": "Lv26 heat 4"
   },
   "M": {
    "name": "GameMeta 블록이 _common/meta.js와 같음",
@@ -42,7 +42,7 @@
   "L1": {
    "name": "나무·바위·상자가 맵 안, 화로 2.8m 밖",
    "ok": true,
-   "detail": "85 trees, 26 rocks, 13 crates"
+   "detail": "103 trees, 38 rocks, 10 crates"
   },
   "L2": {
    "name": "시작 땅(Lv0)에 나무 6그루 이상",
@@ -64,18 +64,38 @@
    "detail": "t=9.0s stack 3"
   },
   "R4": {
-   "name": "눈보라 중 불 꺼짐: 그 Lv 진행만 절반, Lv 유지",
+   "name": "눈보라 중 불 꺼짐: 그 Lv 진행만 30% 잃음, Lv 유지",
    "ok": true,
-   "detail": "heat 3"
+   "detail": "heat 4 → 2"
   },
   "R5": {
    "name": "울타리 방향 늑대는 울타리에서 멈춤",
    "ok": true
   },
+  "R7": {
+   "name": "울타리 내구 2: 늑대가 긁기를 마치면 깎이고 0이면 부서져 다시 짓기",
+   "ok": true,
+   "detail": "wall lvl 0, broken 1"
+  },
   "R6": {
    "name": "나무꾼 장작은 연료만 채움(온기 +0)",
    "ok": true,
    "detail": "worker feeds 10"
+  },
+  "B1": {
+   "name": "돌 바구니(8) 따로: 돌이 가득해도 장작을 패고, 장작이 가득해도 돌을 캠",
+   "ok": true,
+   "detail": "돌 8개 들고 장작 3개, 장작 6개 들고 돌 3개"
+  },
+  "11b": {
+   "name": "아슬아슬: 눈보라 중 연료 15 미만까지 떨어진 판 ≥ 50%",
+   "ok": true,
+   "detail": "18/20판, 최저 연료 3 5 0 0 5 0 11 15 0 15 3 11 0 13 4 0 14 1 14 5"
+  },
+  "10b": {
+   "name": "느린 초보 봇: 정체 ≤ 45초 시드 ≥ 90%",
+   "ok": true,
+   "detail": "19/20, max 46.0s, 완성 중앙값 11.05분"
   },
   "12a": {
    "name": "도끼 Lv1: 장작 1개당 시간 30% 이상 감소",
@@ -83,9 +103,9 @@
    "detail": "1.10s → 0.73s (Lv3 0.43s)"
   },
   "12b": {
-   "name": "배낭 Lv1: 용량 6 → 10, 같은 시간 넣는 장작 증가",
+   "name": "배낭 Lv1(용량 6→10, 쓰러질 때 +2): 같은 200초에 넣은 장작 25% 이상 증가",
    "ok": true,
-   "detail": "200초 효율 봇 5시드 넣은 장작 398 → 442"
+   "detail": "5시드 686 → 992 (+45%)"
   },
   "12c": {
    "name": "망루 2개: 화로에 닿는 늑대 비율 감소",
@@ -96,36 +116,36 @@
  "summary": {
   "n": 20,
   "novice": {
-   "median": 10.0044444444463,
-   "min": 9.373888888891319,
-   "max": 10.391111111112616,
-   "firstLevelMedian": 10.1,
-   "maxGap": 43.800000000034856,
+   "median": 9.753888888890973,
+   "min": 9.3938888888913,
+   "max": 10.585000000001328,
+   "firstLevelMedian": 10.05,
+   "maxGap": 39.99999999996362,
    "storms": [
-    1,
-    1,
-    1
+    0.9,
+    0.9,
+    0.85
    ]
   },
   "efficient": {
-   "median": 7.616388888891355
+   "median": 7.793055555558162
   },
   "perSeed": [
    {
     "seed": 1,
-    "min": 10.09,
-    "maxGap": 43.8,
+    "min": 9.45,
+    "maxGap": 40,
     "storms": [
      true,
      true,
      true
     ],
     "faints": 0,
-    "wolvesReached": 3
+    "wolvesReached": 2
    },
    {
     "seed": 2,
-    "min": 9.69,
+    "min": 9.83,
     "maxGap": 40,
     "storms": [
      true,
@@ -137,31 +157,31 @@
    },
    {
     "seed": 3,
-    "min": 9.96,
+    "min": 9.39,
     "maxGap": 40,
     "storms": [
      true,
+     false,
+     false
+    ],
+    "faints": 0,
+    "wolvesReached": 2
+   },
+   {
+    "seed": 4,
+    "min": 9.58,
+    "maxGap": 40,
+    "storms": [
      true,
+     false,
      true
     ],
     "faints": 0,
     "wolvesReached": 1
    },
    {
-    "seed": 4,
-    "min": 9.78,
-    "maxGap": 40,
-    "storms": [
-     true,
-     true,
-     true
-    ],
-    "faints": 0,
-    "wolvesReached": 2
-   },
-   {
     "seed": 5,
-    "min": 9.97,
+    "min": 10.31,
     "maxGap": 40,
     "storms": [
      true,
@@ -173,7 +193,19 @@
    },
    {
     "seed": 6,
-    "min": 10.04,
+    "min": 9.67,
+    "maxGap": 40,
+    "storms": [
+     true,
+     true,
+     false
+    ],
+    "faints": 0,
+    "wolvesReached": 1
+   },
+   {
+    "seed": 7,
+    "min": 9.78,
     "maxGap": 40,
     "storms": [
      true,
@@ -184,20 +216,8 @@
     "wolvesReached": 2
    },
    {
-    "seed": 7,
-    "min": 10.39,
-    "maxGap": 40,
-    "storms": [
-     true,
-     true,
-     true
-    ],
-    "faints": 0,
-    "wolvesReached": 3
-   },
-   {
     "seed": 8,
-    "min": 9.94,
+    "min": 9.46,
     "maxGap": 40,
     "storms": [
      true,
@@ -205,19 +225,19 @@
      true
     ],
     "faints": 0,
-    "wolvesReached": 0
+    "wolvesReached": 1
    },
    {
     "seed": 9,
-    "min": 10.24,
+    "min": 10.59,
     "maxGap": 40,
     "storms": [
-     true,
+     false,
      true,
      true
     ],
     "faints": 0,
-    "wolvesReached": 3
+    "wolvesReached": 1
    },
    {
     "seed": 10,
@@ -229,23 +249,11 @@
      true
     ],
     "faints": 0,
-    "wolvesReached": 2
+    "wolvesReached": 3
    },
    {
     "seed": 11,
-    "min": 9.71,
-    "maxGap": 40,
-    "storms": [
-     true,
-     true,
-     true
-    ],
-    "faints": 0,
-    "wolvesReached": 0
-   },
-   {
-    "seed": 12,
-    "min": 10.18,
+    "min": 9.8,
     "maxGap": 40,
     "storms": [
      true,
@@ -256,11 +264,23 @@
     "wolvesReached": 1
    },
    {
-    "seed": 13,
-    "min": 10.1,
+    "seed": 12,
+    "min": 9.65,
     "maxGap": 40,
     "storms": [
      true,
+     true,
+     true
+    ],
+    "faints": 0,
+    "wolvesReached": 3
+   },
+   {
+    "seed": 13,
+    "min": 10.13,
+    "maxGap": 40,
+    "storms": [
+     false,
      true,
      true
     ],
@@ -269,7 +289,7 @@
    },
    {
     "seed": 14,
-    "min": 9.37,
+    "min": 9.7,
     "maxGap": 40,
     "storms": [
      true,
@@ -277,11 +297,11 @@
      true
     ],
     "faints": 0,
-    "wolvesReached": 0
+    "wolvesReached": 2
    },
    {
     "seed": 15,
-    "min": 10.24,
+    "min": 10.37,
     "maxGap": 40,
     "storms": [
      true,
@@ -293,30 +313,18 @@
    },
    {
     "seed": 16,
-    "min": 9.7,
+    "min": 10,
     "maxGap": 40,
     "storms": [
      true,
      true,
-     true
+     false
     ],
     "faints": 0,
     "wolvesReached": 1
    },
    {
     "seed": 17,
-    "min": 10.15,
-    "maxGap": 40,
-    "storms": [
-     true,
-     true,
-     true
-    ],
-    "faints": 0,
-    "wolvesReached": 1
-   },
-   {
-    "seed": 18,
     "min": 9.85,
     "maxGap": 40,
     "storms": [
@@ -325,11 +333,11 @@
      true
     ],
     "faints": 0,
-    "wolvesReached": 2
+    "wolvesReached": 0
    },
    {
-    "seed": 19,
-    "min": 10.39,
+    "seed": 18,
+    "min": 9.7,
     "maxGap": 40,
     "storms": [
      true,
@@ -337,11 +345,23 @@
      true
     ],
     "faints": 0,
-    "wolvesReached": 1
+    "wolvesReached": 0
+   },
+   {
+    "seed": 19,
+    "min": 9.76,
+    "maxGap": 40,
+    "storms": [
+     true,
+     true,
+     true
+    ],
+    "faints": 0,
+    "wolvesReached": 0
    },
    {
     "seed": 20,
-    "min": 10.13,
+    "min": 9.75,
     "maxGap": 40,
     "storms": [
      true,
