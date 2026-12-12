@@ -12,7 +12,7 @@ const f1 = x => x.toFixed(1), t0 = Date.now();
 
 check('15', 'GameMeta 블록이 _common/meta.js와 같음', grab('gm-meta') === fs.readFileSync(path.resolve(__dirname, '..', '..', '..', '_common', 'meta.js'), 'utf8'));
 // ---- layout ----
-check('L1', '깜짝 발견은 구역 안, 발판에서 1.8m 밖, 구역마다 공·고양이·요정 1개씩', L.items.every(it => { const z = C.zones[it.zone]; return it.x > z.x0 && it.x < z.x1 && it.z > z.z0 && it.z < z.z1 && L.pads.every(p => Math.hypot(p.x - it.x, p.z - it.z) >= 1.8); }) && C.zones.every((z, k) => ['ball', 'cat', 'gnome'].every(t => L.items.filter(i => i.zone === k && i.type === t).length === 1)), `${L.items.length} items, per zone ${C.zones.map((z, k) => L.items.filter(i => i.zone === k).length).join('/')}`);
+check('L1', '깜짝 발견은 구역 안, 발판에서 1.8m 밖, 구역마다 장난감·고양이·요정 1개씩, 동전 꾸러미는 25% 이하', L.items.every(it => { const z = C.zones[it.zone]; return it.x > z.x0 && it.x < z.x1 && it.z > z.z0 && it.z < z.z1 && L.pads.every(p => Math.hypot(p.x - it.x, p.z - it.z) >= 1.8); }) && L.items.filter(i => i.type === 'coin').length <= L.items.length * 0.25 && C.zones.every((z, k) => ['toy', 'cat', 'gnome'].every(t => L.items.filter(i => i.zone === k && i.type === t).length === 1)), `${L.items.length} items (coin ${L.items.filter(i => i.type === 'coin').length}), per zone ${C.zones.map((z, k) => L.items.filter(i => i.zone === k).length).join('/')}`);
 // ---- core rules ----
 { // mowing cuts exactly the swept capsule and fills the hopper
   const st = S.create(1); st.p.x = 10; st.p.z = 38; st.p.a = 0;
@@ -52,7 +52,24 @@ check('L1', '깜짝 발견은 구역 안, 발판에서 1.8m 밖, 구역마다 �
 { // hidden finds: coins, never a penalty
   const st = S.create(1), it = L.items.findIndex(i => i.zone === 0 && i.type === 'cat'); const p = L.items[it];
   st.p.x = p.x - 1.5; st.p.z = p.z; st.p.a = 0; const c0 = st.coins, h0 = st.p.hopper; for (let i = 0; i < 30; i++) S.step(st, { x: 1, z: 0 }, 1 / 30);
-  check('R6', '깜짝 발견: 깎으면 나오고 동전만 줌(손해 없음)', st.items[it] && st.coins === c0 + C.items.cat.coins && st.p.hopper >= h0, `coins ${c0} → ${st.coins}`);
+  check('R6', '깜짝 발견: 깎으면 나오고 동전만 줌(손해 없음)', st.items[it] && st.coins === c0 + L.items.reduce((a, q, i) => a + (st.items[i] ? C.items[q.type].coins : 0), 0) && st.coins >= c0 + C.items.cat.coins && st.p.hopper >= h0, `coins ${c0} → ${st.coins}`);
+}
+{ // twists: tall weeds need two passes, beds/rocks are solid and hold no grass, toys go back to their owner, gnome/sprinkler boosts
+  const w = L.weeds[0], st = S.create(1); st.zones[w.zone].open = true; const c = w.cells[Math.floor(w.cells.length / 2)], [cx, cz] = S.cellXZ(c);
+  st.p.x = cx - 2.5; st.p.z = cz; st.p.a = 0; for (let i = 0; i < 40; i++) S.step(st, { x: 1, z: 0 }, 1 / 30);
+  const after1 = st.cut[c], hit = st.whit[c] > 0; st.p.x = cx - 2.5; st.p.z = cz; st.p.a = 0; st.p.v = 0; for (let i = 0; i < 40; i++) S.step(st, { x: 1, z: 0 }, 1 / 30);
+  const o = L.obstacles[0], s2 = S.create(1); s2.p.x = o.x - 2; s2.p.z = o.z; s2.p.a = 0; let bump = 0; for (let i = 0; i < 60; i++) { S.step(s2, { x: 1, z: 0 }, 1 / 30); bump += s2.events.filter(e => e.type === 'bump').length; s2.events.length = 0; }
+  const noGrass = L.zoneCells[o.zone].every(cc => { const [x, z] = S.cellXZ(cc); return Math.hypot(x - o.x, z - o.z) > o.r; });
+  const s3 = S.create(1), ti = L.items.findIndex(i => i.zone === 0 && i.type === 'toy'), t = L.items[ti]; s3.p.x = t.x - 1.5; s3.p.z = t.z; s3.p.a = 0; for (let i = 0; i < 30; i++) S.step(s3, { x: 1, z: 0 }, 1 / 30);
+  const carried = s3.p.toys.length === 1, c0 = s3.coins; const ow = C.owners[0]; s3.p.x = ow.x + 1; s3.p.z = ow.z; S.step(s3, {}, 1 / 30);
+  const gi = L.items.findIndex(i => i.zone === 0 && i.type === 'gnome'), g = L.items[gi], s4 = S.create(1); const w0 = S.width(s4); s4.p.x = g.x - 1.5; s4.p.z = g.z; s4.p.a = 0; for (let i = 0; i < 30; i++) S.step(s4, { x: 1, z: 0 }, 1 / 30);
+  check('T1', '구역 장치: 잡초는 두 번 지나가야 깎임, 꽃밭·바위는 단단하고 풀이 없음(부딪히면 알림만), 장난감은 주인에게 돌려주면 동전, 요정은 날 1.5배', !after1 && hit && st.cut[c] === 1 && Math.hypot(s2.p.x - o.x, s2.p.z - o.z) >= o.r + C.player.r - 0.01 && bump >= 1 && noGrass && carried && s3.p.toys.length === 0 && s3.coins === c0 + C.toyReward && Math.abs(S.width(s4) - w0 * C.boost.wide.k) < 1e-9, `weed 1st ${after1}/hit ${hit} → 2nd ${st.cut[c]}, bump ${bump}, toy ${carried} → coins +${s3.coins - c0}, width ${w0} → ${S.width(s4)}`);
+  check('T2', '구역마다 장치가 1개 이상', C.zones.every((z, k) => C.twists[k].length >= 1), C.twists.map(t => t.map(x => x.type).join('+')).join(' / '));
+}
+{ // displayed % and the 100% trigger agree: 100% shown only when the zone is restored
+  const st = S.create(1), cells = L.zoneCells[0]; let bad = 0;
+  for (let i = 0; i < cells.length; i++) { st.cut[cells[i]] = 1; st.zones[0].n++; if (i % 5 === 0) { S.step(st, {}, 1 / 60); st.events.length = 0; } if ((S.zonePct(st, 0) >= 100) !== st.zones[0].done && i % 5 === 0) bad++; if (st.zones[0].done) break; }
+  check('B4', '표시 %와 100% 판정이 같음(100%면 바로 복원, 99% 이하면 미복원)', bad === 0, `mismatch ${bad}`);
 }
 { // robots: only zones the player opened (>=25%), never build
   const st = S.create(1); S.buy(Object.assign(st, { coins: 999 }), 'robot'); st.coins = 0;

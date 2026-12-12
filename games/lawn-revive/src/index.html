@@ -233,14 +233,32 @@ const CFG = {
     { id: 'park', name: '언덕 공원', x0: 17, x1: 31, z0: 1, z1: 17, dens: 2.5, pads: [
       { id: 'pavilion', name: '정자', r: 1.3, x: 21, z: 6, cost: 12 }, { id: 'pond', name: '연못', r: 1.3, x: 27, z: 11.5, cost: 12 }, { id: 'bigtree', name: '큰 나무', r: 0.8, x: 21.5, z: 14, cost: 12 }] },
   ],
-  itemArea: [8, 11, 13, 14, 14],
-  items: { coin: { coins: 2, name: '동전 꾸러미' }, ball: { coins: 3, name: '잃어버린 공' }, cat: { coins: 5, name: '자던 고양이' }, gnome: { coins: 8, name: '정원 요정' } },
+  itemArea: [7, 10, 12, 13, 13],
+  // hidden finds. per zone: one toy, one cat, one gnome; the rest cycle through `small` (coins are one of four)
+  items: {
+    toy: { coins: 0, name: '잃어버린 장난감' }, cat: { coins: 5, name: '자던 고양이' }, gnome: { coins: 4, name: '정원 요정' },
+    butterfly: { coins: 2, name: '나비 떼' }, coin: { coins: 3, name: '동전 꾸러미' }, clover: { coins: 3, name: '네잎클로버' }, bird: { coins: 2, name: '참새 떼' },
+    sprinkler: { coins: 3, name: '스프링클러' },
+  },
+  small: ['butterfly', 'coin', 'clover', 'bird'],
+  toyReward: 10, ownerR: 1.8,
+  owners: [{ name: '민지', x: 5.6, z: 39 }, { name: '준호', x: 14.6, z: 26 }, { name: '서아', x: 17.4, z: 26 }, { name: '도윤', x: 15.6, z: 6 }, { name: '하린', x: 16.4, z: 13 }],
+  boost: { wide: { t: 8, k: 1.5 }, fast: { t: 6, k: 1.25 } },      // gnome = wide blade, sprinkler = fast engine
+  // small twists per zone: bed/rock = steer around (solid, no grass), weed = tall weeds need two passes, sprinkler = hidden find with a boost
+  twists: [
+    [{ type: 'bed', x: 13.5, z: 38.8, r: 0.8 }, { type: 'bed', x: 18.5, z: 36.4, r: 0.7 }],
+    [{ type: 'weed', x: 8, z: 21, r: 1.1 }, { type: 'weed', x: 4, z: 27, r: 1.0 }, { type: 'weed', x: 11, z: 30.5, r: 1.0 }],
+    [{ type: 'sprinkler', x: 27, z: 21 }, { type: 'sprinkler', x: 21, z: 31 }, { type: 'bed', x: 27.5, z: 26, r: 0.7 }],
+    [{ type: 'weed', x: 4, z: 12, r: 1.1 }, { type: 'weed', x: 13, z: 3.6, r: 0.9 }, { type: 'bed', x: 7.5, z: 10, r: 0.8 }],
+    [{ type: 'rock', x: 25, z: 4, r: 0.8 }, { type: 'rock', x: 28.5, z: 15.5, r: 0.7 }, { type: 'sprinkler', x: 18.6, z: 10 }, { type: 'weed', x: 26, z: 8, r: 1.0 }],
+  ],
+  weedGap: 0.45,
   layoutSeed: 20261211,
   up: {
-    width: { name: '넓은 날', values: [0.9, 1.2, 1.5, 1.8], costs: [20, 55, 110] },
-    speed: { name: '엔진', values: [2.5, 2.9, 3.3, 3.7], costs: [15, 45, 90] },
-    hopper: { name: '큰 수거통', values: [20, 34, 52, 75], costs: [15, 40, 75] },
-    robot: { name: '로봇 잔디깎이', values: [0, 1, 2], costs: [70, 135] },
+    width: { name: '넓은 날', values: [0.9, 1.2, 1.5, 1.8], costs: [25, 65, 125] },
+    speed: { name: '엔진', values: [2.5, 2.9, 3.3, 3.7], costs: [15, 50, 105] },
+    hopper: { name: '큰 수거통', values: [20, 34, 52, 75], costs: [15, 45, 85] },
+    robot: { name: '로봇 잔디깎이', values: [0, 1, 2], costs: [80, 155] },
   },
   unloadR: 2.4, unloadRate: 40, palletR: 4, baleUnits: 10, pressT: 0.25, palletT: 0.1,
   padR: 1.5, payT: 0.12, revealR: 1.2, revealFrac: 0.5, footR: 1.2,
@@ -258,8 +276,17 @@ function rng(seed) { let a = seed >>> 0; return function () { a |= 0; a = a + 0x
 const ZONE = new Int8Array(GW * GH).fill(-1);
 const ZCELLS = C.zones.map(() => []);
 C.zones.forEach((z, k) => {
-  for (let j = Math.round(z.z0 / C.cell); j < Math.round(z.z1 / C.cell); j++) for (let i = Math.round(z.x0 / C.cell); i < Math.round(z.x1 / C.cell); i++) { ZONE[j * GW + i] = k; ZCELLS[k].push(j * GW + i); }
+  const solid = C.twists[k].filter(t => t.type === 'bed' || t.type === 'rock');
+  for (let j = Math.round(z.z0 / C.cell); j < Math.round(z.z1 / C.cell); j++) for (let i = Math.round(z.x0 / C.cell); i < Math.round(z.x1 / C.cell); i++) {
+    const cx = (i + 0.5) * C.cell, cz = (j + 0.5) * C.cell; if (solid.some(t => Math.hypot(cx - t.x, cz - t.z) < t.r + 0.1)) continue;
+    ZONE[j * GW + i] = k; ZCELLS[k].push(j * GW + i);
+  }
 });
+const OBST = [], WEED = new Uint8Array(GW * GH), WEEDS = [];
+C.twists.forEach((list, k) => list.forEach(t => {
+  if (t.type === 'bed' || t.type === 'rock') OBST.push(Object.assign({ zone: k }, t));
+  if (t.type === 'weed') { const w = Object.assign({ zone: k, cells: [] }, t); WEEDS.push(w); for (let c = 0; c < GW * GH; c++) { if (ZONE[c] !== k) continue; const cx = (c % GW + 0.5) * C.cell, cz = (Math.floor(c / GW) + 0.5) * C.cell; if (Math.hypot(cx - t.x, cz - t.z) <= t.r) { WEED[c] = 1; w.cells.push(c); } } }
+}));
 const PADS = []; C.zones.forEach((z, k) => z.pads.forEach(p => PADS.push(Object.assign({ zone: k }, p))));
 PADS.forEach(p => { p.cells = cellsIn(p.x, p.z, Math.max(C.revealR, p.r + 0.3)); p.foot = cellsIn(p.x, p.z, Math.max(C.footR, p.r + 0.4)); });
 function cellsIn(x, z, r) { const out = []; for (let j = Math.floor((z - r) / C.cell); j <= Math.floor((z + r) / C.cell); j++) for (let i = Math.floor((x - r) / C.cell); i <= Math.floor((x + r) / C.cell); i++) { if (i < 0 || j < 0 || i >= GW || j >= GH) continue; const cx = (i + 0.5) * C.cell, cz = (j + 0.5) * C.cell; if (Math.hypot(cx - x, cz - z) <= r && ZONE[j * GW + i] >= 0) out.push(j * GW + i); } return out; }
@@ -275,23 +302,26 @@ const ITEMS = [];
         const x = z.x0 + (c + 0.2 + 0.6 * R()) * w / cols, zz = z.z0 + (r + 0.2 + 0.6 * R()) * h / rows;
         if (x < z.x0 + 0.8 || x > z.x1 - 0.8 || zz < z.z0 + 0.8 || zz > z.z1 - 0.8) continue;
         if (PADS.some(p => Math.hypot(p.x - x, p.z - zz) < 1.8)) continue;
+        if (C.twists[k].some(t => Math.hypot(t.x - x, t.z - zz) < (t.r || 0) + 1.6)) continue;
         pts.push([x, zz]); break;
       }
     }
-    const types = pts.map((_, i) => i === 0 ? 'ball' : i === 1 ? 'cat' : i === 2 ? 'gnome' : 'coin');
+    const types = pts.map((_, i) => i === 0 ? 'toy' : i === 1 ? 'cat' : i === 2 ? 'gnome' : C.small[(i - 3 + k) % C.small.length]);
     for (let i = types.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); const t = types[i]; types[i] = types[j]; types[j] = t; }
     pts.forEach((q, i) => ITEMS.push({ zone: k, type: types[i], x: q[0], z: q[1], cell: Math.floor(q[1] / C.cell) * GW + Math.floor(q[0] / C.cell) }));
+    C.twists[k].forEach(t => { if (t.type === 'sprinkler') ITEMS.push({ zone: k, type: 'sprinkler', x: t.x, z: t.z, cell: Math.floor(t.z / C.cell) * GW + Math.floor(t.x / C.cell) }); });
   });
 }
 const ITEM_AT = new Map(); ITEMS.forEach((it, i) => ITEM_AT.set(it.cell, i));
 const UP = (root.GameMeta || globalThis.GameMeta).upgrades(C.up);
-const LAYOUT = { zones: C.zones, pads: PADS, items: ITEMS, GW, GH, zoneOf: ZONE, zoneCells: ZCELLS };
+const LAYOUT = { zones: C.zones, pads: PADS, items: ITEMS, GW, GH, zoneOf: ZONE, zoneCells: ZCELLS, obstacles: OBST, weeds: WEEDS, weedOf: WEED, owners: C.owners };
 
 // ---- state ----
 function create(seed) {
   const st = {
     seed: seed | 0, t: 0, cut: new Uint8Array(GW * GH), events: [],
-    p: { x: C.start.x, z: C.start.z, a: C.start.a, v: 0, hopper: 0, bales: 0, load: 0, rate: 0, px: C.start.x, pz: C.start.z, pa: C.start.a },
+    p: { x: C.start.x, z: C.start.z, a: C.start.a, v: 0, hopper: 0, bales: 0, load: 0, rate: 0, px: C.start.x, pz: C.start.z, pa: C.start.a, toys: [] },
+    whit: new Float32Array(GW * GH), boost: { wide: 0, fast: 0 }, bumpT: -9, weedT: -9,
     zones: C.zones.map((z, k) => ({ open: k === 0, n: 0, pn: 0, total: ZCELLS[k].length, ms: 0, done: false })),
     pads: PADS.map(() => ({ revealed: false, paid: 0, built: false })),
     items: ITEMS.map(() => false),
@@ -303,8 +333,8 @@ function create(seed) {
   };
   return st;
 }
-function emit(st, type, o) { const e = Object.assign({ type, t: st.t }, o || {}); st.events.push(e); if (st.events.length > 400) st.events.splice(0, 200); if (['ms', 'reveal', 'build', 'upgrade', 'find', 'restore'].includes(type)) st.stats.mile.push(st.t); return e; }
-const width = st => UP.value('width', st.up.width), vmax = st => UP.value('speed', st.up.speed), cap = st => UP.value('hopper', st.up.hopper);
+function emit(st, type, o) { const e = Object.assign({ type, t: st.t }, o || {}); st.events.push(e); if (st.events.length > 400) st.events.splice(0, 200); if (['ms', 'reveal', 'build', 'upgrade', 'find', 'restore', 'deliver'].includes(type)) st.stats.mile.push(st.t); return e; }
+const width = st => UP.value('width', st.up.width) * (st.t < st.boost.wide ? C.boost.wide.k : 1), vmax = st => UP.value('speed', st.up.speed) * (st.t < st.boost.fast ? C.boost.fast.k : 1), cap = st => UP.value('hopper', st.up.hopper);
 function isFull(st) { return cap(st) - st.p.hopper < C.cell * C.cell * (Math.max.apply(null, C.zones.map(z => z.dens)) + 0.01); }
 function zonePct(st, k) { const z = st.zones[k]; return z.done ? 100 : Math.min(100, Math.floor(z.n / z.total / C.doneFrac * 100)); }
 function zoneRect(k) { return C.zones[k]; }
@@ -314,23 +344,32 @@ function cutCapsule(st, ax, az, bx, bz, r, who, limit) {
   const x0 = Math.max(0, Math.floor((Math.min(ax, bx) - r) / C.cell)), x1 = Math.min(GW - 1, Math.floor((Math.max(ax, bx) + r) / C.cell));
   const z0 = Math.max(0, Math.floor((Math.min(az, bz) - r) / C.cell)), z1 = Math.min(GH - 1, Math.floor((Math.max(az, bz) + r) / C.cell));
   const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz, r2 = r * r;
-  let n = 0, units = 0, blocked = 0;
+  let n = 0, units = 0, blocked = 0, weeds = 0;
   for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) {
     const c = j * GW + i, k = ZONE[c]; if (k < 0 || st.cut[c] || !st.zones[k].open) continue;
     const cx = (i + 0.5) * C.cell, cz = (j + 0.5) * C.cell;
     let t = L2 > 0 ? ((cx - ax) * dx + (cz - az) * dz) / L2 : 0; t = t < 0 ? 0 : t > 1 ? 1 : t;
     const ex = ax + dx * t - cx, ez = az + dz * t - cz; if (ex * ex + ez * ez > r2) continue;
+    if (WEED[c]) {   // tall weeds: the first pass flattens them, a pass at least weedGap later cuts them
+      const h = st.whit[c]; if (!h) { st.whit[c] = st.t + 1e-6; weeds++; continue; } if (st.t - h < C.weedGap) continue;
+    }
     const u = C.cell * C.cell * C.zones[k].dens;
     if (limit != null && units + u > limit + 1e-9) { blocked++; continue; }
     st.cut[c] = 1; n++; units += u; st.zones[k].n++; if (who === 'p') st.zones[k].pn++;
     const it = ITEM_AT.get(c); if (it != null && !st.items[it]) find(st, it, who);
   }
-  return { n, units, blocked };
+  return { n, units, blocked, weeds };
 }
 function find(st, i, who) {
   st.items[i] = true; const it = ITEMS[i], def = C.items[it.type];
-  st.coins += def.coins; st.stats.finds++; emit(st, 'find', { item: it.type, name: def.name, coins: def.coins, x: it.x, z: it.z, who });
+  st.coins += def.coins; st.stats.finds++;
+  let boost = null;
+  if (it.type === 'gnome') { st.boost.wide = st.t + C.boost.wide.t; boost = 'wide'; }
+  if (it.type === 'sprinkler') { st.boost.fast = st.t + C.boost.fast.t; boost = 'fast'; }
+  emit(st, 'find', { item: it.type, name: def.name, coins: def.coins, x: it.x, z: it.z, who, boost, zone: it.zone });
+  if (it.type === 'toy') { if (who === 'p') st.p.toys.push(it.zone); else deliver(st, it.zone, true); }
 }
+function deliver(st, k, auto) { st.coins += C.toyReward; st.stats.toys = (st.stats.toys || 0) + 1; emit(st, 'deliver', { zone: k, name: C.owners[k].name, coins: C.toyReward, x: C.owners[k].x, z: C.owners[k].z, auto: !!auto }); }
 function checkZones(st) {
   st.zones.forEach((z, k) => {
     if (!z.open || z.done) return;
@@ -365,6 +404,7 @@ function collide(st, o, r) {
   const circ = (cx, cz, cr) => { const dx = o.x - cx, dz = o.z - cz, d = Math.hypot(dx, dz), m = cr + r; if (d < m && d > 1e-6) { o.x = cx + dx / d * m; o.z = cz + dz / d * m; } };
   circ(C.baler.x, C.baler.z, C.baler.r);
   PADS.forEach((p, i) => { if (st.pads[i].built && p.r > 0) circ(p.x, p.z, p.r); });
+  for (const t of OBST) { const dx = o.x - t.x, dz = o.z - t.z; if (dx * dx + dz * dz < (t.r + r) * (t.r + r)) { circ(t.x, t.z, t.r); if (o === st.p && st.t - st.bumpT > 0.8) { st.bumpT = st.t; emit(st, 'bump', { kind: t.type, x: t.x, z: t.z }); } } }
 }
 function build(st, i) {
   const p = PADS[i], s = st.pads[i]; s.built = true; st.coins += C.coins.build; st.stats.builds++;
@@ -421,6 +461,8 @@ function step(st, inp, dt) {
     emit(st, 'cut', { n: res.n, units: res.units, x: bx, z: bz, px: ax, pz: az, w: width(st), load: p.load, dense: p.load >= C.denseLoad });
   }
   if (res.blocked && st.t - st.fullT > 2) { st.fullT = st.t; emit(st, 'full', { x: p.x, z: p.z }); }
+  if (res.weeds && st.t - st.weedT > 0.15) { st.weedT = st.t; emit(st, 'weed', { x: bx, z: bz, n: res.weeds }); }
+  if (p.toys.length) for (let i = p.toys.length - 1; i >= 0; i--) { const o = C.owners[p.toys[i]]; if (Math.hypot(o.x - p.x, o.z - p.z) < C.ownerR) { deliver(st, p.toys[i], false); p.toys.splice(i, 1); } }
   // ---- baler ----
   const db = Math.hypot(p.x - C.baler.x, p.z - C.baler.z), b = st.baler;
   if (db < C.unloadR && p.hopper > 0) {
@@ -438,7 +480,7 @@ function step(st, inp, dt) {
   let near = -1, nd = 1e9; PADS.forEach((q, i) => { const s = st.pads[i]; if (!s.revealed || s.built) return; const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < C.padR + q.r && d < nd) { nd = d; near = i; } });
   if (near >= 0) {
     if (p.bales > 0 && st.payT >= C.payT) { st.payT = 0; p.bales--; st.pads[near].paid++; emit(st, 'pay', { pad: near, paid: st.pads[near].paid, cost: PADS[near].cost }); if (st.pads[near].paid >= PADS[near].cost) build(st, near); }
-    else if (p.bales === 0 && st.t - st.nobaleT > 6) { st.nobaleT = st.t; emit(st, 'nobale', { pad: near }); }
+    else if (p.bales === 0 && p.v < 1.0 && st.t - st.nobaleT > 8) { st.nobaleT = st.t; emit(st, 'nobale', { pad: near }); }
   }
   // ---- robots ----
   const rz = st.robots.length ? robotZones(st) : null;
@@ -490,6 +532,8 @@ function botInput(st, bot, dt) {
     if (hop >= P.unloadAt - 1e-6 || isFull(st) || (bot.mode === 'unload' && (p.hopper > 0 || (st.baler.buf >= C.baleUnits) || st.baler.pallet > 0)) || (!open.length && (p.hopper > 0 || st.baler.pallet > 0 || st.baler.buf >= C.baleUnits) && padT < 0)) {
       bot.mode = 'unload'; bot.tx = C.baler.x; bot.tz = C.baler.z + 1.6;
       if (db < C.unloadR - 0.4 && p.hopper === 0 && st.baler.buf < C.baleUnits && st.baler.pallet === 0) bot.mode = '';
+    } else if (p.toys.length && hop < 0.8) {
+      bot.mode = 'toy'; const o = C.owners[p.toys[0]]; bot.tx = o.x; bot.tz = o.z;
     } else if (padT >= 0 && (bot.mode !== 'mow' || hop < 0.5 || p.bales >= padNeed(padT))) {
       bot.mode = 'pad'; bot.tx = PADS[padT].x; bot.tz = PADS[padT].z + (p.z > PADS[padT].z ? 1 : -1) * (PADS[padT].r + 0.9);
     } else if (st.baler.pallet >= 4 && db < 12) {
@@ -506,7 +550,17 @@ function botInput(st, bot, dt) {
   }
   const dx = bot.tx - p.x, dz = bot.tz - p.z, d = Math.hypot(dx, dz);
   if (d < 0.25 && bot.mode !== 'mow') return { x: 0, z: 0 };
-  const a = Math.atan2(dz, dx) + (bot.jit || 0), s = P.stick * Math.min(1, d / 0.8 + 0.3);
+  let a = Math.atan2(dz, dx) + (bot.jit || 0); let s = P.stick * Math.min(1, d / 0.8 + 0.3);
+  // the blades sit ahead of the driver: a target right under the seat is reached by driving on and coming back, not by spinning on it
+  if (bot.mode === 'mow' && bot.tc >= 0 && WEED[bot.tc] && d < C.player.deck * 0.9) { a = p.a; s = P.stick * 0.8; }
+  // steer around solid things that sit between the mower and its target
+  const solids = OBST.concat(PADS.filter((q, i) => st.pads[i].built && q.r > 0));
+  for (const o of solids) {
+    const ox = o.x - p.x, oz = o.z - p.z, od = Math.hypot(ox, oz); if (od > d + o.r || od > 4) continue;
+    const ux = Math.cos(a), uz = Math.sin(a), along = ox * ux + oz * uz; if (along <= 0) continue;
+    const side = ox * uz - oz * ux, clear = o.r + C.player.r + 0.35;
+    if (Math.abs(side) < clear) a += (side > 0 ? 1 : -1) * Math.min(1.3, (clear - Math.abs(side)) / Math.max(0.6, along) * 1.6);
+  }
   return { x: Math.cos(a) * s, z: Math.sin(a) * s };
 }
 function runBot(profile, seed, opts) {
@@ -520,7 +574,7 @@ function maxGap(st) { const m = [0].concat(st.stats.mile, [st.complete ? st.comp
 // ---- save ----
 function toSave(st) {
   let bits = ''; for (let c = 0; c < st.cut.length; c += 6) { let v = 0; for (let b = 0; b < 6; b++) v |= (st.cut[c + b] ? 1 : 0) << b; bits += B64[v]; }
-  return { t: st.t, cut: bits, p: { x: st.p.x, z: st.p.z, a: st.p.a, hopper: st.p.hopper, bales: st.p.bales }, zones: st.zones.map(z => ({ open: z.open, ms: z.ms, done: z.done, pn: z.pn })), pads: st.pads.map(s => [s.revealed ? 1 : 0, s.paid, s.built ? 1 : 0]), items: st.items.map(v => v ? 1 : 0), baler: { buf: st.baler.buf, pallet: st.baler.pallet }, coins: st.coins, up: Object.assign({}, st.up), complete: st.complete, completeT: st.completeT, stats: st.stats };
+  return { t: st.t, cut: bits, p: { x: st.p.x, z: st.p.z, a: st.p.a, hopper: st.p.hopper, bales: st.p.bales, toys: st.p.toys.slice() }, zones: st.zones.map(z => ({ open: z.open, ms: z.ms, done: z.done, pn: z.pn })), pads: st.pads.map(s => [s.revealed ? 1 : 0, s.paid, s.built ? 1 : 0]), items: st.items.map(v => v ? 1 : 0), baler: { buf: st.baler.buf, pallet: st.baler.pallet }, coins: st.coins, up: Object.assign({}, st.up), complete: st.complete, completeT: st.completeT, stats: st.stats };
 }
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 function fromSave(d, seed) {
@@ -547,7 +601,7 @@ function applyPreset(st, preset) {
     if (preset === 'end') { cutZone(st, 4, 0.9); PADS.forEach((p, i) => { if (p.zone === 4 && i !== PADS.length - 1) { st.pads[i].revealed = true; st.pads[i].built = true; st.pads[i].paid = p.cost; } }); st.p.bales = 6; }
   }
 }
-root.LRSim = { CFG, LAYOUT, UP, GW, GH, create, step, buy, emit, zonePct, runBot, makeBot, botInput, maxGap, toSave, fromSave, applyPreset, cutZone, cellXZ, isFull, width, vmax, cap, robotZones, PROFILES };
+root.LRSim = { CFG, LAYOUT, UP, GW, GH, create, step, buy, emit, zonePct, runBot, makeBot, botInput, maxGap, toSave, fromSave, applyPreset, cutZone, cellXZ, isFull, deliver, width, vmax, cap, robotZones, PROFILES };
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script id="lr-game">
@@ -559,9 +613,9 @@ const V = {
   tex: 24,            // texture px per metre for grass / stripe canvases
   viewW: 13,          // metres across the screen
   camK: 6,            // camera follow rate
-  stripeLight: '#b4ec88', stripeDark: '#86cf5e', lawnBase: '#9ad870',
-  wash: 0.38, lockWash: 0.55,
-  clipMax: 6, denseVibEvery: 0.12,
+  stripeLight: '#b8ee8a', stripeDark: '#7fc957', lawnBase: '#9ad870', lane: 1.0, axisSwitch: 1.6,
+  wash: 0.22, lockWash: 0.55,
+  clipMax: 8, denseVibEvery: 0.12, leftPct: 85, leftMin: 3,
   cineT: C.cine, wipeStart: 0.55, wipeDur: 1.25,
 };
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
@@ -586,6 +640,7 @@ function paintGrass() {
   gx.clearRect(0, 0, TW, TH); sx.clearRect(0, 0, TW, TH); tx.clearRect(0, 0, TW, TH);
   C.zones.forEach((z, k) => {
     const x0 = z.x0 * V.tex, y0 = z.z0 * V.tex, w = (z.x1 - z.x0) * V.tex, h = (z.z1 - z.z0) * V.tex;
+    gx.save(); gx.beginPath(); gx.rect(x0, y0, w, h); gx.clip();     // blades never spill outside the zone
     gx.fillStyle = ZTINT[k][0]; gx.fillRect(x0, y0, w, h);
     sx.fillStyle = 'rgba(20,35,10,1)'; sx.fillRect(x0, y0, w, h);
     const n = Math.round((z.x1 - z.x0) * (z.z1 - z.z0) * 70 * (0.8 + z.dens * 0.25));
@@ -593,30 +648,51 @@ function paintGrass() {
     for (let pass = 0; pass < 4; pass++) {
       gx.strokeStyle = ZTINT[k][[3, 1, 2, 1][pass]]; gx.lineWidth = pass === 2 ? 1.3 : 1.8; gx.beginPath();
       for (let i = 0; i < n / 4; i++) {
-        const bx = x0 + R() * w, by = y0 + R() * h, len = (0.18 + R() * 0.22) * V.tex * (0.8 + z.dens * 0.2), lean = (R() - 0.5) * 0.9;
+        const bx = x0 + R() * w, by = y0 + R() * h, len = (0.18 + R() * 0.22) * V.tex, lean = (R() - 0.5) * 0.9;
         gx.moveTo(bx, by); gx.quadraticCurveTo(bx + lean * len * 0.4, by - len * 0.6, bx + lean * len, by - len);
       }
       gx.stroke();
     }
-    // a few weeds with flowers so the overgrowth reads as abandoned
     for (let i = 0; i < (z.x1 - z.x0) * (z.z1 - z.z0) * 0.25; i++) { gx.fillStyle = R() < 0.5 ? '#c9c06a' : '#9fb15a'; gx.beginPath(); gx.arc(x0 + R() * w, y0 + R() * h, 1.6 + R() * 1.6, 0, 7); gx.fill(); }
+    gx.restore();
   });
   const bc = beforeC.getContext('2d'); bc.clearRect(0, 0, TW, TH); bc.drawImage(grassC, 0, 0);
 }
-paintGrass();
-function stripeColor(dx, dz) { return (Math.abs(dx) > Math.abs(dz) ? dx > 0 : dz < 0) ? V.stripeLight : V.stripeDark; }
+// Lawn stripes: world-aligned lanes (V.lane m). The lane shade depends on the travel axis and direction,
+// so every pass paints clean axis-aligned bands instead of round brush marks.
+function lanePattern(horizontal, flip) {
+  const T = V.tex, L = Math.round(V.lane * T), c = mk(horizontal ? 8 : 2 * L, horizontal ? 2 * L : 8), g = c.getContext('2d');
+  const A = flip ? V.stripeDark : V.stripeLight, B = flip ? V.stripeLight : V.stripeDark;
+  if (horizontal) { g.fillStyle = A; g.fillRect(0, 0, 8, L); g.fillStyle = B; g.fillRect(0, L, 8, L); }
+  else { g.fillStyle = A; g.fillRect(0, 0, L, 8); g.fillStyle = B; g.fillRect(L, 0, L, 8); }
+  return tx.createPattern(c, 'repeat');
+}
+const PAT = { h: lanePattern(true, false), v: lanePattern(false, true) };
+PAT.h0 = PAT.h;
+let laneAxis = 'h';
 function openClip(c) { c.beginPath(); st.zones.forEach((z, k) => { if (z.open) { const r = C.zones[k]; c.rect(r.x0 * V.tex, r.z0 * V.tex, (r.x1 - r.x0) * V.tex, (r.z1 - r.z0) * V.tex); } }); c.clip(); }
 function cutTex(ax, az, bx, bz, w) {
-  const T = V.tex; if (Math.hypot(bx - ax, bz - az) < 1e-4) { bx += 0.001; }
+  const T = V.tex, len = Math.hypot(bx - ax, bz - az); if (len < 1e-4) { bx += 0.001; }
   for (const c of [gx, sx]) { c.save(); c.globalCompositeOperation = 'destination-out'; c.lineCap = 'round'; c.lineWidth = w * T; c.beginPath(); c.moveTo(ax * T, az * T); c.lineTo(bx * T, bz * T); c.stroke(); c.restore(); }
-  tx.save(); openClip(tx); tx.strokeStyle = stripeColor(bx - ax, bz - az); tx.lineCap = 'round'; tx.lineWidth = w * T; tx.beginPath(); tx.moveTo(ax * T, az * T); tx.lineTo(bx * T, bz * T); tx.stroke(); tx.restore();
+  // the travel direction is quantized to an axis (with hysteresis); the lane pattern is world-aligned,
+  // so all strokes along one axis merge into clean straight bands instead of brush blobs
+  const ux = Math.abs(bx - ax), uz = Math.abs(bz - az);
+  if (len > 1e-3) { if (laneAxis === 'h' && uz > ux * V.axisSwitch) laneAxis = 'v'; else if (laneAxis === 'v' && ux > uz * V.axisSwitch) laneAxis = 'h'; }
+  tx.save(); openClip(tx); tx.strokeStyle = PAT[laneAxis]; tx.lineCap = 'round'; tx.lineWidth = w * T; tx.beginPath(); tx.moveTo(ax * T, az * T); tx.lineTo(bx * T, bz * T); tx.stroke(); tx.restore();
 }
-function cutCells(cells) {
+// neat lawn: clear the grass and lay clean horizontal lanes over a rect or circle
+function lawnRect(x0, z0, x1, z1) { const T = V.tex; for (const c of [gx, sx]) { c.save(); c.globalCompositeOperation = 'destination-out'; c.fillRect(x0 * T - 1, z0 * T - 1, (x1 - x0) * T + 2, (z1 - z0) * T + 2); c.restore(); } tx.save(); tx.fillStyle = PAT.h0; tx.fillRect(x0 * T, z0 * T, (x1 - x0) * T, (z1 - z0) * T); tx.restore(); }
+function lawnCircle(x, z, r) { const T = V.tex; for (const c of [gx, sx]) { c.save(); c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(x * T, z * T, r * T, 0, 7); c.fill(); c.restore(); } tx.save(); openClip(tx); tx.fillStyle = PAT.h0; tx.beginPath(); tx.arc(x * T, z * T, r * T, 0, 7); tx.fill(); tx.restore(); }
+function cutCells(cells) {   // loaded saves: soft round cuts with clean lanes (no square patches)
   const T = V.tex, s = C.cell * T;
-  for (const c of [gx, sx]) { c.save(); c.globalCompositeOperation = 'destination-out'; for (const cc of cells) { const i = cc % S.GW, j = Math.floor(cc / S.GW); c.fillRect(i * s - 0.5, j * s - 0.5, s + 1, s + 1); } c.restore(); }
-  for (const cc of cells) { const i = cc % S.GW, j = Math.floor(cc / S.GW); tx.fillStyle = Math.floor(j * C.cell) % 2 ? V.stripeDark : V.stripeLight; tx.fillRect(i * s, j * s, s, s); }
+  for (const c of [gx, sx]) { c.save(); c.globalCompositeOperation = 'destination-out'; c.beginPath(); for (const cc of cells) { const i = cc % S.GW, j = Math.floor(cc / S.GW); c.moveTo((i + 0.5) * s + s * 0.75, (j + 0.5) * s); c.arc((i + 0.5) * s, (j + 0.5) * s, s * 0.75, 0, 7); } c.fill(); c.restore(); }
+  tx.save(); openClip(tx); tx.fillStyle = PAT.h0; tx.beginPath(); for (const cc of cells) { const i = cc % S.GW, j = Math.floor(cc / S.GW); tx.moveTo((i + 0.5) * s + s * 0.75, (j + 0.5) * s); tx.arc((i + 0.5) * s, (j + 0.5) * s, s * 0.75, 0, 7); } tx.fill(); tx.restore();
 }
-function syncTexFromState() { paintGrass(); const cells = []; for (let c = 0; c < st.cut.length; c++) if (st.cut[c]) cells.push(c); cutCells(cells); }
+function restoreLawn(k) { const z = C.zones[k]; lawnRect(z.x0, z.z0, z.x1, z.z1); }
+function syncTexFromState() {
+  paintGrass(); const cells = []; for (let c = 0; c < st.cut.length; c++) if (st.cut[c] && !st.zones[L.zoneOf[c]].done) cells.push(c); cutCells(cells);
+  st.zones.forEach((z, k) => { if (z.done) restoreLawn(k); });
+}
 
 // ---------- audio ----------
 let AC = null, eng = null, soundOn = save.data.sound !== false, unlocked = false;
@@ -654,6 +730,14 @@ const SND = {
   upgrade: t => { tone(t, 600, 1200, 0.15, 'square', 0.07); tone(t + 0.12, 1500, 0, 0.25, 'sine', 0.1); },
   reveal: t => { tone(t, 990, 0, 0.12, 'sine', 0.08); tone(t + 0.08, 1480, 0, 0.2, 'sine', 0.08); },
   nobale: t => tone(t, 260, 200, 0.12, 'square', 0.04),
+  toy: t => { tone(t, 880, 1320, 0.12, 'triangle', 0.12); tone(t + 0.12, 1320, 0, 0.2, 'triangle', 0.1); },
+  butterfly: t => { for (let i = 0; i < 4; i++) tone(t + i * 0.05, 1600 + i * 200, 0, 0.06, 'sine', 0.05); },
+  bird: t => { tone(t, 2200, 3000, 0.05, 'sine', 0.06); tone(t + 0.08, 2400, 3200, 0.05, 'sine', 0.06); noise(t, 0.2, 4000, 0.06); },
+  clover: t => { tone(t, 1046, 0, 0.1, 'sine', 0.1); tone(t + 0.08, 1568, 0, 0.25, 'sine', 0.1); },
+  sprinkler: t => { noise(t, 0.6, 5000, 0.12); tone(t, 500, 1500, 0.3, 'sine', 0.06); },
+  deliver: t => { [784, 988, 1175, 1568].forEach((f, i) => tone(t + i * 0.08, f, 0, 0.25, 'triangle', 0.12)); },
+  weed: t => { tone(t, 140, 80, 0.08, 'square', 0.06); noise(t, 0.08, 1500, 0.12); },
+  boing: t => tone(t, 300, 600, 0.15, 'sine', 0.12),
   complete: t => { [523, 659, 784, 1046, 1318].forEach((f, i) => tone(t + i * 0.1, f, 0, 0.5, 'triangle', 0.14)); },
 };
 function engineUpdate(dt) {
@@ -673,6 +757,21 @@ let engFreq = 60;
 const parts = [], floats = [], flyers = [], pops = [], confetti = [];
 let shake = 0, flameT = 0, padBump = {}, balerBump = 0, mowerBump = 0, hopFlash = 0, msFlash = 0;
 function part(o) { parts.push(Object.assign({ t: 0, life: 0.6, vx: 0, vz: 0, vy: 0, y: 0, g: 9, r: 0.06, col: '#9be06a' }, o)); }
+const CLIPCOL = ['#dff57c', '#c8ea5a', '#f2f8a8', '#b4e04e'];
+const FINDTXT = { toy: '잃어버린 장난감!', cat: '야옹! 고양이가 깼다', gnome: '정원 요정의 선물!', butterfly: '나비 떼!', bird: '참새 떼!', clover: '네잎클로버!', coin: '동전 꾸러미!', sprinkler: '스프링클러 발견!' };
+let puffT = 0, boostFx = 0, bumpFx = null, weedTipT = 0, cutGlow = 0; const delivered = {};
+function sprayClippings(e) {
+  const p = st.p, load = Math.max(0.25, e.load || 0), back = p.a + Math.PI, side = p.a + Math.PI / 2;
+  const n = Math.min(V.clipMax, 2 + Math.round(load * 6) + (e.n > 12 ? 2 : 0));
+  // chute on the right side of the deck: chunks fly out sideways and arc back behind the mower
+  const cx = e.x + Math.cos(side) * e.w * 0.5, cz = e.z + Math.sin(side) * e.w * 0.5;
+  for (let i = 0; i < n; i++) {
+    const a = back + (Math.random() < 0.6 ? 0.55 : -0.2) + (Math.random() - 0.5) * 1.0, sp = 2.5 + Math.random() * 3 * (0.6 + load);
+    part({ x: cx + (Math.random() - 0.5) * 0.3, z: cz + (Math.random() - 0.5) * 0.3, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, vy: 2.5 + Math.random() * 3, g: 11, col: CLIPCOL[Math.floor(Math.random() * 4)], r: 0.09 + Math.random() * 0.06, life: 0.55 + Math.random() * 0.35, clip: true, spin: (Math.random() - 0.5) * 20 });
+  }
+  puffT -= 1; if (puffT <= 0) { puffT = 5; part({ x: cx - Math.cos(p.a) * 0.4, z: cz - Math.sin(p.a) * 0.4, vx: Math.cos(back) * 0.8, vz: Math.sin(back) * 0.8, vy: 0.4, g: 0, col: 'rgba(236,244,196,0.55)', r: 0.25, grow: 0.9, life: 0.45, puff: true }); }
+  cutGlow = 1;
+}
 function floatText(x, z, text, col, big) { floats.push({ x, z, text, col: col || '#fff', t: 0, life: 1.1, big }); }
 function flyer(o) { flyers.push(Object.assign({ t: 0, life: 0.35, h: 1.2 }, o)); }
 function burst(x, z, n, col, sp) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, s = (sp || 2) * (0.4 + Math.random()); part({ x, z, vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: 2 + Math.random() * 3, col: col || '#c9a86a', r: 0.07 + Math.random() * 0.06, life: 0.5 + Math.random() * 0.4 }); } }
@@ -702,8 +801,7 @@ function handle(e) {
   switch (e.type) {
     case 'cut': {
       cutTex(e.px, e.pz, e.x, e.z, e.w);
-      const n = Math.min(V.clipMax, 1 + Math.floor(e.n / 3)), side = p.a + Math.PI / 2;
-      for (let i = 0; i < n; i++) { const s = 2 + Math.random() * 2.5, a = side + (Math.random() - 0.5) * 0.9; part({ x: e.x + Math.cos(side) * e.w * 0.5, z: e.z + Math.sin(side) * e.w * 0.5, vx: Math.cos(a) * s + Math.cos(p.a) * p.v * 0.5, vz: Math.sin(a) * s + Math.sin(p.a) * p.v * 0.5, vy: 1.5 + Math.random() * 2.5, col: Math.random() < 0.5 ? '#9be06a' : '#6fb847', r: 0.05 + Math.random() * 0.05, life: 0.45 + Math.random() * 0.3, clip: true }); }
+      sprayClippings(e);
       fx('clippings'); fx('stripe');
       const dv = e.dense && st.t - denseVibT >= V.denseVibEvery;
       if (st.t - lastCutFeel < 0.25 && !dv) { curFeel = null; rec.skip = true; }   // log at most 4 cut events per second (plus every haptic tick)
@@ -713,7 +811,7 @@ function handle(e) {
       if (showHint && !hintDone) { hintDone = true; showHint = false; }
       break;
     }
-    case 'rcut': cutTex(e.px, e.pz, e.x, e.z, e.w); if (Math.random() < 0.4) part({ x: e.x, z: e.z, vx: (Math.random() - 0.5) * 2, vz: (Math.random() - 0.5) * 2, vy: 2, col: '#9be06a', r: 0.05, life: 0.4 }); curFeel = null; rec.skip = true; break;
+    case 'rcut': cutTex(e.px, e.pz, e.x, e.z, e.w); if (Math.random() < 0.5) part({ x: e.x, z: e.z, vx: (Math.random() - 0.5) * 2.5, vz: (Math.random() - 0.5) * 2.5, vy: 2.5, col: CLIPCOL[Math.floor(Math.random() * 4)], r: 0.08, life: 0.5, clip: true }); curFeel = null; rec.skip = true; break;
     case 'full': hopFlash = 1; fx('hopperFlash'); floatText(p.x, p.z - 1, '가득!', '#ff9ab8', true); snd('full'); vib([20, 30, 20]); tip('수거통 가득! 압축기로 가요', true, 2400); if (!firsts.full) firsts.full = true; break;
     case 'unload': for (let i = 0; i < 6; i++) flyer({ kind: 'clump', fx: p.x, fz: p.z, tx: C.baler.x, tz: C.baler.z, t: -i * 0.05, life: 0.4 }); balerBump = 1; fx('clumps'); fx('balerBump'); snd('unload'); vib(8); break;
     case 'bale': {
@@ -726,18 +824,25 @@ function handle(e) {
       break;
     }
     case 'pay': { const q = L.pads[e.pad]; flyer({ kind: 'bale', fx: p.x, fz: p.z, tx: q.x, tz: q.z, life: 0.3, h: 1.3 }); padBump[e.pad] = 1; fx('baleFly'); fx('padGauge'); baleNote = Math.min(14, baleNote + 1); setTimeout(() => baleNote = Math.max(0, baleNote - 1), 1500); snd('pay'); vib(6); break; }
-    case 'build': { const q = L.pads[e.pad]; cutCells(e.cells); burst(q.x, q.z, 18, '#c9a86a', 3); confettiBurst(q.x, q.z, 30); padBump[e.pad] = 1; pops.push({ pad: e.pad, t: 0 }); spawnResidents(e.pad); shake = 0.25; fx('dust'); fx('confetti'); fx('rise'); snd('build'); vib(40); GM.toast(document.body, q.name + ' 복원! 동전 +' + e.coins); coinFly(q.x, q.z, 3); break; }
+    case 'build': { const q = L.pads[e.pad]; lawnCircle(q.x, q.z, Math.max(C.footR, q.r + 0.4)); burst(q.x, q.z, 18, '#c9a86a', 3); confettiBurst(q.x, q.z, 30); padBump[e.pad] = 1; pops.push({ pad: e.pad, t: 0 }); spawnResidents(e.pad); shake = 0.25; fx('dust'); fx('confetti'); fx('rise'); snd('build'); vib(40); GM.toast(document.body, q.name + ' 복원! 동전 +' + e.coins); coinFly(q.x, q.z, 3); break; }
     case 'find': {
-      const it = e.item; floatText(e.x, e.z - 0.6, e.name + '!', '#fff59a', true); coinFly(e.x, e.z, Math.min(5, e.coins)); fx('pop');
-      if (it === 'coin') { for (let i = 0; i < 5; i++) part({ x: e.x, z: e.z, vx: (Math.random() - 0.5) * 3, vz: (Math.random() - 0.5) * 3, vy: 4 + Math.random() * 2, col: '#ffd23f', r: 0.1, life: 0.6, coin: true }); snd('coin'); }
-      else { foundFx.push({ type: it, x: e.x, z: e.z, t: 0, a: Math.atan2(e.z - p.z, e.x - p.x) }); snd(it); }
-      vib(15); break;
+      const it = e.item, big = ['toy', 'cat', 'gnome', 'sprinkler'].includes(it);
+      floatText(e.x, e.z - 0.7, FINDTXT[it] || e.name + '!', big ? '#fff59a' : '#ffffff', true); if (e.coins) coinFly(e.x, e.z, Math.min(5, e.coins)); fx('pop');
+      foundFx.push({ type: it, x: e.x, z: e.z, t: 0, a: Math.atan2(e.z - p.z, e.x - p.x) || 0, seed: Math.random() * 6 });
+      if (it === 'coin') for (let i = 0; i < 7; i++) part({ x: e.x, z: e.z, vx: (Math.random() - 0.5) * 3, vz: (Math.random() - 0.5) * 3, vy: 4 + Math.random() * 2, col: '#ffd23f', r: 0.13, life: 0.7 });
+      if (big) { shake = Math.max(shake, 0.12); burst(e.x, e.z, 12, '#fff7a8', 2.5); mowerBump = Math.max(mowerBump, 0.5); }
+      if (e.boost) { boostFx = 1; GM.toast(document.body, e.boost === 'wide' ? '요정의 선물! 8초 동안 날이 1.5배 넓어져요' : '시원한 물! 6초 동안 엔진이 빨라져요'); fx('boost'); }
+      if (it === 'toy') tip(L.owners[e.zone].name + '의 장난감! 돌려주러 가요', false, 3000);
+      snd(it === 'clover' || it === 'butterfly' || it === 'bird' ? it : it === 'coin' ? 'coin' : it); vib(big ? [20, 20, 30] : 15); break;
     }
+    case 'deliver': { const o = L.owners[e.zone]; confettiBurst(o.x, o.z, 26); for (let i = 0; i < 6; i++) part({ x: o.x, z: o.z - 0.5, vx: (Math.random() - 0.5) * 1.5, vz: -0.5, vy: 3 + Math.random() * 2, g: 2, col: '#ff6fa0', r: 0.14, life: 1.1, heart: true }); floatText(o.x, o.z - 1.4, o.name + ': 고마워요!', '#ffd1e1', true); coinFly(o.x, o.z, 5); delivered[e.zone] = performance.now(); fx('confetti'); fx('hearts'); snd('deliver'); vib([20, 30, 20]); GM.toast(document.body, o.name + '에게 장난감을 돌려줬어요! 동전 +' + e.coins); break; }
+    case 'weed': { for (let i = 0; i < 4; i++) part({ x: e.x, z: e.z, vx: (Math.random() - 0.5) * 3, vz: (Math.random() - 0.5) * 3, vy: 2.5, col: '#7a8a3a', r: 0.12, life: 0.5, clip: true }); mowerBump = Math.max(mowerBump, 0.25); if (performance.now() - weedTipT > 5000) { weedTipT = performance.now(); floatText(e.x, e.z - 0.8, '질긴 잡초! 한 번 더', '#e8f0a0', true); } fx('weedBend'); snd('weed'); vib(8); break; }
+    case 'bump': { bumpFx = { x: e.x, z: e.z, t: 0 }; floatText(e.x, e.z - 1.0, e.kind === 'rock' ? '바위는 돌아가요' : '꽃밭은 피해 가요', '#ffe3f0'); mowerBump = Math.max(mowerBump, 0.4); fx('boing'); snd('boing'); vib(10); break; }
     case 'ms': msFlash = 1; $('zoneBar').classList.remove('flash'); void $('zoneBar').offsetWidth; $('zoneBar').classList.add('flash'); floatText(p.x, p.z - 1.2, e.pct + '%!', '#fff59a', true); confettiBurst(p.x, p.z, 14); fx('barFlash'); fx('confetti'); snd('ms'); vib(12); coinFly(p.x, p.z, 2); break;
     case 'reveal': { const q = L.pads[e.pad]; if (st.zones[q.zone].done && e.x == null) { curFeel = null; rec.skip = true; break; } padBump[e.pad] = 1; floatText(q.x, q.z - 1, '발견! ' + q.name, '#bff3ff', true); burst(q.x, q.z, 10, '#fff7a8', 2); fx('sparkle'); snd('reveal'); break; }
-    case 'restore': startCine(e); cutCells(e.cells); fx('cine'); fx('wipe'); snd('restore'); vib([40, 40, 80]); break;
+    case 'restore': startCine(e); restoreLawn(e.zone); fx('cine'); fx('wipe'); snd('restore'); vib([40, 40, 80]); break;
     case 'upgrade': mowerBump = 1; burst(p.x, p.z, 16, '#fff59a', 2.5); floatText(p.x, p.z - 1.2, e.name + ' Lv' + e.lvl, '#ffe58a', true); fx('mowerBump'); fx('sparkle'); snd('upgrade'); vib(25); GM.toast(document.body, UPTXT[e.id](e.lvl)); break;
-    case 'nobale': floatText(L.pads[e.pad].x, L.pads[e.pad].z - 1.2, '건초가 필요해요', '#ffd1e1'); snd('nobale'); break;
+    case 'nobale': floatText(L.pads[e.pad].x, L.pads[e.pad].z - Math.max(0.9, L.pads[e.pad].r + 0.5) - 1.4, '건초가 필요해요', '#ffd1e1'); snd('nobale'); break;
     case 'complete': curFeel = null; rec.skip = true; setTimeout(showDone, 1600); snd('complete'); break;
   }
   if (!rec.skip) { rec.lat = performance.now() - (e.wall || now); feelLog.push(rec); if (feelLog.length > 300) feelLog.splice(0, 100); }
@@ -833,8 +938,12 @@ function drawWorld() {
       ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 0.2; ctx.beginPath(); ctx.arc(q.x, q.z, rr, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * ps.paid / q.cost); ctx.stroke();
     }
   });
+  // twists: weeds, obstacles, sprinklers; remaining-grass highlight; toy owners
+  drawTwists(now);
+  drawLeft(now);
   // found things
   for (const f of foundFx) drawFound(f);
+  drawOwners(now);
   // baler + pallet
   drawBaler(now);
   for (const r of residents) drawResident(r, now);
@@ -842,22 +951,87 @@ function drawWorld() {
   st.robots.forEach(r => drawRobot(r));
   drawMower();
   // particles (world)
-  for (const p of parts) { ctx.globalAlpha = Math.max(0, 1 - p.t / p.life); ctx.fillStyle = p.col; if (p.clip) { ctx.save(); ctx.translate(p.x, p.z - p.y * 0.35); ctx.rotate(p.t * 12 + p.vx); ctx.fillRect(-p.r * 1.6, -p.r * 0.5, p.r * 3.2, p.r); ctx.restore(); } else if (p.conf) { ctx.fillRect(p.x - p.r, p.z - p.y * 0.35 - p.r * 0.5, p.r * 2, p.r); } else { ctx.beginPath(); ctx.arc(p.x, p.z - p.y * 0.35, p.r, 0, 7); ctx.fill(); } }
+  for (const p of parts) { ctx.globalAlpha = Math.max(0, 1 - p.t / p.life); ctx.fillStyle = p.col;
+    if (p.puff) { ctx.beginPath(); ctx.arc(p.x, p.z, p.r * (1 + p.t / p.life * (p.grow || 1)), 0, 7); ctx.fill(); continue; }
+    if (p.heart) { const x = p.x, y = p.z - p.y * 0.35, r = p.r; ctx.beginPath(); ctx.arc(x - r * 0.5, y, r * 0.55, 0, 7); ctx.arc(x + r * 0.5, y, r * 0.55, 0, 7); ctx.moveTo(x - r, y + r * 0.1); ctx.lineTo(x, y + r * 1.1); ctx.lineTo(x + r, y + r * 0.1); ctx.fill(); continue; }
+    if (p.clip) { ctx.save(); ctx.translate(p.x, p.z - p.y * 0.35); ctx.rotate(p.t * (p.spin || 12) + p.vx); ctx.fillRect(-p.r * 1.5, -p.r * 0.45, p.r * 3, p.r * 0.9); ctx.fillStyle = 'rgba(90,130,30,.55)'; ctx.fillRect(-p.r * 1.5, p.r * 0.15, p.r * 3, p.r * 0.3); ctx.restore(); } else if (p.conf) { ctx.fillRect(p.x - p.r, p.z - p.y * 0.35 - p.r * 0.5, p.r * 2, p.r); } else { ctx.beginPath(); ctx.arc(p.x, p.z - p.y * 0.35, p.r, 0, 7); ctx.fill(); } }
   ctx.globalAlpha = 1;
   for (const f of flyers) { if (f.t < 0) continue; const u = Math.min(1, f.t / f.life), tx_ = f.follow ? st.p.x : f.tx, tz_ = f.follow ? st.p.z : f.tz, x = f.fx + (tx_ - f.fx) * u, z = f.fz + (tz_ - f.fz) * u - Math.sin(u * Math.PI) * f.h; if (f.kind === 'bale') drawBale(x, z, 1 + Math.sin(u * Math.PI) * 0.45); else { ctx.fillStyle = '#7fc75a'; ctx.beginPath(); ctx.arc(x, z, 0.22, 0, 7); ctx.fill(); } }
   // before/after wipe during the restore cine
   if (cine) drawWipe();
   // pad labels
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  L.pads.forEach((q, i) => { const ps = st.pads[i]; if (!ps.revealed || ps.built) return; const y = q.z - Math.max(0.9, q.r + 0.5) - 0.55; ctx.font = 'bold 0.42px sans-serif'; const t = q.name + '  ' + (q.cost - ps.paid); const w = ctx.measureText(t).width + 0.9; ctx.fillStyle = 'rgba(30,40,25,.75)'; rr(q.x - w / 2, y - 0.3, w, 0.6, 0.3); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(q.name, q.x - 0.35, y); const nw = ctx.measureText(q.name).width; drawBaleIcon(q.x - 0.35 + nw / 2 + 0.35, y); ctx.fillText(String(q.cost - ps.paid), q.x - 0.35 + nw / 2 + 0.85, y); });
-  // locked zone labels
-  C.zones.forEach((z, k) => { if (st.zones[k].open) return; const cx = (z.x0 + z.x1) / 2, cz = (z.z0 + z.z1) / 2; if (w2s(cx, cz)[1] < 150 && !cine) return; ctx.font = 'bold 0.6px sans-serif'; ctx.fillStyle = 'rgba(30,30,25,.7)'; rr(cx - 3.6, cz - 0.9, 7.2, 1.8, 0.4); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText('잠김 · ' + z.name, cx, cz - 0.3); ctx.font = '0.42px sans-serif'; ctx.fillText('앞 구역을 다 깎으면 열려요', cx, cz + 0.4); });
-  // baler label
-  ctx.font = 'bold 0.42px sans-serif'; ctx.fillStyle = 'rgba(30,40,25,.7)'; rr(C.baler.x - 1.1, C.baler.z - 2.15, 2.2, 0.55, 0.25); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText('압축기', C.baler.x, C.baler.z - 1.87);
+  L.pads.forEach((q, i) => { const ps = st.pads[i]; if (!ps.revealed || ps.built) return; ctx.font = 'bold 0.42px sans-serif'; const nw = ctx.measureText(q.name).width, w = nw + 1.6; const pos = fitLabel(q.x, q.z - Math.max(0.9, q.r + 0.5) - 0.55, w, 0.6); if (!pos) return; const [lx, y] = pos; ctx.fillStyle = 'rgba(30,40,25,.78)'; rr(lx - w / 2, y - 0.3, w, 0.6, 0.3); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(q.name, lx - 0.35, y); drawBaleIcon(lx - 0.35 + nw / 2 + 0.35, y); ctx.fillText(String(q.cost - ps.paid), lx - 0.35 + nw / 2 + 0.85, y); });
+  // locked zone labels: centred in the visible part of the zone, never under the HUD or off the edge
+  C.zones.forEach((z, k) => { if (st.zones[k].open) return; const v = visRect(); const x0 = Math.max(z.x0, v[0]), x1 = Math.min(z.x1, v[2]), z0 = Math.max(z.z0, v[1]), z1 = Math.min(z.z1, v[3]); ctx.font = 'bold 0.56px sans-serif'; const w = Math.max(ctx.measureText('잠김 · ' + z.name).width, 5.2) + 0.8; if (x1 - x0 < w || z1 - z0 < 1.8) return; const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; ctx.fillStyle = 'rgba(30,30,25,.72)'; rr(cx - w / 2, cz - 0.85, w, 1.7, 0.4); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText('잠김 · ' + z.name, cx, cz - 0.3); ctx.font = '0.4px sans-serif'; ctx.fillText('앞 구역을 다 깎으면 열려요', cx, cz + 0.4); });
+  // baler label (hidden while it would sit under the HUD)
+  { const pos = fitLabel(C.baler.x, C.baler.z - 1.87, 2.2, 0.55); if (pos) { ctx.font = 'bold 0.42px sans-serif'; ctx.fillStyle = 'rgba(30,40,25,.7)'; rr(pos[0] - 1.1, pos[1] - 0.28, 2.2, 0.55, 0.25); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText('압축기', pos[0], pos[1]); } }
   // floating texts
   for (const f of floats) { const u = f.t / f.life; ctx.globalAlpha = Math.min(1, 2 - u * 2); ctx.font = 'bold ' + (f.big ? 0.62 : 0.5) * (u < 0.15 ? 0.6 + u / 0.15 * 0.5 : 1.1 - Math.min(0.1, (u - 0.15))) + 'px sans-serif'; ctx.lineWidth = 0.12; ctx.strokeStyle = 'rgba(20,30,15,.85)'; ctx.strokeText(f.text, f.x, f.z - u * 1.2); ctx.fillStyle = f.col; ctx.fillText(f.text, f.x, f.z - u * 1.2); }
   ctx.globalAlpha = 1;
 }
+const HUD_BOTTOM = 112, BOTTOM_UI = 96;
+function s2w(x, y) { const s = PPM * cam.s; return [(x - W / 2) / s + cam.x, (y - H / 2 - 40) / s + cam.z]; }
+function visRect() { const a = s2w(8, HUD_BOTTOM), b = s2w(W - 8, H - BOTTOM_UI); return [a[0], a[1], b[0], b[1]]; }
+// keep a label (world centre x,y, size w,h in metres) fully on screen; null when it would be under the HUD or far off-screen
+function fitLabel(x, y, w, h) {
+  const v = visRect(); if (y - h / 2 < v[1] || y + h / 2 > v[3] + 2 || x + w / 2 < v[0] - 3 || x - w / 2 > v[2] + 3) return null;
+  return [Math.max(v[0] + w / 2, Math.min(v[2] - w / 2, x)), y];
+}
+function drawTwists(now) {
+  // tall weeds: dark tufts with seed heads; flattened (lighter, bent) after the first pass
+  for (const wd of L.weeds) {
+    if (!st.zones[wd.zone].open && !st.zones[wd.zone].done) { ctx.globalAlpha = 0.6; }
+    for (const c of wd.cells) { if (st.cut[c]) continue; const x = (c % S.GW + 0.5) * C.cell, z = (Math.floor(c / S.GW) + 0.5) * C.cell, hit = st.whit[c] > 0, sw = Math.sin(now * 3 + c) * 0.04;
+      if (hit) { ctx.fillStyle = '#9aa85a'; ctx.fillRect(x - 0.13, z - 0.03, 0.26, 0.08); }
+      else { ctx.strokeStyle = '#3d4a1c'; ctx.lineWidth = 0.06; ctx.beginPath(); ctx.moveTo(x - 0.08, z + 0.1); ctx.lineTo(x - 0.1 + sw, z - 0.3); ctx.moveTo(x + 0.06, z + 0.1); ctx.lineTo(x + 0.1 + sw, z - 0.26); ctx.stroke(); ctx.fillStyle = '#b08d3a'; ctx.beginPath(); ctx.arc(x - 0.1 + sw, z - 0.32, 0.05, 0, 7); ctx.fill(); } }
+    ctx.globalAlpha = 1;
+  }
+  // solid obstacles: flowerbeds and rocks (bounce when bumped)
+  for (const o of L.obstacles) { const b = bumpFx && Math.hypot(bumpFx.x - o.x, bumpFx.z - o.z) < 0.1 ? Math.max(0, 1 - bumpFx.t / 0.4) : 0, sc = 1 + Math.sin(b * 12) * 0.06 * b;
+    ctx.save(); ctx.translate(o.x, o.z); ctx.scale(sc, sc);
+    if (o.type === 'rock') { ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(0.12, 0.16, o.r, o.r * 0.8, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#9a968c'; ctx.beginPath(); ctx.ellipse(0, 0, o.r, o.r * 0.82, 0.3, 0, 7); ctx.fill(); ctx.fillStyle = '#b9b5aa'; ctx.beginPath(); ctx.ellipse(-o.r * 0.25, -o.r * 0.25, o.r * 0.45, o.r * 0.3, 0.3, 0, 7); ctx.fill(); }
+    else { ctx.fillStyle = '#8a5a34'; ctx.beginPath(); ctx.arc(0, 0, o.r + 0.08, 0, 7); ctx.fill(); ctx.fillStyle = '#5a3a20'; ctx.beginPath(); ctx.arc(0, 0, o.r - 0.05, 0, 7); ctx.fill(); const cols = ['#ff6fa0', '#ffd23f', '#ffffff', '#c38bff', '#ff8a3d']; for (let i = 0; i < 9; i++) { const a = i * 2.4, rr_ = (i % 3) * o.r * 0.3; ctx.fillStyle = '#4caf3a'; ctx.beginPath(); ctx.arc(Math.cos(a) * rr_, Math.sin(a) * rr_, 0.16, 0, 7); ctx.fill(); ctx.fillStyle = cols[i % 5]; ctx.beginPath(); ctx.arc(Math.cos(a) * rr_, Math.sin(a) * rr_ - 0.05, 0.1, 0, 7); ctx.fill(); } }
+    ctx.restore(); }
+  // sprinklers that were found keep spraying
+  L.items.forEach((it, i) => { if (it.type !== 'sprinkler' || !st.items[i]) return; ctx.fillStyle = '#5a6a7a'; ctx.beginPath(); ctx.arc(it.x, it.z, 0.14, 0, 7); ctx.fill(); const a0 = now * 2.2; for (let j = 0; j < 14; j++) { const a = a0 + j * 0.06, d = 0.4 + ((now * 3 + j * 0.37) % 2.2); ctx.fillStyle = 'rgba(150,215,255,' + (0.8 - d * 0.3) + ')'; ctx.beginPath(); ctx.arc(it.x + Math.cos(a) * d, it.z + Math.sin(a) * d, 0.07, 0, 7); ctx.fill(); } });
+}
+// near the end of a zone (shown >= 85%), pulse rings on every metre block that still has grass
+let leftBlocks = [], leftK = -1, leftT = 0, leftTip = {};
+function updateLeft(now) {
+  if (now - leftT < 400) return; leftT = now; leftBlocks = []; leftK = -1;
+  const k = curZone(), z = st.zones[k]; if (!z.open || z.done || S.zonePct(st, k) < V.leftPct) return;
+  leftK = k; const m = new Map();
+  for (const c of L.zoneCells[k]) if (!st.cut[c]) { const bx = Math.floor((c % S.GW) * C.cell), bz = Math.floor(Math.floor(c / S.GW) * C.cell), key = bz * 64 + bx; m.set(key, (m.get(key) || 0) + 1); }
+  for (const min of [V.leftMin, 1]) { for (const [key, n] of m) if (n >= min) leftBlocks.push({ x: (key % 64) + 0.5, z: Math.floor(key / 64) + 0.5, n }); if (leftBlocks.length) break; }
+  if (!leftTip[k]) { leftTip[k] = 1; tip('남은 풀이 반짝여요! 다 깎으면 복원', false, 3000); }
+}
+function drawLeft(now) {
+  if (leftK < 0 || cine) return; const pulse = 0.5 + 0.5 * Math.sin(now * 6), set = new Set(leftBlocks.map(b => (b.z - 0.5) * 64 + (b.x - 0.5)));
+  ctx.fillStyle = 'rgba(255,240,90,' + (0.12 + 0.16 * pulse) + ')';
+  for (const b of leftBlocks) ctx.fillRect(b.x - 0.5, b.z - 0.5, 1, 1);
+  // outline only the outer edges, so each remaining patch gets one pulsing border
+  ctx.strokeStyle = 'rgba(255,236,60,' + (0.55 + 0.45 * pulse) + ')'; ctx.lineWidth = 0.1 + 0.05 * pulse; ctx.beginPath();
+  for (const b of leftBlocks) { const x = b.x - 0.5, z = b.z - 0.5, key = z * 64 + x;
+    if (!set.has(key - 64)) { ctx.moveTo(x, z); ctx.lineTo(x + 1, z); } if (!set.has(key + 64)) { ctx.moveTo(x, z + 1); ctx.lineTo(x + 1, z + 1); }
+    if (!set.has(key - 1)) { ctx.moveTo(x, z); ctx.lineTo(x, z + 1); } if (!set.has(key + 1)) { ctx.moveTo(x + 1, z); ctx.lineTo(x + 1, z + 1); } }
+  ctx.stroke();
+}
+function drawOwners(now) {
+  L.owners.forEach((o, k) => {
+    if (!st.zones[k].open) return;
+    const carrying = st.p.toys.includes(k), got = !!delivered[k] || (st.items[L.items.findIndex(it => it.zone === k && it.type === 'toy')] && !carrying), jump = carrying ? Math.abs(Math.sin(now * 7)) * 0.25 : got && now - (delivered[k] || 0) < 2500 ? Math.abs(Math.sin(now * 10)) * 0.35 : 0;
+    ctx.save(); ctx.translate(o.x, o.z - jump);
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(0, 0.14 + jump, 0.25, 0.1, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = ['#ff5b8a', '#5bc0ff', '#ffb02e', '#7ed957', '#c38bff'][k]; ctx.beginPath(); ctx.arc(0, -0.12, 0.22, 0, 7); ctx.fill();
+    ctx.fillStyle = '#5a3a20'; ctx.beginPath(); ctx.arc(0, -0.42, 0.16, 0, 7); ctx.fill(); ctx.fillStyle = '#f2c9a0'; ctx.beginPath(); ctx.arc(0, -0.39, 0.12, 0, 7); ctx.fill();
+    if (got) drawToy(0.3, -0.1, 0.7);
+    const bubble = carrying ? '내 장난감!' : got ? '♥' : st.zones[k].done ? null : '?';
+    if (bubble && o.z - jump - 1.25 > visRect()[1]) { ctx.font = 'bold 0.36px sans-serif'; const w = ctx.measureText(bubble).width + 0.4; ctx.fillStyle = carrying ? '#fff59a' : 'rgba(255,255,255,.9)'; rr(-w / 2, -1.25, w, 0.5, 0.2); ctx.fill(); ctx.fillStyle = '#3a2a12'; ctx.fillText(bubble, 0, -1.0); }
+    ctx.restore();
+  });
+}
+function drawToy(x, z, sc) { ctx.save(); ctx.translate(x, z); ctx.scale(sc, sc); ctx.fillStyle = '#c0843a'; ctx.beginPath(); ctx.arc(0, 0, 0.2, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(-0.15, -0.16, 0.08, 0, 7); ctx.arc(0.15, -0.16, 0.08, 0, 7); ctx.fill(); ctx.fillStyle = '#3a2a12'; ctx.fillRect(-0.07, -0.04, 0.04, 0.04); ctx.fillRect(0.04, -0.04, 0.04, 0.04); ctx.restore(); }
 function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 function drawBale(x, z, sc) { ctx.save(); ctx.translate(x, z); ctx.scale(sc || 1, sc || 1); ctx.fillStyle = '#a8842a'; ctx.fillRect(-0.32, -0.2, 0.64, 0.44); ctx.fillStyle = '#e8c45a'; ctx.fillRect(-0.32, -0.26, 0.64, 0.4); ctx.fillStyle = '#c9a23a'; ctx.fillRect(-0.12, -0.26, 0.05, 0.4); ctx.fillRect(0.08, -0.26, 0.05, 0.4); ctx.restore(); }
 function drawBaleIcon(x, y) { ctx.fillStyle = '#e8c45a'; ctx.fillRect(x - 0.22, y - 0.15, 0.44, 0.3); ctx.strokeStyle = '#a8842a'; ctx.lineWidth = 0.06; ctx.strokeRect(x - 0.22, y - 0.15, 0.44, 0.3); }
@@ -875,7 +1049,11 @@ function drawBaler(now) {
 }
 function drawMower() {
   const p = st.p, w = S.width(st), capN = S.cap(st), fill = p.hopper / capN, bump = mowerBump;
-  ctx.save(); ctx.translate(p.x, p.z); ctx.rotate(p.a); const sc = 1 + bump * 0.15; ctx.scale(sc, sc);
+  const rum = Math.min(1, p.load * 1.3) * (cutGlow > 0 ? 1 : 0), tn = performance.now() / 1000;
+  const jx = Math.sin(tn * 63) * 0.035 * rum, jz = Math.cos(tn * 51) * 0.035 * rum;
+  ctx.save(); ctx.translate(p.x + jx, p.z + jz); ctx.rotate(p.a + Math.sin(tn * 37) * 0.02 * rum); const sc = (1 + bump * 0.15) * (1 + Math.sin(tn * 30) * 0.02 * rum); ctx.scale(sc, sc);
+  if (st.t < st.boost.wide) { ctx.fillStyle = 'rgba(255,240,120,' + (0.35 + 0.2 * Math.sin(tn * 12)) + ')'; ctx.fillRect(0.45, -w / 2 - 0.15, 0.62, w + 0.3); }
+  if (st.t < st.boost.fast) { ctx.fillStyle = 'rgba(120,200,255,.45)'; for (let i = 0; i < 3; i++) ctx.fillRect(-1.1 - i * 0.35 - (tn * 4 % 0.35), -0.4 + i * 0.3, 0.25, 0.08); }
   // trailer with bales (behind)
   const tb = Math.min(10, p.bales);
   if (p.bales > 0) { ctx.strokeStyle = '#555'; ctx.lineWidth = 0.08; ctx.beginPath(); ctx.moveTo(-0.9, 0); ctx.lineTo(-1.3, 0); ctx.stroke(); ctx.fillStyle = '#7a5530'; ctx.fillRect(-2.5, -0.5, 1.2, 1.0); for (let i = 0; i < tb; i++) { ctx.save(); ctx.translate(-1.9 + (i % 2 ? 0.25 : -0.25), (Math.floor(i / 2) % 3 - 1) * 0.3); ctx.rotate(-p.a); drawBale(0, -Math.floor(i / 6) * 0.15, 0.62); ctx.restore(); } }
@@ -890,6 +1068,7 @@ function drawMower() {
   // cutting deck (width = blade width)
   ctx.fillStyle = '#5a5a5a'; ctx.fillRect(0.55, -w / 2, 0.42, w); ctx.fillStyle = '#9a9a9a'; ctx.fillRect(0.6, -w / 2 + 0.05, 0.32, w - 0.1);
   ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 0.05; const sp = performance.now() / 30; for (let i = 0; i < Math.max(1, Math.round(w / 0.6)); i++) { const cy = -w / 2 + (i + 0.5) * w / Math.max(1, Math.round(w / 0.6)); ctx.beginPath(); ctx.moveTo(0.76 + Math.cos(sp) * 0.14, cy + Math.sin(sp) * 0.14); ctx.lineTo(0.76 - Math.cos(sp) * 0.14, cy - Math.sin(sp) * 0.14); ctx.stroke(); }
+  if (p.toys.length) drawToy(-0.5, -0.45, 0.9);
   // driver
   ctx.fillStyle = '#3a8fd6'; ctx.beginPath(); ctx.arc(-0.3, 0, 0.32, 0, 7); ctx.fill(); ctx.fillStyle = '#f2c9a0'; ctx.beginPath(); ctx.arc(-0.22, 0, 0.2, 0, 7); ctx.fill(); ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(-0.27, 0, 0.17, Math.PI * 0.5, Math.PI * 1.5); ctx.fill();
   ctx.restore();
@@ -901,9 +1080,15 @@ function drawMower() {
 function drawRobot(r) { ctx.save(); ctx.translate(r.x, r.z); ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.arc(0.05, 0.08, 0.45, 0, 7); ctx.fill(); ctx.fillStyle = '#e8eef2'; ctx.beginPath(); ctx.arc(0, 0, 0.45, 0, 7); ctx.fill(); ctx.fillStyle = '#3ac46a'; ctx.beginPath(); ctx.arc(0, 0, 0.3, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(Math.cos(r.a) * 0.18, Math.sin(r.a) * 0.18, 0.09, 0, 7); ctx.fill(); ctx.restore(); }
 function drawFound(f) {
   const t = f.t;
+  if (f.type === 'butterfly' || f.type === 'bird') { if (t > 1.8) return; const cols = f.type === 'bird' ? ['#8a6a4a', '#a07a50', '#6a5038'] : ['#ffd23f', '#ff8ad8', '#8ad8ff', '#ffffff']; for (let i = 0; i < 5; i++) { const a = f.seed + i * 1.26, d = t * (1.5 + i * 0.3), x = f.x + Math.cos(a) * d, z = f.z + Math.sin(a) * d * 0.6 - t * 2.2 - Math.sin(t * 9 + i) * 0.15, flap = Math.abs(Math.sin(t * (f.type === 'bird' ? 30 : 18) + i)); ctx.globalAlpha = Math.min(1, 2 - t); ctx.fillStyle = cols[i % cols.length]; ctx.beginPath(); ctx.ellipse(x - 0.1, z, 0.12 * flap + 0.02, 0.09, 0, 0, 7); ctx.ellipse(x + 0.1, z, 0.12 * flap + 0.02, 0.09, 0, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; return; }
+  if (f.type === 'clover') { if (t > 1.6) return; const u = Math.min(1, t / 0.25), sc = (u < 1 ? u * 1.4 : 1.4 - Math.min(0.4, (t - 0.25))) * 1.4, y = -Math.min(1, t * 2) * 0.6; ctx.globalAlpha = Math.min(1, 1.6 - t); ctx.save(); ctx.translate(f.x, f.z + y); ctx.rotate(t * 2); ctx.scale(sc, sc); ctx.fillStyle = '#3fb84a'; for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; ctx.beginPath(); ctx.arc(Math.cos(a) * 0.12, Math.sin(a) * 0.12, 0.11, 0, 7); ctx.fill(); } ctx.restore(); ctx.globalAlpha = 1; return; }
+  if (f.type === 'coin') return;
+  if (f.type === 'toy') { if (t > 0.5) return; const u = t / 0.5; drawToy(f.x + (st.p.x - f.x) * u, f.z + (st.p.z - f.z) * u - Math.sin(u * Math.PI) * 1.2, 1.4); return; }
+  if (f.type === 'cat') { if (t > 2.2) return; const d = Math.min(10, t * 7), x = f.x + Math.cos(f.a) * d, z = f.z + Math.sin(f.a) * d - Math.abs(Math.sin(t * 16)) * 0.35; if (t < 0.35) { ctx.fillStyle = '#fff'; ctx.font = 'bold 0.7px sans-serif'; ctx.fillText('!', f.x, f.z - 0.9); } if (Math.random() < 0.6) part({ x, z: z + 0.2, vx: -Math.cos(f.a), vz: -Math.sin(f.a), vy: 0.5, g: 0, col: 'rgba(220,210,170,.6)', r: 0.15, grow: 1, life: 0.35, puff: true }); ctx.save(); ctx.translate(x, z); ctx.scale(1.5, 1.5); ctx.translate(-x, -z); ctx.fillStyle = '#f0a040'; ctx.beginPath(); ctx.ellipse(x, z, 0.35, 0.2, f.a, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(x + Math.cos(f.a) * 0.3, z + Math.sin(f.a) * 0.3, 0.17, 0, 7); ctx.fill(); ctx.strokeStyle = '#f0a040'; ctx.lineWidth = 0.07; ctx.beginPath(); ctx.moveTo(x - Math.cos(f.a) * 0.3, z - Math.sin(f.a) * 0.3); ctx.lineTo(x - Math.cos(f.a) * 0.55, z - Math.sin(f.a) * 0.3 - 0.25); ctx.stroke(); ctx.restore(); return; }
+  if (f.type === 'sprinkler') return;
   if (f.type === 'cat') { const d = Math.min(8, t * 6), x = f.x + Math.cos(f.a) * d, z = f.z + Math.sin(f.a) * d - Math.abs(Math.sin(t * 14)) * 0.25; if (t > 1.6) return; ctx.fillStyle = '#f0a040'; ctx.beginPath(); ctx.ellipse(x, z, 0.35, 0.22, f.a, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(x + Math.cos(f.a) * 0.3, z + Math.sin(f.a) * 0.3, 0.17, 0, 7); ctx.fill(); ctx.fillStyle = '#222'; ctx.fillRect(x + Math.cos(f.a) * 0.36 - 0.03, z + Math.sin(f.a) * 0.3 - 0.06, 0.05, 0.05); }
   else if (f.type === 'ball') { if (t > 2.2) return; const d = Math.min(5, t * 3.5), x = f.x + Math.cos(f.a) * d, z = f.z + Math.sin(f.a) * d - Math.abs(Math.sin(t * 8)) * 0.6 * Math.max(0, 1 - t / 2); ctx.fillStyle = '#e8283c'; ctx.beginPath(); ctx.arc(x, z, 0.24, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillRect(x - 0.24, z - 0.04, 0.48, 0.08); }
-  else if (f.type === 'gnome') { const u = Math.min(1, t / 0.3), sc = u < 1 ? u * 1.3 : 1, y = u < 1 ? -Math.sin(u * Math.PI) * 0.6 : 0; ctx.save(); ctx.translate(f.x, f.z + y); ctx.scale(sc, sc); ctx.fillStyle = '#3a6fd6'; ctx.fillRect(-0.18, -0.05, 0.36, 0.3); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, -0.05, 0.16, 0, 7); ctx.fill(); ctx.fillStyle = '#f2c9a0'; ctx.beginPath(); ctx.arc(0, -0.18, 0.11, 0, 7); ctx.fill(); ctx.fillStyle = '#e8283c'; ctx.beginPath(); ctx.moveTo(-0.15, -0.22); ctx.lineTo(0.15, -0.22); ctx.lineTo(0, -0.62); ctx.fill(); ctx.restore(); }
+  else if (f.type === 'gnome') { if (t < 1.2) { ctx.strokeStyle = 'rgba(255,240,120,' + (1 - t / 1.2) + ')'; ctx.lineWidth = 0.1; ctx.beginPath(); ctx.arc(f.x, f.z, 0.4 + t * 2.5, 0, 7); ctx.stroke(); } const u = Math.min(1, t / 0.3), sc = (u < 1 ? u * 1.3 : 1) * 1.4, y = u < 1 ? -Math.sin(u * Math.PI) * 0.6 : 0; ctx.save(); ctx.translate(f.x, f.z + y); ctx.scale(sc, sc); ctx.fillStyle = '#3a6fd6'; ctx.fillRect(-0.18, -0.05, 0.36, 0.3); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, -0.05, 0.16, 0, 7); ctx.fill(); ctx.fillStyle = '#f2c9a0'; ctx.beginPath(); ctx.arc(0, -0.18, 0.11, 0, 7); ctx.fill(); ctx.fillStyle = '#e8283c'; ctx.beginPath(); ctx.moveTo(-0.15, -0.22); ctx.lineTo(0.15, -0.22); ctx.lineTo(0, -0.62); ctx.fill(); ctx.restore(); }
 }
 function drawResident(r, now) {
   const x = r.x, z = r.z, k = r.kind; ctx.save(); ctx.translate(x, z);
@@ -973,7 +1158,9 @@ function hud(now) {
   const pads = L.pads.map((q, i) => i).filter(i => st.pads[i].revealed && !st.pads[i].built);
   if (full) { arrowTo = [C.baler.x, C.baler.z, '#ff9ab8']; if (now > tipUntil) tip('수거통 가득! 압축기로 가요', true, 600); }
   else if (p.bales > 0 && pads.length) { const i = pads.sort((a, b) => Math.hypot(L.pads[a].x - p.x, L.pads[a].z - p.z) - Math.hypot(L.pads[b].x - p.x, L.pads[b].z - p.z))[0]; arrowTo = [L.pads[i].x, L.pads[i].z, '#ffe58a']; }
+  else if (p.toys.length) { const o = L.owners[p.toys[0]]; arrowTo = [o.x, o.z, '#ffd1e1']; }
   else if (st.baler.pallet >= 3) arrowTo = [C.baler.x, C.baler.z, '#ffe58a'];
+  else if (leftK >= 0 && leftBlocks.length) { let b = null, bd = 1e9; for (const q of leftBlocks) { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bd) { bd = d; b = q; } } if (b && bd > 2.2) arrowTo = [b.x, b.z, '#fff59a']; }
   else if (now < openArrowUntil) { const nz = st.zones.findIndex(z => z.open && !z.done); if (nz >= 0) { const z = C.zones[nz]; arrowTo = [(z.x0 + z.x1) / 2, (z.z0 + z.z1) / 2, '#bff3ff']; } }
   const tipEl = $('tip'); if (now < tipUntil && phase === 'play') { tipEl.textContent = tipText; tipEl.classList.remove('hidden'); tipEl.classList.toggle('warn', tipWarn); } else tipEl.classList.add('hidden');
   $('hint').classList.toggle('hidden', !(showHint && phase === 'play'));
@@ -1007,7 +1194,7 @@ function update(dt) {
   for (const c of coinPops) c.t += dt; coinPops = coinPops.filter(c => c.t < 0.55);
   for (const f of foundFx) f.t += dt; for (const pp of pops) pp.t += dt;
   for (const k in padBump) padBump[k] = Math.max(0, padBump[k] - dt * 5);
-  balerBump = Math.max(0, balerBump - dt * 5); mowerBump = Math.max(0, mowerBump - dt * 3); hopFlash = Math.max(0, hopFlash - dt * 0.8); shake = Math.max(0, shake - dt); msFlash = Math.max(0, msFlash - dt * 2);
+  balerBump = Math.max(0, balerBump - dt * 5); cutGlow = Math.max(0, cutGlow - dt * 6); if (bumpFx) bumpFx.t += dt; updateLeft(performance.now()); mowerBump = Math.max(0, mowerBump - dt * 3); hopFlash = Math.max(0, hopFlash - dt * 0.8); shake = Math.max(0, shake - dt); msFlash = Math.max(0, msFlash - dt * 2);
   for (const r of residents) { r.t += dt; const a = r.t * 0.6 + r.ph; r.x += ((r.hx + Math.cos(a) * 0.5) - r.x) * Math.min(1, dt * 2); r.z += ((r.hz + Math.sin(a * 1.3) * 0.3) - r.z) * Math.min(1, dt * 2); }
   C.zones.forEach((z, k) => { if (bloomT[k] >= 0) bloomT[k] += dt; });
   // camera
@@ -1051,7 +1238,7 @@ window.__qa = {
   live(on) { liveOn = !!on; }, setTimeScale(x) { timeScale = x; },
   tick(n) { for (let i = 0; i < (n || 1); i++) { S.step(st, joyInput(), 1 / 60); stampEvents(); flushEvents(); } },
   state() { return { t: st.t, pos: [st.p.x, st.p.z], a: st.p.a, v: st.p.v, load: st.p.load, hopper: st.p.hopper, cap: S.cap(st), full: S.isFull(st), bales: st.p.bales, coins: st.coins, up: Object.assign({}, st.up), zones: st.zones.map((z, k) => ({ open: z.open, done: z.done, pct: S.zonePct(st, k), n: z.n, total: z.total })), pads: st.pads.map((s, i) => ({ id: L.pads[i].id, x: L.pads[i].x, z: L.pads[i].z, r: L.pads[i].r, zone: L.pads[i].zone, revealed: s.revealed, paid: s.paid, cost: L.pads[i].cost, built: s.built })), items: L.items.map((it, i) => ({ type: it.type, x: it.x, z: it.z, zone: it.zone, found: st.items[i] })), baler: { x: C.baler.x, z: C.baler.z, buf: st.baler.buf, pallet: st.baler.pallet }, robots: st.robots.length, cine: st.cine, complete: st.complete, stats: st.stats, fps, cutCount: st.cut.reduce((a, b) => a + b, 0) }; },
-  ui() { const r = s => !$(s).classList.contains('hidden'); return { phase, hint: r('hint'), joy: joy.on, tip: r('tip') ? $('tip').textContent : '', tipWarn: tipWarn, toasts: [...document.querySelectorAll('.gm-toast')].map(e => e.textContent), banner: r('banner') ? $('banner').textContent : '', hopFull: $('hopWrap').classList.contains('full'), hopTxt: $('hopTxt').textContent, zoneName: $('zoneName').textContent, zonePct: $('zonePct').textContent, zoneFlash: $('zoneBar').classList.contains('flash'), shopCan: $('shopBtn').classList.contains('can'), sheet: r('sheet'), done: r('done'), doneTxt: $('doneTxt').textContent, parts: parts.length, clips: parts.filter(p => p.clip).length, flyers: flyers.length, cine: cine ? { zone: cine.zone, t: cine.t } : null, camS: cam.s, engine: engFreq, arrow: arrowTo, mowerBump, balerBump, residents: residents.length, bloom: bloomT.slice(), downAt }; },
+  ui() { const r = s => !$(s).classList.contains('hidden'); return { phase, hint: r('hint'), joy: joy.on, tip: r('tip') ? $('tip').textContent : '', tipWarn: tipWarn, toasts: [...document.querySelectorAll('.gm-toast')].map(e => e.textContent), banner: r('banner') ? $('banner').textContent : '', hopFull: $('hopWrap').classList.contains('full'), hopTxt: $('hopTxt').textContent, zoneName: $('zoneName').textContent, zonePct: $('zonePct').textContent, zoneFlash: $('zoneBar').classList.contains('flash'), shopCan: $('shopBtn').classList.contains('can'), sheet: r('sheet'), done: r('done'), doneTxt: $('doneTxt').textContent, parts: parts.length, clips: parts.filter(p => p.clip).length, flyers: flyers.length, cine: cine ? { zone: cine.zone, t: cine.t } : null, camS: cam.s, engine: engFreq, arrow: arrowTo, mowerBump, balerBump, residents: residents.length, bloom: bloomT.slice(), downAt, left: leftK >= 0 ? leftBlocks.length : 0, clipPx: parts.filter(p => p.clip).map(p => p.r * 3 * PPM * cam.s), puffs: parts.filter(p => p.puff).length, toys: st.p.toys.slice(), boost: { wide: st.t < st.boost.wide, fast: st.t < st.boost.fast } }; },
   feel() { return feelLog.slice(); }, clearFeel() { feelLog.length = 0; },
   setPos(x, z, a) { st.p.x = st.p.px = x; st.p.z = st.p.pz = z; if (a != null) st.p.a = a; st.p.pa = st.p.a; st.p.v = 0; cam.x = x; cam.z = z; },
   setHopper(h) { st.p.hopper = h; }, setBales(n) { st.p.bales = n; }, setCoins(n) { st.coins = n; },
@@ -1064,6 +1251,7 @@ window.__qa = {
   runBot(profile, seconds, o) { o = o || {}; const bot = S.makeBot(profile, o.seed || 1, o); const end = st.t + seconds; while (st.t < end && !st.complete) { S.step(st, S.botInput(st, bot, 1 / 30), 1 / 30); stampEvents(); flushEvents(); } return this.state(); },
   save() { saveNow(); return save.ok; },
   storageOk() { return save.ok; },
+  leftBlocks() { return leftK >= 0 ? leftBlocks.map(b => [b.x, b.z, b.n]) : []; },
 };
 window.__lrReady = true;
 requestAnimationFrame(frame);

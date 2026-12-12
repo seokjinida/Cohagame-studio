@@ -27,7 +27,7 @@ async function driveTo(page, x, z, arrive, opts = {}) {
   if (!opts.hold) await H.touch(page, 'touchEnd');
   return d;
 }
-async function waitFeel(page, type, ms) { const t0 = Date.now(); while (Date.now() - t0 < ms) { const f = (await feel(page)).find(e => e.type === type); if (f) return f; await sleep(15); } return null; }
+async function waitFeel(page, type, ms, pred) { const t0 = Date.now(); while (Date.now() - t0 < ms) { const f = (await feel(page)).find(e => e.type === type && (!pred || pred(e))); if (f) return f; await sleep(15); } return null; }
 function feelOk(f, needVib) { return !!f && f.lat < 100 && f.fx.length > 0 && f.snd.length > 0 && (!needVib || f.vib.length > 0); }
 const fdesc = f => f ? `lat ${f.lat.toFixed(1)}ms, fx[${[...new Set(f.fx)].join(',')}], snd[${f.snd.join(',')}], vib ${JSON.stringify(f.vib)}` : 'no event';
 const lum = c => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
@@ -103,7 +103,7 @@ const lum = c => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
   const cat = await page.evaluate(() => { __qa.reset(7, null, { live: true }); const it = __qa.state().items.find(i => i.zone === 0 && i.type === 'cat'); __qa.setPos(it.x - 2, it.z, 0); __qa.clearFeel(); return it; });
   await sleep(200); await shot(page, '09-find-before');
   await driveTo(page, cat.x + 0.6, cat.z, 0.4);
-  const fFind = await waitFeel(page, 'find', 3000); await sleep(150); await shot(page, '09-find-after1'); await sleep(350); await shot(page, '09-find-after2');
+  const fFind = await waitFeel(page, 'find', 3000, e => e.snd.includes('cat')); await sleep(150); await shot(page, '09-find-after1'); await sleep(350); await shot(page, '09-find-after2');
   check('4g', '깜짝 발견(고양이): 100ms 안에 튀어나와 달아남·글자·동전+소리+진동', feelOk(fFind, true) && fFind.snd.includes('cat'), fdesc(fFind));
 
   // ---- 25% milestone ----
@@ -123,7 +123,7 @@ const lum = c => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
   check('4i', '복원: 100ms 안에 연출 시작+팡파레+진동, 카메라가 구역을 비추고 전/후 와이프 → 배너·꽃, 다음 구역 열림', feelOk(fRes, true) && fRes.fx.includes('wipe') && cineShots.some(c => c.cine && c.camS < 0.95) && cineShots.some(c => c.banner.includes('복원')) && cineShots.some(c => c.bloom > 0) && sR.zones[1].open, `${fdesc(fRes)}, ${JSON.stringify(cineShots.map(c => [c.ms, c.cine ? +c.cine.t.toFixed(2) : null, +c.camS.toFixed(2), c.banner, +c.bloom.toFixed(1)]))}`);
 
   // ---- upgrade through the shop with real taps ----
-  await page.evaluate(() => { __qa.reset(10, null, { live: true }); __qa.setCoins(20); __qa.setPos(12, 38.5, 0); __qa.clearFeel(); });
+  await page.evaluate(() => { __qa.reset(10, null, { live: true }); __qa.setCoins(30); __qa.setPos(12, 38.5, 0); __qa.clearFeel(); });
   await sleep(300); u = await ui(page); await shot(page, '13-shop-before');
   const btn = await page.evaluate(() => { const r = document.getElementById('shopBtn').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
   await H.tap(page, btn[0], btn[1]); await sleep(250); await shot(page, '13-shop-open');
