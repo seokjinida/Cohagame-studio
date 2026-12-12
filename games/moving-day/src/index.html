@@ -34,6 +34,8 @@
   #shopBtn.can::after { content: ''; position: absolute; right: -2px; top: -2px; width: 16px; height: 16px; border-radius: 50%; background: #e8283c; border: 2px solid #fff; }
   @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
   #goBtn { left: 14px; height: 54px; padding: 0 18px; border-radius: 27px; background: #2f9d57; font-size: 17px; box-shadow: 0 4px 0 #1d6a39; }
+  #rotBtn { right: 14px; height: 54px; padding: 0 18px; border-radius: 27px; background: #3d7be0; font-size: 17px; box-shadow: 0 4px 0 #234f99; }
+  #rotBtn:active { transform: translateY(3px); box-shadow: 0 1px 0 #234f99; }
   #goBtn:active { transform: translateY(3px); box-shadow: 0 1px 0 #1d6a39; }
   #sheet { position: fixed; left: 0; right: 0; bottom: 0; background: #fff8e8; color: #3a2a12; border-radius: 20px 20px 0 0; padding: 14px 14px calc(env(safe-area-inset-bottom) + 16px); box-shadow: 0 -6px 24px rgba(0,0,0,.35); }
   #sheet h2 { margin: 0 0 8px; font-size: 18px; display: flex; align-items: center; }
@@ -52,7 +54,7 @@
   #hint .msg { display: inline-block; background: rgba(40,28,16,.75); padding: 8px 18px; border-radius: 20px; font-size: 18px; font-weight: 800; }
   #hint .finger { width: 46px; height: 46px; margin: 14px auto 0; border-radius: 50%; background: rgba(255,255,255,.85); border: 4px solid rgba(255,255,255,.4); animation: drag 1.6s ease-in-out infinite; }
   @keyframes drag { 0% { transform: translateX(-50px); } 50% { transform: translateX(50px) translateY(-24px); } 100% { transform: translateX(-50px); } }
-  .gm-toast { position: fixed; left: 50%; bottom: 20%; transform: translateX(-50%); background: rgba(40,30,10,.88); color: #fff6d8; padding: 9px 16px; border-radius: 14px; font-size: 14px; font-weight: 700; white-space: nowrap; transition: opacity .3s; pointer-events: none; }
+  .gm-toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 214px); transform: translateX(-50%); background: rgba(40,30,10,.88); color: #fff6d8; padding: 9px 16px; border-radius: 14px; font-size: 14px; font-weight: 700; white-space: nowrap; transition: opacity .3s; pointer-events: none; }
   .gm-toast.out { opacity: 0; }
   #banner { position: fixed; left: 0; right: 0; top: 30%; text-align: center; pointer-events: none; }
   #banner div { display: inline-block; background: linear-gradient(#ffe58a, #f6b93b); color: #5a3a00; font-size: 28px; font-weight: 900; padding: 10px 24px; border-radius: 18px; border: 3px solid #fff; box-shadow: 0 6px 18px rgba(0,0,0,.3); animation: pop .45s cubic-bezier(.3,1.6,.5,1); }
@@ -89,11 +91,12 @@
   <div id="row2"><div id="truckPill" class="pill"><span id="truckLbl">트럭</span><div class="bar"><i id="truckFill"></i></div><span id="truckNum">0/20</span></div></div>
 </div>
 <div id="tip" class="hidden"></div>
-<div id="loadTip" class="hidden">빛나는 자리를 탭!</div>
+<div id="loadTip" class="hidden">넣을 줄을 탭! 다음 짐도 보고 자리를 남겨요</div>
 <div id="hint" class="hidden"><div class="msg">끌어서 걷기</div><div class="finger"></div></div>
 <div id="banner" class="hidden"></div>
 <button id="goBtn" class="btn hidden">출발!</button>
 <button id="shopBtn" class="btn hidden">상점</button>
+<button id="rotBtn" class="btn hidden">돌리기</button>
 <div id="sheet" class="hidden"><h2>이삿짐센터 상점 <span><span class="ico-coin"></span><span id="sheetCoins">0</span></span><button id="sheetClose">닫기</button></h2><div id="cards"></div></div>
 <div id="title" class="ovl">
   <h1>영차영차 이삿날</h1><div class="en">MOVING DAY</div>
@@ -235,8 +238,8 @@ const CFG = {
   ramp: { w: 2.4, h: 1.4, gap: 3.0 },        // ramp size and distance below the front wall
   cabL: 1.6, departNear: 4,
   trip: { leave: 1.6, away: 10, arrive: 1.4 },
-  bonus: { ms: 2, snugCoin: 0, row: 3, full90: 0.5, perfect: 1, room: 3, house: 10, snug: 0.75 },
-  score: { row: 3, hole: 3, front: 0.15 },
+  bonus: { ms: 3, find: 2, wrap: 5, snugCoin: 0, rows: [0, 1, 12, 24, 36], full90: 0.5, perfect: 1, room: 3, house: 10, snug: 0.75 },
+  score: { row: 1.5, hole: 3, front: 0.15 },   // row weight is per coin of the row-clear payout
   helper: { speed: 1.8, cap: 3, curbMax: 8, pick: 0.6 },
   houseCine: 4.1, houseSwap: 1.3,            // cine length after the last truck leaves; next house loads when cine drops below houseSwap
   up: {
@@ -249,10 +252,10 @@ const CFG = {
     box:      { name: '상자', cells: [[0, 0]], small: 1, col: '#c9965b' },
     lamp:     { name: '스탠드', cells: [[0, 0]], small: 1, col: '#f2cf4e' },
     plant:    { name: '화분', cells: [[0, 0]], small: 1, col: '#57b45a' },
-    chair:    { name: '의자', cells: [[0, 0]], small: 1, col: '#d9734c' },
+    chair:    { name: '의자', cells: [[0, 0], [0, 1], [1, 1]], small: 1, col: '#d9734c' },
     bag:      { name: '이불 보따리', cells: [[0, 0]], small: 1, col: '#8fa8ea' },
     longbox:  { name: '긴 상자', cells: [[0, 0], [1, 0]], small: 1, col: '#b98149' },
-    rug:      { name: '돌돌 만 러그', cells: [[0, 0], [1, 0]], small: 1, col: '#c86a9a' },
+    rug:      { name: '돌돌 만 러그', cells: [[0, 0], [1, 0], [2, 0]], small: 1, col: '#c86a9a' },
     washer:   { name: '세탁기', cells: [[0, 0]], col: '#e6edf2' },
     tv:       { name: 'TV', cells: [[0, 0], [1, 0]], col: '#3b404c' },
     loveseat: { name: '2인 소파', cells: [[0, 0], [1, 0]], col: '#d65d7a' },
@@ -344,15 +347,23 @@ const CFG = {
       items: { m: 'bed wardrobe shelf box*3 longbox*2 lamp bag', c: 'sbed desk box*3 longbox*2 plant', s: 'desk shelf*2 box*4 longbox*2 lamp', l: 'piano sofa loveseat tv box*4 longbox*2 rug plant lamp', k: 'fridge table box*3 longbox*2 chair*2', d: 'washer wardrobe box*3 longbox*2 bag' } },
   ],
   margin: { side: 2, top: 1, below: 24 },
+  // packing choice mix per bot: [look, greedy, first, rand]; look = plans over the visible "next" queue
   bots: {
-    novice: { react: 0.6, wob: 14, stick: 0.85, pauseEvery: 22, pause: [0.8, 2.2], tap: [0.8, 1.4], pick: [0.6, 0.25, 0.15], near: 3, buy: true },
-    slow:   { react: 1.0, wob: 22, stick: 0.75, pauseEvery: 15, pause: [1.5, 4.0], tap: [1.2, 2.2], pick: [0.5, 0.3, 0.2], near: 3, buy: true },
-    tidy:   { react: 0.6, wob: 14, stick: 0.85, pauseEvery: 22, pause: [0.8, 2.2], tap: [0.8, 1.4], pick: [1, 0, 0], near: 3, buy: true },
-    sloppy: { react: 0.6, wob: 14, stick: 0.85, pauseEvery: 22, pause: [0.8, 2.2], tap: [0.8, 1.4], pick: [0, 0, 1], near: 3, buy: true },
-    helperIdle: { react: 0.6, wob: 0, stick: 1, pauseEvery: 0, pause: [0, 0], tap: [0.8, 0.8], pick: [1, 0, 0], near: 1, buy: false },
-    efficient: { react: 0.2, wob: 3, stick: 1, pauseEvery: 0, pause: [0, 0], tap: [0.35, 0.35], pick: [1, 0, 0], near: 1, buy: true },
+    novice: { react: 0.6, wob: 14, stick: 0.85, pauseEvery: 22, pause: [0.8, 2.2], tap: [0.8, 1.4], pack: [0.5, 0.4, 0, 0.1], near: 3, buy: true },
+    slow:   { react: 1.0, wob: 22, stick: 0.75, pauseEvery: 15, pause: [1.5, 4.0], tap: [1.2, 2.2], pack: [0.35, 0.45, 0, 0.2], near: 3, buy: true },
+    look:   { react: 0.6, wob: 14, stick: 0.85, pauseEvery: 22, pause: [0.8, 2.2], tap: [0.8, 1.4], pack: [1, 0, 0, 0], near: 3, buy: true },
+    greedy: { react: 0.6, wob: 14, stick: 0.85, pauseEvery: 22, pause: [0.8, 2.2], tap: [0.8, 1.4], pack: [0, 1, 0, 0], near: 3, buy: true },
+    first:  { react: 0.6, wob: 14, stick: 0.85, pauseEvery: 22, pause: [0.8, 2.2], tap: [0.8, 1.4], pack: [0, 0, 1, 0], near: 3, buy: true },
+    random: { react: 0.6, wob: 14, stick: 0.85, pauseEvery: 22, pause: [0.8, 2.2], tap: [0.8, 1.4], pack: [0, 0, 0, 1], near: 3, buy: true },
+    helperIdle: { react: 0.6, wob: 0, stick: 1, pauseEvery: 0, pause: [0, 0], tap: [0.8, 0.8], pack: [0, 1, 0, 0], near: 1, buy: false },
+    efficient: { react: 0.2, wob: 3, stick: 1, pauseEvery: 0, pause: [0, 0], tap: [0.35, 0.35], pack: [1, 0, 0, 0], near: 1, buy: true },
   },
-  gapEvents: ['place', 'lift', 'snug', 'ms', 'row', 'perfect', 'depart', 'room', 'house', 'buy'],
+  bigLoad: 2,                                // a big piece takes 2 of the arms' capacity
+  mix: true,                                 // smalls + one big piece ride together (big on the dolly, unloaded last)
+  pack: { hintAfter: 5, look: 3, beam: 6, nofit: -40, full: 40, rotTap: 0.35 },   // hint after 5 s of hesitation; lookahead depth = visible queue
+  // STRICT dead-stretch: only reward beats count (QA definition)
+  gapEvents: ['row', 'perfect', 'depart', 'room', 'house', 'buy', 'ms', 'find', 'wrap'],
+  wrap: { types: ['piano'], t: 1.4 },          // the piano is a two-step carry: bubble-wrap it first (stand by it), then lift
 };
 const UP = GM.upgrades(CFG.up);
 
@@ -441,12 +452,13 @@ function loadHouse(st, hi) {
   st.curb = [];
   st.truck = { state: 'parked', t: 0, cols: 0, rows: 0, grid: null, placed: [], ver: 0, pend: false };
   setTruckSize(st);
-  st.loading = false; st.cands = null; st.candVer = -1; st.curItem = -1;
+  st.loading = false; st.cands = null; st.candVer = -1; st.curItem = -1; st.rot = 0; st.curSince = 0;
   st.helpers = []; syncHelpers(st);
 }
 function setTruckSize(st) { const [c, r] = UP.value('truck', st.up.truck); const tr = st.truck; tr.cols = c; tr.rows = r; tr.grid = new Int16Array(c * r).fill(-1); tr.placed = []; tr.ver++; tr.pend = false; }
 function syncHelpers(st) { const n = UP.value('helper', st.up.helper), L = st.L; while (st.helpers.length < n) st.helpers.push({ x: L.curbX, y: L.curbY - 0.8 - st.helpers.length * 0.5, carry: [], target: -1, field: null, ft: -1 }); }
 const cap = st => UP.value('arms', st.up.arms);
+const load = st => st.p.stack.length + (st.p.big >= 0 ? CFG.bigLoad : 0);
 function bedRect(st) { const L = st.L, tr = st.truck, w = tr.cols * CFG.cell, h = tr.rows * CFG.cell; return { x: L.rampX - w / 2, y: L.bedTop, w, h }; }
 function truckRect(st) { const b = bedRect(st); return { x: b.x - 0.18, y: b.y - 0.1, w: b.w + 0.36, h: b.h + 0.1 + CFG.cabL }; }
 function onRamp(st) { const L = st.L, p = st.p; return Math.abs(p.x - L.rampX) < CFG.ramp.w / 2 && p.y > L.rampY && p.y < L.rampY + CFG.ramp.h; }
@@ -478,21 +490,22 @@ function itemDist(it, x, y) { const dx = Math.max(Math.abs(x - it.x) - it.w / 2,
 // ---------- packing ----------
 // Items enter at the back (row 0) and slide toward the cab until they bump into something ("snap").
 // A placement = rotation + column; empty cells left in front of an item in its column are trapped (holes).
-function placements(st, type) {
-  const tr = st.truck, C = tr.cols, Rr = tr.rows, g = tr.grid, out = [];
+function placements(st, type) { return plG(st.truck, type); }
+function plG(tr, type) {
+  const C = tr.cols, Rr = tr.rows, g = tr.grid, out = [];
   ROTS[type].forEach((cells, rot) => {
     const cw = Math.max(...cells.map(c => c[0])) + 1, ch = Math.max(...cells.map(c => c[1])) + 1;
     for (let c = 0; c + cw <= C; c++) {
       const free = r => cells.every(q => g[(r + q[1]) * C + c + q[0]] < 0);
       if (ch > Rr || !free(0)) continue;
       let r = 0; while (r + ch < Rr && free(r + 1)) r++;
-      out.push(scorePl(st, cells.map(q => (r + q[1]) * C + c + q[0]), rot, c));
+      out.push(scoreG(tr, cells.map(q => (r + q[1]) * C + c + q[0]), rot, c));
     }
   });
   return out;
 }
-function scorePl(st, idx, rot, col) {
-  const tr = st.truck, C = tr.cols, Rr = tr.rows, g = tr.grid, set = new Set(idx);
+function scoreG(tr, idx, rot, col) {
+  const C = tr.cols, Rr = tr.rows, g = tr.grid, set = new Set(idx);
   const filled = k => set.has(k) || g[k] >= 0;
   let contact = 0, perim = 0, rows = 0, holes = 0, rowSum = 0, cxs = 0, cys = 0;
   const nb = k => { const c = k % C, r = (k / C) | 0; return [c > 0 ? k - 1 : -1, c < C - 1 ? k + 1 : -1, r > 0 ? k - C : -1, r < Rr - 1 ? k + C : -1]; };
@@ -500,33 +513,45 @@ function scorePl(st, idx, rot, col) {
   const rset = new Set(idx.map(k => (k / C) | 0)); for (const r of rset) { let full = true; for (let c = 0; c < C; c++) if (!filled(r * C + c)) { full = false; break; } if (full) rows++; }
   const cols = {}; for (const k of idx) { const c = k % C, r = (k / C) | 0; cols[c] = Math.max(cols[c] ?? -1, r); }
   for (const c in cols) for (let r = cols[c] + 1; r < Rr; r++) if (g[r * C + +c] < 0) holes++;
-  const S = CFG.score, score = contact + S.row * rows - S.hole * holes + S.front * rowSum / idx.length;
+  const S = CFG.score, score = contact + S.row * CFG.bonus.rows[Math.min(rows, 4)] - S.hole * holes + S.front * rowSum / idx.length;
   return { idx, rot, col, score, contact, perim, rows, holes, cx: cxs / idx.length, cy: cys / idx.length };
 }
 // cells that can never be filled any more (something sits behind them in the same column)
 function trapped(st) { const tr = st.truck, C = tr.cols, out = []; for (let c = 0; c < C; c++) { let cov = false; for (let r = 0; r < tr.rows; r++) { const k = r * C + c; if (tr.grid[k] >= 0) cov = true; else if (cov) out.push(k); } } return out; }
-function candidates(st) {
+// all landing spots for the current item (cached per truck version); shown UNRANKED in the game
+function allPl(st) {
   if (st.curItem < 0) return [];
   if (st.cands && st.candVer === st.truck.ver && st.candItem === st.curItem) return st.cands;
-  const all = placements(st, st.items[st.curItem].type).sort((a, b) => b.score - a.score || a.idx[0] - b.idx[0]);
-  const out = [], used = new Set();
-  for (const p of all) { if (p.idx.some(k => used.has(k))) continue; out.push(p); p.idx.forEach(k => used.add(k)); if (out.length >= 3) break; }
-  st.cands = out; st.candAll = all; st.candVer = st.truck.ver; st.candItem = st.curItem;
-  return out;
+  st.cands = placements(st, st.items[st.curItem].type); st.candVer = st.truck.ver; st.candItem = st.curItem;
+  return st.cands;
 }
-// tap: the placement covering the tapped cell whose centre is nearest the finger (fx, fy in cell units), ties → tidier
+const slots = st => allPl(st).filter(q => q.rot === st.rot);
+const rotsWithSlots = st => [...new Set(allPl(st).map(q => q.rot))].sort((a, b) => a - b);
+function rotate(st) { const rs = rotsWithSlots(st); if (rs.length < 2) return false; st.rot = rs[(rs.indexOf(st.rot) + 1) % rs.length]; ev(st, 'rotate', { rot: st.rot }); return true; }
+// gentle hint: only on the very first truck (tutorial) or after hesitating
+const hintOn = st => st.curItem >= 0 && (st.stats.trips === 0 || st.t - st.curSince >= CFG.pack.hintAfter);
+// greedy = what looks best right now: snuggest contact + rows cleared (ignores what comes next)
+const nowScore = q => q.contact / q.perim + CFG.score.row * q.rows * 0.2 + q.cy * 0.01;
+function greedyPl(st) { let b = null; for (const q of allPl(st)) if (!b || nowScore(q) > nowScore(b)) b = q; return b; }
+// what comes after the current item: arms stack top→down, then the big piece on the dolly, then the curb pile
+function queue(st) {
+  const p = st.p, out = [];
+  for (let i = p.stack.length - 1; i >= 0; i--) out.push(p.stack[i]);
+  if (p.big >= 0) out.push(p.big);
+  for (let i = st.curb.length - 1; i >= 0; i--) out.push(st.curb[i]);
+  return out.filter(id => id !== st.curItem);
+}
+// tap: the landing spot nearest the finger (fx, fy in cell units); the current rotation is preferred
 function tapPick(st, cell, fx, fy) {
-  candidates(st); const all = st.candAll || [];
   let best = null, bd = 1e9;
-  // nearest landing spot to the finger: columns matter most (the item slides along the rows)
-  for (const p of all) { const d = Math.abs(p.cx - fx) * 1.6 + Math.abs(p.cy - fy) * 0.5 + (p.idx.includes(cell) ? -0.6 : 0) - p.score * 0.01; if (d < bd) { bd = d; best = p; } }
+  for (const p of allPl(st)) { const d = Math.abs(p.cx - fx) * 1.6 + Math.abs(p.cy - fy) * 0.5 + (p.idx.includes(cell) ? -0.6 : 0) + (p.rot === st.rot ? 0 : 1.2); if (d < bd) { bd = d; best = p; } }
   if (bd > 2.6) best = null;
   return best;
 }
 function nextItem(st) {
   const p = st.p;
-  if (p.big >= 0) return p.big;
   if (p.stack.length) return p.stack[p.stack.length - 1];
+  if (p.big >= 0) return p.big;
   if (st.curb.length) return st.curb[st.curb.length - 1];
   return -1;
 }
@@ -534,13 +559,15 @@ function place(st, pl) {
   const id = st.curItem, it = st.items[id], tr = st.truck, p = st.p, C = tr.cols;
   for (const k of pl.idx) tr.grid[k] = id;
   tr.placed.push({ id, idx: pl.idx.slice(), rot: pl.rot }); tr.ver++;
-  if (p.big === id) p.big = -1; else if (p.stack.length && p.stack[p.stack.length - 1] === id) p.stack.pop(); else { const i = st.curb.indexOf(id); if (i >= 0) st.curb.splice(i, 1); }
+  if (p.big === id) p.big = -1; else if (p.stack.includes(id)) p.stack.splice(p.stack.indexOf(id), 1); else { const i = st.curb.indexOf(id); if (i >= 0) st.curb.splice(i, 1); }
   it.s = 4; st.stats.placed++; if (st.stats.firstPlace < 0) st.stats.firstPlace = st.t;
   const snug = pl.contact / pl.perim >= CFG.bonus.snug;
   ev(st, 'place', { id, itype: it.type, idx: pl.idx.slice(), rot: pl.rot, snug, contact: pl.contact, perim: pl.perim });
   if (snug) { st.stats.snug++; st.coins += CFG.bonus.snugCoin; st.stats.bonus += CFG.bonus.snugCoin; ev(st, 'snug', { id, idx: pl.idx.slice() }); }
   const rset = new Set(pl.idx.map(k => (k / C) | 0));
-  for (const r of rset) { let full = true; for (let c = 0; c < C; c++) if (tr.grid[r * C + c] < 0) { full = false; break; } if (full) { st.coins += CFG.bonus.row; st.stats.rows++; st.stats.bonus += CFG.bonus.row; ev(st, 'row', { row: r, coins: CFG.bonus.row }); } }
+  // rows completed by this one placement pay as a combo: 1 row 2, 2 rows 8, 3 rows 16 … (plan the big piece into a gap!)
+  const fullRows = [...rset].filter(r => { for (let c = 0; c < C; c++) if (tr.grid[r * C + c] < 0) return false; return true; }).sort((a, b) => b - a);
+  if (fullRows.length) { const n = fullRows.length, coins = CFG.bonus.rows[Math.min(n, 4)]; st.coins += coins; st.stats.rows += n; st.stats.combo = (st.stats.combo || 0) + (n > 1 ? 1 : 0); st.stats.bonus += coins; ev(st, "row", { row: fullRows[0], rows: fullRows, n, coins }); }
   // house milestones: 25 / 50 / 75 % of the cells loaded
   const tot = st.L.cells, done = st.items.reduce((a, q) => a + (q.s >= 4 ? T[q.type].cells.length : 0), 0), before = done - T[it.type].cells.length;
   for (const m of [25, 50, 75]) if (before * 100 < m * tot && done * 100 >= m * tot) { st.coins += CFG.bonus.ms; st.stats.bonus += CFG.bonus.ms; ev(st, 'ms', { pct: m, coins: CFG.bonus.ms }); }
@@ -678,8 +705,11 @@ function step(st, inp, dt) {
     // pickups
     for (const it of st.items) {
       if (it.s !== 0 || itemDist(it, p.x, p.y) > CFG.reach) continue;
-      if (isSmall(it.type)) { if (p.big < 0 && p.stack.length < cap(st)) { p.stack.push(it.id); if (it.res) it.res = false; pickUp(st, it, 'p'); ev(st, 'pick', { id: it.id, itype: it.type, n: p.stack.length }); } else if (p.big >= 0 || p.stack.length >= cap(st)) ev(st, p.big >= 0 ? 'handsBig' : 'armsFull', { id: it.id }); }
-      else if (p.big < 0 && !p.stack.length) { p.big = it.id; pickUp(st, it, 'p'); ev(st, 'lift', { id: it.id, itype: it.type }); }
+      if (isSmall(it.type)) { if (load(st) + 1 <= cap(st) && (CFG.mix || p.big < 0)) { p.stack.push(it.id); if (it.res) it.res = false; pickUp(st, it, 'p'); ev(st, 'pick', { id: it.id, itype: it.type, n: p.stack.length }); } else ev(st, 'armsFull', { id: it.id }); }
+      else if (CFG.wrap.types.includes(it.type) && !(it.wrap >= CFG.wrap.t)) { const w0 = it.wrap || 0; it.wrap = w0 + dt; if (!w0) ev(st, 'wrapStart', { id: it.id }); if (it.wrap >= CFG.wrap.t) { st.coins += CFG.bonus.wrap; st.stats.bonus += CFG.bonus.wrap; ev(st, 'wrap', { id: it.id, coins: CFG.bonus.wrap }); } }
+      else if (p.big < 0 && (CFG.mix ? load(st) + CFG.bigLoad <= cap(st) : !p.stack.length)) { p.big = it.id; pickUp(st, it, 'p'); ev(st, 'lift', { id: it.id, itype: it.type });
+        // something is always left under big furniture: a coin find
+        st.coins += CFG.bonus.find; st.stats.bonus += CFG.bonus.find; ev(st, 'find', { id: it.id, x: it.x, y: it.y, coins: CFG.bonus.find }); }
       else ev(st, 'handsFull', { id: it.id });
     }
   } else { p.vx = 0; p.vy = 0; }
@@ -687,12 +717,13 @@ function step(st, inp, dt) {
   const tr = st.truck;
   if (!st.loading && tr.state === 'parked' && onRamp(st) && nextItem(st) >= 0) { st.loading = true; ev(st, 'loadStart'); }
   if (st.loading) {
-    if (st.curItem < 0) st.curItem = nextItem(st);
+    if (st.curItem < 0) { st.curItem = nextItem(st); if (st.curItem >= 0) { st.curSince = st.t; const rs = rotsWithSlots(st); st.rot = rs.length ? rs[0] : 0; ev(st, 'cur', { id: st.curItem }); } }
     if (st.curItem < 0) { st.loading = false; ev(st, 'loadEnd'); }
     else {
-      const all = candidates(st);
+      const all = allPl(st);
       if (!all.length) { ev(st, 'nofit', { id: st.curItem }); depart(st, 'nofit'); }
-      else if (inp.cand != null && all[inp.cand]) place(st, all[inp.cand]);
+      else if (inp.rotate) rotate(st);
+      else if (inp.pl) { const pl = all.find(q => q.rot === inp.pl.rot && q.col === inp.pl.col); if (pl) place(st, pl); else { st.stats.rejects++; ev(st, 'reject', { id: st.curItem }); } }
       else if (inp.place) { const pl = tapPick(st, inp.place.cell, inp.place.fx, inp.place.fy); if (pl) place(st, pl); else { st.stats.rejects++; ev(st, 'reject', { id: st.curItem }); } }
     }
   }
@@ -712,7 +743,7 @@ function stepTruck(st, dt) {
 // ---------- save ----------
 function toSave(st) {
   return { h: st.h, t: st.t, coins: st.coins, up: Object.assign({}, st.up), stats: JSON.parse(JSON.stringify(st.stats)), complete: st.complete, completeT: st.completeT,
-    s: st.items.map(it => it.s === 1 || it.s === 2 ? 0 : it.s), curb: st.curb.slice(), placed: st.truck.state === 'parked' ? st.truck.placed.map(q => [q.id, q.idx, q.rot]) : [], clean: st.roomClean.slice(), maxGap: st.maxGap };
+    s: st.items.map(it => it.s === 1 || it.s === 2 ? 0 : it.s), curb: st.curb.slice(), placed: st.truck.state === 'parked' ? st.truck.placed.map(q => [q.id, q.idx, q.rot]) : [], clean: st.roomClean.slice(), maxGap: st.maxGap, wrap: st.items.filter(it => it.wrap >= CFG.wrap.t).map(it => it.id) };
 }
 function fromSave(d, seed) {
   const st = create(seed || 1, Math.min(d.h | 0, HOUSES.length - 1));
@@ -724,6 +755,7 @@ function fromSave(d, seed) {
   st.items.forEach(it => { if (it.s === 3 && !st.curb.includes(it.id)) it.s = 0; });
   st.roomClean = st.L.rooms.map((r, k) => !st.items.some(it => it.room === k && it.s === 0));
   st.maxGap = d.maxGap || 0;
+  for (const id of (d.wrap || [])) if (st.items[id]) st.items[id].wrap = CFG.wrap.t;
   return st;
 }
 
@@ -734,10 +766,10 @@ function botInput(st, b) {
   if (st.loading) {
     if (b.tapAt < 0) b.tapAt = t + P.tap[0] + b.R() * (P.tap[1] - P.tap[0]);
     if (t >= b.tapAt) {
-      b.tapAt = -1; const cs = candidates(st), r = b.R();
-      if (r < P.pick[0] || !cs.length) inp.cand = 0;
-      else if (r < P.pick[0] + P.pick[1] && cs.length > 1) inp.cand = 1 + Math.floor(b.R() * (cs.length - 1));
-      else { const free = []; st.truck.grid.forEach((v, k) => { if (v < 0) free.push(k); }); const k = free[Math.floor(b.R() * free.length)]; inp.place = { cell: k, fx: k % st.truck.cols + 0.5, fy: ((k / st.truck.cols) | 0) + 0.5 }; }
+      if (b.plan && (b.planId !== st.curItem || b.planVer !== st.truck.ver)) b.plan = null;
+      const pl = b.plan || (b.plan = choosePl(st, P.pack, b.R), b.planId = st.curItem, b.planVer = st.truck.ver, b.plan);
+      if (pl && pl.rot !== st.rot) { inp.rotate = true; b.tapAt = t + CFG.pack.rotTap; return inp; }   // one more tap per rotation
+      b.tapAt = -1; b.plan = null; if (pl) inp.pl = { rot: pl.rot, col: pl.col };
     }
     return inp;
   }
@@ -755,20 +787,52 @@ function botInput(st, b) {
   inp.mx = (dx * c - dy * s) * k; inp.my = (dx * s + dy * c) * k;
   return inp;
 }
+// packing choices. greedy = best spot right now; look = plans the visible queue (current + next items)
+function choosePl(st, mix, R) {
+  const all = allPl(st); if (!all.length) return null;
+  let r = R(), k = 0; while (k < 3 && r >= mix[k]) { r -= mix[k]; k++; }
+  if (k === 0) return lookPl(st);
+  if (k === 1) return greedyPl(st);
+  if (k === 2) return all.slice().sort((a, q) => a.rot - q.rot || a.col - q.col)[0];
+  return all[Math.floor(R() * all.length)];
+}
+function lookPl(st) {
+  const tr0 = st.truck, seq = [st.curItem, ...queue(st).slice(0, CFG.pack.look)].map(id => st.items[id].type), K = CFG.pack;
+  let best = null, bv = -1e9;
+  const rec = (tr, d) => {
+    if (d >= seq.length) return 0;
+    let ps = plG(tr, seq[d]); if (!ps.length) return K.nofit * (seq.length - d);
+    if (d > 0 && ps.length > K.beam) ps = ps.sort((a, q) => q.score - a.score).slice(0, K.beam);
+    let v = -1e9;
+    for (const q of ps) {
+      const g = tr.grid.slice(); for (const k of q.idx) g[k] = 1;
+      const full = g.every(x => x >= 0), nt = { cols: tr.cols, rows: tr.rows, grid: g };
+      const val = q.score + (full ? K.full : rec(nt, d + 1));
+      if (val > v) v = val;
+      if (d === 0 && val > bv) { bv = val; best = q; }
+    }
+    return v;
+  };
+  rec(tr0, 0);
+  return best;
+}
 function decide(st, b) {
   const p = st.p, L = st.L, P = b.P, c = cap(st);
   const ramp = () => { b.target = { kind: 'ramp', x: L.rampX, y: L.rampY + CFG.ramp.h * 0.55 }; setField(st, b); };
   if (b.profile === 'helperIdle') return ramp();
-  if (p.big >= 0 || p.stack.length >= c) return ramp();
+  // smalls first; the big piece is grabbed last, on the way back (it slows the walk)
+  if (p.big >= 0) return ramp();
+  const B = CFG.bigLoad, bigsLeft = st.items.some(it => it.s === 0 && !isSmall(it.type)), smallRoom = p.stack.length + 1 + (bigsLeft ? B : 0) <= c;
+  const ok = it => it.s === 0 && (isSmall(it.type) ? (smallRoom || (!bigsLeft && p.stack.length < c)) : load(st) + B <= c && !(smallRoom && st.items.some(q => q.s === 0 && isSmall(q.type))));
   const cur = b.target;   // commit to an item until it is gone (no dithering between equally near items)
-  if (cur && cur.kind === 'item' && st.items[cur.id].s === 0 && !st.items[cur.id].res && (!p.stack.length || isSmall(st.items[cur.id].type))) return;
-  let cand = st.items.filter(it => it.s === 0 && !it.res && (!p.stack.length || isSmall(it.type)));
-  if (!cand.length) cand = st.items.filter(it => it.s === 0 && (!p.stack.length || isSmall(it.type)));
-  if (!cand.length) { if (p.stack.length || st.curb.length || st.truck.placed.length || st.helpers.length) return ramp(); b.target = null; return; }
+  if (cur && cur.kind === 'item' && ok(st.items[cur.id]) && !st.items[cur.id].res) return;
+  let cand = st.items.filter(it => ok(it) && !it.res);
+  if (!cand.length) cand = st.items.filter(ok);
+  if (!cand.length) { if (p.stack.length || p.big >= 0 || st.curb.length || st.truck.placed.length || st.helpers.length) return ramp(); b.target = null; return; }
   const f = field(st, p.x, p.y), ts = CFG.tile, W = L.GW;
   const dist = it => f[Math.floor(it.y / ts) * W + Math.floor(it.x / ts)];
   cand.sort((a, q) => dist(a) - dist(q));
-  if (p.stack.length && dist(cand[0]) * ts > 9) return ramp();
+  if ((p.stack.length || p.big >= 0) && dist(cand[0]) * ts > 9) return ramp();
   const pick = cand[Math.floor(b.R() * Math.min(P.near, cand.length))];
   b.target = { kind: 'item', id: pick.id, x: pick.x, y: pick.y }; setField(st, b);
 }
@@ -788,7 +852,7 @@ function runBot(profile, seed, opts) {
 }
 function maxGap(st) { return Math.max(st.maxGap, (st.complete ? st.completeT : st.t) - st.lastGap); }
 
-root.MDSim = { CFG, UP, ROTS, HOUSES, create, loadHouse, step, buy, depart, candidates, tapPick, trapped, nextItem, placements, onRamp, bedRect, truckRect, remaining, deliveredCells, cap, toSave, fromSave, runBot, botInit, botInput, maxGap, field, steer, isSmall, setTruckSize };
+root.MDSim = { CFG, UP, ROTS, HOUSES, create, loadHouse, step, buy, depart, allPl, slots, rotate, hintOn, greedyPl, lookPl, queue, tapPick, trapped, nextItem, placements, onRamp, bedRect, truckRect, remaining, deliveredCells, cap, toSave, fromSave, runBot, botInit, botInput, maxGap, field, steer, isSmall, setTruckSize };
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script id="md-game">
@@ -798,7 +862,8 @@ const S = window.MDSim, C = S.CFG, GM = window.GameMeta, T = C.types;
 // ============================ VIEW: presentation numbers ============================
 const V = {
   viewW: 10.5, camK: 6, loadK: 10, tex: 32,
-  loadBedW: 300, loadBedH: 400, loadCy: 0.6, playCy: 0.5,
+  loadBedW: 260, loadBedH: 300, loadCy: 0.5, playCy: 0.5,
+  departCam: 1.9, departZoom: 1.25, qTop: 146, qNow: 72, qNext: 50,   // departure camera; "now / next" strip under the HUD (screen px)
   shakePlace: 5, shakePerfect: 9, stackCell: 0.42, stackStep: 0.24,
   swayK: 70, swayD: 7, swayAcc: 0.035, swayVel: 0.03, swayMax: 0.5,
   dropT: 0.11, landT: 0.16, stepEvery: 0.36,
@@ -926,12 +991,13 @@ const SND = {
 
 // ---------- effects state ----------
 const parts = [], texts = [], anims = {}; let shake = 0, shakeLog = 0, rock = 0, rockV = 0, sway = 0, swayV = 0, swayMaxRecent = 0, pvx = 0, pvy = 0, walkPh = 0, stepAcc = 0, bump = 0;
-let rowFx = [], roomFx = [], burst = 0, coinPop = 0;
+let rowFx = [], roomFx = [], burst = 0, coinPop = 0, departCam = 0, qRect = null, hintCache = null;
 function puff(x, y, n, size, col) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, s = 0.4 + Math.random() * 1.2; parts.push({ k: 'puff', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s * 0.7, life: 0, max: 0.5 + Math.random() * 0.4, r: size * (0.6 + Math.random() * 0.6), col: col || '#d9cbb5' }); } }
 function sparks(x, y, n, col) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, s = 1 + Math.random() * 2.5; parts.push({ k: 'spark', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 1, life: 0, max: 0.5 + Math.random() * 0.4, r: 0.08 + Math.random() * 0.08, col: col || '#fff27a' }); } }
 function confetti(n) { const cols = ['#ff5d73', '#ffd23f', '#3ec1d3', '#7bd389', '#a78bfa']; for (let i = 0; i < n; i++) parts.push({ k: 'conf', ss: 1, x: Math.random() * W, y: -10 - Math.random() * 60, vx: (Math.random() - 0.5) * 60, vy: 120 + Math.random() * 160, life: 0, max: 2.4, r: 4 + Math.random() * 4, col: cols[i % 5], a: Math.random() * 6 }); }
-function coins(x, y, n) { const [sx, sy] = w2s(x, y); const el = $('coinPill').getBoundingClientRect(); for (let i = 0; i < Math.min(n, 14); i++) parts.push({ k: 'coin', ss: 1, x: sx + (Math.random() - 0.5) * 30, y: sy + (Math.random() - 0.5) * 20, tx: el.left + 14, ty: el.top + 12, life: -i * 0.04, max: 0.7, r: 6 }); }
+function coins(x, y, n, max, spread) { const [sx, sy] = w2s(x, y); const el = $('coinPill').getBoundingClientRect(), sp = spread || 30; for (let i = 0; i < Math.min(n, max || 14); i++) parts.push({ k: 'coin', ss: 1, x: sx + (Math.random() - 0.5) * sp, y: sy + (Math.random() - 0.5) * sp * 0.7, tx: el.left + 14, ty: el.top + 12, life: -i * 0.03, max: 0.8, r: max > 14 ? 9 : 6 }); }
 function text(x, y, s, col, size, dur) { texts.push({ x, y, s, col: col || '#fff', size: size || 22, life: 0, max: dur || 1.0 }); }
+function stext(sx, sy, s, col, size, dur) { texts.push({ ss: 1, x: sx, y: sy, s, col: col || '#fff', size: size || 22, life: 0, max: dur || 1.0 }); }
 
 // ---------- camera ----------
 const cam = { x: st.p.x, y: st.p.y, s: PPM, cy: V.playCy };
@@ -940,6 +1006,7 @@ function w2s(x, y) { return [(x - cam.x) * cam.s + W / 2 + shx, (y - cam.y) * ca
 function s2w(sx, sy) { return [(sx - W / 2 - shx) / cam.s + cam.x, (sy - H * cam.cy - shy) / cam.s + cam.y]; }
 function truckOffset() { const tr = st.truck, Tq = C.trip; if (tr.state === 'leaving') { const u = tr.t / Tq.leave; return 16 * u * u; } if (tr.state === 'arriving') { const u = 1 - tr.t / Tq.arrive; return 12 * u * u; } if (tr.state === 'away') return 99; return 0; }
 function camTarget() {
+  if (departCam > 0 && st.truck.state !== 'parked') { const b = S.bedRect(st); return { x: b.x + b.w / 2, y: b.y + b.h / 2 + Math.min(truckOffset(), 3.5), s: PPM * V.departZoom, cy: 0.5, k: 5 }; }
   if (st.loading) { const b = S.bedRect(st); const s = Math.min(V.loadBedW / b.w, V.loadBedH / b.h); return { x: b.x + b.w / 2, y: b.y + b.h / 2 - 0.25, s, cy: V.loadCy, k: V.loadK }; }
   return { x: st.p.x, y: st.p.y + 0.6, s: PPM, cy: V.playCy, k: V.camK };
 }
@@ -965,11 +1032,11 @@ function endPtr(ev) {
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
 function bedPoint(sx, sy) { const [x, y] = s2w(sx, sy), b = S.bedRect(st); return { fx: (x - b.x) / C.cell, fy: (y - b.y) / C.cell }; }
 function queueTap(sx, sy) {
+  if (qRect && sx >= qRect[0] && sx <= qRect[2] && sy >= qRect[1] && sy <= qRect[3]) { pending = { rotate: true }; return; }   // tap the "now" piece → rotate
   const { fx, fy } = bedPoint(sx, sy), tr = st.truck;
   if (fx < -1.5 || fx > tr.cols + 1.5 || fy < -2.5 || fy > tr.rows + 1) return;
   const ci = Math.floor(fx), ri = Math.floor(fy), cell = ci >= 0 && ri >= 0 && ci < tr.cols && ri < tr.rows ? ri * tr.cols + ci : -1;
-  const cs = S.candidates(st), k = cell >= 0 ? cs.findIndex(p => p.idx.includes(cell)) : -1;
-  pending = k >= 0 ? { cand: k } : { place: { cell, fx, fy } }; placeAt = performance.now();
+  pending = { place: { cell, fx, fy } }; placeAt = performance.now();
 }
 function joyVec() { const d = Math.hypot(joy.x, joy.y); if (!joy.on || d < 8) return [0, 0]; const m = Math.min(1, (d - 8) / 52); return [joy.x / d * m, joy.y / d * m]; }
 function simInput() {
@@ -991,9 +1058,9 @@ function onEvent(e) {
   const p = st.p, wall = performance.now();
   curFeel = { type: e.type, wall, fx: [], snd: [], vib: [], lat: 0 };
   switch (e.type) {
-    case 'pick': { const it = st.items[e.id]; anims['p' + e.id] = { t: 0, x: it.x, y: it.y }; puff(it.x, it.y, 5, 0.18); footprint(it); swayV += 2.2; snd('pop', e.n); vib(8); fxr('pop'); fxr('puff'); text(it.x, it.y - 0.3, T[it.type].name, '#fff', 15, 0.7); if (!seen.pick) { seen.pick = 1; tip('트럭 뒤 발판으로 가져가요!', 3500); } if (p.stack.length >= S.cap(st)) { snd('full'); text(p.x, p.y - 1.6, '가득!', '#ffe27a', 18, 0.8); } break; }
-    case 'lift': { const it = st.items[e.id]; anims['p' + e.id] = { t: 0, x: it.x, y: it.y, big: 1 }; puff(it.x, it.y, 10, 0.3); footprint(it); bump = 1; snd('lift'); vib(20); fxr('lift'); fxr('puff'); text(it.x, it.y - 0.5, '영차! ' + T[it.type].name, '#fff', 17, 0.9); if (!seen.lift) { seen.lift = 1; tip('큰 가구는 하나씩! 트럭으로', 3000); } break; }
-    case 'handsFull': case 'handsBig': case 'armsFull': if (st.t - handsTipAt > 6 && (seen.hands = (seen.hands || 0) + 1) <= 4) { handsTipAt = st.t; tip(e.type === 'handsFull' ? '가구는 손을 비우고 들어요' : e.type === 'armsFull' ? '팔이 꽉 찼어요! 트럭으로' : '가구를 들고 있어요', 2000, true); snd('hey'); } break;
+    case 'pick': { const it = st.items[e.id]; anims['p' + e.id] = { t: 0, x: it.x, y: it.y }; puff(it.x, it.y, 5, 0.18); footprint(it); swayV += 2.2; snd('pop', e.n); vib(8); fxr('pop'); fxr('puff'); text(it.x, it.y - 0.3, T[it.type].name, '#fff', 15, 0.7); if (!seen.pick) { seen.pick = 1; tip('트럭 뒤 발판으로 가져가요!', 3500); } if (p.stack.length + (p.big >= 0 ? C.bigLoad : 0) >= S.cap(st)) { snd('full'); text(p.x, p.y - 1.6, '가득!', '#ffe27a', 18, 0.8); } break; }
+    case 'lift': { const it = st.items[e.id]; anims['p' + e.id] = { t: 0, x: it.x, y: it.y, big: 1 }; puff(it.x, it.y, 10, 0.3); footprint(it); bump = 1; snd('lift'); vib(20); fxr('lift'); fxr('puff'); text(it.x, it.y - 0.5, '영차! ' + T[it.type].name, '#fff', 17, 0.9); if (!seen.lift) { seen.lift = 1; tip('가구는 맨 마지막에 실려요! 자리를 남겨 둬요', 3200); } break; }
+    case 'handsFull': case 'handsBig': case 'armsFull': if (st.t - handsTipAt > 6 && (seen.hands = (seen.hands || 0) + 1) <= 4) { handsTipAt = st.t; tip(e.type === 'handsFull' ? (p.big >= 0 ? '가구는 하나씩! 트럭으로' : '가구 들 힘이 모자라요! 짐부터 실어요') : '팔이 꽉 찼어요! 트럭으로', 2000, true); snd('hey'); } break;
     case 'loadStart': if (!seen.load) { seen.load = 1; } break;
     case 'place': {
       const [x, y] = idxCenter(e.idx); anims['d' + e.id] = { t: 0, idx: e.idx };
@@ -1004,23 +1071,35 @@ function onEvent(e) {
       break;
     }
     case 'snug': { const [x, y] = idxCenter(e.idx); text(x, y - 0.2, '딱!', '#fff27a', 30, 0.8); sparks(x, y, 10); snd('snug'); vib([8, 20, 8]); fxr('snugText'); fxr('sparkle'); break; }
-    case 'row': { rowFx.push({ row: e.row, t: 0 }); const b = S.bedRect(st); text(b.x + b.w / 2, b.y + (e.row + 0.5) * C.cell, '한 줄 꽉! +' + e.coins, '#ffe066', 22, 1.0); for (let c = 0; c < st.truck.cols; c++) { const [cx, cy] = cellCenter(e.row * st.truck.cols + c); sparks(cx, cy, 4, '#fff8b0'); } coins(b.x + b.w / 2, b.y + (e.row + 0.5) * C.cell, e.coins); snd('row'); vib([10, 30, 10]); fxr('rowSweep'); fxr('coins'); break; }
+    case 'row': {
+      const rows = e.rows || [e.row], n = rows.length, b = S.bedRect(st), ym = b.y + (rows.reduce((a, r) => a + r, 0) / n + 0.5) * C.cell;
+      for (const r of rows) { rowFx.push({ row: r, t: 0 }); for (let c = 0; c < st.truck.cols; c++) { const [cx, cy] = cellCenter(r * st.truck.cols + c); sparks(cx, cy, n > 1 ? 7 : 4, '#fff8b0'); } }
+      text(b.x + b.w / 2, ym, (n > 1 ? n + '줄 콤보! +' : '한 줄 꽉! +') + e.coins, n > 1 ? '#ffb3f0' : '#ffe066', n > 1 ? 34 : 22, n > 1 ? 1.4 : 1.0);
+      coins(b.x + b.w / 2, ym, e.coins, n > 1 ? 24 : 14, n > 1 ? 90 : 30); snd('row'); if (n > 1) { snd('perfect'); shake = Math.max(shake, V.shakePerfect); burst = 0.6; }
+      vib(n > 1 ? [20, 30, 20, 30, 40] : [10, 30, 10]); fxr('rowSweep'); fxr('coins'); if (n > 1) fxr('combo'); break; }
+    case 'find': { text(e.x, e.y + 0.5, '동전 발견! +' + e.coins, '#ffe066', 18, 1.0); sparks(e.x, e.y, 8, '#ffd23f'); coins(e.x, e.y, e.coins * 2); snd('coin'); setTimeout(() => snd('coin'), 90); vib(10); fxr('coins'); break; }
+    case 'wrapStart': { const it = st.items[e.id]; text(it.x, it.y - 0.6, '뽁뽁이로 감싸는 중…', '#e8f6ff', 16, C.wrap.t); snd('snug'); vib(6); fxr('wrapRing'); if (!seen.wrap) { seen.wrap = 1; tip('피아노는 소중하니까 먼저 포장! 잠깐 서 있어요', 2600); } break; }
+    case 'wrap': { const it = st.items[e.id]; text(it.x, it.y - 0.6, '포장 완료! +' + e.coins, '#bfe8ff', 26, 1.3); sparks(it.x, it.y, 22, '#d8f1ff'); coins(it.x, it.y, e.coins * 2); bump = 1; snd('row'); vib([15, 30, 15]); fxr('wrapDone'); fxr('coins'); break; }
+    case 'ms': { stext(W / 2, H * 0.3, '이사 ' + e.pct + '%! +' + e.coins, '#fff', 30, 1.4); coins(p.x, p.y - 1, e.coins * 2); snd('buy'); vib(12); fxr('msText'); fxr('coins'); break; }
+    case 'rotate': snd('pop', 2); vib(5); fxr('rotate'); break;
     case 'perfect': { banner('딱 맞았다!', '배달비 2배 +' + e.coins, 1800); burst = 1; const b = S.bedRect(st); sparks(b.x + b.w / 2, b.y + b.h / 2, 40, '#fff27a'); shake = Math.max(shake, V.shakePerfect); snd('perfect'); vib([30, 40, 60]); fxr('banner'); fxr('starBurst'); break; }
-    case 'nofit': toast('이 짐이 들어갈 자리가 없어요! 트럭 출발'); snd('reject'); vib(5); fxr('nofitToast'); break;
+    case 'nofit': stext(W / 2, H * 0.36 + 80, '자리가 없어 출발! 이 짐은 다음 트럭에', '#ffd9b8', 17, 1.9); snd('reject'); vib(5); fxr('nofitText'); break;
     case 'reject': { anims.shakeItem = { t: 0 }; snd('reject'); vib(5); fxr('itemWiggle'); break; }
     case 'depart': {
-      const b = S.bedRect(st); engT = 0; rockV += 3; puff(b.x + b.w / 2 + 0.6, b.y + b.h + C.cabL + 0.2, 10, 0.35, '#9a9a9a');
-      coins(b.x + b.w / 2, b.y + b.h / 2, Math.ceil(e.pay / 3)); setTimeout(() => { $('coinPill').classList.remove('pop'); void $('coinPill').offsetWidth; $('coinPill').classList.add('pop'); }, 500);
-      text(b.x + b.w / 2, b.y - 0.6, '+' + e.pay + (e.kind === 'full90' ? ' 꽉 찼다!' : ''), '#ffe066', 26, 1.4);
-      snd('rev'); vib(30); fxr('truckLeave'); fxr('exhaust'); fxr('coins'); $('truckPill').classList.add('flash'); setTimeout(() => $('truckPill').classList.remove('flash'), 1000);
-      if (e.why === 'manual' && e.fill < 0.6) toast('조금만 더 채우면 보너스!');
+      // payday: the camera rides along with the truck, a fountain of coins flies to the wallet, a big "+N"
+      const b = S.bedRect(st), L = st.L; engT = 0; rockV += 3; puff(b.x + b.w / 2 + 0.6, b.y + b.h + C.cabL + 0.2, 10, 0.35, '#9a9a9a');
+      if (Math.hypot(p.x - L.rampX, p.y - (L.rampY + C.ramp.h / 2)) < C.departNear + 3) departCam = V.departCam;
+      coins(b.x + b.w / 2, b.y + b.h / 2, e.pay, 40, 160); setTimeout(() => { $('coinPill').classList.remove('pop'); void $('coinPill').offsetWidth; $('coinPill').classList.add('pop'); }, 600);
+      stext(W / 2, H * 0.36, '+' + e.pay, '#ffe066', 72, 1.9);
+      stext(W / 2, H * 0.36 + 46, e.kind === 'perfect' ? '딱 맞았다! 배달비 ×' + (1 + C.bonus.perfect) : e.kind === 'full90' ? '꽉 찼다! 배달비 ×' + (1 + C.bonus.full90) : '배달 출발! ' + e.cells + '칸', '#fff', 22, 1.9);
+      snd('rev'); setTimeout(() => { for (let i = 0; i < 6; i++) setTimeout(() => snd('coin'), i * 70); }, 350); vib([30, 40, 30]); fxr('truckLeave'); fxr('exhaust'); fxr('coins'); fxr('bigNumber'); fxr('camFollow'); $('truckPill').classList.add('flash'); setTimeout(() => $('truckPill').classList.remove('flash'), 1000);
       doSave(); break;
     }
     case 'arrive': snd('beep'); fxr('truckBack'); break;
     case 'room': { const rm = st.L.rooms[e.room]; roomFx.push({ r: e.room, t: 0, before: snapRoom(e.room) }); paintRoom(e.room, true); for (let i = 0; i < 12; i++) puff(rm.x0 + Math.random() * (rm.x1 - rm.x0), rm.y0 + Math.random() * (rm.y1 - rm.y0), 2, 0.4, '#e9dcc3'); text((rm.x0 + rm.x1) / 2, (rm.y0 + rm.y1) / 2, rm.name + ' 비움! +' + e.coins, '#fff', 20, 1.3); coins((rm.x0 + rm.x1) / 2, (rm.y0 + rm.y1) / 2, e.coins); snd('room'); vib(20); fxr('roomSweep'); fxr('dustCloud'); fxr('shine'); break; }
     case 'house': banner('이사 완료!', st.L.name + ' +' + e.coins, 2400); confetti(80); snd('house'); vib([40, 40, 80]); fxr('banner'); fxr('confetti'); doSave(); break;
     case 'newhouse': buildFloor(); showCard(); cam.x = st.p.x; cam.y = st.p.y; break;
-    case 'buy': sparks(p.x, p.y - 0.5, 18, '#ffd23f'); bump = 1; text(p.x, p.y - 1.4, C.up[e.id].name + ' Lv' + e.lvl + '!', '#ffe066', 20, 1.2); snd('buy'); vib(25); fxr('sparkle'); fxr('bounce'); toast(C.up[e.id].name + ' Lv' + e.lvl + (e.id === 'truck' && st.truck.pend ? ' (다음 트럭부터 커져요)' : '')); doSave(); break;
+    case 'buy': sparks(p.x, p.y - 0.5, 18, '#ffd23f'); bump = 1; text(p.x, p.y - 1.4, C.up[e.id].name + ' Lv' + e.lvl + '!', '#ffe066', 20, 1.2); snd('buy'); vib(25); fxr('sparkle'); fxr('bounce'); if (shopOpen) { renderShop(); flashCard(e.id); } else toast(C.up[e.id].name + ' Lv' + e.lvl + (e.id === 'truck' && st.truck.pend ? ' (다음 트럭부터 커져요)' : '')); doSave(); break;
     case 'curb': puff(st.L.curbX, st.L.curbY, 3, 0.15); break;
     case 'hpick': { const it = st.items[e.id]; puff(it.x, it.y, 4, 0.16); footprint(it); break; }
   }
@@ -1114,10 +1193,11 @@ function draw(dt) {
   if (st.loading) drawLoading();
   // screen space
   setScreen();
-  for (const t of texts) { const [sx, sy] = w2s(t.x, t.y); const u = t.life / t.max, sc = u < 0.15 ? 0.6 + u / 0.15 * 0.6 : 1.2 - Math.min(0.2, (u - 0.15)); ctx.globalAlpha = u > 0.7 ? (1 - u) / 0.3 : 1; ctx.font = `900 ${t.size * sc}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(40,25,10,.8)'; ctx.strokeText(t.s, sx, sy - u * 40); ctx.fillStyle = t.col; ctx.fillText(t.s, sx, sy - u * 40); }
+  for (const t of texts) { const [sx, sy] = t.ss ? [t.x, t.y] : w2s(t.x, t.y); const u = t.life / t.max, sc = u < 0.15 ? 0.6 + u / 0.15 * 0.6 : 1.2 - Math.min(0.2, (u - 0.15)); ctx.globalAlpha = u > 0.7 ? (1 - u) / 0.3 : 1; ctx.font = `900 ${t.size * sc}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(40,25,10,.8)'; ctx.strokeText(t.s, sx, sy - u * 40); ctx.fillStyle = t.col; ctx.fillText(t.s, sx, sy - u * 40); }
   ctx.globalAlpha = 1;
   for (const q of parts) { if (!q.ss || q.life < 0) continue; const a = 1 - q.life / q.max; if (q.k === 'conf') { ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.a + q.life * 6); ctx.fillStyle = q.col; ctx.fillRect(-q.r, -q.r / 2, q.r * 2, q.r); ctx.restore(); } else if (q.k === 'coin') { const u = Math.min(1, q.life / q.max), e = u * u; const x = q.x + (q.tx - q.x) * e, y = q.y + (q.ty - q.y) * e - Math.sin(u * 3.14) * 40; ctx.fillStyle = '#ffd23f'; ctx.strokeStyle = '#c79a12'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, q.r, 0, 7); ctx.fill(); ctx.stroke(); } }
   if (burst > 0) { ctx.globalAlpha = burst * 0.35; ctx.fillStyle = '#fff8c0'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+  drawQueue();
   drawArrow();
   drawJoy();
 }
@@ -1126,6 +1206,11 @@ function star(x, y, r, col) { ctx.fillStyle = col; ctx.beginPath(); for (let i =
 function label(x, y, s, size) { setScreen(); const [sx, sy] = w2s(x, y); ctx.font = `800 ${size}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(40,25,10,.75)'; ctx.strokeText(s, sx, sy); ctx.fillStyle = '#fff'; ctx.fillText(s, sx, sy); setWorld(); }
 function drawFloorItem(it, i) {
   const L = st.L, base = L.items[i]; drawShape(it.type, base.cells, it.x - it.w / 2, it.y - it.h / 2, C.foot);
+  if (C.wrap.types.includes(it.type)) {
+    const u = Math.min(1, (it.wrap || 0) / C.wrap.t), x0 = it.x - it.w / 2, y0 = it.y - it.h / 2;
+    if (u > 0) { ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, it.w * u, it.h); ctx.clip(); unionPath(base.cells, x0, y0, C.foot); ctx.fillStyle = 'rgba(210,238,255,.55)'; ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.8)'; for (let yy = y0 + 0.08; yy < y0 + it.h; yy += 0.16) for (let xx = x0 + 0.08 + ((yy * 6) % 2) * 0.04; xx < x0 + it.w; xx += 0.16) { ctx.beginPath(); ctx.arc(xx, yy, 0.035, 0, 7); ctx.fill(); } ctx.restore(); }
+    if (u < 1) { ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 4 / cam.s; ctx.beginPath(); ctx.arc(it.x, it.y - it.h / 2 - 0.35, 0.22, -Math.PI / 2, -Math.PI / 2 + u * 6.283); ctx.stroke(); if (!u) label(it.x, it.y - it.h / 2 - 0.3, '포장 먼저!', 12); }
+  }
 }
 function drawTruck(dt) {
   const tr = st.truck, off = truckOffset(); if (off > 50) return;
@@ -1156,18 +1241,44 @@ function drawTruck(dt) {
   // exhaust while leaving
   if (tr.state === 'leaving' && Math.random() < 0.6) parts.push({ k: 'puff', x: b.x + b.w + 0.1, y: y0 + b.h + C.cabL * 0.2, vx: 0.8 + Math.random(), vy: -0.6 - Math.random(), life: 0, max: 0.7, r: 0.18, col: '#8d8d8d' });
 }
+function hintPl() {
+  if (!S.hintOn(st)) return null;
+  const key = st.curItem + ':' + st.truck.ver; if (!hintCache || hintCache.key !== key) hintCache = { key, pl: S.lookPl(st) };
+  return hintCache.pl;
+}
 function drawLoading() {
   const tr = st.truck, b = S.bedRect(st); if (st.curItem < 0) return;
-  const cs = S.candidates(st), it = st.items[st.curItem], pulse = 0.5 + 0.5 * Math.sin(performance.now() / 160);
-  cs.forEach((p, k) => { const { cells, c0, r0 } = relCells(p.idx); drawShape(it.type, cells, b.x + c0 * C.cell, b.y + r0 * C.cell, C.cell, { ghost: k === 0 ? `rgba(255,236,120,${0.35 + 0.3 * pulse})` : `rgba(255,255,255,${0.22 + 0.2 * pulse})`, stroke: k === 0 ? '#ffd23f' : '#ffffff', dash: k !== 0 }); if (k === 0) { const [x, y] = idxCenter(p.idx); star(x, y, 0.2 + 0.04 * pulse, '#ffb800'); } });
-  // the piece waiting at the back door, or following the finger, with its landing preview
-  const rc = S.ROTS[it.type][0], cw = Math.max(...rc.map(c => c[0])) + 1, ch = Math.max(...rc.map(c => c[1])) + 1;
-  let hx = b.x + b.w / 2, hy = b.y - 0.35 - ch * C.cell * 0.5 - 0.15 * Math.sin(performance.now() / 220);
-  if (drag) { const [x, y] = s2w(drag.x, drag.y); hx = x; hy = y - 0.4; const { fx, fy } = bedPoint(drag.x, drag.y); const ci = Math.floor(fx), ri = Math.floor(fy); const cell = ci >= 0 && ri >= 0 && ci < tr.cols && ri < tr.rows ? ri * tr.cols + ci : -1; const pl = S.tapPick(st, cell, fx, fy); if (pl) { const { cells, c0, r0 } = relCells(pl.idx); drawShape(it.type, cells, b.x + c0 * C.cell, b.y + r0 * C.cell, C.cell, { ghost: 'rgba(120,255,160,.45)', stroke: '#3ddc84' }); } }
-  const sh = anims.shakeItem ? Math.sin(anims.shakeItem.t * 60) * 0.12 * (1 - anims.shakeItem.t / 0.3) : 0;
-  drawShape(it.type, rc, hx - cw * C.cell / 2 + sh, hy - ch * C.cell / 2, C.cell, { alpha: 0.95 });
-  const left = (st.p.big >= 0 ? 1 : 0) + st.p.stack.length + st.curb.length;
-  label(b.x + b.w / 2, b.y - 0.25 - ch * C.cell - 0.35, T[it.type].name + (left > 1 ? '  (남은 짐 ' + left + ')' : ''), 14);
+  const it = st.items[st.curItem], now = performance.now(), pulse = 0.5 + 0.5 * Math.sin(now / 160), sl = S.slots(st);
+  // every valid landing spot for the current rotation, all the same (no ranking): faint ghost + a drop mark over its columns
+  sl.forEach(p => { const { cells, c0, r0 } = relCells(p.idx); drawShape(it.type, cells, b.x + c0 * C.cell, b.y + r0 * C.cell, C.cell, { ghost: `rgba(255,255,255,${0.14 + 0.1 * pulse})` }); });
+  const cols = new Set(); sl.forEach(p => { const cw = Math.max(...S.ROTS[it.type][p.rot].map(c => c[0])) + 1; for (let c = p.col; c < p.col + cw; c++) cols.add(c); });
+  ctx.fillStyle = 'rgba(255,255,255,.9)'; for (const c of cols) { const x = b.x + (c + 0.5) * C.cell, y = b.y - 0.16 + 0.04 * Math.sin(now / 200 + c); ctx.beginPath(); ctx.moveTo(x - 0.1, y - 0.08); ctx.lineTo(x + 0.1, y - 0.08); ctx.lineTo(x, y + 0.06); ctx.fill(); }
+  // gentle hint: first truck (tutorial) or after hesitating
+  const hp = drag ? null : hintPl();
+  if (hp) { const { cells, c0, r0 } = relCells(hp.idx); drawShape(it.type, cells, b.x + c0 * C.cell, b.y + r0 * C.cell, C.cell, { ghost: `rgba(255,226,110,${0.25 + 0.25 * pulse})` }); if (st.stats.trips > 0) { const [x, y] = idxCenter(hp.idx); label(x, y + 0.08, '여기?', 13); } }
+  if (drag) {
+    const rc = S.ROTS[it.type][st.rot], cw = Math.max(...rc.map(c => c[0])) + 1, ch = Math.max(...rc.map(c => c[1])) + 1;
+    const [x, y] = s2w(drag.x, drag.y); const { fx, fy } = bedPoint(drag.x, drag.y); const ci = Math.floor(fx), ri = Math.floor(fy); const cell = ci >= 0 && ri >= 0 && ci < tr.cols && ri < tr.rows ? ri * tr.cols + ci : -1; const pl = S.tapPick(st, cell, fx, fy);
+    if (pl) { const { cells, c0, r0 } = relCells(pl.idx); drawShape(it.type, cells, b.x + c0 * C.cell, b.y + r0 * C.cell, C.cell, { ghost: 'rgba(120,255,160,.5)', stroke: '#3ddc84' }); }
+    drawShape(it.type, rc, x - cw * C.cell / 2, y - 0.4 - ch * C.cell / 2, C.cell, { alpha: 0.85 });
+  }
+}
+// "now / next" strip under the HUD (screen space): the piece to place (tap = rotate) and the next 3 in carrying order
+function drawQueue() {
+  qRect = null; if (!st.loading || st.curItem < 0) return;
+  const it = st.items[st.curItem], q = S.queue(st).slice(0, 3), top = V.qTop, N = V.qNow, M = V.qNext, gap = 8;
+  const totalW = N + 14 + q.length * (M + gap) + (q.length ? 34 : 0), x0 = Math.round(W / 2 - totalW / 2), sh = anims.shakeItem ? Math.sin(anims.shakeItem.t * 60) * 5 * (1 - anims.shakeItem.t / 0.3) : 0;
+  const box = (x, y, w, h, fill) => { ctx.fillStyle = fill; roundRect(x, y, w, h, 12); ctx.fill(); };
+  const piece = (type, rot, x, y, w) => { const rc = S.ROTS[type][rot], cw = Math.max(...rc.map(c => c[0])) + 1, ch = Math.max(...rc.map(c => c[1])) + 1, cs = Math.min((w - 12) / cw, (w - 12) / ch, w * 0.42); drawShape(type, rc, x + w / 2 - cw * cs / 2, y + w / 2 - ch * cs / 2, cs); };
+  box(x0 + sh, top, N, N, 'rgba(255,248,226,.96)'); ctx.strokeStyle = '#ffb800'; ctx.lineWidth = 3; roundRect(x0 + sh, top, N, N, 12); ctx.stroke();
+  piece(it.type, st.rot, x0 + sh, top, N);
+  ctx.font = '900 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#5a3a00'; ctx.fillText('지금', x0 + N / 2, top - 4 + 0);
+  const nr = new Set(S.allPl(st).map(p => p.rot)).size; if (nr > 1) { ctx.fillStyle = '#3d7be0'; ctx.beginPath(); ctx.arc(x0 + N - 4, top + N - 4, 11, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '900 13px system-ui'; ctx.fillText('↻', x0 + N - 4, top + N); }
+  qRect = [x0 - 6, top - 6, x0 + N + 6, top + N + 6];
+  if (q.length) {
+    let x = x0 + N + 14; ctx.fillStyle = '#fff'; ctx.font = '900 12px system-ui, sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(40,25,10,.7)'; ctx.strokeText('다음 ▸', x + 14, top + N / 2 + 4); ctx.fillText('다음 ▸', x + 14, top + N / 2 + 4); x += 34;
+    q.forEach((id, i) => { const y = top + (N - M) / 2; box(x, y, M, M, `rgba(255,255,255,${0.85 - i * 0.15})`); piece(st.items[id].type, 0, x, y, M); if (!S.isSmall(st.items[id].type)) { ctx.fillStyle = '#e8553f'; ctx.font = '900 10px system-ui'; ctx.fillText('가구', x + M / 2, y + M + 11); } x += M + gap; });
+  }
 }
 function drawPerson(x, y, shirt, cap, s, phase, arms) {
   const bob = Math.abs(Math.sin(phase)) * 0.04;
@@ -1180,6 +1291,7 @@ function drawPerson(x, y, shirt, cap, s, phase, arms) {
 }
 function drawPlayer(dt) {
   const p = st.p, sp = Math.hypot(p.vx, p.vy), armsLv = st.up.arms;
+  if (st.loading) { drawPerson(p.x, p.y, ['#3d7be0', '#2f6fd6', '#2262c8', '#1554b8'][armsLv], '#ffcc33', 1, 0, false); return; }
   const bounce = bump > 0 ? Math.sin(bump * Math.PI) * 0.18 : 0;
   ctx.save(); ctx.translate(0, -bounce);
   const shirt = ['#3d7be0', '#2f6fd6', '#2262c8', '#1554b8'][armsLv];
@@ -1187,17 +1299,17 @@ function drawPlayer(dt) {
     // hand truck: the furniture rides on wheels in front of the mover
     const it = st.items[p.big], base = st.L.items[p.big], dx = 0, dy = 0.55;
     ctx.fillStyle = '#7b8794'; ctx.fillRect(p.x - 0.45 + dx, p.y + dy - 0.05, 0.9, 0.12); ctx.fillStyle = '#2b2f36'; ctx.beginPath(); ctx.arc(p.x - 0.36, p.y + dy + 0.12, 0.09, 0, 7); ctx.arc(p.x + 0.36, p.y + dy + 0.12, 0.09, 0, 7); ctx.fill();
-    drawPerson(p.x, p.y, shirt, '#ffcc33', 1, walkPh, false);
+    drawPerson(p.x, p.y, shirt, '#ffcc33', 1, walkPh, p.stack.length > 0);
     const cw = it.w * 0.8, chh = it.h * 0.8; ctx.save(); ctx.translate(p.x, p.y + dy - chh / 2); ctx.rotate(Math.sin(walkPh) * 0.03); drawShape(it.type, base.cells, -cw / 2, -chh / 2, C.foot * 0.8); ctx.restore();
     if (st.up.dolly > 1) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2 / cam.s; ctx.beginPath(); ctx.arc(p.x - 0.36, p.y + dy + 0.12, 0.13, 0, 7); ctx.arc(p.x + 0.36, p.y + dy + 0.12, 0.13, 0, 7); ctx.stroke(); }
   } else if (p.big >= 0) {
     drawPerson(p.x, p.y, shirt, '#ffcc33', 1, walkPh * 0.8, true);
     const it = st.items[p.big], base = st.L.items[p.big], a = anims['p' + p.big], up = a ? Math.min(1, a.t / 0.18) : 1;
     const cw = it.w * 0.85, chh = it.h * 0.85; ctx.save(); ctx.translate(p.x, p.y - 0.95 * up - chh / 2 + (1 - up) * 0.6); ctx.rotate(Math.sin(walkPh * 0.8) * 0.07 * Math.min(1, sp)); drawShape(it.type, base.cells, -cw / 2, -chh / 2, C.foot * 0.85); ctx.restore();
-  } else {
-    drawPerson(p.x, p.y, shirt, '#ffcc33', 1, walkPh, p.stack.length > 0);
+  } else drawPerson(p.x, p.y, shirt, '#ffcc33', 1, walkPh, p.stack.length > 0);
+  {
     // stack in the arms: each item leans with the sway, more toward the top
-    const sc = V.stackCell; let yy = p.y - 0.72;
+    const sc = V.stackCell; let yy = p.y - 0.72 - (p.big >= 0 && st.up.dolly === 0 ? 1.0 : 0);
     p.stack.forEach((id, i) => {
       const it = st.items[id], rc = S.ROTS[it.type][0], cw = (Math.max(...rc.map(c => c[0])) + 1) * sc, a = anims['p' + id];
       const off = Math.sin(sway) * (i + 1) * V.stackStep * 1.1;
@@ -1248,6 +1360,7 @@ function update(dt) {
   shx = (Math.random() * 2 - 1) * shake; shy = (Math.random() * 2 - 1) * shake;
   if (bump > 0) bump = Math.max(0, bump - dt * 3.5);
   if (burst > 0) burst = Math.max(0, burst - dt * 2);
+  if (departCam > 0) departCam = Math.max(0, departCam - dt);
   for (const k in anims) { anims[k].t += dt; if (anims[k].t > 0.6) delete anims[k]; }
   for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.life += dt; if (q.life >= q.max) { parts.splice(i, 1); continue; } if (q.life < 0) continue; if (q.k !== 'coin') { q.x += q.vx * dt; q.y += q.vy * dt; if (q.k === 'spark') q.vy += 3 * dt; if (q.k === 'puff') { q.vx *= 0.95; q.vy *= 0.95; } } }
   for (let i = texts.length - 1; i >= 0; i--) { texts[i].life += dt; if (texts[i].life > texts[i].max) texts.splice(i, 1); }
@@ -1271,6 +1384,8 @@ function uiTick() {
   const p = st.p, L = st.L, near = Math.hypot(p.x - L.rampX, p.y - (L.rampY + C.ramp.h / 2)) < C.departNear;
   const showGo = phase === 'play' && st.cine <= 0 && st.truck.state === 'parked' && st.truck.placed.length > 0 && near && (!st.loading || st.curItem >= 0);
   $('goBtn').classList.toggle('hidden', !showGo);
+  $('rotBtn').classList.toggle('hidden', !(phase === 'play' && st.loading && st.curItem >= 0 && new Set(S.allPl(st).map(q => q.rot)).size > 1));
+  $('shopBtn').classList.toggle('hidden', !(phase === 'play' || phase === 'card') || st.loading || departCam > 0);
   if (showGo) { const tr = st.truck, f = tr.grid.reduce((a, v) => a + (v >= 0 ? 1 : 0), 0); $('goBtn').textContent = '출발! ' + Math.round(f / tr.grid.length * 100) + '%'; }
   $('loadTip').classList.toggle('hidden', !(st.loading && st.curItem >= 0 && st.stats.placed < 6));
   if (st.loading && st.curItem >= 0) $('tip').classList.add('hidden');
@@ -1286,16 +1401,18 @@ function renderShop() {
     const lvl = st.up[id], cost = S.UP.cost(id, lvl), max = cost == null, el = document.createElement('div'); el.className = 'card' + (max ? ' max' : '');
     el.innerHTML = `<div class="ic">${UPI[id]}</div><div class="tx"><b>${C.up[id].name}</b> Lv${lvl}<br>${fmtVal(id, S.UP.value(id, lvl))}${max ? '' : ' → ' + fmtVal(id, S.UP.value(id, lvl + 1))}</div>`;
     const b = document.createElement('button'); b.textContent = max ? '최대' : cost + '원'; b.disabled = max || st.coins < cost; b.dataset.id = id;
-    b.addEventListener('click', ev => { ev.stopPropagation(); if (S.buy(st, id)) { handleEvents(); renderShop(); hud(); } });
+    b.addEventListener('click', ev => { ev.stopPropagation(); if (S.buy(st, id)) { handleEvents(); hud(); } });
     el.appendChild(b); box.appendChild(el);
   }
 }
+function flashCard(id) { const b = $('cards').querySelector('button[data-id="' + id + '"]'); const el = b && b.parentElement; if (el) { el.style.transition = 'none'; el.style.background = '#fff3b0'; requestAnimationFrame(() => { el.style.transition = 'background .8s'; el.style.background = ''; }); } }
 function openShop() { if (phase !== 'play') return; shopOpen = true; renderShop(); $('sheet').classList.remove('hidden'); joy.on = false; }
 function closeShop() { shopOpen = false; $('sheet').classList.add('hidden'); }
 $('shopBtn').addEventListener('click', ev => { ev.stopPropagation(); firstTap(); openShop(); });
 $('sheetClose').addEventListener('click', ev => { ev.stopPropagation(); closeShop(); });
 $('goBtn').addEventListener('click', ev => { ev.stopPropagation(); firstTap(); pendingDepart = true; });
-['shopBtn', 'goBtn', 'sheet', 'snd'].forEach(id => $(id).addEventListener('pointerdown', ev => ev.stopPropagation()));
+$('rotBtn').addEventListener('click', ev => { ev.stopPropagation(); firstTap(); pending = { rotate: true }; });
+['shopBtn', 'goBtn', 'rotBtn', 'sheet', 'snd'].forEach(id => $(id).addEventListener('pointerdown', ev => ev.stopPropagation()));
 const sndCtl = GM.soundToggle({ button: $('snd'), get: () => soundOn, set: v => { soundOn = v; save.data.sound = v; save.save(); refreshSnd2(); } });
 function refreshSnd2() { $('snd2').textContent = soundOn ? '소리 켜짐' : '소리 꺼짐'; }
 refreshSnd2();
@@ -1344,27 +1461,31 @@ requestAnimationFrame(frame);
 function presets(name) {
   if (name === 'h2' || name === 'h3') { st = S.create(st.seed || 1, name === 'h2' ? 1 : 2); }
   else if (name === 'nearPerfect') {   // truck full except the back-right cell, a box in the arms, standing next to the ramp
-    const tr = st.truck, box = st.items.find(it => it.type === 'box'), C2 = tr.cols;
-    const two = st.items.filter(it => it.id !== box.id && S.isSmall(it.type) && T[it.type].cells.length === 2), one = st.items.filter(it => it.id !== box.id && T[it.type].cells.length === 1);
-    for (let k = 0; k < tr.grid.length; k++) {
-      if (k === C2 - 1 || tr.grid[k] >= 0) continue; let it = null, idx = [k];
-      if (k % C2 < C2 - 1 && k + 1 !== C2 - 1 && tr.grid[k + 1] < 0 && two.length) { it = two.shift(); idx = [k, k + 1]; } else it = one.shift();
-      if (!it) break; idx.forEach(q => tr.grid[q] = it.id); tr.placed.push({ id: it.id, idx, rot: 0 }); it.s = 4;
-    }
+    const tr = st.truck, box = st.items.find(it => it.type === 'box'), C2 = tr.cols, one = st.items.filter(it => it.id !== box.id && T[it.type].cells.length === 1);
+    let n = 0; for (let k = 0; k < tr.grid.length; k++) { if (k === C2 - 1) continue; const it = one[n++ % one.length]; tr.grid[k] = it.id; tr.placed.push({ id: it.id, idx: [k], rot: 0 }); it.s = 4; }
     tr.ver++;
     box.s = 1; st.p.stack.push(box.id); st.p.x = st.L.rampX; st.p.y = st.L.rampY - 1.2;
+  } else if (name === 'combo') {      // house 3, cab rows full except a 2x2 gap, a wardrobe on the dolly: one drop clears 2 rows
+    st = S.create(st.seed || 1, 2); const tr = st.truck, w = st.items.find(it => it.type === 'wardrobe'), fill = st.items.filter(it => it.type === 'box').slice(0, 4);
+    [12, 13, 16, 17].forEach((k, i) => { tr.grid[k] = fill[i].id; tr.placed.push({ id: fill[i].id, idx: [k], rot: 0 }); fill[i].s = 4; }); tr.ver++;
+    w.s = 1; st.p.big = w.id; st.p.x = st.L.rampX; st.p.y = st.L.rampY - 1.2;
+  } else if (name === 'longbox') {    // a long box in the arms next to the ramp (rotation test)
+    const lb = st.items.find(it => it.type === 'longbox'); lb.s = 1; st.p.stack.push(lb.id); st.p.x = st.L.rampX; st.p.y = st.L.rampY - 1.2;
+  } else if (name === 'piano') {      // house 3, standing a step left of the piano
+    st = S.create(st.seed || 1, 2); const pi = st.items.find(it => it.type === 'piano'); st.items.forEach(it => { if (it.room === pi.room && it !== pi) it.s = 5; }); st.p.x = pi.x - pi.w / 2 - 1.0; st.p.y = pi.y;
   } else if (name === 'roomLast') {    // house 1 bathroom: everything but one box already gone
     const r = 1, its = st.items.filter(it => it.room === r), keep = its.find(it => it.type === 'box'); its.forEach(it => { if (it !== keep) it.s = 5; }); const rm = st.L.rooms[r]; st.p.x = rm.x0 - 0.2; st.p.y = (rm.y0 + rm.y1) / 2 + 0.3;
   } else if (name === 'lastItem') { st = S.create(1, 0); st.items.forEach((it, i) => { if (i !== 0) it.s = 5; }); st.roomClean = st.L.rooms.map((r, k) => !st.items.some(it => it.room === k && it.s === 0)); }
 }
 window.__qa = {
-  reset(seed, preset, o) { o = o || {}; st = S.create(seed || 1); if (preset) presets(preset); buildFloor(); cam.x = st.p.x; cam.y = st.p.y; cam.s = PPM; live = o.live !== false; if (o.hint === false) seen.moved = 1; phase = 'play'; $('title').classList.add('hidden'); $('hud').classList.remove('hidden'); $('shopBtn').classList.remove('hidden'); $('card').classList.add('hidden'); $('end').classList.add('hidden'); feelLog.length = 0; return true; },
+  reset(seed, preset, o) { o = o || {}; st = S.create(seed || 1); roomFx = []; rowFx = []; texts.length = 0; parts.length = 0; for (const k in anims) delete anims[k]; departCam = 0; hintCache = null; if (preset) presets(preset); buildFloor(); cam.x = st.p.x; cam.y = st.p.y; cam.s = PPM; live = o.live !== false; if (o.hint === false) seen.moved = 1; phase = 'play'; $('title').classList.add('hidden'); $('hud').classList.remove('hidden'); $('shopBtn').classList.remove('hidden'); $('card').classList.add('hidden'); $('end').classList.add('hidden'); feelLog.length = 0; return true; },
   setInput(x, y) { qaInput = x == null ? null : [x, y]; }, tick(n) { for (let i = 0; i < (n || 1); i++) { S.step(st, simInput(), 1 / 60); handleEvents(); } }, live(on) { live = !!on; }, setTimeScale(x) { timeScale = x; },
   state() {
     const tr = st.truck, p = st.p;
     return { t: st.t, h: st.h, house: st.L.name, pos: [p.x, p.y], vel: [p.vx, p.vy], coins: st.coins, up: Object.assign({}, st.up), cap: S.cap(st), stack: p.stack.map(id => st.items[id].type), big: p.big >= 0 ? st.items[p.big].type : null,
       truck: { state: tr.state, cols: tr.cols, rows: tr.rows, filled: tr.grid.reduce((a, v) => a + (v >= 0 ? 1 : 0), 0), placed: tr.placed.length, trapped: S.trapped(st).length, pend: tr.pend },
-      loading: st.loading, cur: st.curItem >= 0 ? st.items[st.curItem].type : null, cands: st.loading && st.curItem >= 0 ? S.candidates(st).map(c => ({ idx: c.idx, score: c.score })) : [],
+      loading: st.loading, cur: st.curItem >= 0 ? st.items[st.curItem].type : null, rot: st.rot, rots: st.loading && st.curItem >= 0 ? [...new Set(S.allPl(st).map(q => q.rot))] : [], slots: st.loading && st.curItem >= 0 ? S.slots(st).map(c => ({ idx: c.idx, rot: c.rot, col: c.col })) : [], queue: S.queue(st).map(id => st.items[id].type),
+      hint: st.loading && st.curItem >= 0 && S.hintOn(st) ? (q => ({ idx: q.idx, rot: q.rot, col: q.col }))(S.lookPl(st)) : null, plan: st.loading && st.curItem >= 0 ? (q => ({ idx: q.idx, rot: q.rot, col: q.col }))(S.lookPl(st)) : null,
       curb: st.curb.length, helpers: st.helpers.map(h => ({ x: h.x, y: h.y, carry: h.carry.length })), remaining: S.remaining(st), delivered: S.deliveredCells(st), total: st.L.cells,
       items: st.items.map(it => ({ id: it.id, type: it.type, x: it.x, y: it.y, w: it.w, h: it.h, s: it.s, room: it.room, small: S.isSmall(it.type) })),
       rooms: st.L.rooms.map((r, k) => ({ name: r.name, clean: st.roomClean[k], x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1 })),
@@ -1374,7 +1495,17 @@ window.__qa = {
   ui() {
     return { phase, hint: !$('hint').classList.contains('hidden'), tip: $('tip').classList.contains('hidden') ? '' : $('tip').textContent, loadTip: !$('loadTip').classList.contains('hidden'), banner: $('banner').classList.contains('hidden') ? '' : $('banner').textContent,
       go: !$('goBtn').classList.contains('hidden'), shopCan: shopCan(), shopOpen, sway: swayMaxRecent * 180 / Math.PI, swayNow: sway * 180 / Math.PI, shake: shakeLog, shakeNow: shake, rock: Math.abs(rock), engine: engHz, camScale: cam.s / PPM,
-      parts: parts.length, texts: texts.map(t => t.s), joy: joy.on, downAt, arrow: arrowInfo, roomFx: roomFx.length, rowFx: rowFx.length, card: !$('card').classList.contains('hidden'), end: !$('end').classList.contains('hidden') };
+      parts: parts.length, texts: texts.map(t => t.s), joy: joy.on, downAt, arrow: arrowInfo, roomFx: roomFx.length, rowFx: rowFx.length, departCam, rot: !$('rotBtn').classList.contains('hidden'), shop: !$('shopBtn').classList.contains('hidden'), qRect, bigTexts: texts.filter(t => t.ss).map(t => ({ s: t.s, size: t.size })), card: !$('card').classList.contains('hidden'), end: !$('end').classList.contains('hidden') };
+  },
+  // on-screen boxes for overlap checks (B-03..B-06)
+  rects() {
+    const r = id => { const el = $(id); if (!el || el.classList.contains('hidden')) return null; const b = el.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; };
+    const b = S.bedRect(st), off = truckOffset(), cab0 = w2s(b.x - 0.08, b.y + off + b.h - 0.05), cab1 = w2s(b.x + b.w + 0.08, b.y + off + b.h + C.cabL), p = st.p;
+    const stackTop = st.loading ? null : w2s(p.x, p.y - 0.72 - p.stack.length * V.stackStep - V.stackCell - (p.big >= 0 && st.up.dolly === 0 ? 1.0 : 0));
+    return { go: r('goBtn'), shop: r('shopBtn'), rot: r('rotBtn'), row1: r('row1'), row2: r('row2'), tip: r('tip'), loadTip: r('loadTip'), banner: r('banner'), sheet: r('sheet'),
+      toasts: [...document.querySelectorAll('.gm-toast')].map(el => { const q = el.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom]; }),
+      cards: [...document.querySelectorAll('#cards .card .tx')].map(el => { const q = el.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom]; }),
+      cab: [cab0[0], cab0[1], cab1[0], cab1[1]], bed: [w2s(b.x, b.y + off)[0], w2s(b.x, b.y + off)[1], w2s(b.x + b.w, b.y + b.h + off)[0], w2s(b.x + b.w, b.y + b.h + off)[1]], queue: qRect, stackTop };
   },
   clearShake() { shakeLog = 0; swayMaxRecent = 0; },
   feel() { return feelLog.slice(); }, clearFeel() { feelLog.length = 0; },
@@ -1384,7 +1515,7 @@ window.__qa = {
   pixel(sx, sy) { const d = ctx.getImageData(Math.round(sx * DPR), Math.round(sy * DPR), 1, 1).data; return [d[0], d[1], d[2]]; },
   lumStats(x0, y0, x1, y1) { const a = ctx.getImageData(Math.round(x0 * DPR), Math.round(y0 * DPR), Math.round((x1 - x0) * DPR), Math.round((y1 - y0) * DPR)).data; let s = 0, s2 = 0, n = 0, dark = 0; for (let i = 0; i < a.length; i += 16) { const l = 0.299 * a[i] + 0.587 * a[i + 1] + 0.114 * a[i + 2]; s += l; s2 += l * l; n++; if (l < 165) dark++; } const m = s / n; return { mean: m, std: Math.sqrt(Math.max(0, s2 / n - m * m)), dark: dark / n }; },
   steer(tx, ty) { const f = S.field(st, tx, ty); return S.steer(st, f, st.p.x, st.p.y, tx, ty); },
-  setPos(x, y) { st.p.x = x; st.p.y = y; }, setCoins(n) { st.coins = n; }, buy(id) { const ok = S.buy(st, id); handleEvents(); return ok; }, openShop, closeShop,
+  setPos(x, y) { st.p.x = x; st.p.y = y; }, setTrips(n) { st.stats.trips = n; st.curSince = st.t; }, setCoins(n) { st.coins = n; }, buy(id) { const ok = S.buy(st, id); handleEvents(); return ok; }, openShop, closeShop,
   depart() { pendingDepart = true; }, runBot(profile, seconds, o) { const s = S.runBot(profile, (o && o.seed) || 1, { seconds }); return { complete: s.complete, t: s.completeT, coins: s.coins, trips: s.stats.trips }; },
   save() { doSave(); return save.ok; }, storageOk() { return save.ok; }, reload() { save.load(); st = save.data.sim ? S.fromSave(save.data.sim, 1) : S.create(1); buildFloor(); },
 };
