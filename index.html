@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>코하 게임 스튜디오</title>
+<style>
+  :root { --bg:#f6f4ef; --card:#fff; --ink:#1f2328; --sub:#6a6f76; --line:#e4e0d8; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif; }
+  header { padding:28px 20px 8px; max-width:960px; margin:0 auto; }
+  h1 { font-size:24px; margin:0 0 6px; }
+  header p { margin:0; color:var(--sub); font-size:14px; line-height:1.5; }
+  .filters { display:flex; gap:8px; flex-wrap:wrap; padding:14px 20px 4px; max-width:960px; margin:0 auto; }
+  .filters button { border:1px solid var(--line); background:var(--card); border-radius:999px; padding:7px 14px; font-size:14px; color:var(--ink); }
+  .filters button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  main { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:14px; padding:14px 20px 40px; max-width:960px; margin:0 auto; }
+  a.card { display:flex; flex-direction:column; background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden; color:inherit; text-decoration:none; }
+  a.card img { width:100%; aspect-ratio:240/300; object-fit:cover; object-position:top; display:block; background:#ddd; }
+  .body { padding:10px 12px 12px; display:flex; flex-direction:column; gap:5px; }
+  .name { font-weight:700; font-size:15px; }
+  .genre { font-size:12px; color:var(--sub); }
+  .badge { align-self:flex-start; font-size:11px; font-weight:600; padding:3px 8px; border-radius:999px; }
+  .wait { background:#fff1d6; color:#8a5a00; }
+  .drop { background:#eceae6; color:#6a6f76; }
+  a.card.dropped img { filter:grayscale(1); opacity:.6; }
+  footer { text-align:center; color:var(--sub); font-size:12px; padding:0 20px 30px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>코하 게임 스튜디오</h1>
+  <p>스마트폰으로 10분 정도 플레이할 수 있는 게임 시제품(MVP) 모음입니다. 카드를 누르면 바로 플레이할 수 있어요.</p>
+</header>
+<div class="filters" id="filters"></div>
+<main id="list"></main>
+<footer>세로 화면 스마트폰에 맞춰 만들었습니다.</footer>
+<script>
+// 게임 목록. 원본은 games/INDEX.md이며, 디렉터가 배포·판정 때 함께 갱신한다.
+const GAMES = [
+  { id:'moving-day',     name:'영차영차 이삿날',     genre:'아케이드 아이들 · 이사',      status:'판정 대기' },
+  { id:'lawn-revive',    name:'싹둑싹둑 우리 동네',  genre:'아케이드 아이들 · 잔디깎기',  status:'판정 대기' },
+  { id:'frost-camp',     name:'꽁꽁 모닥불 캠프',    genre:'아케이드 아이들 · 혹한 생존', status:'판정 대기' },
+  { id:'toast-shop',     name:'해뜰참 토스트',       genre:'타이쿤 · 요리',               status:'폐기' },
+  { id:'lantern-dragon', name:'등불용 행렬',         genre:'서바이버',                    status:'판정 대기' },
+  { id:'wobbly-pottery', name:'휘청휘청 도자기 장터', genre:'아케이드 아이들 · 쌓아 나르기', status:'판정 대기' },
+  { id:'toy-topple',     name:'와르르 토이박스',     genre:'물리 퍼즐',                   status:'판정 대기' },
+];
+const FILTERS = ['전체', '판정 대기', '폐기'];
+let current = '전체';
+function render() {
+  document.getElementById('filters').innerHTML = FILTERS.map(f =>
+    `<button class="${f === current ? 'on' : ''}" data-f="${f}">${f}</button>`).join('');
+  document.getElementById('list').innerHTML = GAMES
+    .filter(g => current === '전체' || g.status === current)
+    .map(g => `<a class="card ${g.status === '폐기' ? 'dropped' : ''}" href="games/${g.id}/src/index.html">
+        <img src="thumbs/${g.id}.jpg" alt="${g.name} 화면" loading="lazy">
+        <div class="body">
+          <span class="name">${g.name}</span>
+          <span class="genre">${g.genre}</span>
+          <span class="badge ${g.status === '폐기' ? 'drop' : 'wait'}">${g.status}</span>
+        </div></a>`).join('');
+}
+document.getElementById('filters').addEventListener('click', e => {
+  const f = e.target.dataset.f; if (f) { current = f; render(); }
+});
+render();
+</script>
+</body>
+</html>
