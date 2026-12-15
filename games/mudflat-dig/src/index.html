@@ -1517,7 +1517,7 @@ function handleEvents() {
       case 'escape': popMesh.visible = false; floatText('놓쳤어요…', s.x, heightAt(s.x, s.z) + 0.9, s.z, 'msg bad', 1.2); sfx('escape'); vib(40); burst('drop', s.x, heightAt(s.x, s.z) + 0.1, s.z, 8, 1.4, 0.04, 2.5); break;
       case 'salt': saltAnim = 1; burst('salt', s.x, heightAt(s.x, s.z) + 0.9, s.z, 18, 0.4, 0.018, 0.4); sfx('salt'); vib(10); floatText(`${icHTML('salt')}솔솔`, s.x, heightAt(s.x, s.z) + 1.0, s.z, 'msg', 0.7); break;
       case 'pick': grabAnim = 1; sfx('pick'); vib(10); break;
-      case 'locked': { seenLock[e.kind] = true; lockedAnim = 1; const id = e.tool; const msg = e.kind === 'golden' ? `${UPN(id)} ${S.levelLabel(id, e.lvl)}단계가 있어야 캐요` : e.kind === 'baekhap' ? '호미 3단계가 있어야 백합을 캐요' : LOCK_TXT[id]; floatText(`${icHTML(id)} ${msg}`, s.x, heightAt(s.x, s.z) + 1.2, s.z, 'msg bad', 1.8); sfx('locked'); vib([30, 30, 30]); break; }
+      case 'locked': { seenLock[e.kind] = true; lockedAnim = 1; const id = e.tool; const msg = e.kind === 'golden' ? `${UPN(id)} ${S.levelLabel(id, e.lvl)}단계가 있어야 캐요` : e.kind === 'baekhap' ? `호미 ${S.levelLabel('hoe', e.lvl)}단계가 있어야 백합을 캐요` : LOCK_TXT[id]; floatText(`${icHTML(id)} ${msg}`, s.x, heightAt(s.x, s.z) + 1.2, s.z, 'msg bad', 1.8); sfx('locked'); vib([30, 30, 30]); break; }
       case 'noSalt': floatText(`${icHTML('salt')} 소금이 떨어졌어요`, s.x, heightAt(s.x, s.z) + 1.2, s.z, 'msg bad', 1.6); sfx('locked'); vib(30); break;
       case 'full': floatText('바구니가 가득! 뭍으로', st.p.x, 2.2, st.p.z, 'msg bad', 1.8); sfx('full'); vib([20, 40, 20]); bump($('bask')); break;
       case 'warn': sfx('warn'); vib([60, 60, 60]); floatText('물이 들어와요!', st.p.x, 2.4, st.p.z, 'msg bad', 1.6); if (!warnedOnce) { warnedOnce = true; tip("물에 닿으면 뭍으로 밀려나요. 잡은 건 그대로예요", 3.5); } break;
