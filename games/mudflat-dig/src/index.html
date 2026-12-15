@@ -983,10 +983,13 @@ function heightToNormal(W, H, hf, strength) {
 }
 const N1 = S.rng(9); const bumps = []; for (let i = 0; i < 40; i++) bumps.push([N1() * 256, N1() * 256, 6 + N1() * 18, N1() - 0.5]);
 const groundNormal = heightToNormal(256, 256, (x, y) => {
-  // sand ripple marks (wavy parallel ridges) + soft bumps; seamless on 256
-  const w = Math.sin((y + Math.sin(x / 256 * Math.PI * 4) * 7 + Math.sin(x / 256 * Math.PI * 2 + 1) * 5) / 256 * Math.PI * 2 * 14);
+  // sand ripple marks: two crossing sets of wavy ridges whose strength drifts across the tile, plus soft bumps; seamless on 256
+  const TAU = Math.PI * 2, u = x / 256, v = y / 256;
+  const w1 = Math.sin((v + Math.sin(u * TAU * 2) * 0.03 + Math.sin(u * TAU + 1) * 0.02) * TAU * 13);
+  const w2 = Math.sin((v * 0.6 + u * 0.8 + Math.sin(v * TAU * 3 + 2) * 0.025) * TAU * 9);
+  const m1 = 0.55 + 0.45 * Math.sin(u * TAU + Math.sin(v * TAU) * 1.5), m2 = 1 - m1;
   let b = 0; for (const [bx, by, r, a] of bumps) { const dx = Math.min(Math.abs(x - bx), 256 - Math.abs(x - bx)), dy = Math.min(Math.abs(y - by), 256 - Math.abs(y - by)); b += a * Math.exp(-(dx * dx + dy * dy) / (r * r)); }
-  return Math.pow(Math.abs(w), 0.7) * 1.2 + b * 2.5;
+  return (Math.pow(Math.abs(w1), 0.7) * m1 + Math.pow(Math.abs(w2), 0.7) * m2 * 0.8) * 1.1 + b * 2.5;
 }, 1.6);
 const groundDetail = canvasTex(256, 256, (g, W, H) => {
   g.fillStyle = '#E8E4DC'; g.fillRect(0, 0, W, H); const R = S.rng(13);
@@ -1012,17 +1015,19 @@ function heightAt(x, z) {
 const groundGeo = new THREE.PlaneGeometry(GW, GZ1 - GZ0, GSX, GSZ); groundGeo.rotateX(-Math.PI / 2); groundGeo.translate(0, 0, (GZ0 + GZ1) / 2);
 groundGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(groundGeo.attributes.position.count * 3), 3));
 groundGeo.setAttribute('wet', new THREE.BufferAttribute(new Float32Array(groundGeo.attributes.position.count), 1));
+groundGeo.setAttribute('rip', new THREE.BufferAttribute(new Float32Array(groundGeo.attributes.position.count), 1));
+const GRIP = { shore: 0.5, sand: 1.0, mud: 0.22, gravel: 0.35, bar: 0.85 };
 const groundUni = { uWater: { value: 30 } };
-const groundMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: groundDetail, normalMap: groundNormal, normalScale: new THREE.Vector2(0.22, 0.22), roughness: 0.85, metalness: 0.0, envMapIntensity: 1.0 });
+const groundMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: groundDetail, normalMap: groundNormal, normalScale: new THREE.Vector2(0.3, 0.3), roughness: 0.85, metalness: 0.0, envMapIntensity: 1.0 });
 groundDetail.repeat.set(GW / 3, (GZ1 - GZ0) / 3); groundNormal.repeat.set(GW / 4.5, (GZ1 - GZ0) / 4.5);
 groundMat.onBeforeCompile = sh => {
   sh.uniforms.uWater = groundUni.uWater;
-  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float wet;\nvarying float vWet;\nvarying float vWz;')
-    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWet = wet;\nvWz = (modelMatrix * vec4(position,1.0)).z;');
-  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vWet;\nvarying float vWz;\nuniform float uWater;')
-    .replace('#include <color_fragment>', '#include <color_fragment>\nfloat fresh = smoothstep(uWater - 7.0, uWater - 0.3, vWz) * step(0.0, vWz);\nfloat wetK = clamp(vWet + fresh * 0.6, 0.0, 1.0);\ndiffuseColor.rgb *= mix(1.0, 0.72, wetK * 0.8);')
-    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.12, wetK);')
-    .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n');
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float wet;\nattribute float rip;\nvarying float vWet;\nvarying float vRip;\nvarying float vWz;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWet = wet;\nvRip = rip;\nvWz = (modelMatrix * vec4(position,1.0)).z;');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vWet;\nvarying float vRip;\nvarying float vWz;\nuniform float uWater;')
+    .replace('#include <color_fragment>', '#include <color_fragment>\nfloat fresh = smoothstep(uWater - 7.0, uWater - 0.3, vWz) * step(0.0, vWz);\nfloat wetK = clamp(vWet + fresh * 0.6, 0.0, 1.0);\ndiffuseColor.rgb *= mix(1.0, 0.66, wetK * 0.85);')
+    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.07, wetK * wetK);')
+    .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(nonPerturbedNormal, normal, clamp(vRip, 0.0, 1.0)));');
 };
 function paintGround() {
   const p = groundGeo.attributes.position, col = groundGeo.attributes.color, wet = groundGeo.attributes.wet, c = new THREE.Color(), t = new THREE.Color();
@@ -1030,14 +1035,18 @@ function paintGround() {
     const x = p.getX(i), z = p.getZ(i);
     c.setRGB(0, 0, 0); let w = 0, n = 0;
     for (const [dx, dz] of [[0, 0], [0.35, 0], [-0.35, 0], [0, 0.35], [0, -0.35]]) { const g = S.groundAt(st.map, x + dx, z + dz); t.copy(GCOL[g]); c.add(t); w += GWET[g]; n++; }
-    c.multiplyScalar(1 / n); w /= n;
+    c.multiplyScalar(1 / n); w /= n; let rp = 0; for (const [dx, dz] of [[0, 0], [0.35, 0], [-0.35, 0], [0, 0.35], [0, -0.35]]) rp += GRIP[S.groundAt(st.map, x + dx, z + dz)]; rp /= 5;
+    rp *= 0.6 + 0.4 * Math.sin(x * 0.5 + z * 0.23 + st.seed) * Math.sin(z * 0.41 - x * 0.2);   // ripples come and go in patches
+    // shallow puddles left by the ebb: glassy, darker, no ripples (sky shows in them)
+    const pud = Math.max(0, Math.sin(x * 0.9 + z * 0.35 + st.seed * 1.7) * Math.sin(z * 0.62 - x * 0.27 + st.seed) - 0.62) * 5;
+    if (z > 1.5 && pud > 0) { const k = Math.min(1, pud); w = Math.max(w, k); rp *= 1 - k; c.lerp(new THREE.Color('#6A5648'), 0.2 * k); }
     const k = 0.9 + hash3(Math.round(x * 3), 0, Math.round(z * 3), 4) * 0.16 + Math.sin(x * 0.8 + z * 0.3) * 0.04; c.multiplyScalar(k);
     if (z < 0 && z > -1.2) { c.lerp(new THREE.Color('#6E6248'), 0.35 * (1 - Math.abs(z + 0.6) / 0.6)); w = 0.4; }   // wrack line
     if (z < 0) { const dry = clamp(-z / 3, 0, 1); c.lerp(GCOL.shore, dry); w *= 1 - dry; }
-    col.setXYZ(i, c.r, c.g, c.b); wet.setX(i, w);
+    col.setXYZ(i, c.r, c.g, c.b); wet.setX(i, w); groundGeo.attributes.rip.setX(i, rp);
     p.setY(i, heightAt(x, z));
   }
-  p.needsUpdate = col.needsUpdate = wet.needsUpdate = true; groundGeo.computeVertexNormals();
+  p.needsUpdate = col.needsUpdate = wet.needsUpdate = groundGeo.attributes.rip.needsUpdate = true; groundGeo.computeVertexNormals();
 }
 const ground = new THREE.Mesh(groundGeo, groundMat); ground.receiveShadow = true; scene.add(ground);
 paintGround();
@@ -1063,14 +1072,16 @@ function placePebbles() {
 placePebbles();
 
 // ---- the sea: a vertex-alpha sheet whose near edge is the tide line, plus a foam band ----
-const waterNormal = heightToNormal(256, 256, (x, y) => { let h = 0; for (let k = 1; k <= 4; k++) h += Math.sin((x * (k + 1) + y * (k * 2 - 3)) / 256 * Math.PI * 2 + k) / k + Math.sin((x * (2 - k) + y * (k + 2)) / 256 * Math.PI * 2 + k * 2) / k; return h; }, 2.2);
+const waterNormal = (() => { const R = S.rng(31), B = []; for (let i = 0; i < 160; i++) B.push([R() * 256, R() * 256, 5 + R() * 16, R() - 0.5]);
+  return heightToNormal(256, 256, (x, y) => { let h = 0; for (const [bx, by, r, a] of B) { const dx = Math.min(Math.abs(x - bx), 256 - Math.abs(x - bx)), dy = Math.min(Math.abs(y - by), 256 - Math.abs(y - by)); h += a * Math.exp(-(dx * dx + dy * dy) / (r * r)); } return h + Math.sin(y / 256 * Math.PI * 2 * 7 + Math.sin(x / 256 * Math.PI * 4) * 1.2) * 0.25; }, 3.0); })();   // wind chop: random swells + long wave rows
 const WCOLS = 72, WROWS = [0, 0.5, 1.5, 4, 12, 220], WA = [0.0, 0.6, 0.88, 0.95, 0.97, 0.98];
 const waterGeo = new THREE.BufferGeometry();
 { const n = (WCOLS + 1) * WROWS.length, pos = new Float32Array(n * 3), col = new Float32Array(n * 4), uv = new Float32Array(n * 2), idx = [];
-  for (let r = 0; r < WROWS.length; r++) for (let c = 0; c <= WCOLS; c++) { const i = r * (WCOLS + 1) + c; col.set([1, 1, 1, WA[r]], i * 4); }
+  const WC = ['#B9A887', '#8FA090', '#5E8A8C', '#3F7080', '#2F5E70', '#2A566A'].map(h => new THREE.Color(h));   // sandy shallows -> deep sea
+  for (let r = 0; r < WROWS.length; r++) for (let c = 0; c <= WCOLS; c++) { const i = r * (WCOLS + 1) + c; col.set([WC[r].r, WC[r].g, WC[r].b, WA[r]], i * 4); }
   for (let r = 0; r < WROWS.length - 1; r++) for (let c = 0; c < WCOLS; c++) { const a = r * (WCOLS + 1) + c, b = a + 1, d = a + WCOLS + 1, e = d + 1; idx.push(a, d, b, b, d, e); }
   waterGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); waterGeo.setAttribute('color', new THREE.BufferAttribute(col, 4)); waterGeo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); const nrm = new Float32Array(n * 3); for (let i = 0; i < n; i++) nrm[i * 3 + 1] = 1; waterGeo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3)); waterGeo.setIndex(idx); }
-const waterMat = new THREE.MeshStandardMaterial({ color: '#46767E', vertexColors: true, transparent: true, roughness: 0.06, metalness: 0.15, normalMap: waterNormal, normalScale: new THREE.Vector2(0.35, 0.35), depthWrite: false, envMapIntensity: 1.3 });
+const waterMat = new THREE.MeshStandardMaterial({ color: '#FFFFFF', vertexColors: true, transparent: true, roughness: 0.05, metalness: 0.1, normalMap: waterNormal, normalScale: new THREE.Vector2(0.5, 0.5), depthWrite: false, envMapIntensity: 1.3 });
 const water = new THREE.Mesh(waterGeo, waterMat); water.renderOrder = 2; scene.add(water);
 const foamTex = canvasTex(512, 64, (g, W, H) => {
   const R = S.rng(21); g.clearRect(0, 0, W, H);
@@ -1102,7 +1113,7 @@ function updateWater(wz, t) {
   foamMat.map.offset.x = t * 0.012; foam2Mat.map.offset.x = -t * 0.02; foam2Mat.opacity = 0.35 + 0.3 * Math.max(0, Math.sin(t * 1.25));
   waterNormal.offset.set(t * 0.01, -t * 0.018);
 }
-waterNormal.repeat.set(10, 10);
+waterNormal.repeat.set(1, 1);
 // UVs for the normal map: world-space x/z
 { const uv = waterGeo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, 0, 0); }
 waterMat.onBeforeCompile = sh => {
