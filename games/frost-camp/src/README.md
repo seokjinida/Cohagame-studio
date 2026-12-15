@@ -7,10 +7,14 @@
     - `<script id="gm-meta">`: 공통 메타 모듈 GameMeta. `games/_common/meta.js`와 바이트 단위로 같다(테스트 M이 확인).
     - `<script id="fc-sim">`: 순수 시뮬레이션 FCSim(DOM·three.js 없음, 시드 PRNG). **모든 수치는 맨 앞 `CFG` 블록**에 있다. 고정 맵 배치(`LAYOUT`), 봇(idle, campfire, novice, slow, efficient), 저장 변환, QA 프리셋도 여기 있다.
     - `<script type="module" id="fc-game">`: 렌더링, 플로팅 조이스틱, HUD, WebAudio 합성음, 진동, 저장, `window.__qa` 훅.
+      - 아트(`../art/direction.md`): 모든 모델은 코드로 만든 로우폴리이며 정점 색으로 칠해 물체마다 지오메트리 하나로 합친다(`part`/`merge`). 나무·바위·얼음 덩어리는 InstancedMesh(나무는 크기별 1개 + 반투명용 1개)로 그린다. `trees[i].g`, `rocks[i].g`는 화면에 없는 변환용 Object3D이고, `syncInstances()`가 매 프레임 인스턴스 행렬로 옮긴다.
+      - 얼음판·녹은 땅·불빛·눈송이 텍스처는 Canvas로 만든다. 외부 에셋 파일은 없다(`../art/ASSETS.md`).
+      - 로딩: three.js 모듈이 들어오면 50%, 장면을 만드는 단계마다 진행 막대(`#lbar`)를 올린다.
 - `test/load-sim.js` — index.html에서 GameMeta와 FCSim 블록을 꺼내 Node에서 실행한다.
 - `test/sim.test.js` — 규칙·밸런스 테스트(완료 조건 2, 8~14, 규칙 R1~R7, 돌 바구니 B1). novice·slow·efficient 각 20시드.
 - `test/harness.js` — Playwright 하네스. 가짜 origin, CDN URL을 로컬 three로 대신 줌, 390×844 터치 폰, SwiftShader WebGL. `FC_SRC=다른.html`이면 그 빌드를 연다.
 - `test/feel-shots.js` — 도끼질·줍기 손맛 비교 띠. 같은 장면(캐릭터 앞에 나무)을 첫 타격 +30/110/200ms, 줍기 +150ms에 찍는다. 이전 빌드(`FC_SRC`)와 현재 빌드를 각각 찍어 `test/shots/feel-chop-before-after.jpg`로 붙였다.
+- `test/art-shots.js` — 아트 전후 스크린샷. 390×844, deviceScaleFactor 2, 실제 터치로 타이틀·초반·중반 온기 원·눈보라·건설을 찍는다. 결과는 `../art/shots/`(`compare.jpg`가 전후 비교).
 - `test/e2e.js` — 실제 CDP 터치로 조이스틱을 끌어 플레이하며 완료 조건 1, 3~7b, 14~16과 완성 흐름, QA 반영 항목(B1 돌 바구니, B4 가득 팁, B5 라벨, B6 토스트, F1 가리는 나무 반투명·카메라 펀치·+1, T1 눈보라 불 위험)을 확인하고 핵심 동작 전후 스크린샷을 남긴다(D-009).
 
 ## 실행
@@ -22,6 +26,7 @@
 cd games/frost-camp/src
 node test/sim.test.js                      # 약 30초. --quick: 5시드, --json out.json: 수치 저장
 LIBS=/path/to/node_modules node test/e2e.js [스크린샷폴더]   # 약 2분. 기본 폴더: $TMPDIR/frost-camp-shots
+LIBS=... [FC_SRC=이전.html] node test/art-shots.js ../art/shots after|before   # 아트 전후 스크린샷
 ```
 - `LIBS`는 `three@0.170.0`이 있는 node_modules 경로다. playwright는 LIBS, 전역 설치 순으로 찾는다.
 - Chromium은 SwiftShader 옵션(`--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader`)으로 실행한다(하네스에 포함). fps는 참고값으로만 출력한다.
