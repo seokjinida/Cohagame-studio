@@ -4,6 +4,7 @@
 - `index.html` — 게임 전체(HTML 한 장). Claude 아티팩트로 그대로 게시한다.
   - three@0.170.0, cannon-es@0.20.0을 importmap으로 `cdn.jsdelivr.net`에서 불러온다. 그 외 네트워크 요청 없음.
   - 모든 수치는 스크립트 앞쪽 `CFG` 블록, 레벨 배치는 `LEVELS` 배열에 모여 있다.
+  - 그래픽은 모두 코드로 만든다(외부 이미지·모델 없음). 아트 방향은 `../art/direction.md`, 요소 목록은 `../art/ASSETS.md`. 장면 코드는 `RENDERER / SCENE`(텍스처·조명·방·스탠드), `makeDesk`/`makeBooks`/`makeBlock`/`makeRobot`, `cannon`, `burst`(파티클)에 있다. 화면 요소만 바꾸며 물리 몸체·레벨·조준·수치와는 분리되어 있다.
 - `test/harness.js` — Playwright 공통 하네스(가짜 origin으로 페이지를 띄우고, CDN URL을 로컬 npm 패키지로 대체).
 - `test/e2e.js` — 폰 에뮬레이션(390×844, 터치) 종단 테스트.
 - `test/rules.js` — 규칙·밸런스 테스트(궤적 정확도, 재질·탄, 함정 로봇, sleep, 13레벨 별 3개 재현, 업그레이드 체감: 화약 돌 파괴 횟수·예비탄 슬롯·조준경 궤적 길이).
