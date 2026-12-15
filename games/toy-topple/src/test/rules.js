@@ -69,7 +69,7 @@ function check(name, cond, extra) { console.log((cond ? 'PASS ' : 'FAIL ') + nam
     out.rewake = [zA, zB, stA];
     return out;
   });
-  check('L4 order matters: hitting the right tower first frees the alarm robot but the inward robot on top falls and stays on the desk', trap.l4b && !trap.l4.defeated && trap.l4.upright, JSON.stringify(trap.l4));
+  check('L4 order matters: hitting the right tower first frees the alarm robot but the robot on top drops onto the desk and stays', trap.l4b && !trap.l4.defeated && trap.l4.upright, JSON.stringify(trap.l4));
   check('L11 front robots woken only stay (blocked by books)', trap.l14.every(d => !d));
   check('robot sleeps after wind-up, re-woken robot walks again', trap.rewake[2] === 'sleep' && trap.rewake[1] < trap.rewake[0] - 0.3, JSON.stringify(trap.rewake));
   check('L3 blocked robot does not fall, shakes head', !trap.l4side.defeated && (trap.l4sideState === 'shake' || trap.l4sideState === 'sleep'), trap.l4sideState);
@@ -142,9 +142,21 @@ function check(name, cond, extra) { console.log((cond ? 'PASS ' : 'FAIL ') + nam
   const gh = await page.evaluate(() => { const T = __tt; T.save.upgrades.scope = 0; T.save.seenTutorial = true; const o = {}; for (const L of [4, 6, 7, 10, 12]) { T.load(L); o[L] = T.ghosts(); } T.load(1); o[1] = T.ghosts(); return o; });
   check('x-ray ghost on robots behind big books (L4 back 2, L6, L7 right, L10 book robot, L12 both), none on L1', gh[4][0] && gh[4][1] && gh[6][0] && gh[7][1] && gh[10][0] && gh[12][0] && gh[12][1] && !gh[1][0], JSON.stringify(gh));
 
+  // 6d. auto hint (rebalance): after CFG.hintAfter failed tries of a level, an arrow marks the next intended target
+  const hint = await page.evaluate(() => {
+    const T = __tt, o = {}; T.save.upgrades.scope = T.save.upgrades.powder = T.save.upgrades.spare = 0;
+    T.failTimes(3, 0); T.load(3); T.hold(true); while (T.fire(0, 0)); T.simulate(12); o.failCounted = T.hintState().fails;   // a real loss counts
+    T.failTimes(6, 1); T.load(6); o.before = T.hintState();
+    T.failTimes(6, 2); T.load(6); T.hold(true); o.on = T.hintState(); o.tip = T.ui().tip;
+    T.fire(-20, 0.5, 'wood'); T.simulate(7); o.next = T.hintState();
+    T.failTimes(6, 0); T.failTimes(3, 0);
+    return o;
+  });
+  check('auto hint: a loss counts, no hint after 1 fail, after 2 fails arrow on the alarm tower then on the second alarm', hint.failCounted === 1 && !hint.before.on && hint.on.on && hint.on.at && hint.on.at[0] === -3 && hint.tip.includes('힌트') && hint.next.at && hint.next.at[0] === 3.6, JSON.stringify(hint));
+
   // 7. level layout counts (dynamic objects) match design
   const counts = await page.evaluate(() => __tt.LEVELS.map(l => l.e.filter(e => e.t !== 'B').length));
-  const want = [4, 11, 4, 7, 14, 5, 10, 4, 4, 5, 8, 3, 7];   // L9 stone wall is a fixed (static) wall
+  const want = [4, 11, 4, 9, 14, 5, 10, 4, 4, 5, 8, 3, 7];   // L4 left alarm tower is 2 wide (rebalance)   // L9 stone wall is a fixed (static) wall
   check('dynamic object counts per level match design', JSON.stringify(counts) === JSON.stringify(want), JSON.stringify(counts));
 
   check('no console errors', errors.length === 0, errors.slice(0, 3).join(' | '));

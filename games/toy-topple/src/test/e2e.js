@@ -67,7 +67,7 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: `$
 
     // ---------- fail ----------
     await page.evaluate(() => { __tt.load(3); });
-    for (let i = 0; i < 3; i++) await page.evaluate(() => __tt.fire(0, 0.0));   // aim centre, weakest → lands short, misses
+    await page.evaluate(() => { while (__tt.fire(0, 0.0)); });   // aim centre, weakest → lands short, misses (all ammo)
     await page.waitForTimeout(8500);
     st = await page.evaluate(() => __tt.state());
     check('running out of ammo fails the level', st.phase === 'lost' && st.resultShown, st.phase);

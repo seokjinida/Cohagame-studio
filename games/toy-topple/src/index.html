@@ -267,7 +267,7 @@ const CFG = {
   gravity: -15,
   introCam: { dur: 1.3, a0: 0.62, r: 11, h: 7.5, lookY: 0.8, lookZ: -1.5 },   // level intro orbit (start angle ×π, radius, height above look point)
   cam: { y: 12.5, zOff: 11, lookY: 0.0, lookZ: -0.5, margin: 2, minW: 7, shiftY: 0.07, cannonScale: 0.8 },
-  vMin: 10, vMax: 28, dragDead: 15, dragFull: 150, yawSens: 0.25, yawMax: 25,
+  vMin: 10, vMax: 28, dragDead: 15, dragFull: 150, yawSens: 0.2, yawMax: 25,
   reload: 0.6, preview: [0.9, 1.3, 1.8], dotStep: 0.06,
   dmgK: 18, dmgV0: 2.0, stabilize: 1.0, wakeDmg: 30,
   boxExp: { r: 3.5, imp: 25, dmg: 300, delay: 0.12 },
@@ -275,6 +275,8 @@ const CFG = {
   settleSpeed: 0.15, settleMax: 6, settleMin: 0.6,
   slowScale: 0.3, slowDur: 0.8, slowZoom: 0.3, resultDelay: 0.4, failDelay: 1.0,
   comboGap: 0.5,
+  hintAfter: 2,   // auto hint: after this many failed tries of a level (this session), a yellow arrow shows the next intended target (lv.hint)
+  hintTip: '힌트: 노란 화살표를 맞혀 보세요',
   robot: { wakeR: 2.5, hitV: 2.5, walkT: 3.0, speed: 1.0, blockT: 0.5, blockD: 0.2, mass: 0.6,
            size: [0.7, 1.0, 0.7], surprise: 0.3, jumpV: 2.1, maxAccel: 6, walkFriction: 0,
            gyroK: 9, gyroYawK: 5, gyroMaxW: 7, gyroRate: 14, hopTilt: 0.9, hopV: 2.4, hopCd: 0.6, awakeMaxExtra: 3, gyroAirV: 3 },
@@ -337,30 +339,30 @@ const LEVELS = [
     e: [...GR('C','나',[0],[0.5,1.5,2.5],-1.6), R(0,3.5,-1.6,'b')] },
   { name: '태엽 로봇', W: 8, D: 5, ang: 12, ammo: [['wood', 3]], s: [1, 2], tip: '근처를 맞히면 로봇이 깨어나\n얼굴 쪽으로 걸어가요',
     e: [...GR('C','나',[-1.5,-0.5,0.5,1.5],[0.5,1.5],0), R(-1.5,0.5,-1.2,'b'), R(0,0.5,-1.2,'b'), R(1.5,0.5,-1.2,'b')] },
-  { name: '막힌 길', W: 8, D: 5, ang: 12, ammo: [['wood', 3]], s: [2, 3], tip: '로봇 앞을 막은 블록을 치워\n길을 열어 주세요',
+  { name: '막힌 길', W: 8, D: 5, ang: 12, ammo: [['wood', 4]], s: [2, 3], hint: [[-3.4,0.5,-1.6],[3.4,0.5,-1.6]], tip: '로봇 앞을 막은 블록을 치워\n길을 열어 주세요',
     e: [R(-2.0,0.5,-1.6,'l'), B('C','나',-3.4,0.5,-1.6), BK(-1.85,0.7,-1.05,1.5,1.4,0.4),
         R(2.0,0.5,-1.6,'r'), B('C','나',3.4,0.5,-1.6), BK(1.85,0.7,-1.05,1.5,1.4,0.4)] },
-  { name: '알람 블록', W: 9, D: 5, ang: 14, ammo: [['wood', 3]], s: [2, 3],
-    e: [BK(0,1.2,-0.15,2.6,2.4,2.7), R(-0.7,0.5,-2.0,'b'), R(0.7,0.5,-2.0,'b'),
-        ...GR('C','나',[-2.3],[0.5,1.5],-1.8), ...GR('C','나',[2.3],[0.5,1.5],-1.8), R(2.3,2.5,-1.8,'l')] },
+  { name: '알람 블록', W: 9, D: 5, ang: 14, pv: 1.6, ammo: [['wood', 5]], s: [2, 3], hint: [[2.3,2.5,-1.8],[-2.3,1.5,-1.8]], tip: '탑 위 로봇부터 밀어내고\n왼쪽 탑 소리로 책 뒤를 깨워요',
+    e: [BK(0,1.2,-0.15,2.6,2.4,2.7), R(-0.9,0.5,-2.0,'b'), R(0.7,0.5,-2.0,'b'),
+        ...GR('C','나',[-3.1,-2.1],[0.5,1.5],-1.8), ...GR('C','나',[2.3],[0.5,1.5],-1.8), R(2.3,2.5,-1.8,'r')] },
   // ---- 2장 유리 ----
-  { name: '유리 다리', W: 9, D: 5, ang: 12, ammo: [['wood', 3]], s: [2, 3], tip: '유리는 살짝만 맞아도 깨져요\n다리를 받친 유리를 노려요',
+  { name: '유리 다리', W: 9, D: 5, ang: 12, ammo: [['wood', 4]], s: [2, 3], hint: [[-3.5,0.5,-1.8],[3.5,0.5,-1.8]], tip: '유리는 살짝만 맞아도 깨져요\n다리를 받친 유리를 노려요',
     e: [...[-1, 1].flatMap(k => [...GR('C','유',[k * 0.5, k * 3.5],[0.5,1.5],-1.8), B('P','나',k * 2,2.2,-1.8), B('C','나',k * 3.0,2.9,-1.8), R(k * 2.0,2.9,-1.8,k < 0 ? 'l' : 'r')]),
         BK(0,1.75,-0.9,4.4,3.5,0.5)] },
-  { name: '두 번 깨우기', W: 9, D: 5, ang: 12, ammo: [['wood', 3]], s: [2, 3], tip: '태엽은 3초만 돌아요\n멈춘 곳 근처에서 한 번 더 깨워요',
-    e: [BK(0.3,1.2,-0.15,3.6,2.4,2.7), R(-1.0,0.5,-2.0,'r'), ...GR('C','나',[-3.0],[0.5,1.5],-1.8), ...GR('C','유',[3.6],[0.5,1.5],-1.8)] },
-  { name: '유리 성', W: 9, D: 5, ang: 12, ammo: [['wood', 4]], s: [3, 4],
+  { name: '두 번 깨우기', W: 9, D: 5, ang: 12, ammo: [['wood', 4]], s: [2, 3], hint: [[-3.0,1.5,-1.8],[3.6,1.5,-1.0]], tip: '태엽은 3초만 돌아요\n멈춘 곳 근처에서 한 번 더 깨워요',
+    e: [BK(0.3,1.2,-0.15,3.6,2.4,2.7), R(-1.0,0.5,-2.0,'r'), ...GR('C','나',[-3.0],[0.5,1.5],-1.8), ...GR('C','유',[3.6],[0.5,1.5],-1.0)] },
+  { name: '유리 성', W: 9, D: 5, ang: 12, ammo: [['wood', 6]], s: [3, 4], tip: '유리를 깨서 로봇을 깨우고\n멈추면 한 번 더 깨워요', hint: [[-0.5,1.5,-1.8],[-3.5,0.5,-1.8],[2.85,0.5,-1.8]],
     e: [...GR('C','유',[-3.5,-0.5],[0.5,1.5],-1.8), B('P','나',-2.0,2.2,-1.8), B('C','나',-3.0,2.9,-1.8), R(-2.0,2.9,-1.8,'l'),
         BK(-1.725,1.75,-0.9,1.05,3.5,0.5),
         R(0.7,0.5,-2.0,'r'), BK(0.8,1.2,-0.15,1.4,2.4,2.7), ...GR('C','유',[2.85],[0.5,1.5],-1.8)] },
   // ---- 3장 돌과 쇠공 ----
-  { name: '돌 문', W: 8, D: 5, ang: 12, ammo: [['wood', 2], ['steel', 1]], s: [2, 3], newAmmo: 'steel', tip: '돌은 나무공을 튕겨 내요\n쇠공이면 깨져요',
+  { name: '돌 문', W: 8, D: 5, ang: 12, ammo: [['wood', 2], ['steel', 2]], s: [2, 3], hint: [[-2.8,0.5,-1.0],[2.8,0.8,-1.3]], newAmmo: 'steel', tip: '돌은 나무공을 튕겨 내요\n쇠공이면 깨져요',
     e: [R(-1.2,0.5,-1.0,'l'), B('C','나',-2.8,0.5,-1.0), BK(-1.05,0.7,-0.45,1.4,1.4,0.4),
         R(1.2,0.5,-1.0,'r'), B('W','돌',2.8,0.8,-1.3), BK(1.05,0.7,-0.45,1.4,1.4,0.4)] },
-  { name: '담장 너머', W: 8, D: 5, ang: 35, v: [10, 13], pv: 1.3, ammo: [['wood', 3]], s: [2, 3], tip: '높이 쏘면 담장 너머로 떨어져요',
+  { name: '담장 너머', W: 8, D: 5, ang: 35, v: [10, 13], pv: 1.3, ammo: [['wood', 4]], s: [2, 3], hint: [[-3.1,0.5,-0.8],[3.1,0.5,-0.8]], tip: '높이 쏘면 담장 너머로 떨어져요',
     e: [SW(0,1.0,1.4,6,2),
         R(-1.6,0.5,-0.8,'l'), B('C','나',-3.1,0.5,-0.8), R(1.6,0.5,-0.8,'r'), B('C','나',3.1,0.5,-0.8)] },
-  { name: '돌 요새', W: 9, D: 5, ang: 14, ammo: [['wood', 2], ['steel', 1]], s: [2, 3],
+  { name: '돌 요새', W: 9, D: 5, ang: 14, ammo: [['wood', 3], ['steel', 2]], s: [2, 3], hint: [[-2.8,1.5,-1.8],[2.85,0.8,-1.6]], tip: '멈춘 로봇은 돌 벽을\n쇠공으로 깨서 다시 깨워요',
     e: [BK(0.3,1.2,-0.15,2.4,2.4,2.7), R(-0.6,0.5,-2.0,'r'), ...GR('C','나',[-2.8],[0.5,1.5],-1.8), R(-2.8,2.5,-1.8,'r'), B('W','돌',2.85,0.8,-1.6)] },
   // ---- 4장 폭죽 ----
   { name: '폭죽 상자', W: 10, D: 5, ang: 12, ammo: [['wood', 2]], s: [1, 2], tip: '빨간 폭죽 상자를 맞히면 펑!\n옆 상자도 연쇄로 터져요', mark: [[2.8,0.5,1.6]],
@@ -368,7 +370,7 @@ const LEVELS = [
         B('X','',-1.2,0.5,-1.1), B('X','',0,0.5,-1.1), B('X','',1.2,0.5,-1.1), B('X','',3.0,0.5,-1.0), B('X','',2.8,0.5,1.6)] },
   { name: '폭죽공', W: 9, D: 5, ang: 12, ammo: [['wood', 1], ['fire', 1]], s: [1, 2], newAmmo: 'fire', tip: '폭죽공은 닿자마자 터져요\n숨은 상자 앞 책에 맞혀요', mark: [[2.0,0.5,-1.4]],
     e: [BK(-0.3,1.2,-0.05,2.9,2.4,2.9), R(-0.7,0.5,-2.0,'f'), R(0.5,0.5,-2.0,'f'), B('X','',2.0,0.5,-1.4), BK(2.0,0.8,-0.65,1.4,1.6,0.5)] },
-  { name: '장난감 성채', W: 9, D: 5, ang: 12, ammo: [['wood', 1], ['steel', 1], ['fire', 1]], s: [2, 3], mark: [[2.7,0.5,-1.1]],
+  { name: '장난감 성채', W: 9, D: 5, ang: 12, ammo: [['wood', 2], ['steel', 1], ['fire', 1]], s: [2, 3], hint: [[-3.0,0.8,-1.3]], mark: [[2.7,0.5,-1.1]],
     e: [BK(0.5,1.2,0.4,1.6,2.4,2.0), R(0.2,0.5,-2.1,'f'), R(1.2,0.5,-2.1,'f'), B('X','',0.2,0.5,-1.1), B('X','',1.2,0.5,-1.1),
         BK(2.7,0.8,-0.35,1.2,1.6,0.5), B('X','',2.7,0.5,-1.1),
         R(-2.0,0.5,-1.0,'l'), B('W','돌',-3.0,0.8,-1.3), BK(-1.85,0.7,-0.45,0.9,1.4,0.4)] },
@@ -892,6 +894,8 @@ const cannon = (function () {
 
 // target markers for fire-box levels (yellow arrows bobbing over the box until the first shot)
 const markerMat = new THREE.MeshBasicMaterial({ color: 0xFFD23F, depthTest: false, transparent: true, opacity: 0.95 });
+const hintMk = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.6, 10), markerMat); hintMk.rotation.x = Math.PI; hintMk.renderOrder = 7; hintMk.visible = false; scene.add(hintMk);
+const failCount = {};   // failed tries per level index in this session (not saved)
 const markers = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.6, 10), markerMat); m.rotation.x = Math.PI; m.renderOrder = 7; m.visible = false; m.userData.p = V(0, 0, 0); scene.add(m); return m; });
 
 // =====================================================================
@@ -974,6 +978,10 @@ function loadLevel(n) {
   G.sel = G.order[0];
   cannon.powderRings.forEach((r, i) => { r.visible = i < save.upgrades.powder; });
   for (const mk of markers) mk.visible = false;
+  // auto hint targets: bind each lv.hint point to the nearest block or robot (shown one at a time, in order)
+  G.hint = (lv.hint && (failCount[n] || 0) >= CFG.hintAfter) ? lv.hint.map(q => { let best = null, bd = 0.8;
+    for (const o of [...G.blocks, ...G.robots]) { const p = o.body.position, d = Math.hypot(p.x - q[0], p.y - q[1], p.z - q[2]); if (d < bd) { bd = d; best = o; } }
+    return best && { o: best, p0: best.body.position.clone() }; }).filter(Boolean) : null;
   (lv.mark || []).forEach((q, i) => { if (markers[i]) { markers[i].userData.p = V(q[0], q[1] + 1.15, q[2]); markers[i].visible = true; } });
   cannon.g.position.set(0, 0.6, lv.D / 2 + 6.0); cannon.g.scale.setScalar(CFG.cam.cannonScale);
   cannon.pitchG.rotation.x = lv.ang * DEG; cannon.yawG.rotation.y = 0; cannon.scaleG.scale.z = 1;
@@ -1249,7 +1257,7 @@ function settleCheck(h) {
   }
 }
 function loseLevel() {
-  G.phase = 'lost'; G.endT = 0;
+  G.phase = 'lost'; G.endT = 0; failCount[G.n] = (failCount[G.n] || 0) + 1;
   SND.play('fail'); vib(120);
   // move camera out if a remaining robot is off-screen
   const left = G.robots.filter(r => !r.defeated);
@@ -1627,7 +1635,7 @@ function startLevel(n) {
   const msgs = save.fresh.map(k => CFG.upg[k].toast[save.upgrades[k]]).filter(Boolean);
   if (msgs.length) { save.fresh = []; persist(); }
   UI.toast(msgs);
-  UI.tip(G.lv.tip || '');
+  UI.tip(G.hint ? CFG.hintTip : (G.lv.tip || ''));
 }
 function showTitle() {
   mode = 'title'; hideAll(); $('title').classList.remove('hidden');
@@ -1767,6 +1775,9 @@ function syncVisuals(rdt, gdt) {
   }
   // fire-box target markers
   for (const mk of markers) { if (!mk.userData.p) continue; mk.visible = mk.visible && !G.firstShot && (G.phase === 'aim' || G.phase === 'intro'); if (mk.visible) mk.position.copy(mk.userData.p).add(V(0, 0.18 * Math.abs(Math.sin(now * 4)), 0)); }
+  // auto hint arrow over the first intended target that is still untouched (block alive and in place / robot not moved)
+  const ht = G.hint && (G.phase === 'aim' || G.phase === 'intro') ? G.hint.find(h => !h.o.dead && !h.o.defeated && h.o.body.position.distanceTo(h.p0) < 0.5) : null;
+  hintMk.visible = !!ht; if (ht) hintMk.position.set(ht.o.body.position.x, ht.o.body.position.y + 1.25 + 0.18 * Math.abs(Math.sin(now * 4)), ht.o.body.position.z);
   cannon.powderMat.emissiveIntensity = 0.6 + 0.4 * Math.sin(now * 6);
   // cannon
   cannon.yawG.rotation.y = -cannon.yaw * DEG;
@@ -1863,6 +1874,8 @@ window.__tt = {
       sleeping: world.bodies.filter(b => b.type === CANNON.Body.DYNAMIC && b.sleepState === CANNON.Body.SLEEPING).length,
       dyn: world.bodies.filter(b => b.type === CANNON.Body.DYNAMIC).length, coins: save.coins, stars: save.stars.slice(), upgrades: { ...save.upgrades } };
   },
+  hintState() { const h = G.hint && G.hint.find(h => !h.o.dead && !h.o.defeated && h.o.body.position.distanceTo(h.p0) < 0.5); return { fails: failCount[G.n] || 0, on: !!G.hint, at: h ? [h.p0.x, h.p0.y, h.p0.z].map(v => +v.toFixed(1)) : null }; },
+  failTimes(n, k) { failCount[n - 1] = k; },
   ui() { return { tip: $('tip').classList.contains('hidden') ? '' : $('tip').textContent, toast: $('toast').classList.contains('hidden') ? '' : $('toast').textContent, chips: $('upg').textContent, tray: [...$('tray').children].map(b => b.dataset.t + ':' + b.querySelector('.cnt').textContent), markers: markers.filter(m => m.visible).length }; },
   fireBoxes() { return G.blocks.filter(b => b.m === 'fire' && !b.dead).length; },
   fireBoxPos() { return G.blocks.filter(b => b.m === 'fire' && !b.dead).map(b => [b.body.position.x, b.body.position.y, b.body.position.z]); },
