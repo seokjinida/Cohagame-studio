@@ -154,6 +154,13 @@ function check(name, cond, extra) { console.log((cond ? 'PASS ' : 'FAIL ') + nam
   });
   check('auto hint: a loss counts, no hint after 1 fail, after 2 fails arrow on the alarm tower then on the second alarm', hint.failCounted === 1 && !hint.before.on && hint.on.on && hint.on.at && hint.on.at[0] === -3 && hint.tip.includes('힌트') && hint.next.at && hint.next.at[0] === 3.6, JSON.stringify(hint));
 
+  // 6e. yaw curve (B-19): linear 0.2°/px from the centre (recorded solutions = integer px from a centre start), ±25° reachable from x 300 / 90
+  const yc = await page.evaluate(SOL => { const T = __tt, C = T.CFG, f = (dx, sx) => T.dragYaw(dx, sx);
+    const solOk = Object.values(SOL).flat().every(s => { const px = -s[0] / C.yawSens; return Math.abs(px - Math.round(px)) < 1e-6 && Math.abs(f(Math.round(px), 195) - s[0]) < 1e-9; });
+    return { solOk, r: f(89, 300), l: f(-90, 90), c: f(-110, 195), mono: [...Array(86).keys()].every(d => f(d + 1, 300) < f(d, 300)) };
+  }, SOL);
+  check('yaw curve: solutions are integer-px drags from the centre, ±25° from x 300/90, monotonic', yc.solOk && yc.r === -25 && yc.l === 25 && yc.c === 22 && yc.mono, JSON.stringify(yc));
+
   // 7. level layout counts (dynamic objects) match design
   const counts = await page.evaluate(() => __tt.LEVELS.map(l => l.e.filter(e => e.t !== 'B').length));
   const want = [4, 11, 4, 9, 14, 5, 10, 4, 4, 5, 8, 3, 7];   // L4 left alarm tower is 2 wide (rebalance)   // L9 stone wall is a fixed (static) wall

@@ -8,7 +8,7 @@
 - `test/e2e.js` — 폰 에뮬레이션(390×844, 터치) 종단 테스트.
 - `test/rules.js` — 규칙·밸런스 테스트(궤적 정확도, 재질·탄, 함정 로봇, sleep, 13레벨 별 3개 재현, 업그레이드 체감: 화약 돌 파괴 횟수·예비탄 슬롯·조준경 궤적 길이).
 - `test/search.js` — 레벨별 별 3개 해법 자동 탐색(격자 탐색). 결과는 `test/solutions.json`에 옮겨 둔다.
-- `test/solutions.json` — 레벨별 별 3개 해법(yaw°, 힘 0~1, 탄 종류). 모두 정수 px 드래그로 낼 수 있는 값(yaw 0.2° 단위, 힘 1/150 단위)이다.
+- `test/solutions.json` — 레벨별 별 3개 해법(yaw°, 힘 0~1, 탄 종류). 모두 화면 가운데(좌우 여유 125px 이상)에서 시작한 정수 px 드래그로 낼 수 있는 값(yaw 0.2° 단위, 힘 1/150 단위)이다. 가장자리 근처에서 시작하면 좌우 곡선이 가팔라져 화면 끝에서 ±25°에 닿는다(`dragYaw`, B-19).
 - `test/human.js` — 사람형 봇(폰 터치 기준). 손가락 흔들림 좌우 ±20px·아래 ±18px(`JYPX`/`JPPX`), 미리 시뮬레이션하지 않고 보이는 결과(사라진 로봇, 움직인 로봇)만 보고 다음 샷을 고름, 가끔 의도 대신 로봇을 바로 겨눔(팁 없음 50%·팁 30%·튜토리얼 15%, 판마다 절반, 화살표가 보이면 0), 다음 샷까지 3.5~6초. 시드마다 클리어할 때까지 판을 반복해 첫 판 클리어율·시도 수·별 3개 비율·남은 로봇·초보 플레이 시간을 낸다. `POL=human,direct`로 같은 흔들림의 지름길(로봇 바로 겨누기)도 잰다. `DEBUG=1`이면 실패한 판의 샷을 찍는다.
 - `test/robust.js` — 손 오차 견고성 측정(QA 모델: 발사마다 yaw ±1.5°, 힘 ±0.05, 정수 px로 반올림). 정책: direct(남은 첫 로봇 조준), rdirect(남은 로봇 중 무작위 조준), box(폭죽 상자 조준), expert(기록 해법 + 남은 탄 재탐색). 환경변수 `JY`/`JP`로 오차 크기, `UPG='{"spare":1}'`로 업그레이드 상태를 바꿔 측정.
 
@@ -38,5 +38,5 @@ LIBS=/tmp/tt-libs/node_modules POL=direct,rdirect,box,expert node test/robust.js
 - `__tt.fire(yawDeg, power01, type)` 발사(yaw: +가 오른쪽, power 0~1 → 레벨 속도 범위, 기본 10~28)
 - `__tt.preview(yaw, power01)` 궤적 미리보기 점, `__tt.state()` 상태 요약, `__tt.robot(i)` 로봇 상세
 - `__tt.hold(true)` 실시간 진행 정지, `__tt.simulate(sec)` 로직을 동기로 sec초 진행(테스트용)
-- `__tt.wake(i)` 로봇 i 깨우기, `__tt.tip(i)` 로봇 i를 눕히기(일어서기 테스트용), `__tt.fireBoxPos()` 남은 폭죽 상자 위치, `__tt.unlockAll()`, `__tt.save` 저장 객체, `__tt.blocksInfo()` 블록 목록(재질·hp·위치), `__tt.ui()` 화면 표시 상태(팁·토스트·업그레이드 칩·탄 트레이·목표 표시), `__tt.scopeView(yaw, power01)` 조준경 표시(범위 원·"!" 수·걸을 길 점 수), `__tt.ghosts()` 로봇별 투시 실루엣 여부, `__tt.failTimes(n, k)` 레벨 n의 이번 실행 실패 횟수 설정, `__tt.hintState()` 자동 힌트 상태(실패 수·켜짐·화살표 대상 위치)
+- `__tt.wake(i)` 로봇 i 깨우기, `__tt.tip(i)` 로봇 i를 눕히기(일어서기 테스트용), `__tt.fireBoxPos()` 남은 폭죽 상자 위치, `__tt.unlockAll()`, `__tt.save` 저장 객체, `__tt.blocksInfo()` 블록 목록(재질·hp·위치), `__tt.ui()` 화면 표시 상태(팁·토스트·업그레이드 칩·탄 트레이·목표 표시), `__tt.scopeView(yaw, power01)` 조준경 표시(범위 원·"!" 수·걸을 길 점 수), `__tt.ghosts()` 로봇별 투시 실루엣 여부, `__tt.dragYaw(dx, sx)` 좌우 드래그 → yaw, `__tt.aimNow()` 현재 조준(yaw·힘), `__tt.failTimes(n, k)` 레벨 n의 이번 실행 실패 횟수 설정, `__tt.hintState()` 자동 힌트 상태(실패 수·켜짐·화살표 대상 위치)
 - 저장 키는 `toy-topple.v2`(버전 2). 구버전 `toy-topple.v1`은 소리 설정만 읽는다. 테스트 하네스의 `open({ initSave, initSaveKey })`로 시작 저장을 넣을 수 있다.

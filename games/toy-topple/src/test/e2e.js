@@ -57,6 +57,23 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: `$
     st = await page.evaluate(() => __tt.state());
     check('short drag cancels (no shot)', st.shots === 0);
 
+    // ---------- full yaw range from any start x (B-19) ----------
+    const yawAt = async (x0, x1) => {
+      const c = await page.context().newCDPSession(page);
+      await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y: 560 }] });
+      for (let i = 1; i <= 8; i++) { await c.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 + (x1 - x0) * i / 8, y: 560 + 12 * i }] }); await page.waitForTimeout(16); }
+      await page.waitForTimeout(120);
+      const a = await page.evaluate(() => __tt.aimNow());
+      await c.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0, y: 562 }] }); await page.waitForTimeout(60);   // back to start → cancel
+      await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await c.detach(); await page.waitForTimeout(250);
+      return a.yaw;
+    };
+    const yR = await yawAt(300, 389), yL = await yawAt(90, 0), yC = await yawAt(195, 215), yS = await yawAt(300, 320);
+    st = await page.evaluate(() => __tt.state());
+    check('drag from x=300 to the right edge reaches −25°, from x=90 to the left edge +25°', yR === -25 && yL === 25, `${yR} / ${yL}`);
+    check('fine control kept: 20px from the centre = −4°, 20px from x=300 ≤ 1.3× that', yC === -4 && yS < 0 && yS >= -5.2, `${yC} / ${yS}`);
+    check('range test drags were cancelled (no shot)', st.shots === 0, String(st.shots));
+
     // ---------- robot wake & walk ----------
     await page.evaluate(() => { __tt.load(2); __tt.hold(true); __tt.wake(0); });
     const before = await page.evaluate(() => __tt.robot(0));

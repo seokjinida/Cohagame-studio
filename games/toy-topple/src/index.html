@@ -267,7 +267,7 @@ const CFG = {
   gravity: -15,
   introCam: { dur: 1.3, a0: 0.62, r: 11, h: 7.5, lookY: 0.8, lookZ: -1.5 },   // level intro orbit (start angle ×π, radius, height above look point)
   cam: { y: 12.5, zOff: 11, lookY: 0.0, lookZ: -0.5, margin: 2, minW: 7, shiftY: 0.07, cannonScale: 0.8 },
-  vMin: 10, vMax: 28, dragDead: 15, dragFull: 150, yawSens: 0.2, yawMax: 25,
+  vMin: 10, vMax: 28, dragDead: 15, dragFull: 150, yawSens: 0.2, yawMax: 25, yawEdge: 4,   // yaw curve: 0.2°/px near the start; if the start is too close to the screen edge for ±25° at 0.2°/px, a gentle quadratic reaches ±25° at (edge − yawEdge px)
   reload: 0.6, preview: [0.9, 1.3, 1.8], dotStep: 0.06,
   dmgK: 18, dmgV0: 2.0, stabilize: 1.0, wakeDmg: 30,
   boxExp: { r: 3.5, imp: 25, dmg: 300, delay: 0.12 },
@@ -1333,9 +1333,17 @@ const aimRing = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.3, 24), new THREE.
 aimRing.visible = false; aimRing.renderOrder = 6; scene.add(aimRing);
 // Per-level launch speed range (steep levels use a narrower range so the whole drag is useful)
 function shotSpeed(t) { const r = (G && G.lv.v) || [CFG.vMin, CFG.vMax]; return lerp(r[0], r[1], t); }
-function aimValues(dx, dy) {
+// Sideways drag → yaw (B-19). Linear yawSens °/px while the room to the screen edge (in the drag direction) allows ±yawMax;
+// otherwise yaw = s·d + c·d² with c chosen so the edge (minus yawEdge px) reaches yawMax. Slope stays ≈ s for small drags.
+function dragYaw(dx, sx) {
+  const s = CFG.yawSens, d = Math.abs(dx), full = CFG.yawMax / s;
+  const room = Math.max(20, (dx > 0 ? viewW - sx : sx) - CFG.yawEdge);
+  const y = room >= full ? s * d : s * d + (CFG.yawMax - s * room) / (room * room) * d * d;
+  return -Math.sign(dx) * Math.min(CFG.yawMax, y);
+}
+function aimValues(dx, dy, sx = aim.sx) {
   const t = clamp((dy - CFG.dragDead) / CFG.dragFull, 0, 1);
-  return { t, v: shotSpeed(t), yaw: clamp(-dx * CFG.yawSens, -CFG.yawMax, CFG.yawMax), ok: dy >= CFG.dragDead };
+  return { t, v: shotSpeed(t), yaw: dragYaw(dx, sx), ok: dy >= CFG.dragDead };
 }
 const _ray = new CANNON.RaycastResult();
 function computePreview(yaw, v) {
@@ -1692,7 +1700,7 @@ function updateAim(rdt) {
     if (t < 0.2) { al = t / 0.2; } else if (t < 1.0) k = easeInOut((t - 0.2) / 0.8); else if (t < 1.3) k = 1; else { k = 1; al = 1 - (t - 1.3) / 0.3; }
     const dy = k * 120, dx = k * 10;
     drawFinger(x0 + dx, y0 + dy, al * 0.8, true);
-    const a = aimValues(dx, dy);
+    const a = aimValues(dx, dy, x0);
     if (a.ok) { showPreview(a.yaw, a.v, al); showing = true; cannon.yaw = a.yaw; cannon.power = a.t; drawGauge(a.t, al * 0.8); }
     else { hidePreview(); cannon.yaw = 0; cannon.power = 0; }
   }
@@ -1881,6 +1889,8 @@ window.__tt = {
   fireBoxPos() { return G.blocks.filter(b => b.m === 'fire' && !b.dead).map(b => [b.body.position.x, b.body.position.y, b.body.position.z]); },
   blocksInfo() { return G.blocks.map(b => ({ t: b.t, m: b.m, dead: b.dead, hp: Math.round(b.hp), p: [b.body.position.x, b.body.position.y, b.body.position.z].map(v => +v.toFixed(2)) })); },
   balls() { return G.balls.filter(b => !b.dead).map(b => [b.body.position.x, b.body.position.y, b.body.position.z]); },
+  dragYaw(dx, sx) { return dragYaw(dx, sx); },
+  aimNow() { return { active: aim.active, yaw: +cannon.yaw.toFixed(2), power: +cannon.power.toFixed(3) }; },
   scopeView(yaw, power01) { showPreview(yaw, shotSpeed(power01)); const r = { ring: scopeRing.visible, excl: scopeExcl.filter(e => e.visible).length, path: pathDots.filter(d => d.visible).length, pathOff: pathDots.some(d => d.visible && d.material === pathMatGo) }; hidePreview(); return r; },
   ghosts() { updateCamera(0); return G.robots.map(r => !r.defeated && robotOccluded(r.body.position)); },
   unlockAll() { for (let i = 0; i < NLV; i++) save.stars[i] = Math.max(save.stars[i], 1); },
