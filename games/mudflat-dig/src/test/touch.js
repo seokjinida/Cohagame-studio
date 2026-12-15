@@ -4,7 +4,7 @@
 // Usage: LIBS=/path/to/node_modules node test/touch.js [dir] [tides]
 const fs = require('fs'), path = require('path');
 const H = require('./harness');
-const OUT = process.argv[2] || path.join(__dirname, 'shots', 'touch');
+const OUT = process.argv[2] || path.join(require('os').tmpdir(), 'mudflat-dig-touch');
 const TIDES = +(process.argv[3] || 2);
 fs.mkdirSync(OUT, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));

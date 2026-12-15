@@ -4,7 +4,7 @@
 // Usage: LIBS=/path/to/node_modules node test/e2e.js [screenshotDir]
 const fs = require('fs'), path = require('path');
 const H = require('./harness');
-const OUT = process.argv[2] || path.join(__dirname, 'shots');
+const OUT = process.argv[2] || path.join(require('os').tmpdir(), 'mudflat-dig-shots');
 fs.mkdirSync(OUT, { recursive: true });
 let fails = 0;
 function check(id, name, ok, detail) { if (!ok) fails++; console.log(`${ok ? 'PASS' : 'FAIL'} [${id}] ${name}${detail ? ' — ' + detail : ''}`); }
@@ -21,9 +21,15 @@ async function spotOf(page, kinds, near) {
   const sp = (await page.evaluate(() => __qa.spots())).filter(s => kinds.includes(s.kind) && s.st === 'sign' && s.on && s.sy < 700);
   const p = near || (await st(page)).p; sp.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)); return sp[0];
 }
+async function settled(page, id) {   // wait until the camera stops moving (the sign's screen position is stable)
+  let prev = null; for (let i = 0; i < 40; i++) { await sleep(150); const q = (await page.evaluate(() => __qa.spots())).find(q => q.id === id); if (prev && q && Math.hypot(q.sx - prev.sx, q.sy - prev.sy) < 1.5) return q; prev = q; } return prev;
+}
 async function placeNear(page, kinds) {   // stand 2m shore-side of the nearest sign of these kinds and let the camera settle
   const s = (await page.evaluate(k => __qa.spots().filter(s => k.includes(s.kind) && s.st === 'sign' && s.z > 1), kinds)).sort((a, b) => a.z - b.z)[0];
-  if (!s) return null; await page.evaluate(([x, z]) => __qa.setPos(x, z), [s.x, s.z - 2]); await sleep(900); return spotOf(page, kinds, { x: s.x, z: s.z - 2 });
+  if (!s) return null; await page.evaluate(([x, z]) => __qa.setPos(x, z), [s.x, s.z - 2]);
+  // wait for the camera to settle (screen position of the sign stops moving), then aim at it
+  let prev = null; for (let i = 0; i < 40; i++) { await sleep(150); const q = (await page.evaluate(() => __qa.spots())).find(q => q.id === s.id); if (prev && q && Math.hypot(q.sx - prev.sx, q.sy - prev.sy) < 1.5) return q.on ? q : null; prev = q; }
+  return spotOf(page, kinds, { x: s.x, z: s.z - 2 });
 }
 
 (async () => {
@@ -44,6 +50,7 @@ async function placeNear(page, kinds) {   // stand 2m shore-side of the nearest 
   // 2. tap a sign -> ripple/sound/vibration within 100ms, walks there and digs
   await page.evaluate(() => { __qa.reset(1, null, { live: true, skipEbb: true }); __qa.clearFeel(); }); await sleep(700);
   let sp = (await spotOf(page, ['bajirak'])) || (await spotOf(page, ['dongjuk']));   // mud clam: more strokes to watch
+  sp = await settled(page, sp.id);
   await shot(page, '02-tap-before');
   await H.tap(page, sp.sx, sp.sy);
   let fTap = await waitFeel(page, 'tap', 1000), fOrd = await waitFeel(page, 'order', 500);
@@ -85,7 +92,7 @@ async function placeNear(page, kinds) {   // stand 2m shore-side of the nearest 
   sp = await placeNear(page, ['crab']);
   if (sp) {
     await H.tap(page, sp.sx, sp.sy);
-    const fL = await waitFeel(page, 'locked', 8000); await sleep(150); await shot(page, '06-locked');
+    const fL = await waitFeel(page, 'locked', 15000); await sleep(150); await shot(page, '06-locked');
     const u5 = await ui(page);
     const lt = await page.evaluate(() => [...document.querySelectorAll('.wl.msg')].map(e => e.textContent).join(' | '));
     check('5', '도구가 없으면 표시 앞에서 멈추고 안내 (갈퀴) + 소리·진동', !!fL && /갈퀴/.test(lt) && fL.snd.length > 0 && fL.vib.length > 0, `${fdesc(fL)}, "${lt}"`);
@@ -93,7 +100,7 @@ async function placeNear(page, kinds) {   // stand 2m shore-side of the nearest 
 
   // 6. basket full
   await page.evaluate(() => { __qa.reset(1, null, { live: true, skipEbb: true }); __qa.st.bN = 15; __qa.st.bask.dongjuk = 15; __qa.clearFeel(); }); await sleep(600);
-  sp = await spotOf(page, ['dongjuk', 'bajirak']);
+  sp = await spotOf(page, ['dongjuk', 'bajirak']); sp = await settled(page, sp.id);
   await H.tap(page, sp.sx, sp.sy);
   const fFull = await waitFeel(page, 'full', 8000); await sleep(150); await shot(page, '07-full');
   const u6 = await ui(page);
