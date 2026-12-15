@@ -24,7 +24,7 @@ const hyp = Math.hypot;
 function runHuman(seed) {
   const st = S.create(seed), R = S.rng(seed * 7919 + 5), rr = (a, b) => a + R() * (b - a);
   const know = {}, lockKnown = {}; let wait = 8, visits = 0, shopT = -1, popT = null, popMiss = false, tapMode = false, nextTap = 0, homeAt = null, ignoreWarn = false, warnSeen = false;
-  const marks = [0], log = [];
+  const marks = [0], log = []; let orderTide = -1;
   const mark = (t, what) => { marks.push(t); if (process.env.VERBOSE) log.push(Math.round(t) + ' ' + what); };
   const visible = s => { const dz = s.z - st.p.z; return dz < 15 && dz > -5 && Math.abs(s.x - st.p.x * 0.75) < 7.5; };
   while (!st.complete && st.t < 2400) {
@@ -76,14 +76,13 @@ function runHuman(seed) {
       }
     }
     S.step(st, C.dt);
-    if (process.env.TRACE) { const [a, b] = process.env.TRACE.split(",").map(Number); if (st.t > a && st.t < b) for (const e of st.events) if (!["stroke"].includes(e.type)) console.log(st.t.toFixed(1), e.type, e.kind || e.id || "", "p", st.p.x.toFixed(1), st.p.z.toFixed(1), "w", S.waterZ(st).toFixed(1), "b", st.bN, JSON.stringify(S.missing(st, S.goal(st).id === "golden" ? "hoe" : S.goal(st).id, true))); }
     for (const e of st.events) {
       if (e.type === 'digStart') { tapMode = R() < 0.4; nextTap = st.t + 0.5; }
       if (e.type === 'catch') { if (e.first) mark(st.t, 'new ' + e.kind); know[e.kind] = true; }
       if (e.type === 'locked') lockKnown[e.kind] = true;
       if (e.type === 'buy') mark(st.t, 'buy ' + e.id + e.lvl);
       if (e.type === 'afford') mark(st.t, 'afford ' + e.id);
-      if (e.type === 'orderDone') mark(st.t, 'order ' + e.kind);
+      if (e.type === 'orderDone' && orderTide !== st.tide) { orderTide = st.tide; mark(st.t, 'order ' + e.kind); }   // an order counts at most once per tide
       if (e.type === 'needMet') mark(st.t, 'met ' + e.kind);
       if (e.type === 'tideStart' && e.reveal) mark(st.t, 'reveal ' + e.tide);
       if (e.type === 'golden') mark(st.t, 'golden');
@@ -99,10 +98,10 @@ function runHuman(seed) {
 }
 if (require.main === module) {
   const rows = []; for (let s = FIRST; s < FIRST + N; s++) { const r = runHuman(s); rows.push(r); console.log(`seed ${s}: ${r.done ? 'done' : 'NOT DONE'} ${r.min} min, tides ${r.tides}, max gap ${r.gap}s (at ${r.gapAt}s), swept ${r.swept}, missed grabs ${r.missed}, buys ${r.buys}, orders ${r.orders}`); if (process.env.VERBOSE) console.log('  ' + r.log.join(' | ')); }
-  const mins = rows.map(r => r.min).sort((a, b) => a - b), med = mins[N >> 1];
+  const mins = rows.map(r => r.min).sort((a, b) => a - b), med = +(N % 2 ? mins[N >> 1] : (mins[N / 2 - 1] + mins[N / 2]) / 2).toFixed(2);
   const gapOK = rows.filter(r => r.gap <= 45).length;
   console.log(`human novice: median ${med} min (range ${mins[0]}–${mins[N - 1]}), done ${rows.filter(r => r.done).length}/${N}, max gap ≤45 s in ${gapOK}/${N} seeds (worst ${Math.max(...rows.map(r => r.gap))} s)`);
   if (OUT) fs.writeFileSync(OUT, JSON.stringify({ median: med, gapOK, rows }, null, 1));
   process.exit(med >= 9.5 && med <= 12.5 && gapOK >= 18 && rows.every(r => r.done) ? 0 : 1);
 }
-module.exports = { runHuman };
+module.exports = { runHuman, S };

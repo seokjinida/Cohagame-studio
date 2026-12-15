@@ -24,14 +24,14 @@ async function tapKind(page, kinds) {
   await until(page, () => __qa.state().act && __qa.state().act.type === 'dig', 8000);
   await sleep(500); await shot(page, '2-dig');
   // mid game: gravel and deep mud, tide rolling in
-  await page.evaluate(() => { __qa.reset(3, 'mid', { live: true, skipEbb: true }); __qa.setPos(-2.5, 12); __qa.setTT(__qa.sim.CFG.tide.still + 6); });
+  await page.evaluate(() => { __qa.reset(3, 'mid', { live: true, skipEbb: true }); __qa.setPos(-2.5, __qa.sim.CFG.bands[1] - 1); __qa.setTT(__qa.sim.CFG.tide.still + 6); });
   await sleep(1500); await shot(page, '3-tide');
   // shop with upgraded looks
-  await page.evaluate(() => { __qa.reset(2, 'rich', { live: true, skipEbb: true }); __qa.setLv({ basket: 2, boots: 2, salt: 1, hoe: 1 }); __qa.setPos(0, 1.5); });
+  await page.evaluate(() => { __qa.reset(2, 'rich', { live: true, skipEbb: true }); __qa.setLv({ basket: 4, boots: 4, salt: 2, hoe: 2 }); __qa.setPos(0, 1.5); });
   const hb = (await page.evaluate(() => __qa.ui())).home; await H.tap(page, hb.cx, hb.cy);
   await until(page, () => __qa.ui().shopOpen, 8000); await sleep(900); await shot(page, '4-shop');
   // sari: the golden clam on the far sandbar
-  await page.evaluate(() => { __qa.reset(5, 'sari', { live: true, skipEbb: true }); __qa.setLv({ boots: 3 }); __qa.setPos(0, 27); });
+  await page.evaluate(() => { __qa.reset(5, 'sari', { live: true, skipEbb: true }); __qa.setLv({ boots: 6 }); __qa.setPos(0, __qa.sim.CFG.golden.z - 6); });
   await sleep(1500); await shot(page, '5-golden');
   console.log(JSON.stringify({ tag: TAG, errors }));
   await browser.close();

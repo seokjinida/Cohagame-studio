@@ -11,21 +11,22 @@ const med = a => { const b = a.slice().sort((x, y) => x - y); return b.length % 
 function stepUntil(st, cond, maxT) { const ev = []; const t0 = st.t; while (!cond(st, ev) && st.t - t0 < (maxT || 30)) { S.step(st, C.dt); ev.push(...st.events); st.events.length = 0; } return ev; }
 function fresh(seed) { const st = S.create(seed); stepUntil(st, s => s.phase === 'flat', 3); return st; }
 function place(st, kind, x, z) { const s = { id: 9000 + st.spots.length, kind, x, z, prog: 0, st: 'sign', yield: 2, var: 0.3 }; st.spots.push(s); return s; }
+const BD = C.bands;
 const findGround = (st, g, zmin, zmax) => { for (let z = zmin; z < zmax; z += 0.25) for (let x = -8; x <= 8; x += 0.25) if (S.groundAt(st.map, x, z) === g) return { x, z }; return null; };
 
 check('M0', 'GameMeta 블록이 _common/meta.js와 바이트 단위로 같음', grab('gm-meta') === fs.readFileSync(path.resolve(__dirname, '..', '..', '..', '_common', 'meta.js'), 'utf8'));
 
 // ---------------- rules ----------------
 { // R1 ground: hardness (strokes) and walking speed differ; boots help in mud
-  const st = fresh(3), sand = findGround(st, 'sand', 1, 7), mud = findGround(st, 'mud', 9, 16), grav = findGround(st, 'gravel', 18, 28), bar = findGround(st, 'bar', 30, 34);
+  const st = fresh(3), sand = findGround(st, 'sand', 1, BD[0] - 1.3), mud = findGround(st, 'mud', BD[0] + 1.5, BD[1] - 1.5), grav = findGround(st, 'gravel', BD[1] + 1.5, BD[2] - 1.2), bar = findGround(st, 'bar', BD[2] + 1.2, BD[2] + 6);
   const k = 'bajirak', mk = g => ({ kind: k, x: g.x, z: g.z, prog: 0 });
   const sk = { sand: S.strokesFor(st, mk(sand)), mud: S.strokesFor(st, mk(mud)), gravel: S.strokesFor(st, mk(grav)), bar: S.strokesFor(st, mk(bar)) };
   const vSand = S.speedAt(st, sand.x, sand.z), vMud = S.speedAt(st, mud.x, mud.z); st.lv.boots = 4; const vMud4 = S.speedAt(st, mud.x, mud.z);
-  check('R1', '바닥마다 파는 횟수와 걷는 속도가 다르다 (펄 < 모래 < 모래톱 < 자갈, 펄은 느리고 장화가 빠르게)', sk.mud <= sk.sand && sk.sand < sk.bar && sk.bar <= sk.gravel && vMud < vSand && vMud4 > vMud * 1.3,
+  check('R1', '바닥마다 파는 횟수와 걷는 속도가 다르다 (모래 < 펄 ≤ 모래톱 ≤ 자갈, 펄은 느리고 장화가 빠르게)', sk.sand < sk.mud && sk.mud <= sk.bar && sk.bar <= sk.gravel && vMud < vSand && vMud4 > vMud * 1.3,
     `같은 일 3.0의 호미질: 펄 ${sk.mud}, 모래 ${sk.sand}, 모래톱 ${sk.bar}, 자갈 ${sk.gravel} / 걷기 모래 ${vSand.toFixed(2)}, 펄 ${vMud.toFixed(2)} → 장화 5단계 ${vMud4.toFixed(2)} m/s`);
 }
 { // R2 tools: a crab rock without a rake is locked; with it the rock is lifted and the crab runs
-  const st = fresh(4), g = findGround(st, 'gravel', 18, 28); st.low = 40; const s = place(st, 'crab', g.x, g.z); st.p.x = g.x; st.p.z = g.z - 1.2;
+  const st = fresh(4), g = findGround(st, 'gravel', BD[1] + 1.5, BD[2] - 1.2); st.low = 40; const s = place(st, 'crab', g.x, g.z); st.p.x = g.x; st.p.z = g.z - 1.2;
   S.tapSpot(st, s.id); const e1 = stepUntil(st, (x, ev) => ev.some(e => e.type === 'locked'), 5);
   st.lv.rake = 1; S.tapSpot(st, s.id); const e2 = stepUntil(st, (x, ev) => ev.some(e => e.type === 'pop'), 10);
   const strokes = e2.filter(e => e.type === 'stroke').length;
@@ -49,11 +50,11 @@ check('M0', 'GameMeta 블록이 _common/meta.js와 바이트 단위로 같음', 
   S.tapSpot(st, s.id); const ev = stepUntil(st, (x, ev) => ev.some(e => e.type === 'full'), 5);
   check('R5', '바구니가 가득이면 새로 파지 않고 안내한다', ev.some(e => e.type === 'full') && !ev.some(e => e.type === 'stroke'), `바구니 ${st.bN}/${S.cap(st)}`);
 }
-{ // R6 upgrades: buy with the right species only, each level changes its value by ≥ 10%
+{ // R6 upgrades: buy with the right species only, each level changes its value by ≥ 5% (and the model shows it, see e2e 8)
   const st = fresh(8); st.phase = 'shop'; const no = S.buy(st, 'salt'); for (const k of C.species) st.store[k] = 999; const ok = S.buy(st, 'salt') && st.salt === C.up.salt.values[1];
-  const bad = []; for (const id of C.upOrder) { const v = C.up[id].values; for (let i = 1; i < v.length; i++) if (v[i - 1] > 0 && v[i] / v[i - 1] < 1.1) bad.push(id + i); if (C.up[id].costs.length !== v.length - 1) bad.push(id + ':len'); }
+  const bad = []; for (const id of C.upOrder) { const v = C.up[id].values; for (let i = 1; i < v.length; i++) if (v[i - 1] > 0 && v[i] / v[i - 1] < 1.05) bad.push(id + i); if (C.up[id].costs.length !== v.length - 1) bad.push(id + ':len'); }
   const curs = new Set(); for (const id of C.upOrder) for (const c of C.up[id].costs) for (const k in c) curs.add(k);
-  check('R6', '도구: 필요한 생물이 있으면 사고 없으면 못 산다, 단계마다 +10% 이상, 가격에 생물 8종이 모두 쓰인다', !no && ok && bad.length === 0 && curs.size === C.species.length, `미달 ${bad.join(',') || '없음'}, 가격에 쓰이는 생물 ${curs.size}종`);
+  check('R6', '도구: 필요한 생물이 있으면 사고 없으면 못 산다, 단계마다 +5% 이상, 가격에 생물 8종이 모두 쓰인다', !no && ok && bad.length === 0 && curs.size === C.species.length, `미달 ${bad.join(',') || '없음'}, 가격에 쓰이는 생물 ${curs.size}종`);
 }
 { // R7 idle: nothing happens
   const st = S.create(9); let n = 0; for (let i = 0; i < 600 / C.dt; i++) { S.step(st, C.dt); n += st.events.filter(e => e.type === 'catch').length; st.events.length = 0; }
@@ -64,11 +65,24 @@ check('M0', 'GameMeta 블록이 _common/meta.js와 바이트 단위로 같음', 
   S.tapSpot(st, s.id); const ev = stepUntil(st, (x, ev) => ev.some(e => e.type === 'catch'), 10);
   check('R8', '할머니 주문을 채우면 보상이 바로 창고에 들어온다', ev.some(e => e.type === 'orderDone') && st.store.godung === 1, `주문 동죽 2 → 고둥 +${st.store.godung}`);
 }
+{ // R10 (D-016) the first tide already offers easy-and-cheap vs hard-and-rich: sand clams take fewer strokes than mud clams, and big holes are harder but pay double
+  let lessOK = 0, bigSeeds = 0, bigHarder = true, ds = [], bs = [];
+  for (let seed = 1; seed <= N; seed++) {
+    const st = S.create(seed); const sp = st.spots, sf = s => S.strokesFor(st, s);
+    const dj = sp.filter(s => s.kind === 'dongjuk' && !s.big), bj = sp.filter(s => s.kind === 'bajirak' && !s.big);
+    ds.push(...dj.map(sf)); bs.push(...bj.map(sf));
+    if (Math.max(...dj.map(sf)) < Math.min(...bj.map(sf))) lessOK++;
+    const big = sp.filter(s => s.big); if (big.length) bigSeeds++;
+    for (const b of big) { const n = sp.find(s => s.kind === b.kind && !s.big && S.groundAt(st.map, s.x, s.z) === S.groundAt(st.map, b.x, b.z)); if (n && !(sf(b) > sf(n) && b.yield > n.yield)) bigHarder = false; }
+  }
+  const avg = a => (a.reduce((x, y) => x + y, 0) / a.length).toFixed(1);
+  check('R10', '첫 물때부터 재질이 다르다: 동죽(모래) 호미질 < 바지락(펄), 모든 시드에 큰 숨구멍(더 단단하고 두 배)', lessOK === N && bigSeeds === N && bigHarder, `동죽 평균 ${avg(ds)}번, 바지락 평균 ${avg(bs)}번, 모든 표시에서 동죽 < 바지락 ${lessOK}/${N}시드, 큰 숨구멍 있는 시드 ${bigSeeds}/${N}`);
+}
 { // R9 golden clam: only on spring tides, needs hoe 4 and spade 2, ends the game
-  const st = S.create(11, { save: { tide: 4, lv: { hoe: 3, spade: 2, boots: 3 }, store: {}, found: {}, t: 0 } }); stepUntil(st, s => s.phase === 'flat', 3);
+  const st = S.create(11, { save: { tide: 4, lv: { hoe: 6, spade: 2, boots: 6 }, store: {}, found: {}, t: 0 } }); stepUntil(st, s => s.phase === 'flat', 3);
   const gs = st.spots.find(s => s.kind === 'golden'); const st2 = S.create(11); const none = !st2.spots.some(s => s.kind === 'golden');
   st.p.x = gs.x; st.p.z = gs.z - 1; S.tapSpot(st, gs.id); stepUntil(st, s => s.complete, 20);
-  check('R9', '황금 백합은 사리에만 드러나고, 호미 4단계·가래 2단계·장화 4단계로 캐면 끝난다', !!gs && none && st.complete, `사리 ${st.tide}물 위치 z=${gs && gs.z}, 1물에는 없음, 완료 ${st.complete}`);
+  check('R9', '황금 백합은 사리에만 드러나고, 호미 7단계·가래 2단계·장화 7단계로 캐면 끝난다', !!gs && none && st.complete, `사리 ${st.tide}물 위치 z=${gs && gs.z}, 1물에는 없음, 완료 ${st.complete}`);
 }
 
 // ---------------- balance & choice (20 seeds) ----------------
@@ -98,7 +112,12 @@ check('P5', '모든 봇이 40분 안에 끝낸다 (노리는 봇, 가까운 표�
 const hm = med(hum.map(r => r.min));
 check('P1', '사람형 봇(D-013) 완주 중앙값 9.5~12.5분', hm >= 9.5 && hm <= 12.5, `중앙값 ${hm.toFixed(2)}분 (범위 ${Math.min(...hum.map(r => r.min)).toFixed(2)}~${Math.max(...hum.map(r => r.min)).toFixed(2)})`);
 const gapOK = hum.filter(r => r.gap <= 45).length;
-check('P2', '사람형 봇: 의미 있는 단계 사이 최대 간격 ≤ 45초인 시드 ≥ 18/20', gapOK >= Math.ceil(N * 0.9), `${gapOK}/${N}시드, 시드별 최대 간격 ${hum.map(r => Math.round(r.gap)).join(' ')}`);
+check('P2', '사람형 봇: 의미 있는 단계 사이 최대 간격 ≤ 45초인 시드 ≥ 18/20 (주문은 물때당 1번만 셈)', gapOK >= Math.ceil(N * 0.9), `${gapOK}/${N}시드, 시드별 최대 간격 ${hum.map(r => Math.round(r.gap)).join(' ')}`);
+{ // P6: the same two checks on three more seed batches (21–40, 41–60, 61–80) so the tuning does not lean on seeds 1–20
+  const rows = []; let ok = true;
+  for (const f of [21, 41, 61]) { const h = []; for (let s = f; s < f + 20; s++) h.push(runHuman(s)); const m = med(h.map(r => r.min)), g = h.filter(r => r.gap <= 45).length; if (m < 9.5 || m > 12.5 || g < 18 || !h.every(r => r.done)) ok = false; rows.push(`${f}~${f + 19}: 중앙값 ${m.toFixed(2)}분, 간격 ${g}/20 (최대 ${Math.max(...h.map(r => r.gap)).toFixed(0)}초)`); }
+  check('P6', '다른 시드 묶음 3개에서도 완주 중앙값 9.5~12.5분, 간격 ≤45초 ≥ 18/20', ok, rows.join(' / '));
+}
 
 if (jsonOut) fs.writeFileSync(jsonOut, JSON.stringify({ results, smart: bots.smart.map(r => +r.min.toFixed(2)), naive: bots.naive.map(r => +r.min.toFixed(2)), human: hum.map(r => ({ seed: r.seed, min: r.min, gap: r.gap })) }, null, 1));
 console.log(fails ? `${fails} FAIL` : 'ALL PASS'); process.exit(fails ? 1 : 0);

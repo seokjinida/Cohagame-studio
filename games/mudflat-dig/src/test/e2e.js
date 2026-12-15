@@ -137,7 +137,7 @@ async function placeNear(page, kinds) {   // stand 2m shore-side of the nearest 
   check('9', '"다음 물때 ▶" → 물이 더 멀리 빠지고 새 표시', !!nt && (await st(page)).low > 17, `tide ${t0}→${(await st(page)).tide}, low ${(await st(page)).low}`);
 
   // 10. golden clam ending
-  await page.evaluate(() => { __qa.reset(5, 'sari', { live: true, skipEbb: true }); __qa.setLv({ boots: 3 }); __qa.setTimeScale(2); __qa.clearFeel(); });
+  await page.evaluate(() => { __qa.reset(5, 'sari', { live: true, skipEbb: true }); __qa.setLv({ boots: 6 }); __qa.setTimeScale(2); __qa.clearFeel(); });
   sp = await placeNear(page, ['golden']);
   if (sp) {
     await shot(page, '13-golden-before');
@@ -149,7 +149,31 @@ async function placeNear(page, kinds) {   // stand 2m shore-side of the nearest 
   } else check('10', '황금 백합 → 완료', false, 'no golden sign on screen');
   await page.evaluate(() => __qa.setTimeScale(1));
 
-  // 11. performance and console
+  // 11. B-10: standing on the beach, the button opens the stall without walking out first
+  await page.evaluate(() => { __qa.reset(2, 'rich', { live: true, skipEbb: true }); __qa.clearFeel(); }); await sleep(500);
+  const u11 = await ui(page), homeTxt = await page.textContent('#home'); await H.tap(page, u11.home.cx, u11.home.cy);
+  const beachShop = await until(page, () => __qa.ui().shopOpen, 3000);
+  check('11', '물때 시작 때 뭍에 서 있어도 "좌판" 버튼으로 바로 좌판이 열림', !!beachShop && /좌판/.test(homeTxt), `버튼 "${homeTxt}", shop ${!!beachShop}`);
+  // 12. B-05: a phone turned sideways shows the rotate overlay and the tide waits
+  await page.evaluate(() => { __qa.reset(1, null, { live: true, skipEbb: true }); }); await sleep(300);
+  await page.setViewportSize({ width: 844, height: 390 }); await sleep(400);
+  const t12a = (await st(page)).t; await sleep(1200); const t12b = (await st(page)).t;
+  const rotVis = await page.evaluate(() => getComputedStyle(document.getElementById('rotate')).display !== 'none');
+  await shot(page, '16-landscape');
+  await page.setViewportSize({ width: 390, height: 844 }); await sleep(600);
+  const rotHid = await page.evaluate(() => getComputedStyle(document.getElementById('rotate')).display === 'none'), t12c = (await st(page)).t;
+  check('12', '폰을 가로로 돌리면 "세로로 돌려 주세요" 화면, 그동안 물때가 멈춤, 세로로 돌아오면 이어짐', rotVis && Math.abs(t12b - t12a) < 0.05 && rotHid && t12c > t12b, `가로 안내 ${rotVis}, 가로 동안 시간 ${t12a.toFixed(2)}→${t12b.toFixed(2)}, 세로 복귀 ${rotHid}, ${t12c.toFixed(2)}`);
+  // 13. B-01: a catch is saved right away; closing mid-tide keeps it
+  await page.evaluate(() => { __qa.reset(1, null, { live: true, skipEbb: true }); __qa.clearFeel(); }); await sleep(300);
+  sp = await spotOf(page, ['dongjuk', 'bajirak']); sp = await settled(page, sp.id); await H.tap(page, sp.sx, sp.sy);
+  await waitFeel(page, 'catch', 12000); const caught = (await st(page)).bN;
+  await page.reload(); await page.waitForFunction(() => window.__mdReady === true, null, { timeout: 30000 });
+  const rec = await page.evaluate(() => document.getElementById('rec').textContent);
+  await H.tap(page, 195, 560); await sleep(500);
+  const S13 = await st(page), kept = Object.values(S13.store).reduce((a, b) => a + b, 0);
+  check('13', '물때 도중에 닫았다 열어도 잡은 것이 창고에 남음 (잡을 때마다 저장)', caught > 0 && kept >= caught, `닫기 전 바구니 ${caught}, 다시 연 뒤 창고 ${kept}, 타이틀 "${rec}"`);
+
+  // 14. performance and console
   const fps = (await st(page)).fps;
   check('F2b', '콘솔 오류 0', errors.length === 0, errors.slice(0, 3).join(' | ') || 'none');
   console.log(`info: fps(SwiftShader) ${fps}`);
