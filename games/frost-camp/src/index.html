@@ -1256,7 +1256,7 @@ function resetVisuals() {
   for (const w of workers) scene.remove(w.g); workers.length = 0;
   for (const [, g] of wolfMeshes) scene.remove(g); wolfMeshes.clear();
   for (const [, g] of groundItems) scene.remove(g); groundItems.clear();
-  stackMeshes.forEach(m => scene.remove(m)); stackMeshes.length = 0; syncStack();
+  stackMeshes.forEach(m => stackG.remove(m)); stackMeshes.length = 0; syncStack();
   refreshChips(); shownCarry = '';
 }
 function syncFrozen(instant) {
@@ -1270,7 +1270,7 @@ function syncFrozen(instant) {
 }
 function syncStack() {
   const stack = st.p.stack;
-  while (stackMeshes.length > stack.length) scene.remove(stackMeshes.pop());
+  while (stackMeshes.length > stack.length) stackG.remove(stackMeshes.pop());   // meshes live in stackG, not scene
   for (let i = 0; i < stack.length; i++) {
     let m = stackMeshes[i];
     if (!m || m.userData.type !== stack[i]) { if (m) stackG.remove(m); m = new THREE.Mesh(ITEM[stack[i]].geo, ITEM[stack[i]].mat); m.castShadow = true; m.userData.type = stack[i]; m.userData.b = 0; stackMeshes[i] = m; stackG.add(m); }
@@ -1542,7 +1542,7 @@ window.__qa = {
   tick(frames) { for (let i = 0; i < (frames | 0); i++) simStep(); return this.state(); },
   live(on) { qaManual = on === false; },
   state() { const p = st.p; return { t: st.t, pos: [p.x, p.z], vel: [p.vx, p.vz], stack: p.stack.slice(), cap: S.cap(st), level: st.level, heat: st.heat, need: C.heatNeed[st.level], thawR: st.thawR, effR: S.effR(st), fuel: st.fuel, cold: p.cold, storm: Object.assign({}, st.storm, { spawn: undefined }), wolves: st.wolves.map(w => ({ id: w.id, x: w.x, z: w.z, st: w.st })), pads: st.pads.map(s => s.lvl), padVisible: C.pads.map((d, i) => S.padVisible(st, i)), workers: st.workers.length, stats: Object.assign({}, st.stats), done: st.done, mode, tgt: p.tgt, trees: st.trees.map(t => ({ x: t.x, z: t.z, alive: t.alive, thawed: S.thawed(st, t.x, t.z) })), guide: S.guide(st), stormRes: st.stormRes.slice(), fps }; },
-  ui() { return { faded: trees.filter(v => v.faded).length, labels: pads.filter(v => v.lab.style.display !== 'none').map(v => { const r = v.lab.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; }), mode, joy: joy.classList.contains('on'), hint: !$('hint').classList.contains('hidden'), tip: $('tip').classList.contains('hidden') ? null : $('tip').textContent, toasts: [...document.querySelectorAll('.gm-toast')].map(e => e.textContent), reasons: [...document.querySelectorAll('.pop.reason')].map(e => e.textContent), pops: [...document.querySelectorAll('.pop')].map(e => e.textContent), frost: +$('frost').style.opacity || 0, night: +$('night').style.opacity || 0, carry: $('carry').textContent, warm: $('warm').textContent, storm: $('stormLab').textContent, chips: [...document.querySelectorAll('.chip')].map(e => e.textContent), done: !$('done').classList.contains('hidden'), audio: AC ? AC.state : 'none', sound: soundOn, padLabels: pads.filter(p => p.lab.style.display !== 'none' && p.shown).map(p => p.lab.textContent), particles: parts.filter(q => q.life > 0).length, flyers: flyers.filter(f => f.on).length, thawVis, effVis, flameScale, flare, tilt: hyp(tiltX, tiltZ), stackMeshes: stackMeshes.length, buildings: pads.filter(p => p.bld && p.bld.visible).length, wolves: wolfMeshes.size }; },
+  ui() { return { faded: trees.filter(v => v.faded).length, labels: pads.filter(v => v.lab.style.display !== 'none').map(v => { const r = v.lab.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; }), mode, joy: joy.classList.contains('on'), hint: !$('hint').classList.contains('hidden'), tip: $('tip').classList.contains('hidden') ? null : $('tip').textContent, toasts: [...document.querySelectorAll('.gm-toast')].map(e => e.textContent), reasons: [...document.querySelectorAll('.pop.reason')].map(e => e.textContent), pops: [...document.querySelectorAll('.pop')].map(e => e.textContent), frost: +$('frost').style.opacity || 0, night: +$('night').style.opacity || 0, carry: $('carry').textContent, warm: $('warm').textContent, storm: $('stormLab').textContent, chips: [...document.querySelectorAll('.chip')].map(e => e.textContent), done: !$('done').classList.contains('hidden'), audio: AC ? AC.state : 'none', sound: soundOn, padLabels: pads.filter(p => p.lab.style.display !== 'none' && p.shown).map(p => p.lab.textContent), particles: parts.filter(q => q.life > 0).length, flyers: flyers.filter(f => f.on).length, thawVis, effVis, flameScale, flare, tilt: hyp(tiltX, tiltZ), stackMeshes: stackMeshes.length, stackVis: stackG.children.reduce((a, m) => (a[m.userData.type] = (a[m.userData.type] || 0) + 1, a), { log: 0, stone: 0 }), buildings: pads.filter(p => p.bld && p.bld.visible).length, wolves: wolfMeshes.size }; },
   feel() { return feelLog.slice(); },
   clearFeel() { feelLog.length = 0; },
   setStack(arr) { st.p.stack = arr.slice(); syncStack(); return st.p.stack.length; },

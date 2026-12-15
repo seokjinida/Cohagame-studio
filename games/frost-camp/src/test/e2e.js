@@ -30,6 +30,9 @@ async function walkTo(page, x, z, arrive, opts = {}) {
 }
 async function waitFeel(page, type, ms) { const t0 = Date.now(); while (Date.now() - t0 < ms) { const f = (await feel(page)).find(e => e.type === type); if (f) return f; await sleep(15); } return null; }
 function feelOk(f, needVib) { return !!f && f.lat < 100 && f.fx.length > 0 && f.snd.length > 0 && (!needVib || f.vib.length > 0); }
+// S1: meshes on the back must match the carried stack (logs and stone basket)
+async function stackVis(page) { await sleep(120); return page.evaluate(() => { const s = __qa.state().stack, v = __qa.ui().stackVis, log = s.filter(x => x === 'log').length; return { ok: v.log === log && v.stone === s.length - log, carry: [log, s.length - log], vis: [v.log, v.stone] }; }); }
+const vdesc = r => `들고 있음 장작/돌 ${r.carry.join('/')}, 보이는 메시 ${r.vis.join('/')}`;
 const fdesc = f => f ? `lat ${f.lat.toFixed(1)}ms, fx[${[...new Set(f.fx)].join(',')}], snd[${f.snd.join(',')}], vib ${JSON.stringify(f.vib)}` : 'no event';
 
 (async () => {
@@ -74,6 +77,9 @@ const fdesc = f => f ? `lat ${f.lat.toFixed(1)}ms, fx[${[...new Set(f.fx)].join(
   const fFeed = await waitFeel(page, 'feed', 3000);
   let maxFlame = 0; const tf = Date.now(); while (Date.now() - tf < 300) { maxFlame = Math.max(maxFlame, (await ui(page)).flameScale); await sleep(20); }
   await shot(page, '06-feed-after');
+  await sleep(1500);
+  { const r = await stackVis(page); check('S1a', '화로에 넣은 뒤 등짐 메시 수 = 들고 있는 장작 수', r.ok && r.carry[0] < 6, vdesc(r)); }
+  await shot(page, '06-feed-after-back');
   check('4d', '화로에 넣기: 100ms 안에 장작이 날아감·불꽃·물결+소리+진동', feelOk(fFeed, true) && fFeed.fx.includes('pulse'), fdesc(fFeed));
   check('6', '넣은 뒤 0.3초 안에 불꽃 1.2배 이상', maxFlame >= 1.2, `flame ${fs0.toFixed(2)} → max ${maxFlame.toFixed(2)}`);
 
@@ -92,6 +98,7 @@ const fdesc = f => f ? `lat ${f.lat.toFixed(1)}ms, fx[${[...new Set(f.fx)].join(
   const fPay = await waitFeel(page, 'pay', 3000); await sleep(80); await shot(page, '08-pad-after');
   const fBuild = await waitFeel(page, 'build', 3000); await H.touch(page, 'touchEnd'); await sleep(120); await shot(page, '09-build-after1'); await sleep(500); await shot(page, '09-build-after2');
   u = await ui(page);
+  { const r = await stackVis(page); check('S1b', '발판에 낸 뒤 등짐 메시 수 = 들고 있는 장작 수', r.ok && r.carry[0] < 6, vdesc(r)); }
   check('4f', '발판 지불: 100ms 안에 재료가 날아가고 게이지+소리+진동', feelOk(fPay, true), fdesc(fPay));
   check('4g', '건설 완료: 100ms 안에 꽃가루·흙먼지+소리+진동, 토스트', feelOk(fBuild, true) && u.toasts.some(t => t.includes('배낭')), `${fdesc(fBuild)}, toast ${JSON.stringify(u.toasts)}`);
   { // B-06: build toast sits low, clear of the tip box and the HUD
@@ -147,6 +154,11 @@ const fdesc = f => f ? `lat ${f.lat.toFixed(1)}ms, fx[${[...new Set(f.fx)].join(
   check('V', 'navigator.vibrate 호출됨', vibs > 5, `${vibs} calls`);
 
   // 12. HUD layout and console
+  { // S1c: freezing drops half the stack (top items: stones first)
+    await page.evaluate(() => { __qa.reset(5, 'lv1', { live: true }); __qa.setStack(['log', 'log', 'log', 'log', 'log', 'log', 'stone', 'stone']); __qa.setPos(0, 14); __qa.setCold(0.995); });
+    await page.waitForFunction(() => __qa.state().stack.length === 4, null, { timeout: 5000 }).catch(() => {});
+    const r = await stackVis(page); check('S1c', '꽁꽁 언 뒤(절반 잃음) 등짐·돌 바구니 메시 수 일치', r.ok && r.carry[0] + r.carry[1] === 4, vdesc(r));
+  }
   await page.evaluate(() => { __qa.reset(7, 'mid', { live: true }); __qa.setPos(0, 3.5); }); await sleep(600); await shot(page, '13-hud');
   const boxes = await page.evaluate(() => ['carry', 'warm', 'fuel', 'stormLab', 'chips'].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return [id, r.left, r.top, r.right, r.bottom]; }).concat([['snd', ...(() => { const r = document.querySelector('#hud .sndBtn').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; })()]]));
   let overlap = []; for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) { const a = boxes[i], b = boxes[j]; if (a[1] < b[3] - 1 && b[1] < a[3] - 1 && a[2] < b[4] - 1 && b[2] < a[4] - 1 && a[3] > a[1]) overlap.push(a[0] + '/' + b[0]); }
@@ -154,11 +166,12 @@ const fdesc = f => f ? `lat ${f.lat.toFixed(1)}ms, fx[${[...new Set(f.fx)].join(
   check('15', '390×844: HUD 요소 겹침·화면 밖 없음, 콘솔 오류 0', !overlap.length && !offscreen.length && errors.length === 0, `overlap ${JSON.stringify(overlap)}, errors ${JSON.stringify(errors.slice(0, 3))}`);
 
   // 13. save and reload
-  await page.evaluate(() => { __qa.reset(8, 'mid', { live: true }); __qa.setFuel(33); }); await sleep(200);
+  await page.evaluate(() => { __qa.reset(8, 'mid', { live: true }); __qa.setFuel(33); __qa.setStack(['log', 'log', 'log', 'stone']); __qa.setPos(0, 3); }); await sleep(200);
   const before = await st(page); await page.evaluate(() => __qa.save());
   await page.reload(); await page.waitForFunction(() => window.__fcReady === true, null, { timeout: 30000 });
   const after = await st(page);
   check('14a', '저장 후 새로고침: 온기 Lv·발판·연료 유지', after.level === before.level && JSON.stringify(after.pads) === JSON.stringify(before.pads) && Math.abs(after.fuel - before.fuel) < 1.5, `Lv ${before.level}→${after.level}, fuel ${before.fuel.toFixed(1)}→${after.fuel.toFixed(1)}`);
+  { const r = await stackVis(page); check('S1d', '새로고침 뒤 등짐 메시 수 = 저장된 장작·돌 수', r.ok && r.carry.join('/') === '3/1', vdesc(r)); }
   const ext = requests.filter(r => !r.startsWith(H.ORIGIN) && !r.includes('cdn.jsdelivr.net/npm/three@0.170.0'));
   check('16a', 'three.js 외 외부 요청 없음', ext.length === 0, JSON.stringify(ext.slice(0, 3)));
   // completion: last level -> 3rd blizzard -> dawn -> done screen (time-scaled)

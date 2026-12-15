@@ -14,8 +14,9 @@
 - `test/sim.test.js` — 규칙·밸런스 테스트(완료 조건 2, 8~14, 규칙 R1~R7, 돌 바구니 B1). novice·slow·efficient 각 20시드.
 - `test/harness.js` — Playwright 하네스. 가짜 origin, CDN URL을 로컬 three로 대신 줌, 390×844 터치 폰, SwiftShader WebGL. `FC_SRC=다른.html`이면 그 빌드를 연다.
 - `test/feel-shots.js` — 도끼질·줍기 손맛 비교 띠. 같은 장면(캐릭터 앞에 나무)을 첫 타격 +30/110/200ms, 줍기 +150ms에 찍는다. 이전 빌드(`FC_SRC`)와 현재 빌드를 각각 찍어 `test/shots/feel-chop-before-after.jpg`로 붙였다.
+- `test/shots/stack-feed-before-after.jpg` — 화로에 다 넣은 뒤(0개) 등짐 비교. 왼쪽 수정 전(장작 메시가 남음), 오른쪽 수정 후.
 - `test/art-shots.js` — 아트 전후 스크린샷. 390×844, deviceScaleFactor 2, 실제 터치로 타이틀·초반·중반 온기 원·눈보라·건설을 찍는다. 결과는 `../art/shots/`(`compare.jpg`가 전후 비교).
-- `test/e2e.js` — 실제 CDP 터치로 조이스틱을 끌어 플레이하며 완료 조건 1, 3~7b, 14~16과 완성 흐름, QA 반영 항목(B1 돌 바구니, B4 가득 팁, B5 라벨, B6 토스트, F1 가리는 나무 반투명·카메라 펀치·+1, T1 눈보라 불 위험)을 확인하고 핵심 동작 전후 스크린샷을 남긴다(D-009).
+- `test/e2e.js` — 실제 CDP 터치로 조이스틱을 끌어 플레이하며 완료 조건 1, 3~7b, 14~16과 완성 흐름, QA 반영 항목(B1 돌 바구니, B4 가득 팁, B5 라벨, B6 토스트, F1 가리는 나무 반투명·카메라 펀치·+1, T1 눈보라 불 위험, S1 등짐 메시 수 = 들고 있는 장작·돌 수: 넣기·지불·꽁꽁 언 뒤·새로고침 뒤)을 확인하고 핵심 동작 전후 스크린샷을 남긴다(D-009).
 
 ## 실행
 - 폰/브라우저: `index.html`을 아티팩트로 게시하거나 정적 서버로 연다(jsDelivr 접속 필요).
@@ -33,13 +34,13 @@ LIBS=... [FC_SRC=이전.html] node test/art-shots.js ../art/shots after|before  
 - 실패한 항목이 있으면 종료 코드가 1이다.
 
 ## 스크린샷 (e2e 결과 폴더)
-`00-title`, `01-hint`, `02-chop-before/after`, `03-pickup-before/after`, `04-tree-fall`, `05-sway-stop`, `06-feed-before/after`, `07-melt-before/after1/after2`, `08-pad-before/after`, `09-build-after1/after2`, `10-wolf-before/after`, `11-cold-before/after`, `12-faint`, `13-hud`, `14-cdn-blocked`, `15-done`, `20-fade-before/after`, `21-stones-full-still-chop`, `22-full-reason`, `23-labels-edge`, `24-storm-fire-danger`, 그리고 `e2e-result.json`.
+`00-title`, `01-hint`, `02-chop-before/after`, `03-pickup-before/after`, `04-tree-fall`, `05-sway-stop`, `06-feed-before/after/after-back`, `07-melt-before/after1/after2`, `08-pad-before/after`, `09-build-after1/after2`, `10-wolf-before/after`, `11-cold-before/after`, `12-faint`, `13-hud`, `14-cdn-blocked`, `15-done`, `20-fade-before/after`, `21-stones-full-still-chop`, `22-full-reason`, `23-labels-edge`, `24-storm-fire-danger`, 그리고 `e2e-result.json`.
 
 ## QA 훅 `window.__qa`
 - `reset(seed, preset, {live, hint})`: 새 상태. preset = `new | lv1 | storm | mid | end`(온기 Lv 0/2/11/18/39, mid·end는 건물 일부·전부 지음). `live:true`면 실시간 진행, 아니면 `tick(frames)`로 수동 진행.
 - `setInput(dx, dy)`, `tick(n)`, `live(on)`, `setTimeScale(x)`.
 - `state()`: 위치, 등짐, 온기 Lv·진행, 연료, 실제 온기 반지름, 추위, 눈보라, 늑대, 발판, 나무꾼, 통계, fps.
-- `ui()`: 화면 상태(조이스틱, 안내, 팁, 토스트, 이유 글자, 서리·밤 불투명도, HUD 글자, 발판 라벨과 화면 좌우 위치 `labels`, 반투명 나무 수 `faded`, 파티클 수, 녹은 땅 표시 반지름, 불꽃 배율 `flameScale`, 등짐 기울기 `tilt`, 완성 화면).
+- `ui()`: 화면 상태(조이스틱, 안내, 팁, 토스트, 이유 글자, 서리·밤 불투명도, HUD 글자, 발판 라벨과 화면 좌우 위치 `labels`, 반투명 나무 수 `faded`, 파티클 수, 녹은 땅 표시 반지름, 불꽃 배율 `flameScale`, 등짐 기울기 `tilt`, 등짐에 실제로 붙은 메시 수 `stackVis {log, stone}`, 완성 화면).
 - `feel()` / `clearFeel()`: 손맛 기록. 시뮬레이션 이벤트마다 `{type, lat(이벤트 발생 → 효과 처리 ms), fx[], snd[], vib[]}`.
 - `setStack([...])`, `setPos(x, z)`, `setFuel(f)`, `setCold(c)`, `setHeat(h)`, `startStorm()`, `spawnWolf(x, z)`, `runBot(profile, seconds, {seed})`, `save()`, `stress()`.
 
