@@ -1,0 +1,942 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>설탕 공방</title>
+<style>html,body{margin:0;height:100%;background:#140F26;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}canvas{position:absolute;display:block}</style>
+</head><body><canvas id="c"></canvas>
+<script id="gm-meta">
+/* ==== GameMeta: common meta module (v1) ====================================
+ * Self-contained, no dependencies. Copy this block into an MVP's HTML as a
+ * classic <script> (it defines window.GameMeta / globalThis.GameMeta).
+ * The pure parts (save data, wallet, upgrades) also run in Node.
+ *
+ * API
+ *  GameMeta.createSave({ key, version, defaults, migrate? })
+ *      -> { data, ok, load(), save(), reset(), clear() }
+ *      Versioned JSON in localStorage. Every storage call is in try/catch;
+ *      when storage is blocked `ok` is false and data lives in memory only.
+ *      load() merges stored data over a deep copy of `defaults`; an older
+ *      version is passed to migrate(old) (or dropped if migrate is absent).
+ *  GameMeta.wallet(obj, field = 'money')
+ *      -> { get(), add(n), canAfford(n), spend(n) -> bool }   (integer currency)
+ *  GameMeta.upgrades(defs)        defs: { id: { name, values:[v0..vN], costs:[c1..cN] } }
+ *      -> { defs, max(id), value(id, lvl), cost(id, lvl) -> cost of next level or null,
+ *           canBuy(id, lvl, money), buy(levels, id, wallet) -> new level or -1,
+ *           cheapestAffordable(levels, money, ids?) -> id or null }
+ *      `levels` is a plain object { id: level } owned by the game (e.g. in save data).
+ *  GameMeta.toast(parent, text, { ms = 2500, className = 'gm-toast' })
+ *      Short purchase/info toast (DOM). Returns the element.
+ *  GameMeta.soundToggle({ button, get, set, onChange? })
+ *      Wires a button to a boolean sound setting; updates aria-pressed and
+ *      the 'off' class. Returns { refresh() }.
+ * ========================================================================= */
+(function (root) {
+  'use strict';
+  function clone(o) { return o == null ? o : JSON.parse(JSON.stringify(o)); }
+  function merge(base, over) {
+    if (!over || typeof over !== 'object' || Array.isArray(over)) return over === undefined ? base : over;
+    const out = (base && typeof base === 'object' && !Array.isArray(base)) ? base : {};
+    for (const k of Object.keys(over)) out[k] = merge(out[k], over[k]);
+    return out;
+  }
+  function storage() { try { const s = root.localStorage; if (!s) return null; const t = '__gm_probe'; s.setItem(t, '1'); s.removeItem(t); return s; } catch (e) { return null; } }
+
+  function createSave(opt) {
+    const key = opt.key, version = opt.version || 1;
+    const api = { data: clone(opt.defaults), ok: false };
+    api.load = function () {
+      const s = storage(); api.ok = !!s;
+      let raw = null;
+      try { raw = s ? s.getItem(key) : null; } catch (e) { raw = null; }
+      api.data = clone(opt.defaults);
+      if (raw) {
+        try {
+          let d = JSON.parse(raw);
+          if (d && d.v !== version) d = opt.migrate ? opt.migrate(d) : null;
+          if (d) api.data = merge(api.data, d);
+        } catch (e) { /* corrupt save: start fresh */ }
+      }
+      api.data.v = version;
+      return api.data;
+    };
+    api.save = function () {
+      api.data.v = version;
+      try { const s = root.localStorage; s.setItem(key, JSON.stringify(api.data)); api.ok = true; return true; } catch (e) { api.ok = false; return false; }
+    };
+    api.reset = function () { api.data = clone(opt.defaults); api.data.v = version; api.save(); return api.data; };
+    api.clear = function () { try { root.localStorage.removeItem(key); } catch (e) {} };
+    return api;
+  }
+
+  function wallet(obj, field) {
+    field = field || 'money';
+    return {
+      get: function () { return obj[field] || 0; },
+      add: function (n) { obj[field] = (obj[field] || 0) + Math.round(n); return obj[field]; },
+      canAfford: function (n) { return (obj[field] || 0) >= n; },
+      spend: function (n) { if ((obj[field] || 0) < n) return false; obj[field] -= n; return true; },
+    };
+  }
+
+  function upgrades(defs) {
+    const r = { defs: defs };
+    r.max = function (id) { return defs[id].values.length - 1; };
+    r.value = function (id, lvl) { const v = defs[id].values; return v[Math.max(0, Math.min(v.length - 1, lvl | 0))]; };
+    r.cost = function (id, lvl) { const c = defs[id].costs; return (lvl | 0) < c.length ? c[lvl | 0] : null; };
+    r.canBuy = function (id, lvl, money) { const c = r.cost(id, lvl); return c != null && money >= c; };
+    r.buy = function (levels, id, w) {
+      const lvl = levels[id] | 0, c = r.cost(id, lvl);
+      if (c == null || !w.spend(c)) return -1;
+      levels[id] = lvl + 1; return lvl + 1;
+    };
+    r.cheapestAffordable = function (levels, money, ids) {
+      let best = null, bc = Infinity;
+      for (const id of (ids || Object.keys(defs))) { const c = r.cost(id, levels[id] | 0); if (c != null && c <= money && c < bc) { bc = c; best = id; } }
+      return best;
+    };
+    return r;
+  }
+
+  function toast(parent, text, o) {
+    o = o || {};
+    if (!parent || !root.document) return null;
+    const el = root.document.createElement('div');
+    el.className = o.className || 'gm-toast';
+    el.textContent = text;
+    parent.appendChild(el);
+    setTimeout(function () { el.classList.add('out'); }, Math.max(0, (o.ms || 2500) - 300));
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, o.ms || 2500);
+    return el;
+  }
+
+  function soundToggle(o) {
+    function refresh() { const on = !!o.get(); o.button.setAttribute('aria-pressed', on ? 'true' : 'false'); o.button.classList.toggle('off', !on); }
+    o.button.addEventListener('click', function (e) { e.stopPropagation(); o.set(!o.get()); refresh(); if (o.onChange) o.onChange(!!o.get()); });
+    refresh();
+    return { refresh: refresh };
+  }
+
+  root.GameMeta = { version: 1, createSave: createSave, wallet: wallet, upgrades: upgrades, toast: toast, soundToggle: soundToggle };
+})(typeof window !== 'undefined' ? window : globalThis);
+/* ==== end GameMeta ==== */
+</script>
+<script id="sd-sim">
+// SDSim: pure simulation for sugar-dig (no DOM). Every tunable number lives in CFG.
+(function (root) {
+  'use strict';
+  const CFG = {
+    dt: 1 / 30, cols: 10,
+    // bands: rows, base weights, veins [mat, count, lenMin, lenMax], crust = a full row of the new hard material at the top (tier gate)
+    bands: [
+      { id: 'cream', name: '생크림 언덕', rows: 12, w: { cotton: 8, jelly: 2 }, veins: [['jelly', 4, 3, 6], ['jam', 4, 3, 5]] },
+      { id: 'jelly', gold: 3, name: '젤리 케이크', rows: 12, w: { jelly: 5, cotton: 3 }, veins: [['jam', 4, 4, 7], ['caramel', 4, 3, 5], ['gold', 2, 1, 2]] },
+      { id: 'caramel', gold: 3, name: '캐러멜 늪', rows: 11, crust: 'caramel', w: { caramel: 5, jelly: 2, cotton: 1 }, veins: [['jam', 3, 4, 6], ['rock', 4, 3, 6], ['gold', 2, 1, 2]] },
+      { id: 'rock', gold: 3, name: '얼음사탕 동굴', rows: 9, crust: 'rock', w: { rock: 5, caramel: 2, jelly: 1 }, veins: [['jam', 3, 3, 5], ['caramel', 3, 4, 6], ['gold', 3, 1, 2]] },
+      { id: 'opal', gold: 3, name: '오팔 젤리층', rows: 9, crust: 'opal', w: { opal: 5, rock: 3, caramel: 1 }, veins: [['caramel', 3, 3, 5], ['gold', 3, 1, 2], ['jam', 2, 3, 4], ['rock', 2, 3, 5]] },
+      { id: 'star', name: '별사탕 핵', rows: 10, crust: 'star', w: { star: 4, opal: 2, rock: 1 }, veins: [['gold', 3, 1, 2], ['rock', 3, 3, 5], ['opal', 3, 3, 5]] },
+    ],
+    // time = seconds to dig at speed 1, drain = warmth per second while digging, y = base yield of its own currency
+    mats: {
+      cotton: { name: '솜사탕', cur: 'cotton', tier: 1, time: 0.75, drain: 1.0, y: 10 },
+      jelly: { name: '젤리', cur: 'jelly', tier: 1, time: 1.2, drain: 1.25, y: 5 },
+      jam: { name: '블루베리 잼', cur: 'jam', tier: 1, time: 0.6, drain: 1.0, y: 15 },
+      caramel: { name: '캐러멜', cur: 'caramel', tier: 2, time: 1.8, drain: 2.0, y: 5 },
+      gold: { name: '금박 사탕', cur: 'gold', tier: 2, time: 1.2, drain: 1.2, y: 5 },
+      rock: { name: '얼음사탕', cur: 'rock', tier: 3, time: 1.8, drain: 2.2, y: 8 },
+      opal: { name: '오팔 젤리', cur: 'opal', tier: 4, time: 2.0, drain: 2.4, y: 9 },
+      star: { name: '별사탕', cur: 'star', tier: 5, time: 2.4, drain: 2.4, y: 10 },
+      core: { name: '전설의 사탕 핵', cur: null, tier: 5, time: 3.0, drain: 0, y: 0 },
+    },
+    matOrder: ['cotton', 'jelly', 'jam', 'caramel', 'gold', 'rock', 'opal', 'star', 'core'],
+    curs: ['cotton', 'jelly', 'jam', 'caramel', 'gold', 'rock', 'opal', 'star'],
+    curName: { cotton: '솜', jelly: '젤리알', jam: '블루베리', caramel: '꿀방울', gold: '금박', rock: '결정', opal: '오팔', star: '별가루' },
+    up: {
+      spoon: { name: '은숟가락', values: [1, 2, 3, 4, 5], costs: [{ jelly: 210, jam: 195 }, { caramel: 220, jam: 195 }, { rock: 325, gold: 30 }, { opal: 320, caramel: 195, gold: 30 }] },
+      warmth: { name: '온기 통', values: [60, 75, 92, 112, 135, 160, 190, 225], costs: [{ cotton: 125 }, { jelly: 260, jam: 125 }, { caramel: 215, jam: 215 }, { caramel: 325, rock: 105 }, { rock: 260, caramel: 215 }, { opal: 125, gold: 20 }, { opal: 260, star: 65 }] },
+      speed: { name: '손목 힘', values: [1, 1.25, 1.5, 1.8, 2.15, 2.55, 3], costs: [{ jelly: 90, cotton: 90 }, { jam: 215, cotton: 325 }, { caramel: 300, gold: 5 }, { rock: 170, caramel: 215 }, { opal: 105, rock: 125 }, { star: 90, opal: 170 }] },
+      mCotton: { name: '솜사탕 체', cur: 'cotton', values: [1, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5], costs: [{ cotton: 75 }, { cotton: 120 }, { jelly: 175 }, { caramel: 220 }, { rock: 260 }, { opal: 325 }] },
+      mJelly: { name: '젤리 틀', cur: 'jelly', values: [1, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5], costs: [{ jelly: 65 }, { jelly: 105 }, { jam: 165 }, { caramel: 200 }, { rock: 230 }, { opal: 295 }] },
+      mJam: { name: '잼 국자', cur: 'jam', values: [1, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5], costs: [{ jam: 80 }, { jam: 125 }, { caramel: 155 }, { rock: 185 }, { opal: 235 }, { star: 290 }] },
+      mCaramel: { name: '캐러멜 냄비', cur: 'caramel', values: [1, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5], costs: [{ caramel: 45 }, { caramel: 75 }, { rock: 80 }, { rock: 130 }, { opal: 170 }, { star: 215 }] },
+      mGold: { name: '금박 집게', cur: 'gold', values: [1, 1.25, 1.5, 1.75], costs: [{ caramel: 75, gold: 15 }, { rock: 80, gold: 30 }, { opal: 105, gold: 45 }] },
+      mRock: { name: '결정 망치', cur: 'rock', values: [1, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5], costs: [{ rock: 40 }, { rock: 60 }, { opal: 80 }, { opal: 125 }, { star: 155 }, { star: 235 }] },
+      mOpal: { name: '오팔 붓', cur: 'opal', values: [1, 1.25, 1.5, 1.75, 2.0], costs: [{ opal: 30 }, { opal: 50 }, { star: 65 }, { star: 105 }] },
+    },
+    upOrder: ['spoon', 'warmth', 'speed', 'mCotton', 'mJelly', 'mJam', 'mCaramel', 'mGold', 'mRock', 'mOpal'],
+    walk: 0.07,            // s per cell walking through tunnels
+    walkDrain: 0.0,        // warmth per second while walking
+    strike: 0.2,           // s between spoon strikes (at speed 1)
+    bounceTime: 0.35, bounceDrain: 1.0,
+    combo: { step: 0.25, cap: 6 },  // yield × (1 + step × min(n-1, cap))
+    returnTime: 1.3, descendTime: 0.9,
+    queueMax: 6,
+    depthBonus: 0.5,   // yield × (1 + depthBonus × how far into its band)
+  };
+  CFG.rows = CFG.bands.reduce((a, b) => a + b.rows, 0) + 1; // + core row
+  const MI = {}; CFG.matOrder.forEach((m, i) => { MI[m] = i + 1; }); // 0 = dug
+  const bandStart = []; { let r = 0; for (const b of CFG.bands) { bandStart.push(r); r += b.rows; } }
+
+  function rng(seed) { let s = (seed * 2654435761) >>> 0 || 1; return function () { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
+  function bandOf(j) { for (let b = bandStart.length - 1; b >= 0; b--) if (j >= bandStart[b]) return b; return 0; }
+
+  function genMap(seed) {
+    const R = rng(seed * 31 + 7), W = CFG.cols, H = CFG.rows, g = new Uint8Array(W * H);
+    for (let b = 0; b < CFG.bands.length; b++) {
+      const B = CFG.bands[b], j0 = bandStart[b], ws = Object.entries(B.w), tot = ws.reduce((a, x) => a + x[1], 0);
+      for (let j = j0; j < j0 + B.rows; j++) for (let i = 0; i < W; i++) {
+        let r = R() * tot, m = ws[0][0]; for (const [k, w] of ws) { if ((r -= w) < 0) { m = k; break; } } g[j * W + i] = MI[m];
+      }
+      // smooth: copy a neighbour 35% of the time → blotches instead of noise
+      for (let j = j0 + 1; j < j0 + B.rows; j++) for (let i = 0; i < W; i++) if (R() < 0.35) g[j * W + i] = g[(j - 1) * W + i];
+      for (const [m, n, a, z] of B.veins) for (let v = 0; v < n; v++) {
+        let i = Math.floor(R() * W), j = j0 + 1 + Math.floor(R() * (B.rows - 1)); const len = a + Math.floor(R() * (z - a + 1));
+        for (let s = 0; s < len; s++) { g[j * W + i] = MI[m]; const d = Math.floor(R() * 4); if (d === 0) i++; else if (d === 1) i--; else if (d === 2) j++; else if (R() < 0.5) i++; else i--; i = Math.max(0, Math.min(W - 1, i)); j = Math.max(j0 + 1, Math.min(j0 + B.rows - 1, j)); }
+      }
+      if (B.gold) for (let n = 0; n < B.gold; n++) g[(j0 + 2 + Math.floor(R() * (B.rows - 2))) * W + Math.floor(R() * W)] = MI.gold; // guaranteed rare cells
+      if (B.crust) for (let i = 0; i < W; i++) g[j0 * W + i] = MI[B.crust];
+    }
+    const jc = H - 1; for (let i = 0; i < W; i++) g[jc * W + i] = (i >= 3 && i <= 6) ? MI.core : MI.star;
+    return g;
+  }
+
+  function create(seed) {
+    const st = {
+      seed: seed || 1, t: 0, grid: genMap(seed || 1), dmg: new Float32Array(CFG.cols * CFG.rows),
+      pos: { i: 4, j: -1 }, home: { i: 4, j: -1 }, phase: 'run', phaseT: 0,
+      warmth: CFG.up.warmth.values[0], cur: {}, lv: {}, action: null, queue: [],
+      combo: { m: null, n: 0 }, runGain: {}, runN: 0, complete: false, endT: 0, maxJ: -1, band: 0,
+      seenMat: {}, seenAfford: {}, events: [],
+      stats: { affords: [], buys: [], runs: [], bandT: [0], matT: {}, cells: 0, bounces: 0, activeT: 0, runStart: 0, dug: {} },
+    };
+    for (const c of CFG.curs) st.cur[c] = 0, st.runGain[c] = 0;
+    for (const id of CFG.upOrder) st.lv[id] = 0;
+    return st;
+  }
+  const W = () => CFG.cols;
+  function at(st, i, j) { if (i < 0 || i >= CFG.cols || j >= CFG.rows) return -1; if (j < 0) return 0; return st.grid[j * CFG.cols + i]; }
+  function matName(k) { return k > 0 ? CFG.matOrder[k - 1] : null; }
+  function open(st, i, j) { return at(st, i, j) === 0; }
+  function frontier(st, i, j) { const k = at(st, i, j); if (k <= 0) return false; return open(st, i - 1, j) || open(st, i + 1, j) || open(st, i, j - 1) || open(st, i, j + 1); }
+  function value(st, id) { return CFG.up[id].values[Math.min(st.lv[id], CFG.up[id].values.length - 1)]; }
+  function cost(st, id) { const c = CFG.up[id].costs; if (st.lv[id] >= c.length) return null; const k = c[st.lv[id]]; if (id === 'spoon' && st.help) { const o = {}; for (const q in k) o[q] = Math.min(k[q], st.cur[q]); return o; } return k; }
+  // mercy rule: nothing left to dig at this spoon tier and the next spoon is unaffordable → the workshop covers the shortfall
+  // ...or what is left in the map (diggable now) can no longer pay for it
+  function starved(st) { const c = CFG.up.spoon.costs[st.lv.spoon]; if (!c) return false; const left = {}, Wd = CFG.cols, seen = new Uint8Array(Wd * CFG.rows), q = [];
+    for (let i = 0; i < Wd; i++) q.push([i, 0]); // flood from the surface through open or diggable cells only
+    while (q.length) { const [i, j] = q.pop(); if (i < 0 || i >= Wd || j < 0 || j >= CFG.rows || seen[j * Wd + i]) continue; const k = at(st, i, j), m = matName(k); if (k > 0 && !tierOK(st, m)) continue; seen[j * Wd + i] = 1; if (m && CFG.mats[m].cur) left[CFG.mats[m].cur] = (left[CFG.mats[m].cur] || 0) + yieldOf(st, m, 1); q.push([i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]); }
+    for (const k in c) if (st.cur[k] + (left[k] || 0) < c[k]) return true; return false; }
+  function stuck(st) { for (let j = 0; j < CFG.rows; j++) for (let i = 0; i < CFG.cols; i++) if (frontier(st, i, j) && tierOK(st, matName(at(st, i, j)))) return false; return true; }
+  function canAfford(st, c) { if (!c) return false; for (const k in c) if ((st.cur[k] || 0) < c[k]) return false; return true; }
+  function tierOK(st, m) { return value(st, 'spoon') >= CFG.mats[m].tier; }
+  function digTime(st, m) { return CFG.mats[m].time / value(st, 'speed'); }
+  function mult(st, cur) { for (const id of CFG.upOrder) if (CFG.up[id].cur === cur) return value(st, id); return 1; }
+  function depthMul(j) { if (j == null || j < 0) return 1; const b = bandOf(j); return 1 + CFG.depthBonus * (j - bandStart[b]) / CFG.bands[b].rows; }
+  function yieldOf(st, m, comboN, j) { const M = CFG.mats[m]; if (!M.cur) return 0; const cb = 1 + CFG.combo.step * Math.min(Math.max(0, comboN - 1), CFG.combo.cap); return Math.max(1, Math.round(M.y * mult(st, M.cur) * cb * depthMul(j))); }
+  function cap(st) { return value(st, 'warmth'); }
+
+  // BFS over open cells (row -1 = workshop surface, all open) from the digger
+  function bfs(st) {
+    const Wd = CFG.cols, H = CFG.rows, N = Wd * (H + 1), dist = new Int16Array(N).fill(-1), prev = new Int32Array(N).fill(-1), q = [];
+    const id = (i, j) => (j + 1) * Wd + i; const s = id(st.pos.i, st.pos.j); dist[s] = 0; q.push(s);
+    for (let h = 0; h < q.length; h++) { const c = q[h], i = c % Wd, j = Math.floor(c / Wd) - 1;
+      for (const [di, dj] of [[0, 1], [-1, 0], [1, 0], [0, -1]]) { const a = i + di, b = j + dj; if (a < 0 || a >= Wd || b < -1 || b >= H) continue; const n = id(a, b); if (dist[n] >= 0 || !open(st, a, b)) continue; dist[n] = dist[c] + 1; prev[n] = c; q.push(n); } }
+    return { dist, prev, id, Wd };
+  }
+  // the open cell next to target (i,j) the digger walks to, and the path length; null if unreachable
+  function approach(st, i, j, B) {
+    B = B || bfs(st); let best = null;
+    for (const [di, dj] of [[0, -1], [-1, 0], [1, 0], [0, 1]]) { const a = i + di, b = j + dj; if (a < 0 || a >= CFG.cols || b < -1 || b >= CFG.rows || !open(st, a, b)) continue; const d = B.dist[B.id(a, b)]; if (d >= 0 && (!best || d < best.d)) best = { i: a, j: b, d }; }
+    return best;
+  }
+  function pathTo(B, i, j) { const out = []; let c = B.id(i, j); while (c >= 0 && B.dist[c] > 0) { out.push({ i: c % B.Wd, j: Math.floor(c / B.Wd) - 1 }); c = B.prev[c]; } return out.reverse(); }
+
+  function ev(st, type, o) { const e = Object.assign({ type, t: st.t }, o || {}); st.events.push(e); return e; }
+  function checkAffords(st) {
+    for (const id of CFG.upOrder) { const c = cost(st, id); if (!c) continue; const key = id + st.lv[id]; if (!st.seenAfford[key] && canAfford(st, c)) { st.seenAfford[key] = 1; st.stats.affords.push({ t: st.t, id }); ev(st, 'afford', { id }); } }
+  }
+  function startReturn(st, why) { if (st.phase !== 'run') return; st.phase = 'return'; st.phaseT = 0; st.action = null; st.queue.length = 0; st.combo = { m: null, n: 0 };
+    st.stats.runs.push({ t0: st.stats.runStart, t1: st.t, why, gain: Object.assign({}, st.runGain), j: st.pos.j }); ev(st, 'return', { why }); }
+  function buy(st, id) {
+    if (st.phase !== 'shop' && st.phase !== 'run') return false; const c = cost(st, id); if (!c || !canAfford(st, c)) { ev(st, 'cantBuy', { id }); return false; }
+    for (const k in c) st.cur[k] -= c[k]; st.lv[id]++; if (id === 'warmth' && st.phase === 'run') st.warmth += cap(st) - CFG.up.warmth.values[st.lv[id] - 1];
+    if (id === 'spoon') st.help = false; st.stats.buys.push({ t: st.t, id, lv: st.lv[id] }); ev(st, 'buy', { id, lv: st.lv[id] }); checkAffords(st); return true;
+  }
+  function descend(st) { if (st.phase !== 'shop') return false; st.phase = 'descend'; st.phaseT = 0; st.warmth = cap(st); ev(st, 'descend'); return true; }
+  // queue a dig order on cell (i,j). returns 'ok' | 'far' | 'locked' | 'dug' | 'full'
+  function order(st, i, j) {
+    if (st.phase !== 'run') return 'phase'; const k = at(st, i, j); if (k < 0) return 'far'; if (k === 0) { st.queue.length = 0; st.queue.push({ walk: true, i, j }); return 'walk'; }
+    if (st.queue.length >= CFG.queueMax) return 'full'; if (st.queue.some(q => q.i === i && q.j === j)) return 'dup';
+    // must touch an open cell or a cell already queued (drag paths)
+    const touch = (a, b) => open(st, a, b) || st.queue.some(q => !q.walk && q.i === a && q.j === b) || (st.action && st.action.type === 'dig' && st.action.i === a && st.action.j === b);
+    if (!(touch(i - 1, j) || touch(i + 1, j) || touch(i, j - 1) || touch(i, j + 1))) return 'far';
+    st.queue.push({ i, j }); return tierOK(st, matName(k)) ? 'ok' : 'locked';
+  }
+  function nextAction(st) {
+    while (st.queue.length) {
+      const q = st.queue.shift(); const B = bfs(st);
+      if (q.walk) { const d = B.dist[B.id(q.i, q.j)]; if (d > 0) { st.action = { type: 'walk', path: pathTo(B, q.i, q.j), k: 0, t: 0 }; return; } continue; }
+      const k = at(st, q.i, q.j); if (k <= 0) continue; const ap = approach(st, q.i, q.j, B); if (!ap) { st.queue.length = 0; return; }
+      const path = pathTo(B, ap.i, ap.j); st.action = { type: path.length ? 'walk' : 'dig', path, k: 0, t: 0, then: { i: q.i, j: q.j } };
+      if (!path.length) beginDig(st, q.i, q.j); return;
+    }
+  }
+  function beginDig(st, i, j) {
+    const m = matName(at(st, i, j)); if (!m) { st.action = null; return; }
+    if (!tierOK(st, m)) { st.action = { type: 'bounce', i, j, t: 0, m }; st.warmth -= CFG.bounceDrain; st.stats.bounces++; ev(st, 'bounce', { i, j, m, need: CFG.mats[m].tier }); return; }
+    st.action = { type: 'dig', i, j, m, t: st.dmg[j * CFG.cols + i] * digTime(st, m), dur: digTime(st, m), ns: 0 };
+    ev(st, 'strike', { i, j, m, first: true });
+  }
+  function breakCell(st, i, j, m) {
+    st.grid[j * CFG.cols + i] = 0; st.dmg[j * CFG.cols + i] = 0;
+    st.combo = st.combo.m === m ? { m, n: st.combo.n + 1 } : { m, n: 1 };
+    const M = CFG.mats[m], y = yieldOf(st, m, st.combo.n, j);
+    if (M.cur) { st.cur[M.cur] += y; st.runGain[M.cur] += y; }
+    st.stats.cells++; st.stats.dug[m] = (st.stats.dug[m] || 0) + 1;
+    const newMat = !st.seenMat[m]; if (newMat) { st.seenMat[m] = 1; st.stats.matT[m] = st.t; }
+    ev(st, 'break', { i, j, m, y, cur: M.cur, combo: st.combo.n, newMat });
+    st.pos = { i, j }; if (j > st.maxJ) st.maxJ = j;
+    const b = bandOf(j); if (b > st.band) { st.band = b; st.stats.bandT[b] = st.t; ev(st, 'band', { band: b }); }
+    checkAffords(st);
+    if (m === 'core') { st.complete = true; st.endT = st.t; st.phase = 'end'; ev(st, 'complete'); }
+  }
+
+  function step(st, inp, dt) {
+    inp = inp || {}; st.t += dt;
+    if (st.phase === 'end') return;
+    if (st.phase === 'run') {
+      if (inp.ret) { startReturn(st, 'button'); return; }
+      if (inp.dig) order(st, inp.dig[0], inp.dig[1]);
+      if (inp.buy) buy(st, inp.buy);
+      if (!st.action) nextAction(st);
+      const a = st.action; if (a) st.stats.activeT += dt;
+      if (a && a.type === 'walk') {
+        a.t += dt; while (a.t >= CFG.walk && a.k < a.path.length) { a.t -= CFG.walk; st.pos = a.path[a.k++]; }
+        st.warmth -= CFG.walkDrain * dt;
+        if (a.k >= a.path.length) { st.action = null; if (a.then) beginDig(st, a.then.i, a.then.j); }
+      } else if (a && a.type === 'bounce') {
+        a.t += dt; if (a.t >= CFG.bounceTime) { st.action = null; st.queue = st.queue.filter(q => !(q.i === a.i && q.j === a.j)); }
+      } else if (a && a.type === 'dig') {
+        a.t += dt; st.warmth -= CFG.mats[a.m].drain * dt; st.dmg[a.j * CFG.cols + a.i] = Math.min(0.999, a.t / a.dur);
+        const sp = CFG.strike / value(st, 'speed'); const ns = Math.floor(a.t / sp); if (ns > a.ns) { a.ns = ns; ev(st, 'strike', { i: a.i, j: a.j, m: a.m }); }
+        if (a.t >= a.dur) { st.action = null; breakCell(st, a.i, a.j, a.m); }
+      }
+      if (st.phase === 'run' && st.warmth <= 0) { st.warmth = 0; startReturn(st, 'cold'); }
+    } else if (st.phase === 'return') {
+      st.phaseT += dt; if (st.phaseT >= CFG.returnTime) { st.phase = 'shop'; st.phaseT = 0; st.runN++; st.stats.shopAt = st.t; if (!st.help && CFG.up.spoon.costs[st.lv.spoon] && !canAfford(st, CFG.up.spoon.costs[st.lv.spoon]) && (stuck(st) || starved(st))) { st.help = true; st.stats.helps = (st.stats.helps || 0) + 1; ev(st, 'help'); } ev(st, 'shop'); }
+    } else if (st.phase === 'shop') {
+      if (inp.buy) buy(st, inp.buy);
+      if (inp.descend) descend(st);
+    } else if (st.phase === 'descend') {
+      st.phaseT += dt; if (st.phaseT >= CFG.descendTime) { st.phase = 'run'; st.phaseT = 0; st.stats.runStart = st.t; for (const c of CFG.curs) st.runGain[c] = 0; ev(st, 'run'); }
+    }
+  }
+
+  // ---------------- bots ----------------
+  const PROFILES = {
+    novice: { delay: [0.35, 0.9], smartP: 0.7, retSpoon: 1, save: 1, active: null, buyDelay: [2, 5], buy: 'spoonFirst', vein: 0.5 },
+    human: { delay: [0.4, 1.0], smartP: 0.7, retSpoon: 1, save: 1, active: [3, 15], rest: [2, 8], buyDelay: [3, 8], buy: 'spoonFirst', vein: 0.5 },
+    smart: { delay: [0.35, 0.9], smartP: 1, retSpoon: 1, active: null, buyDelay: [2, 5], buy: 'priority', vein: 1 },
+    nearest: { delay: [0.35, 0.9], smartP: 0, active: null, buyDelay: [2, 5], buy: 'spoonFirst', vein: 0 },
+    idle: { idle: true },
+  };
+  function makeBot(profile, seed) { const P = PROFILES[profile]; const R = rng(seed * 977 + profile.length * 13); return { P, R, name: profile, wait: 0, mode: 'act', modeT: P.active ? P.active[0] + R() * (P.active[1] - P.active[0]) : 1e9, buyAt: -1 }; }
+  const rr = (R, a) => a[0] + (a[1] - a[0]) * R();
+  function totalCost(c) { let s = 0; for (const k in c) s += c[k] * (k === 'gold' ? 8 : 1); return s; }
+  // what the player still needs: deficit of the goal upgrade (weighted) + a little of every other
+  function needs(st, smart) {
+    const need = {}, needO = {}; for (const c of CFG.curs) need[c] = 0, needO[c] = 0;
+    let goal = null, gs = Infinity;
+    for (const id of CFG.upOrder) { const c = cost(st, id); if (!c) continue; let miss = 0, ok = true;
+      for (const k in c) { const d = Math.max(0, c[k] - st.cur[k]); miss += d * (k === 'gold' ? 6 : 1); const m = CFG.matOrder.find(x => CFG.mats[x].cur === k); if (d > 0 && !tierOK(st, m)) ok = false; }
+      if (!ok) continue; const pr = id === 'spoon' ? 0.25 : id === 'warmth' ? 0.7 : id === 'speed' ? 0.8 : 1.15; const s = miss * pr; if (s < gs) { gs = s; goal = id; } }
+    if (SPOONGOAL && cost(st, 'spoon')) goal = 'spoon';
+    if (goal) { const c = cost(st, goal); for (const k in c) need[k] += Math.max(0, c[k] - st.cur[k]) * 1.0; }
+    for (const id of CFG.upOrder) { if (id === goal) continue; const c = cost(st, id); if (!c) continue; for (const k in c) needO[k] += Math.max(0, c[k] - st.cur[k]); }
+    return { need, needO, goal };
+  }
+  function cellGain(st, m, N, comboN, j) { const M = CFG.mats[m]; if (!M.cur) return 50; const y = yieldOf(st, m, comboN, j); return Math.min(y, N.need[M.cur]) + OTHERW * Math.min(y, N.needO[M.cur]) + 0.03 * y; }
+  let LOOK = 3, DEC = 0.5, SPOONGOAL = 1, OTHERW = 0.25, RETSPD = 0, SAVEAT = 1.01;
+  function chooseSmart(st, B, R) {
+    const NN = needs(st, true), need = NN.need, Wd = CFG.cols, H = CFG.rows; let best = null, bs = -1;
+    if (!cost(st, 'spoon')) return chooseNearest(st, B, R, true, true); // strongest spoon: head for the core
+    // value density of every diggable cell near the frontier
+    for (let j = 0; j < H; j++) for (let i = 0; i < Wd; i++) {
+      if (!frontier(st, i, j)) continue; const m = matName(at(st, i, j)); if (!tierOK(st, m)) continue; const ap = approach(st, i, j, B); if (!ap) continue;
+      const cn = st.combo.m === m ? st.combo.n + 1 : 1; const g0 = cellGain(st, m, NN, cn, j), w0 = CFG.mats[m].drain * digTime(st, m) + 0.6;
+      let look = 0; // best needed cell within 4 steps behind this one (open a route toward it)
+      for (let b = j; b <= Math.min(H - 1, j + LOOK); b++) for (let a = Math.max(0, i - 3); a <= Math.min(Wd - 1, i + 3); a++) { const d = Math.abs(a - i) + Math.abs(b - j); if (d === 0 || d > LOOK) continue; const k = at(st, a, b); if (k <= 0) continue; const mm = matName(k); if (!tierOK(st, mm)) continue; const gg = cellGain(st, mm, NN, 1, b) / (CFG.mats[mm].drain * digTime(st, mm) + 0.6); look = Math.max(look, gg * Math.pow(DEC, d)); }
+      const M0 = CFG.mats[m], useful = M0.cur && (need[M0.cur] > 0 || NN.needO[M0.cur] > 0); const deeper = (j - st.pos.j) * (!useful && look < 0.3 ? 0.25 : 0.01);
+      const s = g0 / (w0 + ap.d * 0.05) + look + deeper + R() * 0.01; if (s > bs) { bs = s; best = [i, j]; }
+    }
+    return best;
+  }
+  function chooseNearest(st, B, R, down, dive) {
+    let best = null, bd = Infinity; for (let j = 0; j < CFG.rows; j++) for (let i = 0; i < CFG.cols; i++) {
+      if (!frontier(st, i, j)) continue; const m = matName(at(st, i, j)); if (!tierOK(st, m)) continue; const ap = approach(st, i, j, B); if (!ap) continue;
+      const d = dive ? -j * 10 + ap.d + CFG.mats[m].time : ap.d - j * (down ? 0.6 : 0.01) + R() * (down ? 1.5 : 0.001); if (d < bd) { bd = d; best = [i, j]; } }
+    return best;
+  }
+  // would buying cost c take currency the next spoon still needs?
+  function eatsGoal(st, c, sc) { for (const k in c) if (sc[k] && st.cur[k] - c[k] < sc[k]) return true; return false; }
+  function goalNear(st, sc) { let r = 1; for (const k in sc) r = Math.min(r, st.cur[k] / sc[k]); return r >= SAVEAT; }
+  function chooseBuy(st, bot) {
+    let best = null, bs = Infinity;
+    const sc = cost(st, 'spoon');
+    for (const id of CFG.upOrder) { const c = cost(st, id); if (!c || !canAfford(st, c)) continue; if (bot.P.save && id !== 'spoon' && sc && goalNear(st, sc) && eatsGoal(st, c, sc)) continue; const s = bot.P.buy === 'spoonFirst' && id === 'spoon' ? -1 : bot.P.buy === 'priority' ? (id === 'spoon' ? 0 : id === 'warmth' ? 1 : id === 'speed' ? 2 : 3 + totalCost(c) / 1000) : totalCost(c); if (s < bs) { bs = s; best = id; } }
+    return best;
+  }
+  function botInput(st, bot) {
+    const P = bot.P, R = bot.R, dt = CFG.dt; if (P.idle) return {};
+    if (P.active) { bot.modeT -= dt; if (bot.modeT <= 0) { bot.mode = bot.mode === 'act' ? 'rest' : 'act'; bot.modeT = rr(R, bot.mode === 'act' ? P.active : P.rest); } if (bot.mode === 'rest') return {}; }
+    if (st.phase === 'shop') {
+      if (bot.buyAt < 0) bot.buyAt = st.t + rr(R, P.buyDelay);
+      if (st.t < bot.buyAt) return {};
+      const id = chooseBuy(st, bot); if (id) { bot.buyAt = st.t + 0.6; return { buy: id }; }
+      bot.buyAt = -1; return { descend: true };
+    }
+    if (st.phase !== 'run' || st.action || st.queue.length) return {};
+    if (bot.wait > 0) { bot.wait -= dt; return {}; }
+    bot.wait = rr(R, P.delay);
+    if (P.retSpoon && (canAfford(st, cost(st, 'spoon')) || (RETSPD && canAfford(st, cost(st, 'speed'))))) return { ret: true };
+    if (P.retAny) { const sc = cost(st, 'spoon'); let n = 0; for (const id of CFG.upOrder) { const c = cost(st, id); if (c && canAfford(st, c) && !(id !== 'spoon' && sc && eatsGoal(st, c, sc))) n++; } if (n >= P.retAny && st.warmth < cap(st) * 0.6) return { ret: true }; } // smart: go buy the next spoon now
+    const B = bfs(st); const smart = R() < P.smartP; let c = smart ? chooseSmart(st, B, R) : chooseNearest(st, B, R, P.smartP > 0);
+    if (!c) c = chooseNearest(st, B, R);
+    if (!c) return { ret: true };
+    return { dig: c };
+  }
+  function runBot(profile, seed, maxT) { const st = create(seed), bot = makeBot(profile, seed); maxT = maxT || 3600; while (!st.complete && st.t < maxT) { step(st, botInput(st, bot), CFG.dt); st.events.length = 0; } return st; }
+
+  root.SDSim = { CFG, MI, bandStart, rng, genMap, create, step, at, matName, open, frontier, value, cost, canAfford, tierOK, digTime, yieldOf, cap, bfs, approach, order, buy, descend, startReturn, bandOf, PROFILES, makeBot, botInput, runBot, needs, stuck, eatsGoal, tune(o) { if (o.LOOK) LOOK = o.LOOK; if (o.DEC) DEC = o.DEC; if (o.SG != null) SPOONGOAL = o.SG; if (o.OW != null) OTHERW = o.OW; if (o.RS != null) RETSPD = o.RS; if (o.SA != null) SAVEAT = o.SA; } };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script id="sd-game">
+(function () {
+'use strict';
+const S = SDSim, C = S.CFG;
+// ---------------- layout (logical 390x844) ----------------
+const W = 390, H = 844, CS = 39, TOP = 96, BOT = 764, SKY = 3; // grid world: row j at worldY = (j + SKY) * CS
+const FONT = '"Apple SD Gothic Neo","Noto Sans KR","WenQuanYi Zen Hei",sans-serif';
+const DPR = Math.min(2, window.devicePixelRatio || 1);
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+let scale = 1, offX = 0, offY = 0;
+function resize() {
+  const iw = window.innerWidth, ih = window.innerHeight; scale = Math.min(iw / W, ih / H); offX = (iw - W * scale) / 2; offY = (ih - H * scale) / 2;
+  cv.style.width = W * scale + 'px'; cv.style.height = H * scale + 'px'; cv.style.left = offX + 'px'; cv.style.top = offY + 'px';
+  cv.width = Math.round(W * scale * DPR); cv.height = Math.round(H * scale * DPR);
+}
+resize(); window.addEventListener('resize', resize);
+
+const MATS = C.matOrder, CURS = C.curs;
+const MCOL = { cotton: '#FF9DC4', jelly: '#5FD08F', jam: '#4A5CE0', caramel: '#F09A3A', gold: '#FFD84A', rock: '#9A80F0', opal: '#7DF9FF', star: '#FF8FB8', core: '#FFE27A' };
+const CCOL = { cotton: '#FFFFFF', jelly: '#7BE3A0', jam: '#9FB4FF', caramel: '#FFC15E', gold: '#FFE27A', rock: '#C9B8FF', opal: '#9FF6FF', star: '#FFE9A8' };
+const BANDBG = ['#1A1230', '#102420', '#24160C', '#16123A', '#10203A', '#2A1028'];
+const BANDLINE = ['rgba(255,157,196,.05)', 'rgba(123,227,160,.05)', 'rgba(255,179,71,.06)', 'rgba(180,155,255,.07)', 'rgba(125,249,255,.06)', 'rgba(255,226,122,.07)'];
+const SPOONCOL = [['#F4F6FB', '#9BA6C2'], ['#FFD9C6', '#C98A70'], ['#FFE98F', '#C9A030'], ['#C8F7FF', '#8A6CFF'], ['#FFFFFF', '#FF8FB8']];
+const TIERNAME = ['', '', '캐러멜·금박', '얼음사탕', '오팔 젤리', '별사탕·사탕 핵'];
+
+// ---------------- helpers ----------------
+function rr(x, y, w, h, r, c) { c = c || g; c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function poly(c, pts) { c.beginPath(); c.moveTo(pts[0], pts[1]); for (let k = 2; k < pts.length; k += 2) c.lineTo(pts[k], pts[k + 1]); c.closePath(); }
+function txt(s, x, y, size, col, align, weight, c) { c = c || g; c.font = (weight || 800) + ' ' + size + 'px ' + FONT; c.fillStyle = col; c.textAlign = align || 'left'; c.textBaseline = 'middle'; c.fillText(s, x, y); }
+function fmt(n) { n = Math.floor(n); return n >= 100000 ? (n / 1000).toFixed(0) + 'K' : n >= 10000 ? (n / 1000).toFixed(1) + 'K' : String(n); }
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, ease = t => 1 - Math.pow(1 - t, 3);
+let _r = 12345; function rnd() { _r = (_r * 16807) % 2147483647; return (_r - 1) / 2147483646; } const rb = (a, b) => a + (b - a) * rnd();
+function off(w, h) { const c = document.createElement('canvas'); c.width = Math.ceil(w * DPR); c.height = Math.ceil(h * DPR); const x = c.getContext('2d'); x.scale(DPR, DPR); return [c, x]; }
+
+// ---------------- pre-rendered tiles: TILE[mat][variant] (cut-glass blocks) ----------------
+const TILE = {};
+function bevel(c, a) {
+  const s = CS - 2, b = 4; c.save(); c.translate(1, 1);
+  c.fillStyle = 'rgba(255,255,255,' + (0.30 * a) + ')'; poly(c, [0, 0, s, 0, s - b, b, b, b]); c.fill();
+  c.fillStyle = 'rgba(255,255,255,' + (0.16 * a) + ')'; poly(c, [0, 0, b, b, b, s - b, 0, s]); c.fill();
+  c.fillStyle = 'rgba(0,0,0,' + (0.30 * a) + ')'; poly(c, [0, s, b, s - b, s - b, s - b, s, s]); c.fill();
+  c.fillStyle = 'rgba(0,0,0,' + (0.18 * a) + ')'; poly(c, [s, 0, s, s, s - b, s - b, s - b, b]); c.fill();
+  c.restore();
+}
+function gloss(c, a) { c.fillStyle = 'rgba(255,255,255,' + a + ')'; poly(c, [7, 5, 21, 5, 9, 17, 5, 17]); c.fill(); c.fillStyle = 'rgba(255,255,255,' + a * 0.5 + ')'; poly(c, [24, 5, 28, 5, 16, 17, 12, 17]); c.fill(); }
+function drawTile(c, m, v) {
+  _r = 1000 + MATS.indexOf(m) * 97 + v * 13; const S2 = CS;
+  c.save(); rr(1, 1, S2 - 2, S2 - 2, m === 'rock' || m === 'opal' ? 2 : 4, c); c.clip();
+  if (m === 'cotton') {
+    c.fillStyle = '#FF9DC4'; c.fillRect(0, 0, S2, S2);
+    for (let n = 0; n < 7; n++) { c.fillStyle = n % 2 ? '#FFD3E5' : '#FFC0DA'; c.beginPath(); c.arc(rb(4, 35), rb(4, 35), rb(6, 11), 0, 7); c.fill(); }
+    c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1; for (let n = 0; n < 3; n++) { c.beginPath(); const x = rb(6, 30), y = rb(8, 32); c.moveTo(x, y); c.lineTo(x + 6, y - 3); c.stroke(); }
+    bevel(c, 0.7); gloss(c, 0.22);
+  } else if (m === 'jelly') {
+    const gr = c.createLinearGradient(0, 0, 0, S2); gr.addColorStop(0, 'rgba(140,240,175,.97)'); gr.addColorStop(1, 'rgba(30,140,95,.9)'); c.fillStyle = gr; c.fillRect(0, 0, S2, S2);
+    c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1.2; for (let n = 0; n < 3; n++) { c.beginPath(); c.arc(rb(9, 30), rb(12, 31), rb(2, 4.5), 0, 7); c.stroke(); }
+    c.fillStyle = 'rgba(20,90,60,.35)'; poly(c, [0, 26, 39, 20, 39, 39, 0, 39]); c.fill();
+    bevel(c, 1); gloss(c, 0.55);
+  } else if (m === 'jam') {
+    c.fillStyle = '#2E3FA8'; c.fillRect(0, 0, S2, S2); c.fillStyle = 'rgba(90,40,160,.5)'; poly(c, [0, 0, 39, 0, 39, 12, 0, 22]); c.fill();
+    for (let n = 0; n < 3; n++) { const bx = 9 + n * 10 + rb(-2, 2), by = rb(13, 28); const gr = c.createRadialGradient(bx - 2, by - 2, 1, bx, by, 7); gr.addColorStop(0, '#B4C4FF'); gr.addColorStop(1, '#3B4FD0'); c.fillStyle = gr; c.beginPath(); c.arc(bx, by, 6.2, 0, 7); c.fill(); c.fillStyle = '#1A2270'; c.fillRect(bx - 1, by - 6.5, 2, 2); }
+    bevel(c, 0.9); gloss(c, 0.3);
+  } else if (m === 'caramel') {
+    const gr = c.createLinearGradient(0, 0, S2, S2); gr.addColorStop(0, '#FFC762'); gr.addColorStop(1, '#C0601A'); c.fillStyle = gr; c.fillRect(0, 0, S2, S2);
+    c.strokeStyle = 'rgba(255,232,175,.6)'; c.lineWidth = 2; c.beginPath(); const y0 = 12 + v * 4; c.moveTo(0, y0); c.bezierCurveTo(13, y0 - 8, 26, y0 + 12, S2, y0 + 2); c.stroke();
+    c.strokeStyle = 'rgba(120,50,0,.35)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(0, y0 + 12); c.bezierCurveTo(14, y0 + 6, 24, y0 + 22, S2, y0 + 14); c.stroke();
+    bevel(c, 1); gloss(c, 0.38);
+  } else if (m === 'gold') {
+    c.fillStyle = '#3B2F7A'; c.fillRect(0, 0, S2, S2); c.fillStyle = 'rgba(123,227,160,.35)'; c.fillRect(0, 0, S2, S2);
+    const bx = S2 / 2, by = S2 / 2; c.save(); c.shadowColor = '#FFE27A'; c.shadowBlur = 12; c.fillStyle = '#FFD84A'; c.beginPath(); for (let n = 0; n < 6; n++) { const a = n * Math.PI / 3 + 0.5; c.lineTo(bx + Math.cos(a) * 11, by + Math.sin(a) * 11); } c.closePath(); c.fill(); c.restore();
+    c.fillStyle = '#FFF6C0'; poly(c, [bx - 7, by - 3, bx - 1, by - 10, bx + 2, by - 2]); c.fill(); c.fillStyle = '#C9961E'; poly(c, [bx + 9, by + 2, bx + 2, by + 10, bx, by + 2]); c.fill();
+    bevel(c, 0.9); gloss(c, 0.4);
+  } else if (m === 'rock') {
+    c.fillStyle = '#5A43B8'; c.fillRect(0, 0, S2, S2);
+    const cx = S2 / 2 + rb(-5, 5), cy = S2 / 2 + rb(-5, 5), cs = [[0, 0], [S2, 0], [S2, S2], [0, S2]], sh = ['#D2C4FF', '#9A80F0', '#6C52D0', '#8468E0'];
+    for (let n = 0; n < 4; n++) { c.fillStyle = sh[n]; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cs[n][0], cs[n][1]); c.lineTo(cs[(n + 1) % 4][0], cs[(n + 1) % 4][1]); c.fill(); }
+    c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 1; c.beginPath(); c.moveTo(3, 3); c.lineTo(cx, cy); c.lineTo(S2 - 3, 3); c.stroke();
+    c.strokeStyle = 'rgba(40,20,110,.5)'; c.beginPath(); c.moveTo(cx, cy); c.lineTo(S2 - 2, S2 - 2); c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.85)'; poly(c, [cx - 3, cy - 9, cx - 1, cy - 12, cx + 1, cy - 9]); c.fill();
+  } else if (m === 'opal') {
+    c.fillStyle = '#2B2A6E'; c.fillRect(0, 0, S2, S2);
+    const cols = ['rgba(125,249,255,.75)', 'rgba(255,157,226,.7)', 'rgba(255,226,122,.65)'];
+    for (let n = 0; n < 3; n++) { c.fillStyle = cols[(n + v) % 3]; const o = n * 13 - 6 + v * 3; poly(c, [o, 0, o + 9, 0, o + 9 + 22, S2, o + 22, S2]); c.fill(); }
+    c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 1; c.beginPath(); c.moveTo(4, 30); c.lineTo(20, 8); c.lineTo(34, 22); c.stroke();
+    bevel(c, 1); gloss(c, 0.45);
+  } else if (m === 'star') {
+    c.fillStyle = '#FFE3F0'; c.fillRect(0, 0, S2, S2); c.fillStyle = 'rgba(255,180,210,.5)'; poly(c, [0, 24, 39, 16, 39, 39, 0, 39]); c.fill();
+    const bx = S2 / 2, by = S2 / 2; c.fillStyle = v % 2 ? '#8FD8FF' : '#FF8FB8'; c.beginPath(); for (let n = 0; n < 16; n++) { const a = n * Math.PI / 8 + v * 0.2, r = n % 2 ? 7 : 13; c.lineTo(bx + Math.cos(a) * r, by + Math.sin(a) * r); } c.closePath(); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.8)'; poly(c, [bx - 6, by - 2, bx - 2, by - 8, bx, by - 2]); c.fill();
+    bevel(c, 0.8); gloss(c, 0.4);
+  } else if (m === 'core') {
+    const gr = c.createLinearGradient(0, 0, S2, S2); gr.addColorStop(0, '#FFE27A'); gr.addColorStop(0.5, '#FF6FA5'); gr.addColorStop(1, '#B49BFF'); c.fillStyle = gr; c.fillRect(0, 0, S2, S2);
+    c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(0, 10); c.lineTo(20, 0); c.lineTo(39, 14); c.lineTo(22, 39); c.lineTo(0, 28); c.closePath(); c.moveTo(20, 0); c.lineTo(22, 39); c.moveTo(0, 10); c.lineTo(39, 14); c.stroke();
+    bevel(c, 1); gloss(c, 0.6);
+  }
+  c.restore();
+  c.strokeStyle = 'rgba(255,255,255,.14)'; c.lineWidth = 1; rr(1.5, 1.5, S2 - 3, S2 - 3, 3, c); c.stroke();
+}
+for (const m of MATS) { TILE[m] = []; for (let v = 0; v < 3; v++) { const [cc, x] = off(CS, CS); drawTile(x, m, v); TILE[m].push(cc); } }
+// background stripe per band (390 x 156, repeats)
+const BGT = BANDBG.map((col, b) => { const [cc, x] = off(W, 156); x.fillStyle = col; x.fillRect(0, 0, W, 156); x.strokeStyle = BANDLINE[b]; x.lineWidth = 8; for (let k = -156; k < W + 156; k += 26) { x.beginPath(); x.moveTo(k, 0); x.lineTo(k - 78, 156); x.stroke(); } if (b === 3 || b === 5) { _r = 77 + b; for (let n = 0; n < 18; n++) { x.fillStyle = 'rgba(255,255,255,' + rb(0.1, 0.35) + ')'; const px = rb(0, W), py = rb(0, 156); poly(x, [px, py - 2, px + 1.2, py, px, py + 2, px - 1.2, py]); x.fill(); } } return cc; });
+// currency icons (angular)
+function icon(c, k, x, y, r) {
+  c.save();
+  if (k === 'cotton') { c.translate(x, y); c.rotate(0.6); c.fillStyle = '#FFFFFF'; c.fillRect(-r * 0.7, -r * 0.7, r * 1.4, r * 1.4); c.fillStyle = '#FFB3D1'; c.fillRect(-r * 0.7, r * 0.2, r * 1.4, r * 0.5); }
+  else if (k === 'jelly') { c.fillStyle = '#5FD08F'; c.beginPath(); for (let n = 0; n < 6; n++) { const a = n * Math.PI / 3; c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } c.closePath(); c.fill(); c.fillStyle = 'rgba(255,255,255,.7)'; poly(c, [x - r * 0.5, y - r * 0.2, x - r * 0.1, y - r * 0.7, x + r * 0.1, y - r * 0.2]); c.fill(); }
+  else if (k === 'jam') { c.fillStyle = '#5B7CFF'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.fillStyle = '#C8D4FF'; c.beginPath(); c.arc(x - r * 0.35, y - r * 0.35, r * 0.3, 0, 7); c.fill(); }
+  else if (k === 'caramel') { c.fillStyle = '#FFB347'; c.beginPath(); c.moveTo(x, y - r * 1.2); c.lineTo(x + r * 0.85, y + r * 0.2); c.quadraticCurveTo(x, y + r * 1.3, x - r * 0.85, y + r * 0.2); c.closePath(); c.fill(); c.fillStyle = '#FFF0C8'; c.fillRect(x - r * 0.4, y - r * 0.1, r * 0.25, r * 0.4); }
+  else if (k === 'gold') { c.fillStyle = '#FFD84A'; c.shadowColor = '#FFE27A'; c.shadowBlur = 6; c.beginPath(); for (let n = 0; n < 6; n++) { const a = n * Math.PI / 3 + 0.5; c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } c.closePath(); c.fill(); }
+  else if (k === 'rock') { c.fillStyle = '#B49BFF'; poly(c, [x, y - r * 1.1, x + r, y + r * 0.8, x - r, y + r * 0.8]); c.fill(); c.fillStyle = '#E6DCFF'; poly(c, [x, y - r * 1.1, x + r * 0.2, y + r * 0.8, x - r, y + r * 0.8]); c.fill(); }
+  else if (k === 'opal') { const gr = c.createLinearGradient(x - r, y - r, x + r, y + r); gr.addColorStop(0, '#7DF9FF'); gr.addColorStop(0.5, '#FF9DE2'); gr.addColorStop(1, '#FFE27A'); c.fillStyle = gr; poly(c, [x, y - r * 1.15, x + r * 0.9, y, x, y + r * 1.15, x - r * 0.9, y]); c.fill(); }
+  else if (k === 'star') { c.fillStyle = '#FFE9A8'; c.beginPath(); for (let n = 0; n < 8; n++) { const a = n * Math.PI / 4 - Math.PI / 2, q = n % 2 ? r * 0.42 : r * 1.1; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.closePath(); c.fill(); }
+  c.restore();
+}
+
+// ---------------- audio + haptics + feel log ----------------
+let AC = null, master = null, sound = true; const FEEL = [];
+function feel(k, o) { FEEL.push(Object.assign({ k, t: performance.now() }, o || {})); if (FEEL.length > 400) FEEL.splice(0, 100); }
+function audio() { if (AC || !sound) return AC; try { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = 0.55; master.connect(AC.destination); } catch (e) { AC = null; } return AC; }
+function tone(type, f0, f1, dur, vol, delay, q) {
+  if (!sound || !audio()) return; const t = AC.currentTime + (delay || 0), o = AC.createOscillator(), gn = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(vol, t + 0.006); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(gn); if (q) { const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = q; gn.connect(f); f.connect(master); } else gn.connect(master); o.start(t); o.stop(t + dur + 0.02); return o;
+}
+function noise(dur, vol, hp, lp, delay) {
+  if (!sound || !audio()) return; const t = AC.currentTime + (delay || 0), n = Math.floor(AC.sampleRate * dur), b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  const s = AC.createBufferSource(); s.buffer = b; const gn = AC.createGain(); gn.gain.value = vol; let node = s; if (hp) { const f = AC.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp; node.connect(f); node = f; } if (lp) { const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; node.connect(f); node = f; } node.connect(gn); gn.connect(master); s.start(t);
+}
+function wobble(f, dur, vol, rate, depth) { if (!sound || !audio()) return; const o = tone('sine', f, f * 0.8, dur, vol); if (!o) return; const l = AC.createOscillator(), lg = AC.createGain(); l.frequency.value = rate; lg.gain.value = depth; l.connect(lg); lg.connect(o.frequency); l.start(); l.stop(AC.currentTime + dur); }
+const SFX = {
+  strike(m) { const p = { cotton: 900, jelly: 520, jam: 760, caramel: 300, gold: 1400, rock: 2600, opal: 1900, star: 2200, core: 1200 }[m] || 800; tone('triangle', p * rb(0.95, 1.08), p * 0.6, 0.05, 0.12); noise(0.03, m === 'rock' || m === 'opal' ? 0.12 : 0.05, m === 'caramel' ? 0 : 1500, m === 'caramel' ? 700 : 0); },
+  cotton() { tone('sine', 620, 230, 0.16, 0.32); noise(0.12, 0.08, 2000, 6000); },                       // 퐁
+  jelly() { wobble(360, 0.32, 0.3, 14, 40); tone('sine', 180, 140, 0.2, 0.15); },                       // 탱
+  jam() { tone('sine', 900, 180, 0.07, 0.35); tone('square', 120, 80, 0.05, 0.05, 0.01, 800); noise(0.05, 0.1, 0, 2500); }, // 뽁
+  caramel() { tone('sawtooth', 150, 70, 0.4, 0.18, 0, 700); tone('sine', 420, 220, 0.35, 0.1, 0.05); noise(0.25, 0.05, 0, 900); }, // 끈적
+  gold() { tone('sine', 1320, 0, 0.6, 0.22); tone('sine', 1980, 0, 0.6, 0.14, 0.08); tone('sine', 2640, 0, 0.4, 0.06, 0.12); },
+  rock() { tone('triangle', 2500, 2200, 0.22, 0.24); tone('sine', 3700, 3500, 0.18, 0.14); noise(0.09, 0.22, 3500); tone('sine', 180, 90, 0.12, 0.2); }, // 쨍
+  opal() { tone('sine', 880, 0, 0.45, 0.18); tone('sine', 1320, 0, 0.45, 0.12, 0.04); tone('sine', 1760, 0, 0.35, 0.08, 0.09); noise(0.12, 0.08, 4000); },
+  star() { [1568, 2093, 2637].forEach((f, k) => tone('sine', f, 0, 0.25, 0.16, k * 0.05)); noise(0.06, 0.08, 5000); },
+  core() { [523, 659, 784, 1047, 1319].forEach((f, k) => tone('triangle', f, 0, 1.6, 0.16, k * 0.07)); noise(0.6, 0.25, 1500); tone('sine', 90, 40, 0.8, 0.3); },
+  bounce() { tone('square', 1900, 1500, 0.07, 0.12, 0, 6000); tone('triangle', 2900, 2700, 0.16, 0.18); tone('sine', 110, 60, 0.15, 0.3); noise(0.05, 0.15, 3000); }, // 쨍 튕김
+  pop(k) { const p = { cotton: 1200, jelly: 1000, jam: 900, caramel: 700, gold: 1600, rock: 1400, opal: 1300, star: 1800 }[k] || 1000; tone('sine', p, p * 1.3, 0.06, 0.08); },
+  tick() { tone('sine', 1400, 1100, 0.03, 0.08); },
+  nope() { tone('square', 220, 180, 0.08, 0.06, 0, 1200); },
+  buy() { [660, 880, 1175].forEach((f, k) => tone('triangle', f, 0, 0.18, 0.2, k * 0.06)); noise(0.08, 0.06, 4000, 0, 0.12); },
+  cant() { tone('square', 200, 150, 0.12, 0.08, 0, 900); },
+  afford() { tone('sine', 1320, 0, 0.18, 0.12); tone('sine', 1760, 0, 0.2, 0.1, 0.07); },
+  cold() { tone('sine', 700, 300, 0.5, 0.2); noise(0.4, 0.08, 3000); },
+  whoosh(up) { noise(0.5, 0.16, up ? 900 : 300, up ? 5000 : 2200); tone('sine', up ? 300 : 600, up ? 900 : 200, 0.45, 0.1); },
+  heart() { tone('sine', 90, 60, 0.12, 0.25); tone('sine', 80, 55, 0.1, 0.18, 0.16); },
+  combo(n) { tone('triangle', 880 * Math.pow(1.06, Math.min(n, 12)), 0, 0.12, 0.12); },
+  band() { [392, 523, 659, 784].forEach((f, k) => tone('triangle', f, 0, 0.5, 0.15, k * 0.09)); },
+};
+function sfx(k, a) { feel('sound:' + k); try { SFX[k](a); } catch (e) {} }
+function vib(p) { feel('vib'); try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+
+// ---------------- save ----------------
+const SAVE = GameMeta.createSave({ key: 'sugar-dig', version: 1, defaults: { has: false, seed: 1, grid: '', st: null, sound: true, done: false, endT: 0 } });
+SAVE.load(); sound = SAVE.data.sound !== false;
+function pack(st) { let s = ''; for (let i = 0; i < st.grid.length; i++) s += st.grid[i].toString(36); return s; }
+function doSave() {
+  if (!G.st) return; const st = G.st; SAVE.data.has = true; SAVE.data.seed = st.seed; SAVE.data.grid = pack(st);
+  SAVE.data.st = { t: st.t, pos: st.pos, phase: st.phase === 'run' ? 'run' : st.phase === 'end' ? 'end' : 'shop', warmth: st.warmth, cur: st.cur, lv: st.lv, maxJ: st.maxJ, band: st.band, seenMat: st.seenMat, seenAfford: st.seenAfford, runN: st.runN, complete: st.complete, endT: st.endT, stats: { affords: st.stats.affords, buys: st.stats.buys, bandT: st.stats.bandT, matT: st.stats.matT, cells: st.stats.cells, bounces: st.stats.bounces, dug: st.stats.dug, runs: st.stats.runs.slice(-30) } };
+  SAVE.data.sound = sound; SAVE.data.done = st.complete; SAVE.data.endT = st.endT; SAVE.save();
+}
+function restore() {
+  const d = SAVE.data; if (!d.has || !d.st || !d.grid) return null; const st = S.create(d.seed);
+  for (let i = 0; i < st.grid.length && i < d.grid.length; i++) st.grid[i] = parseInt(d.grid[i], 36);
+  const o = d.st; Object.assign(st, { t: o.t, pos: o.pos, phase: o.phase, warmth: o.warmth, cur: o.cur, lv: o.lv, maxJ: o.maxJ, band: o.band, seenMat: o.seenMat || {}, seenAfford: o.seenAfford || {}, runN: o.runN || 0, complete: !!o.complete, endT: o.endT || 0 });
+  Object.assign(st.stats, o.stats || {}); for (const id of C.upOrder) if (st.lv[id] == null) st.lv[id] = 0; return st;
+}
+
+// ---------------- game state ----------------
+const G = { phase: 'title', st: null, ts: 1, camY: 0, dp: { x: 0, y: 0 }, parts: [], pops: [], texts: [], rings: [], strings: [], shake: 0, flash: 0, chipBounce: {}, wob: {}, hint: 0, combo: null, ribbon: null, ribbonT: 0, shopT: 0, retT: 0, buyFx: 0, buyFxId: null, lastHeart: 0, downAt: -1, firstFrameAfterDown: -1, needFrame: false, toast: null, toastT: 0, cardShake: {}, dragCell: null, endT: 0, coreT: -1, arrowAfford: null, prevAfford: {}, lockTag: null, newMat: null, newMatT: 0, runSummary: null, lastSave: 0, acc: 0 };
+window.__sdReady = false;
+function newGame(seed) { G.st = S.create(seed || (Math.floor(Math.random() * 1e6) + 1)); resetFx(); G.phase = 'play'; G.hint = 1; G.camY = 0; snapDigger(); doSave(); }
+function resetFx() { G.parts.length = 0; G.pops.length = 0; G.texts.length = 0; G.rings.length = 0; G.strings.length = 0; G.shake = 0; G.flash = 0; G.combo = null; G.ribbon = null; G.coreT = -1; G.newMat = null; G.lockTag = null; }
+function cellXY(i, j) { return { x: i * CS, y: TOP + (j + SKY) * CS - G.camY }; }
+function worldY(j) { return (j + SKY) * CS; }
+function snapDigger() { const p = G.st.pos; G.dp.x = p.i * CS + CS / 2; G.dp.y = worldY(p.j) + CS / 2; G.camY = camTarget(); }
+function camTarget() { return Math.max(0, G.dp.y - 300); }
+
+// ---------------- particles ----------------
+function burst(m, cx, cy, big) {
+  const P = G.parts, k = big ? 1.5 : 1;
+  if (m === 'cotton') { for (let n = 0; n < 16 * k; n++) P.push({ t: 'fluff', x: cx + rb(-12, 12), y: cy + rb(-12, 12), vx: rb(-60, 60), vy: rb(-90, -10), g: 40, life: rb(0.8, 1.4), s: rb(3, 7), r: rb(0, 6), vr: rb(-3, 3), c: rnd() < 0.5 ? '#FFD3E5' : '#FF9DC4' }); G.rings.push({ x: cx, y: cy, r: 6, R: 34, life: 0.35, t: 0, c: 'rgba(255,211,229,' }); }
+  else if (m === 'jelly') { for (let n = 0; n < 10 * k; n++) P.push({ t: 'cube', x: cx + rb(-10, 10), y: cy + rb(-10, 10), vx: rb(-120, 120), vy: rb(-220, -60), g: 700, life: rb(0.6, 1), s: rb(4, 8), r: rb(0, 6), vr: rb(-6, 6), c: rnd() < 0.5 ? '#7BE3A0' : '#3FB57E', bounce: 1 }); }
+  else if (m === 'jam') { for (let n = 0; n < 5 * k; n++) P.push({ t: 'berry', x: cx + rb(-8, 8), y: cy, vx: rb(-140, 140), vy: rb(-200, -80), g: 800, life: rb(0.9, 1.4), s: rb(4.5, 6.5), r: 0, vr: 0, c: '#5B7CFF', bounce: 1 }); for (let n = 0; n < 8; n++) P.push({ t: 'drop', x: cx, y: cy, vx: rb(-80, 80), vy: rb(-160, -20), g: 600, life: rb(0.4, 0.8), s: rb(2, 3.5), c: '#3346C8' }); }
+  else if (m === 'caramel') { for (let n = 0; n < 8 * k; n++) P.push({ t: 'drop', x: cx + rb(-10, 10), y: cy + rb(-6, 10), vx: rb(-50, 50), vy: rb(-60, 30), g: 500, life: rb(0.6, 1.2), s: rb(2.5, 4.5), c: rnd() < 0.5 ? '#FFC15E' : '#E08A2E' }); for (let n = 0; n < 6; n++) P.push({ t: 'shard', x: cx + rb(-10, 10), y: cy + rb(-10, 10), vx: rb(-90, 90), vy: rb(-150, -40), g: 600, life: rb(0.5, 0.9), s: rb(3, 6), r: rb(0, 6), vr: rb(-8, 8), c: '#FFD089' }); }
+  else if (m === 'gold') { for (let n = 0; n < 12 * k; n++) P.push({ t: 'hex', x: cx, y: cy, vx: rb(-150, 150), vy: rb(-220, -40), g: 500, life: rb(0.7, 1.2), s: rb(3, 6), r: rb(0, 6), vr: rb(-6, 6), c: rnd() < 0.6 ? '#FFD84A' : '#FFF6C0' }); G.rings.push({ x: cx, y: cy, r: 8, R: 48, life: 0.5, t: 0, c: 'rgba(255,226,122,' }); for (let n = 0; n < 8; n++) P.push({ t: 'spark', x: cx, y: cy, a: n * Math.PI / 4, life: 0.45, s: 0, c: '#FFE27A' }); }
+  else if (m === 'rock') { for (let n = 0; n < 18 * k; n++) P.push({ t: 'shard', x: cx + rb(-10, 10), y: cy + rb(-10, 10), vx: rb(-220, 220), vy: rb(-260, -40), g: 900, life: rb(0.5, 1), s: rb(4, 9), r: rb(0, 6), vr: rb(-12, 12), c: ['#D2C4FF', '#9A80F0', '#FFFFFF', '#8468E0'][n % 4], glass: 1 }); G.flash = Math.max(G.flash, 0.25); }
+  else if (m === 'opal') { for (let n = 0; n < 16 * k; n++) P.push({ t: 'shard', x: cx, y: cy, vx: rb(-200, 200), vy: rb(-240, -40), g: 800, life: rb(0.6, 1.1), s: rb(4, 8), r: rb(0, 6), vr: rb(-10, 10), c: ['#7DF9FF', '#FF9DE2', '#FFE27A', '#FFFFFF'][n % 4], glass: 1 }); G.rings.push({ x: cx, y: cy, r: 6, R: 40, life: 0.45, t: 0, c: 'rgba(125,249,255,' }); }
+  else if (m === 'star') { for (let n = 0; n < 14 * k; n++) P.push({ t: 'star', x: cx, y: cy, vx: rb(-180, 180), vy: rb(-240, -40), g: 600, life: rb(0.7, 1.2), s: rb(4, 7), r: rb(0, 6), vr: rb(-6, 6), c: ['#FF8FB8', '#8FD8FF', '#FFE9A8'][n % 3] }); }
+  else if (m === 'core') { for (let n = 0; n < 70; n++) P.push({ t: 'shard', x: cx + rb(-60, 60), y: cy + rb(-10, 10), vx: rb(-320, 320), vy: rb(-420, -60), g: 700, life: rb(1, 2), s: rb(5, 12), r: rb(0, 6), vr: rb(-10, 10), c: ['#FFE27A', '#FF6FA5', '#B49BFF', '#FFFFFF', '#7DF9FF'][n % 5], glass: 1 }); G.flash = 1; }
+}
+function chips(m, cx, cy, n) { const c = MCOL[m]; for (let q = 0; q < n; q++) G.parts.push({ t: m === 'cotton' ? 'fluff' : m === 'jelly' ? 'cube' : 'shard', x: cx + rb(-6, 6), y: cy + rb(-6, 6), vx: rb(-90, 90), vy: rb(-140, -30), g: 600, life: rb(0.25, 0.5), s: rb(2, 4), r: rb(0, 6), vr: rb(-8, 8), c: c, glass: m === 'rock' || m === 'opal' ? 1 : 0 }); }
+function chipRect(k) { const n = CURS.indexOf(k); return { x: 6 + (n % 4) * 96, y: 6 + Math.floor(n / 4) * 28, w: 90, h: 24 }; }
+
+// ---------------- events from the sim ----------------
+function handle(e) {
+  const st = G.st;
+  if (e.type === 'strike') { const p = cellXY(e.i, e.j); chips(e.m, p.x + CS / 2, p.y + CS / 2, e.first ? 7 : 3); sfx('strike', e.m); if (e.first) { vib(6); feel('chips'); } G.wob[e.j * 10 + e.i] = 0.12; if (e.m === 'caramel') addString(e.i, e.j); }
+  else if (e.type === 'break') {
+    const p = cellXY(e.i, e.j), cx = p.x + CS / 2, cy = p.y + CS / 2; burst(e.m, cx, cy, e.combo >= 3); sfx(e.m === 'core' ? 'core' : e.m); feel('break', { m: e.m });
+    vib(e.m === 'rock' || e.m === 'opal' ? [8, 20, 8] : e.m === 'gold' ? [10, 30, 10] : e.m === 'core' ? [40, 60, 80] : 10);
+    if (e.m === 'jelly') for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) G.wob[(e.j + b) * 10 + e.i + a] = 0.35;
+    if (e.m === 'caramel') snapStrings(e.i, e.j);
+    if (e.cur) { const n = clamp(Math.ceil(e.y / 6), 2, 7); for (let q = 0; q < n; q++) G.pops.push({ k: e.cur, x: cx + rb(-8, 8), y: cy + rb(-8, 8), vx: rb(-70, 70), vy: rb(-160, -80), t: -q * 0.04, last: q === n - 1 }); G.texts.push({ s: '+' + e.y + ' ' + C.curName[e.cur], x: cx, y: cy - 8, t: 0, c: CCOL[e.cur], big: e.m === 'gold' }); }
+    if (e.combo >= 2) { G.combo = { m: e.m, n: e.combo, t: 0 }; sfx('combo', e.combo); }
+    if (e.newMat && e.m !== 'core') { G.newMat = e.m; G.newMatT = 0; }
+    if (e.m === 'core') { G.coreT = 0; G.shake = 10; }
+  }
+  else if (e.type === 'bounce') { const p = cellXY(e.i, e.j); sfx('bounce'); vib([12, 30, 12]); G.shake = Math.max(G.shake, 5); feel('bounceFx'); G.lockTag = { i: e.i, j: e.j, need: e.need, m: e.m, t: 0 };
+    for (let n = 0; n < 10; n++) G.parts.push({ t: 'spark', x: p.x + CS / 2, y: p.y + 4, a: -Math.PI * (0.1 + n * 0.08), life: 0.35, s: 0, c: '#FFFFFF' }); for (let n = 0; n < 6; n++) G.parts.push({ t: 'shard', x: p.x + CS / 2, y: p.y + 6, vx: rb(-120, 120), vy: rb(-200, -80), g: 800, life: 0.5, s: rb(2, 4), r: 0, vr: rb(-10, 10), c: '#E6DCFF', glass: 1 }); }
+  else if (e.type === 'afford') { if (!G.prevAfford[e.id]) { G.prevAfford[e.id] = 1; } if (st.phase === 'run') { sfx('afford'); G.arrowAfford = e.id; } feel('afford', { id: e.id }); }
+  else if (e.type === 'return') { sfx(e.why === 'cold' ? 'cold' : 'whoosh', true); if (e.why === 'cold') { vib([20, 40, 20]); G.toast = '온기가 다 식었어요 · 공방으로'; G.toastT = 2; } feel('return', { why: e.why }); G.retFrom = { x: G.dp.x, y: G.dp.y }; G.retT = 0; G.runSummary = Object.assign({}, st.runGain); G.combo = null; }
+  else if (e.type === 'shop') { G.shopT = 0; feel('shop'); sfx('band'); doSave(); }
+  else if (e.type === 'buy') { sfx('buy'); vib(15); G.buyFx = 0.6; G.buyFxId = e.id; feel('buy', { id: e.id }); const r = cardRect(e.id); if (r) for (let n = 0; n < 22; n++) G.parts.push({ t: 'shard', x: r.x + r.w / 2, y: r.y + r.h / 2, vx: rb(-200, 200), vy: rb(-260, -40), g: 700, life: rb(0.5, 0.9), s: rb(3, 6), r: rb(0, 6), vr: rb(-10, 10), c: ['#FFE27A', '#FF6FA5', '#FFFFFF', '#B49BFF'][n % 4], glass: 1, ui: 1 }); doSave(); }
+  else if (e.type === 'cantBuy') { sfx('cant'); G.cardShake[e.id] = 0.35; feel('cantBuy'); }
+  else if (e.type === 'descend') { sfx('whoosh', false); feel('descend'); G.descFrom = 0; }
+  else if (e.type === 'run') { G.toast = null; G.runSummary = null; feel('run'); }
+  else if (e.type === 'band') { G.ribbon = C.bands[e.band].name; G.ribbonSub = bandSub(e.band); G.ribbonT = 0; sfx('band'); vib([15, 30, 15]); feel('band'); }
+  else if (e.type === 'help') { G.toast = '재료가 바닥나서 공방이 모자란 만큼 채워 줬어요'; G.toastT = 3; feel('help'); }
+  else if (e.type === 'complete') { feel('complete'); doSave(); }
+}
+function bandSub(b) { const B = C.bands[b]; const ms = Object.keys(B.w).map(m => C.mats[m].name); return ms.join(' · ') + (B.crust ? '' : ''); }
+function addString(i, j) { if (G.strings.some(s => s.i === i && s.j === j && !s.snap)) return; G.strings.push({ i, j, t: 0, snap: false, st: 0 }); }
+function snapStrings(i, j) { for (const s of G.strings) if (s.i === i && s.j === j) { s.snap = true; s.st = 0; } }
+
+// ---------------- input ----------------
+function toLogical(ev) { const r = cv.getBoundingClientRect(); return { x: (ev.clientX - r.left) / r.width * W, y: (ev.clientY - r.top) / r.height * H }; }
+function hit(r, p) { return r && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h; }
+let down = false;
+function cellAt(p) { if (p.y < TOP || p.y > BOT) return null; const wy = p.y - TOP + G.camY, j = Math.floor(wy / CS) - SKY, i = Math.floor(p.x / CS); if (i < 0 || i >= C.cols || j < -1 || j >= C.rows) return null; return { i, j }; }
+function tapCell(c, drag) {
+  const st = G.st; if (st.phase !== 'run') return; const r = S.order(st, c.i, c.j); const p = cellXY(c.i, c.j);
+  if (r === 'ok' || r === 'locked' || r === 'walk') { if (!drag || r !== 'walk') { G.rings.push({ x: p.x + CS / 2, y: p.y + CS / 2, r: 4, R: 22, life: 0.25, t: 0, c: 'rgba(255,255,255,' }); sfx('tick'); feel('tapFx'); if (!drag) vib(5); } G.hint = 0; }
+  else if (r === 'far' && !drag) { G.rings.push({ x: p.x + CS / 2, y: p.y + CS / 2, r: 4, R: 18, life: 0.3, t: 0, c: 'rgba(255,93,122,' }); sfx('nope'); feel('tapFx'); G.toast = '굴과 이어진 칸만 팔 수 있어요'; G.toastT = 1.4; }
+}
+function onDown(ev) {
+  ev.preventDefault(); audio(); if (AC && AC.state === 'suspended') AC.resume(); const p = toLogical(ev); down = true; G.downAt = performance.now(); G.firstFrameAfterDown = -1; G.needFrame = true; feel('down');
+  if (G.phase === 'title') { const b = UI.start; if (hit(b, p)) { if (SAVE.data.done) { G.st = restore(); G.phase = 'end'; G.coreT = 99; } else { const r = restore(); if (r) { G.st = r; G.phase = 'play'; resetFx(); if (r.phase !== 'run' && r.phase !== 'end') r.phase = 'shop'; snapDigger(); } else newGame(); } sfx('tick'); } return; }
+  if (hit(UI.sound, p)) { sound = !sound; if (sound) audio(); SAVE.data.sound = sound; SAVE.save(); feel('soundToggle'); return; }
+  if (G.phase === 'end') { if (G.coreT > 2.6 && hit(UI.endBtn, p)) { SAVE.data.done = false; SAVE.data.has = false; newGame(); } return; }
+  const st = G.st;
+  if (st.phase === 'shop') {
+    for (const id of C.upOrder) { const r = cardRect(id); if (hit(r, p)) { G.cardPress = { id, t: 0 }; if (!S.buy(st, id)) {} flush(); return; } }
+    if (hit(UI.descend, p)) { S.descend(st); flush(); } return;
+  }
+  if (st.phase !== 'run') return;
+  if (hit(UI.ret, p)) { S.startReturn(st, 'button'); flush(); return; }
+  const c = cellAt(p); if (c) { G.dragCell = c.i + ',' + c.j; tapCell(c, false); flush(); }
+}
+function onMove(ev) { if (!down || !G.st || G.st.phase !== 'run' || G.phase !== 'play') return; ev.preventDefault(); const c = cellAt(toLogical(ev)); if (!c) return; const key = c.i + ',' + c.j; if (key !== G.dragCell) { G.dragCell = key; tapCell(c, true); flush(); } }
+function onUp() { down = false; G.dragCell = null; }
+cv.addEventListener('pointerdown', onDown); cv.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp); window.addEventListener('pointercancel', onUp);
+cv.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+function flush() { const ev = G.st.events.splice(0); for (const e of ev) handle(e); }
+
+// ---------------- UI rects ----------------
+const UI = { start: { x: 75, y: 600, w: 240, h: 60 }, sound: { x: 352, y: 62, w: 34, h: 30 }, ret: { x: 252, y: 772, w: 130, h: 64 }, goal: { x: 8, y: 772, w: 236, h: 64 }, descend: { x: 45, y: 770, w: 300, h: 60 }, endBtn: { x: 95, y: 640, w: 200, h: 56 } };
+function cardRect(id) { const n = C.upOrder.indexOf(id); if (n < 0) return null; return { x: 8 + (n % 2) * 191, y: 268 + Math.floor(n / 2) * 98, w: 183, h: 90 }; }
+function upEffect(id, lv) {
+  const U = C.up[id], v0 = U.values[lv], v1 = U.values[lv + 1];
+  if (id === 'spoon') return '해금: ' + TIERNAME[v1];
+  if (id === 'warmth') return '온기 ' + v0 + ' → ' + v1;
+  if (id === 'speed') return '파는 속도 ×' + v0 + ' → ×' + v1;
+  return C.curName[U.cur] + ' ×' + v0 + ' → ×' + v1;
+}
+
+// ---------------- update ----------------
+let last = performance.now();
+function update(rdt) {
+  const st = G.st; if (!st) return; const dt = rdt * G.ts;
+  if (G.phase === 'play') {
+    G.acc += dt; let n = 0; while (G.acc >= C.dt && n < 240) { S.step(st, {}, C.dt); flush(); G.acc -= C.dt; n++; }
+    if (st.complete && G.phase === 'play') { G.phase = 'end'; if (G.coreT < 0) G.coreT = 0; }
+  }
+  if (G.phase === 'end' && G.coreT >= 0) G.coreT += rdt;
+  // digger render position
+  const p = st.pos; let tx = p.i * CS + CS / 2, ty = worldY(p.j) + CS / 2;
+  if (st.phase === 'return') { const k = ease(Math.min(1, st.phaseT / C.returnTime)); tx = lerp(G.retFrom ? G.retFrom.x : tx, 320, k); ty = lerp(G.retFrom ? G.retFrom.y : ty, 1.1 * CS, k); G.dp.x = tx; G.dp.y = ty; }
+  else if (st.phase === 'shop') { G.dp.x = 320; G.dp.y = 1.1 * CS; }
+  else if (st.phase === 'descend') { const k = ease(Math.min(1, st.phaseT / C.descendTime)); G.dp.x = lerp(320, tx, k); G.dp.y = lerp(1.1 * CS, ty, k); }
+  else { const k = 1 - Math.pow(0.0005, rdt * G.ts); G.dp.x = lerp(G.dp.x, tx, Math.min(1, k * 1.5)); G.dp.y = lerp(G.dp.y, ty, Math.min(1, k * 1.5)); }
+  const ct = st.phase === 'shop' ? 0 : st.phase === 'return' ? Math.min(G.camY, camTarget()) : camTarget(); G.camY = lerp(G.camY, ct, 1 - Math.pow(0.002, rdt)); if (Math.abs(G.camY - ct) < 0.5) G.camY = ct;
+  // fx
+  for (const q of G.parts) { q.life -= rdt; if (q.t === 'spark') { q.s += rdt; continue; } q.vy += (q.g || 0) * rdt; q.x += q.vx * rdt; q.y += q.vy * rdt; q.r += (q.vr || 0) * rdt; if (q.t === 'fluff') { q.vx *= 0.97; q.vy *= 0.97; } }
+  G.parts = G.parts.filter(q => q.life > 0); if (G.parts.length > 500) G.parts.splice(0, G.parts.length - 500);
+  for (const q of G.pops) { q.t += rdt; }
+  G.pops = G.pops.filter(q => { if (q.t < 0.35) { if (q.t > 0) { q.vy += 500 * rdt; q.x += q.vx * rdt; q.y += q.vy * rdt; } return true; } const r = chipRect(q.k); if (!q.fx) { q.fx = q.x; q.fy = q.y; } const k = Math.min(1, (q.t - 0.35) / 0.45); q.x = lerp(q.fx, r.x + 14, ease(k)); q.y = lerp(q.fy, r.y + 12, ease(k)) - Math.sin(k * Math.PI) * 50; if (k >= 1) { G.chipBounce[q.k] = 0.25; if (q.last) { sfx('pop', q.k); feel('popArrive', { cur: q.k }); } return false; } return true; });
+  for (const q of G.texts) q.t += rdt; G.texts = G.texts.filter(q => q.t < 1.1);
+  for (const q of G.rings) q.t += rdt; G.rings = G.rings.filter(q => q.t < q.life);
+  for (const s of G.strings) s.t += rdt, s.snap && (s.st += rdt); G.strings = G.strings.filter(s => !(s.snap && s.st > 0.35) && s.t < 6);
+  for (const k in G.chipBounce) G.chipBounce[k] = Math.max(0, G.chipBounce[k] - rdt); for (const k in G.wob) { G.wob[k] -= rdt; if (G.wob[k] <= 0) delete G.wob[k]; } for (const k in G.cardShake) G.cardShake[k] = Math.max(0, G.cardShake[k] - rdt);
+  G.shake = Math.max(0, G.shake - rdt * 20); G.flash = Math.max(0, G.flash - rdt * 2); G.buyFx = Math.max(0, G.buyFx - rdt); G.toastT -= rdt; if (G.toastT <= 0) G.toast = null;
+  if (G.combo) { G.combo.t += rdt; if (G.combo.t > 1.4) G.combo = null; } if (G.ribbon) { G.ribbonT += rdt; if (G.ribbonT > 3) G.ribbon = null; } if (G.newMat) { G.newMatT += rdt; if (G.newMatT > 2.6) G.newMat = null; } if (G.lockTag) { G.lockTag.t += rdt; if (G.lockTag.t > 2.2) G.lockTag = null; }
+  if (st.phase === 'shop') G.shopT += rdt; if (st.phase === 'return') G.retT += rdt;
+  // low warmth heartbeat
+  if (st.phase === 'run' && st.warmth / S.cap(st) < 0.25 && st.action) { G.lastHeart -= rdt; if (G.lastHeart <= 0) { G.lastHeart = 0.7; sfx('heart'); feel('lowPulse'); } }
+  if (performance.now() - G.lastSave > 5000) { G.lastSave = performance.now(); doSave(); }
+}
+
+// ---------------- draw ----------------
+function draw() {
+  g.setTransform(scale * DPR, 0, 0, scale * DPR, 0, 0);
+  if (G.phase === 'title') return drawTitle();
+  const st = G.st; const sx = G.shake ? rb(-G.shake, G.shake) : 0, sy = G.shake ? rb(-G.shake, G.shake) : 0;
+  g.save(); g.translate(sx, sy);
+  // background by band (stripes scroll slower)
+  g.fillStyle = '#140F26'; g.fillRect(-10, -10, W + 20, H + 20);
+  const j0 = Math.floor(G.camY / CS) - SKY - 1, j1 = j0 + Math.ceil((BOT - TOP) / CS) + 3;
+  g.save(); rr(0, TOP, W, BOT - TOP, 0); g.clip();
+  for (let j = Math.max(0, j0); j <= Math.min(C.rows - 1, j1); j++) { const b = S.bandOf(j), y = cellXY(0, j).y; g.drawImage(BGT[b], 0, ((worldY(j) * 0.6) % 156) * DPR, W * DPR, CS * DPR, 0, y, W, CS); }
+  drawSurface();
+  const frontierLock = [];
+  for (let j = Math.max(0, j0); j <= Math.min(C.rows - 1, j1); j++) for (let i = 0; i < C.cols; i++) {
+    const k = S.at(st, i, j), p = cellXY(i, j);
+    if (k === 0) { g.fillStyle = 'rgba(8,5,18,.78)'; g.fillRect(p.x, p.y, CS, CS); g.fillStyle = 'rgba(255,255,255,.03)'; g.fillRect(p.x, p.y + CS - 6, CS, 6); continue; }
+    const m = S.matName(k), wob = G.wob[j * 10 + i] || 0, d = st.dmg[j * 10 + i];
+    g.save(); if (wob > 0 || d > 0) { const a = Math.sin(performance.now() / 30) * (wob * 6 + d * 1.5); g.translate(p.x + CS / 2 + (m === 'jelly' ? 0 : a * 0.3), p.y + CS / 2); if (m === 'jelly') g.scale(1 + a * 0.02, 1 - a * 0.02); g.translate(-CS / 2, -CS / 2); } else g.translate(p.x, p.y);
+    if (m === 'core') { g.save(); g.shadowColor = '#FFE27A'; g.shadowBlur = 10 + 6 * Math.sin(performance.now() / 130); g.drawImage(TILE.core[(i + j) % 3], 0, 0, CS, CS); g.restore(); }
+    else g.drawImage(TILE[m][(i * 7 + j * 3) % 3], 0, 0, CS, CS);
+    if (d > 0) drawCracks(d, m);
+    g.restore();
+    if (!S.tierOK(st, m) && S.frontier(st, i, j)) frontierLock.push([i, j, m]);
+  }
+  // tunnel edge highlights
+  g.strokeStyle = 'rgba(255,240,255,.32)'; g.lineWidth = 1; g.beginPath();
+  for (let j = Math.max(0, j0); j <= Math.min(C.rows - 1, j1); j++) for (let i = 0; i < C.cols; i++) if (S.at(st, i, j) === 0) { const p = cellXY(i, j); if (S.at(st, i, j + 1) > 0) { g.moveTo(p.x, p.y + CS - 0.5); g.lineTo(p.x + CS, p.y + CS - 0.5); } if (S.at(st, i - 1, j) > 0) { g.moveTo(p.x + 0.5, p.y); g.lineTo(p.x + 0.5, p.y + CS); } if (S.at(st, i + 1, j) > 0) { g.moveTo(p.x + CS - 0.5, p.y); g.lineTo(p.x + CS - 0.5, p.y + CS); } }
+  g.stroke();
+  // locked frontier cells: dashed + tier tag
+  for (const [i, j, m] of frontierLock) { const p = cellXY(i, j); g.save(); g.setLineDash([4, 3]); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 1.6; rr(p.x + 2, p.y + 2, CS - 4, CS - 4, 3); g.stroke(); g.restore(); rr(p.x + CS - 20, p.y + 2, 18, 11, 3); g.fillStyle = 'rgba(20,15,38,.9)'; g.fill(); txt('Lv' + C.mats[m].tier, p.x + CS - 11, p.y + 8, 8, '#FFE27A', 'center', 900); }
+  // queued cells
+  for (const q of st.queue) if (!q.walk) { const p = cellXY(q.i, q.j); g.strokeStyle = 'rgba(255,226,122,.8)'; g.lineWidth = 2; rr(p.x + 3, p.y + 3, CS - 6, CS - 6, 3); g.stroke(); }
+  if (st.action && st.action.then) { const p = cellXY(st.action.then.i, st.action.then.j); g.strokeStyle = 'rgba(255,226,122,.9)'; g.lineWidth = 2; rr(p.x + 3, p.y + 3, CS - 6, CS - 6, 3); g.stroke(); }
+  drawFog();
+  drawStrings();
+  drawDigger();
+  drawFx();
+  g.restore(); // clip
+  if (G.flash > 0) { g.fillStyle = 'rgba(255,255,255,' + G.flash * 0.6 + ')'; g.fillRect(0, 0, W, H); }
+  g.restore();
+  drawHUD(); drawBottom();
+  if (st.phase === 'shop' || (st.phase === 'return' && st.phaseT > C.returnTime * 0.7)) drawShop();
+  drawPops(); drawToast();
+  if (G.phase === 'end') drawEnd();
+  if (G.needFrame) { G.needFrame = false; G.firstFrameAfterDown = performance.now() - G.downAt; feel('frame'); }
+}
+function drawCracks(d, m) {
+  const k = Math.ceil(d * 5), col = m === 'rock' || m === 'opal' ? 'rgba(255,255,255,.85)' : m === 'cotton' ? 'rgba(160,40,90,.6)' : 'rgba(40,10,0,.65)';
+  g.strokeStyle = col; g.lineWidth = 1.5; const pts = [[0.1, 0.2], [0.9, 0.15], [0.2, 0.9], [0.85, 0.8], [0.05, 0.55]];
+  for (let n = 0; n < k; n++) { const q = pts[n]; g.beginPath(); g.moveTo(CS / 2, CS / 2); g.lineTo(CS * (0.5 + q[0]) / 2 + 4, CS * (0.5 + q[1]) / 2 - 3); g.lineTo(CS * q[0], CS * q[1]); g.stroke(); }
+}
+function drawSurface() {
+  const y = TOP + SKY * CS - G.camY; if (y < TOP - 10) return;
+  // sky / workshop strip (rows -3..-1)
+  const gr = g.createLinearGradient(0, y - SKY * CS, 0, y); gr.addColorStop(0, '#2A1E4F'); gr.addColorStop(1, '#3A2B66'); g.fillStyle = gr; g.fillRect(0, y - SKY * CS, W, SKY * CS);
+  // oven
+  const ox = 290, oy = y - 2.6 * CS; rr(ox - 6, oy, 72, 52, 8); g.fillStyle = '#4A3880'; g.fill(); rr(ox + 4, oy + 10, 52, 24, 5); g.save(); g.shadowColor = '#FF8A3D'; g.shadowBlur = 16 + 4 * Math.sin(performance.now() / 300); g.fillStyle = '#FF8A3D'; g.fill(); g.restore();
+  txt('공방', ox + 30, oy - 9, 12, '#FFD6E8', 'center');
+  // cream surface + cherries
+  g.fillStyle = '#FFF1F6'; g.beginPath(); g.moveTo(0, y - CS + 6); for (let x = 0; x <= W; x += 6) g.lineTo(x, y - CS + 2 + Math.sin(x * 0.09) * 3); g.lineTo(W, y); g.lineTo(0, y); g.fill();
+  g.fillStyle = 'rgba(8,5,18,.55)'; g.fillRect(0, y - 10, W, 10);
+  g.fillStyle = '#FF6FA5'; for (let x = 18; x < W; x += 44) { poly(g, [x, y - CS - 2, x + 5, y - CS + 4, x, y - CS + 10, x - 5, y - CS + 4]); g.fill(); }
+}
+function drawFog() {
+  const st = G.st, fj = Math.max(st.maxJ, 0) + 5, y = cellXY(0, fj).y; if (y > BOT) return;
+  const gr = g.createLinearGradient(0, y - CS * 1.5, 0, y + CS * 1.5); gr.addColorStop(0, 'rgba(20,15,38,0)'); gr.addColorStop(0.5, 'rgba(20,15,38,.88)'); gr.addColorStop(1, 'rgba(20,15,38,.98)'); g.fillStyle = gr; g.fillRect(0, y - CS * 1.5, W, CS * 3); g.fillStyle = 'rgba(20,15,38,.98)'; g.fillRect(0, y + CS * 1.5, W, BOT);
+  txt('?', 120, y + CS * 1.2, 22, 'rgba(255,226,122,.5)', 'center'); txt('?', 300, y + CS * 1.8, 16, 'rgba(180,155,255,.45)', 'center');
+  const nb = S.bandOf(Math.min(C.rows - 1, fj + 2)); const label = nb > st.band ? '▼ 아래: ' + C.bands[nb].name : nb === C.bands.length - 1 && st.band === nb ? '▼ 맨 아래: 전설의 사탕 핵' : null;
+  if (label) txt(label, W / 2, y + CS * 2.6, 13, 'rgba(255,214,232,.7)', 'center');
+}
+function drawStrings() { // caramel stretch strings between spoon and cell
+  for (const s of G.strings) { const p = cellXY(s.i, s.j), cx = p.x + CS / 2, cy = p.y + CS / 2, dx = G.dp.x, dy = G.dp.y - G.camY + TOP; const a = s.snap ? Math.max(0, 1 - s.st / 0.35) : 1; if (a <= 0) continue;
+    g.strokeStyle = 'rgba(255,193,94,' + a + ')'; for (let n = 0; n < 3; n++) { const sag = 8 + n * 6 + (s.snap ? s.st * 80 : Math.sin(s.t * 6 + n) * 4); g.lineWidth = 2.2 - n * 0.4; g.beginPath(); g.moveTo(cx + (n - 1) * 6, cy + 4); g.quadraticCurveTo((cx + dx) / 2, (cy + dy) / 2 + sag, dx + (n - 1) * 3, dy + 6); g.stroke(); } }
+}
+function drawDigger() {
+  const st = G.st, x = G.dp.x, y = G.dp.y - G.camY + TOP, a = st.action, tier = S.value(st, 'spoon') - 1, cols = SPOONCOL[tier];
+  let ang = 0.35, poke = 0;
+  if (a && a.type === 'dig' && st.phase === 'run') { const sp = C.strike / S.value(st, 'speed'), ph = (a.t % sp) / sp; poke = Math.sin(ph * Math.PI) * 7; ang = Math.atan2(a.j - st.pos.j, a.i - st.pos.i) + Math.PI / 2; }
+  if (a && a.type === 'bounce') { const k = a.t / C.bounceTime; ang = Math.atan2(a.j - st.pos.j, a.i - st.pos.i) + Math.PI / 2 + Math.sin(k * Math.PI) * -0.9 * (1 - k * 0.5); poke = -Math.sin(k * Math.PI) * 10; }
+  g.save(); g.translate(x, y); g.rotate(ang); g.translate(0, poke);
+  // warmth glow
+  const wr = st.warmth / S.cap(st); g.save(); g.globalAlpha = 0.25 + 0.5 * wr; const gl = g.createRadialGradient(0, 8, 2, 0, 8, 22); gl.addColorStop(0, 'rgba(255,138,61,.9)'); gl.addColorStop(1, 'rgba(255,138,61,0)'); g.fillStyle = gl; g.beginPath(); g.arc(0, 8, 22, 0, 7); g.fill(); g.restore();
+  // handle (thin trapezoid)
+  g.fillStyle = cols[0]; poly(g, [-2.5, -30, 2.5, -30, 3.5, -4, -3.5, -4]); g.fill(); g.fillStyle = cols[1]; poly(g, [0, -30, 2.5, -30, 3.5, -4, 0, -4]); g.fill();
+  // 8-facet bowl
+  const R = 11, Ry = 14, pts = []; for (let n = 0; n < 8; n++) { const t = n * Math.PI / 4 + Math.PI / 8; pts.push([Math.cos(t) * R, 8 + Math.sin(t) * Ry]); }
+  for (let n = 0; n < 8; n++) { const p1 = pts[n], p2 = pts[(n + 1) % 8]; g.fillStyle = n < 2 || n > 5 ? cols[1] : cols[0]; if (n === 4 || n === 5) g.fillStyle = '#FFFFFF'; g.beginPath(); g.moveTo(0, 8); g.lineTo(p1[0], p1[1]); g.lineTo(p2[0], p2[1]); g.closePath(); g.fill(); }
+  g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 0.8; g.beginPath(); for (const p of pts) g.lineTo(p[0], p[1]); g.closePath(); g.stroke();
+  if (tier === 4) { g.strokeStyle = 'rgba(255,143,184,.8)'; g.lineWidth = 1.5; g.stroke(); }
+  if (wr < 0.25 && st.phase === 'run') { g.fillStyle = 'rgba(200,235,255,.9)'; for (let n = 0; n < 4; n++) { const px = -6 + n * 4, py = 2 + (n % 2) * 8; poly(g, [px, py - 3, px + 1.5, py, px, py + 3, px - 1.5, py]); g.fill(); } }
+  g.restore();
+  if (G.hint && st.phase === 'run') { const t = performance.now() / 400, hx = 4 * CS + CS / 2, hy = cellXY(4, 0).y + CS / 2 + Math.sin(t) * 4; g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(hx + 10, hy + 14, 9, 0, 7); g.fill(); g.fillStyle = '#FF6FA5'; g.fillRect(hx + 7, hy + 14, 6, 20); rr(70, cellXY(0, 2).y, 250, 50, 12); g.fillStyle = 'rgba(20,15,38,.92)'; g.fill(); txt('칸을 눌러 파요', 195, cellXY(0, 2).y + 17, 15, '#FFF', 'center'); txt('끌면 여러 칸 · 굴로 다녀요', 195, cellXY(0, 2).y + 36, 12, '#C9B8FF', 'center'); }
+}
+function drawFx() {
+  for (const q of G.rings) { const k = q.t / q.life; g.strokeStyle = q.c + (1 - k) + ')'; g.lineWidth = 2.5 * (1 - k) + 0.5; g.beginPath(); g.arc(q.x, q.y, lerp(q.r, q.R, ease(k)), 0, 7); g.stroke(); }
+  for (const q of G.parts) { if (q.ui) continue; drawPart(q); }
+  for (const q of G.texts) { const k = q.t / 1.1; g.globalAlpha = 1 - k * k; g.font = '900 ' + (q.big ? 17 : 13) + 'px ' + FONT; g.lineWidth = 3; g.strokeStyle = 'rgba(20,15,38,.9)'; g.textAlign = 'center'; g.strokeText(q.s, q.x, q.y - k * 30); txt(q.s, q.x, q.y - k * 30, q.big ? 17 : 13, q.c, 'center', 900); g.globalAlpha = 1; }
+  const st = G.st;
+  if (G.combo && st.phase === 'run') { const k = G.combo.t, s = 1 + Math.max(0, 0.3 - k) * 1.5, y = G.dp.y - G.camY + TOP - 46; g.save(); g.translate(G.dp.x, y); g.scale(s, s); g.globalAlpha = Math.min(1, (1.4 - k) * 3); const label = C.mats[G.combo.m].name + ' ×' + G.combo.n + ' 콤보!'; g.font = '900 14px ' + FONT; const w = g.measureText(label).width + 22; poly(g, [-w / 2, -12, w / 2, -12, w / 2 + 8, 0, w / 2, 12, -w / 2, 12, -w / 2 - 8, 0]); g.fillStyle = MCOL[G.combo.m]; g.fill(); txt(label, 0, 1, 14, '#140F26', 'center', 900); g.restore(); }
+  if (G.lockTag) { const L = G.lockTag, p = cellXY(L.i, L.j), x = clamp(p.x + CS / 2 - 85, 6, W - 176), y = p.y + CS + 6; g.globalAlpha = Math.min(1, (2.2 - L.t) * 3); rr(x, y, 170, 42, 9); g.fillStyle = 'rgba(20,15,38,.96)'; g.fill(); g.strokeStyle = '#B49BFF'; g.lineWidth = 1.5; g.stroke(); txt(C.mats[L.m].name + ' · 너무 단단해요', x + 10, y + 13, 12, '#E6DCFF'); txt('은숟가락 Lv' + L.need + ' 필요', x + 10, y + 30, 12, '#FFE27A'); g.globalAlpha = 1; }
+  if (G.newMat) { const k = G.newMatT, m = G.newMat; g.globalAlpha = Math.min(1, (2.6 - k) * 2, k * 5); rr(60, 250, 270, 64, 14); g.fillStyle = 'rgba(20,15,38,.94)'; g.fill(); g.strokeStyle = MCOL[m]; g.lineWidth = 2; g.stroke(); g.drawImage(TILE[m][0], 74, 262, 40, 40); txt('새 재질: ' + C.mats[m].name, 124, 272, 15, '#FFF'); const cur = C.mats[m].cur; if (cur) { icon(g, cur, 132, 296, 6); txt(C.curName[cur] + '이(가) 나와요', 144, 296, 12, CCOL[cur]); } g.globalAlpha = 1; }
+  if (G.ribbon) { const k = G.ribbonT, a = Math.min(1, k * 4, (3 - k) * 2); g.globalAlpha = a; const y = 200; poly(g, [20, y, 370, y, 356, y + 30, 370, y + 60, 20, y + 60, 34, y + 30]); g.fillStyle = '#FF6FA5'; g.fill(); txt(C.bands.findIndex(b => b.name === G.ribbon) + 1 + '번째 지층 · ' + G.ribbon, 195, y + 20, 17, '#FFF', 'center', 900); txt(G.ribbonSub, 195, y + 42, 12, '#FFE9F2', 'center'); g.globalAlpha = 1; }
+}
+function drawToast() { if (!G.toast) return; g.font = '800 14px ' + FONT; const w = Math.min(380, g.measureText(G.toast).width + 28); rr(195 - w / 2, 716, w, 36, 18); g.fillStyle = 'rgba(20,15,38,.95)'; g.fill(); g.strokeStyle = '#FF6FA5'; g.lineWidth = 1.5; g.stroke(); txt(G.toast, 195, 734, 13.5, '#FFF', 'center'); }
+function drawPart(q) {
+  const a = Math.min(1, q.life * 3); g.globalAlpha = a;
+  if (q.t === 'spark') { const r0 = 6 + q.s * 40, r1 = 14 + q.s * 60; g.strokeStyle = q.c; g.lineWidth = 1.6; g.beginPath(); g.moveTo(q.x + Math.cos(q.a) * r0, q.y + Math.sin(q.a) * r0); g.lineTo(q.x + Math.cos(q.a) * r1, q.y + Math.sin(q.a) * r1); g.stroke(); g.globalAlpha = 1; return; }
+  g.save(); g.translate(q.x, q.y); g.rotate(q.r || 0); g.fillStyle = q.c; const s = q.s;
+  if (q.t === 'shard') { poly(g, [0, -s, s * 0.8, s * 0.7, -s * 0.6, s * 0.5]); g.fill(); if (q.glass) { g.fillStyle = 'rgba(255,255,255,.6)'; poly(g, [0, -s, s * 0.2, s * 0.1, -s * 0.6, s * 0.5]); g.fill(); } }
+  else if (q.t === 'fluff') { poly(g, [-s, 0, 0, -s * 0.7, s, 0, 0, s * 0.6]); g.fill(); }
+  else if (q.t === 'cube') { g.fillRect(-s / 2, -s / 2, s, s); g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(-s / 2, -s / 2, s, s * 0.3); }
+  else if (q.t === 'berry') { g.beginPath(); g.arc(0, 0, s, 0, 7); g.fill(); g.fillStyle = '#C8D4FF'; g.beginPath(); g.arc(-s * 0.35, -s * 0.35, s * 0.3, 0, 7); g.fill(); }
+  else if (q.t === 'drop') { g.beginPath(); g.arc(0, 0, s, 0, 7); g.fill(); }
+  else if (q.t === 'hex') { g.beginPath(); for (let n = 0; n < 6; n++) { const t = n * Math.PI / 3; g.lineTo(Math.cos(t) * s, Math.sin(t) * s); } g.closePath(); g.fill(); }
+  else if (q.t === 'star') { g.beginPath(); for (let n = 0; n < 8; n++) { const t = n * Math.PI / 4, r = n % 2 ? s * 0.4 : s; g.lineTo(Math.cos(t) * r, Math.sin(t) * r); } g.closePath(); g.fill(); }
+  g.restore(); g.globalAlpha = 1;
+}
+function drawPops() { for (const q of G.pops) { if (q.t < 0) continue; icon(g, q.k, q.x, q.y, 7); } for (const q of G.parts) if (q.ui) drawPart(q); }
+function drawHUD() {
+  const st = G.st; g.fillStyle = 'rgba(20,15,38,.94)'; g.fillRect(0, 0, W, TOP); g.fillStyle = 'rgba(255,111,165,.5)'; g.fillRect(0, TOP - 1.5, W, 1.5);
+  for (const k of CURS) { const seen = st.cur[k] > 0 || CURS.indexOf(k) < 3 || Object.keys(st.seenMat).some(m => C.mats[m].cur === k); const r = chipRect(k), b = G.chipBounce[k] || 0;
+    rr(r.x, r.y, r.w, r.h, 12); g.fillStyle = seen ? 'rgba(255,255,255,.09)' : 'rgba(255,255,255,.03)'; g.fill(); if (!seen) { txt('?', r.x + 45, r.y + 12, 12, 'rgba(255,255,255,.25)', 'center'); continue; }
+    g.save(); g.translate(r.x + 14, r.y + 12); g.scale(1 + b * 1.6, 1 + b * 1.6); icon(g, k, 0, 0, 6.5); g.restore(); txt(fmt(st.cur[k]), r.x + 26, r.y + 13, 13, b > 0 ? CCOL[k] : '#FFF', 'left', 900); }
+  // warmth bar
+  const wr = clamp(st.warmth / S.cap(st), 0, 1), low = wr < 0.25 && st.phase === 'run', pulse = low ? 0.5 + 0.5 * Math.sin(performance.now() / 110) : 0;
+  txt('온기', 8, 77, 12, low ? '#FF8FA3' : '#FFD6E8'); const bx = 40, bw = 165 + Math.min(45, (S.cap(st) - 60) * 0.28);
+  rr(bx, 70, bw, 14, 7); g.fillStyle = 'rgba(255,255,255,.12)'; g.fill();
+  if (wr > 0) { rr(bx, 70, Math.max(10, bw * wr), 14, 7); const hg = g.createLinearGradient(bx, 0, bx + bw, 0); if (low) { hg.addColorStop(0, '#FF3B5C'); hg.addColorStop(1, '#FF8A3D'); } else { hg.addColorStop(0, '#FF6FA5'); hg.addColorStop(1, '#FFB347'); } g.fillStyle = hg; g.fill(); }
+  if (low) { g.save(); g.strokeStyle = 'rgba(255,59,92,' + pulse + ')'; g.lineWidth = 2 + pulse * 2; rr(bx - 2, 68, bw + 4, 18, 9); g.stroke(); g.restore(); }
+  txt(Math.ceil(st.warmth) + '', bx + bw + 6, 77, 11, '#FFD6E8');
+  txt('깊이 ' + Math.max(0, st.pos.j + 1), 344, 77, 12, '#C9B8FF', 'right');
+  // sound
+  const sb = UI.sound; g.fillStyle = sound ? '#FFD6E8' : 'rgba(255,255,255,.3)'; poly(g, [sb.x + 6, sb.y + 11, sb.x + 11, sb.y + 11, sb.x + 17, sb.y + 5, sb.x + 17, sb.y + 25, sb.x + 11, sb.y + 19, sb.x + 6, sb.y + 19]); g.fill(); if (sound) { g.strokeStyle = '#FFD6E8'; g.lineWidth = 1.5; g.beginPath(); g.arc(sb.x + 18, sb.y + 15, 6, -0.9, 0.9); g.stroke(); } else { g.strokeStyle = '#FF5D7A'; g.lineWidth = 2; g.beginPath(); g.moveTo(sb.x + 21, sb.y + 9); g.lineTo(sb.x + 30, sb.y + 21); g.stroke(); }
+}
+function costRow(c, x, y, size, have) { let cx = x; for (const k in c) { icon(g, k, cx + 6, y, size * 0.5); const ok = have[k] >= c[k], s = fmt(c[k]); txt(s, cx + 14, y + 1, size, ok ? '#FFF' : '#FF7A93', 'left', 900); g.font = '900 ' + size + 'px ' + FONT; cx += 22 + g.measureText(s).width; } return cx; }
+function drawBottom() {
+  const st = G.st; g.fillStyle = 'rgba(20,15,38,.96)'; g.fillRect(0, BOT, W, H - BOT); g.fillStyle = '#FF6FA5'; g.fillRect(0, BOT, W, 2);
+  const r = UI.goal; rr(r.x, r.y, r.w, r.h, 12); g.fillStyle = 'rgba(255,255,255,.07)'; g.fill();
+  const c = S.cost(st, 'spoon'); if (c) { const can = S.canAfford(st, c); if (can) { g.strokeStyle = '#FFE27A'; g.lineWidth = 2; rr(r.x, r.y, r.w, r.h, 12); g.stroke(); }
+    txt('목표 · 은숟가락 Lv' + (st.lv.spoon + 2), r.x + 12, r.y + 16, 13, '#FFF'); txt('→ ' + TIERNAME[st.lv.spoon + 2], r.x + 12, r.y + 34, 11, '#C9B8FF'); costRow(c, r.x + 10, r.y + 52, 12, st.cur); }
+  else { txt('목표 · 전설의 사탕 핵', r.x + 12, r.y + 18, 13, '#FFE27A'); txt('맨 아래까지 ' + Math.max(0, C.rows - 1 - st.maxJ) + '줄', r.x + 12, r.y + 42, 13, '#FFF'); }
+  const b = UI.ret, ready = st.phase === 'run' && C.upOrder.some(id => S.canAfford(st, S.cost(st, id))), sp = c && S.canAfford(st, c), pul = sp ? 0.5 + 0.5 * Math.sin(performance.now() / 160) : 0;
+  rr(b.x, b.y, b.w, b.h, 14); g.fillStyle = sp ? '#FFC94A' : '#FF6FA5'; g.fill(); if (sp) { g.strokeStyle = 'rgba(255,255,255,' + pul + ')'; g.lineWidth = 3; g.stroke(); }
+  poly(g, [b.x + b.w / 2, b.y + 9, b.x + b.w / 2 + 9, b.y + 19, b.x + b.w / 2 - 9, b.y + 19]); g.fillStyle = '#FFF'; g.fill();
+  txt('공방으로', b.x + b.w / 2, b.y + 36, 15, sp ? '#3A2200' : '#FFF', 'center', 900); txt(sp ? '은숟가락 살 수 있어요!' : ready ? '살 수 있는 것 있음' : '온기를 다시 채워요', b.x + b.w / 2, b.y + 53, 10.5, sp ? '#3A2200' : '#FFE9F2', 'center');
+}
+function drawShop() {
+  const st = G.st, k = st.phase === 'shop' ? ease(Math.min(1, G.shopT / 0.35)) : 0; const oy = (1 - k) * 700; if (k <= 0) return;
+  g.save(); g.translate(0, oy); g.fillStyle = 'rgba(20,15,38,.97)'; g.fillRect(0, TOP, W, H - TOP);
+  // oven header
+  rr(135, 104, 120, 70, 12); g.fillStyle = '#4A3880'; g.fill(); rr(150, 118, 90, 38, 8); g.save(); g.shadowColor = '#FF8A3D'; g.shadowBlur = 22 + 8 * Math.sin(performance.now() / 250); g.fillStyle = '#FF8A3D'; g.fill(); g.restore();
+  g.save(); g.translate(195, 137); g.rotate(-0.4); g.fillStyle = SPOONCOL[S.value(st, 'spoon') - 1][0]; g.fillRect(-2, -22, 4, 18); poly(g, [0, -4, 8, 2, 8, 12, 0, 18, -8, 12, -8, 2]); g.fill(); g.restore();
+  txt('설탕 공방 · 숟가락을 데웠어요', 195, 190, 15, '#FFF', 'center', 900);
+  const sum = G.runSummary || {}; let x = 20; txt('이번에 캔 것', 20, 216, 12, '#C9B8FF'); x = 100; for (const c of CURS) if (sum[c] > 0) { icon(g, c, x + 6, 216, 6); txt('+' + fmt(sum[c]), x + 15, 217, 12, CCOL[c], 'left', 900); g.font = '900 12px ' + FONT; x += 26 + g.measureText('+' + fmt(sum[c])).width; if (x > 360) break; }
+  txt('목표 재료를 쓰는 카드는 "목표 재료" 표시', 20, 244, 11, 'rgba(255,214,232,.7)');
+  const sc = S.cost(st, 'spoon');
+  for (const id of C.upOrder) { const r = cardRect(id), c = S.cost(st, id), can = c && S.canAfford(st, c), sh = G.cardShake[id] ? Math.sin(G.cardShake[id] * 60) * 4 : 0, pressed = G.buyFxId === id && G.buyFx > 0 ? G.buyFx : 0;
+    g.save(); g.translate(r.x + r.w / 2 + sh, r.y + r.h / 2); const s = 1 - pressed * 0.08 + (pressed > 0 && pressed < 0.3 ? 0.06 : 0); g.scale(s, s); g.translate(-r.w / 2, -r.h / 2);
+    rr(0, 0, r.w, r.h, 12); g.fillStyle = id === 'spoon' ? '#3A2B66' : 'rgba(255,255,255,.07)'; g.fill(); if (can) { g.strokeStyle = '#FFE27A'; g.lineWidth = 2.2; g.stroke(); }
+    if (pressed) { g.fillStyle = 'rgba(255,226,122,' + pressed * 0.5 + ')'; rr(0, 0, r.w, r.h, 12); g.fill(); }
+    const U = C.up[id], lv = st.lv[id]; txt(U.name, 10, 15, 13.5, '#FFF', 'left', 900); txt(c ? 'Lv' + (lv + 1) + '→' + (lv + 2) : 'MAX', r.w - 10, 15, 11, '#C9B8FF', 'right');
+    if (id === 'spoon') { rr(r.w - 56, 26, 48, 16, 6); g.fillStyle = '#FF6FA5'; g.fill(); txt('목표', r.w - 32, 34, 10, '#FFF', 'center', 900); }
+    if (c) { txt(upEffect(id, lv), 10, 36, 11, '#E6DCFF'); costRow(c, 8, 66, 12, st.cur); if (id !== 'spoon' && sc && S.eatsGoal(st, c, sc)) { txt('목표 재료', r.w - 8, 82, 9.5, '#FF9DB8', 'right'); } }
+    else txt('최고 단계', 10, 40, 12, '#E6DCFF');
+    g.restore(); }
+  const d = UI.descend; rr(d.x, d.y, d.w, d.h, 16); g.fillStyle = '#FF6FA5'; g.fill(); txt('다시 내려가기 ▼', 195, d.y + 30, 18, '#FFF', 'center', 900);
+  g.restore();
+}
+function drawTitle() {
+  g.fillStyle = '#140F26'; g.fillRect(0, 0, W, H);
+  g.save(); g.strokeStyle = 'rgba(255,255,255,.04)'; g.lineWidth = 8; for (let k = -H; k < W + H; k += 26) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k - H * 0.5, H); g.stroke(); } g.restore();
+  const order = ['cotton', 'jelly', 'caramel', 'jam', 'rock', 'gold', 'opal', 'star']; _r = 555;
+  for (let j = 0; j < 9; j++) for (let i = 0; i < 10; i++) { const m = order[Math.min(7, Math.floor(j * 0.9 + rnd() * 1.6))]; if (j < 2 && (i + j) % 4 === 1) continue; g.globalAlpha = 0.55 + j * 0.03; g.drawImage(TILE[m][(i + j) % 3], i * CS, 300 + j * CS, CS, CS); }
+  g.globalAlpha = 1; const fg = g.createLinearGradient(0, 300, 0, 650); fg.addColorStop(0, 'rgba(20,15,38,0)'); fg.addColorStop(1, 'rgba(20,15,38,.96)'); g.fillStyle = fg; g.fillRect(0, 300, W, 360); g.fillStyle = 'rgba(20,15,38,.96)'; g.fillRect(0, 650, W, H);
+  g.fillStyle = '#FFF1F6'; g.beginPath(); g.moveTo(0, 304); for (let x = 0; x <= W; x += 6) g.lineTo(x, 298 + Math.sin(x * 0.09) * 4); g.lineTo(W, 310); g.lineTo(0, 310); g.fill();
+  txt('설탕 공방', 195, 150, 52, '#FFF', 'center', 900); txt('유리 사탕을 은숟가락으로 파 내려가요', 195, 205, 15, '#FFD6E8', 'center');
+  g.save(); g.translate(195, 255); g.rotate(0.5 + Math.sin(performance.now() / 500) * 0.1); g.fillStyle = '#E8ECF5'; g.fillRect(-3, -40, 6, 30); poly(g, [0, -10, 12, -2, 12, 14, 0, 24, -12, 14, -12, -2]); g.fill(); g.fillStyle = '#9BA6C2'; poly(g, [0, -10, 12, -2, 12, 14, 0, 24]); g.fill(); g.restore();
+  const b = UI.start; rr(b.x, b.y, b.w, b.h, 18); g.fillStyle = '#FF6FA5'; g.fill(); const lbl = SAVE.data.done ? '완료 기록 보기' : SAVE.data.has ? '이어서 파기' : '탭해서 시작';
+  txt(lbl, 195, b.y + 31, 20, '#FFF', 'center', 900); if (SAVE.data.done) txt('사탕 핵을 깼어요 · ' + mmss(SAVE.data.endT), 195, b.y + 86, 13, '#FFE27A', 'center');
+  txt('솜사탕 퐁 · 젤리 탱 · 얼음사탕 쨍', 195, 720, 13, '#C9B8FF', 'center');
+}
+function mmss(t) { t = Math.round(t); return Math.floor(t / 60) + '분 ' + (t % 60) + '초'; }
+function drawEnd() {
+  const st = G.st, k = G.coreT; if (k < 2.2) return; const a = Math.min(1, (k - 2.2) * 2);
+  g.globalAlpha = a; g.fillStyle = 'rgba(20,15,38,.9)'; g.fillRect(0, 0, W, H);
+  rr(30, 180, 330, 540, 20); g.fillStyle = '#2A1E4F'; g.fill(); g.strokeStyle = '#FFE27A'; g.lineWidth = 2; g.stroke();
+  g.save(); g.translate(195, 270); g.rotate(performance.now() / 2000); g.shadowColor = '#FFE27A'; g.shadowBlur = 24; const gr = g.createLinearGradient(-40, -40, 40, 40); gr.addColorStop(0, '#FFE27A'); gr.addColorStop(0.5, '#FF6FA5'); gr.addColorStop(1, '#B49BFF'); g.fillStyle = gr; g.beginPath(); for (let n = 0; n < 10; n++) { const t = n * Math.PI / 5, r = n % 2 ? 26 : 44; g.lineTo(Math.cos(t) * r, Math.sin(t) * r); } g.closePath(); g.fill(); g.restore();
+  txt('전설의 사탕 핵을 깼어요!', 195, 350, 21, '#FFF', 'center', 900); txt('걸린 시간 ' + mmss(st.endT), 195, 386, 15, '#FFE27A', 'center');
+  txt('판 칸 ' + st.stats.cells + ' · 공방 왕복 ' + st.runN + '번 · 업그레이드 ' + st.stats.buys.length + '개', 195, 414, 13, '#E6DCFF', 'center');
+  let y = 450; const ks = Object.keys(st.stats.dug || {}).filter(m => m !== 'core'); ks.forEach((m, n) => { const x = 60 + (n % 2) * 140, yy = y + Math.floor(n / 2) * 34; g.drawImage(TILE[m][0], x, yy - 13, 26, 26); txt(C.mats[m].name + ' ' + st.stats.dug[m], x + 32, yy, 12, '#FFF'); });
+  const b = UI.endBtn; rr(b.x, b.y, b.w, b.h, 16); g.fillStyle = '#FF6FA5'; g.fill(); txt('처음부터 다시', 195, b.y + 28, 17, '#FFF', 'center', 900);
+  g.globalAlpha = 1;
+}
+
+// ---------------- loop ----------------
+function frame(now) { const rdt = Math.min(0.05, (now - last) / 1000); last = now; try { update(rdt); draw(); } catch (e) { console.error(e); } requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+document.addEventListener('visibilitychange', () => { if (document.hidden) doSave(); });
+
+// ---------------- QA hooks ----------------
+window.__qa = {
+  sim: S,
+  state() { const st = G.st; if (!st) return { phase: G.phase }; return { gphase: G.phase, phase: st.phase, t: st.t, seed: st.seed, pos: st.pos, warmth: st.warmth, cap: S.cap(st), cur: Object.assign({}, st.cur), lv: Object.assign({}, st.lv), maxJ: st.maxJ, band: st.band, complete: st.complete, endT: st.endT, runN: st.runN, cells: st.stats.cells, bounces: st.stats.bounces, combo: st.combo, queue: st.queue.length, action: st.action ? st.action.type : null, buys: st.stats.buys.length, affords: st.stats.affords.length, speed: S.value(st, 'speed'), spoon: S.value(st, 'spoon') }; },
+  ui() {
+    const st = G.st, cnt = t => G.parts.filter(q => q.t === t).length;
+    const o = { phase: st ? st.phase : G.phase, gphase: G.phase, camY: G.camY, parts: G.parts.length, shards: cnt('shard'), glass: G.parts.filter(q => q.glass).length, fluff: cnt('fluff'), cubes: cnt('cube'), berries: cnt('berry'), drops: cnt('drop'), hex: cnt('hex'), stars: cnt('star'), sparks: cnt('spark'), pops: G.pops.length, texts: G.texts.map(t => t.s), strings: G.strings.filter(s => !s.snap).length, snapping: G.strings.filter(s => s.snap).length, rings: G.rings.length, shake: G.shake, flash: G.flash, combo: G.combo ? G.combo.n : 0, lockTag: G.lockTag ? G.lockTag.need : 0, toast: G.toast, ribbon: G.ribbon, newMat: G.newMat, hint: !!G.hint, sound, downAt: G.downAt, firstFrameAfterDown: G.firstFrameAfterDown, chipBounce: Object.assign({}, G.chipBounce), buyFx: G.buyFx, coreT: G.coreT,
+      digger: st ? { x: G.dp.x, y: G.dp.y - G.camY + TOP } : null, start: UI.start, ret: UI.ret, descend: UI.descend, soundBtn: UI.sound, endBtn: UI.endBtn,
+      warmthPulse: !!(st && st.phase === 'run' && st.warmth / S.cap(st) < 0.25), spoonColor: st ? SPOONCOL[S.value(st, 'spoon') - 1][0] : null };
+    if (st) { o.cards = C.upOrder.map(id => { const r = cardRect(id), c = S.cost(st, id); return { id, x: r.x, y: r.y, w: r.w, h: r.h, cx: r.x + r.w / 2, cy: r.y + r.h / 2, can: !!(c && S.canAfford(st, c)), max: !c, lv: st.lv[id], cost: c }; }); o.chips = {}; for (const k of CURS) o.chips[k] = chipRect(k); }
+    return o;
+  },
+  // screen-space info about cells the player could tap right now
+  cells() { const st = G.st, out = []; for (let j = -1; j < C.rows; j++) for (let i = 0; i < C.cols; i++) { const p = cellXY(i, j); if (p.y < TOP || p.y + CS > BOT) continue; const k = S.at(st, i, j); out.push({ i, j, x: p.x + CS / 2, y: p.y + CS / 2, m: S.matName(k), open: k === 0, frontier: S.frontier(st, i, j), ok: k > 0 && S.tierOK(st, S.matName(k)) }); } return out; },
+  cellRect(i, j) { const p = cellXY(i, j); return { x: p.x, y: p.y, w: CS, h: CS, cx: p.x + CS / 2, cy: p.y + CS / 2 }; },
+  feel() { return FEEL.slice(); }, clearFeel() { FEEL.length = 0; },
+  reset(seed) { SAVE.data.done = false; newGame(seed || 1); }, setTimeScale(x) { G.ts = x; },
+  give(o) { for (const k in o) G.st.cur[k] = o[k]; }, setLevels(o) { Object.assign(G.st.lv, o); if (G.st.phase === 'run') G.st.warmth = Math.min(G.st.warmth, S.cap(G.st)); },
+  setWarmth(w) { G.st.warmth = w; }, setCell(i, j, m) { G.st.grid[j * C.cols + i] = m ? S.MI[m] : 0; G.st.dmg[j * C.cols + i] = 0; }, clearFx() { resetFx(); },
+  // move the digger to a spot with dug tunnel (for screenshots of deeper bands): digs a shaft down column i to row j
+  dive(i, j) { const st = G.st; st.action = null; st.queue.length = 0; for (let r = 0; r <= j; r++) { st.grid[r * C.cols + i] = 0; } st.pos = { i, j }; st.maxJ = Math.max(st.maxJ, j); st.band = S.bandOf(j); snapDigger(); },
+  phaseShop() { const st = G.st; S.startReturn(st, 'button'); flush(); st.phaseT = C.returnTime; S.step(st, {}, C.dt); flush(); },
+  save() { doSave(); }, storageOk() { return SAVE.ok; }, saved() { return SAVE.data; },
+  runBot(profile, seconds, seed) { const st = S.create(seed || 1), b = S.makeBot(profile, seed || 1); while (!st.complete && st.t < seconds) { S.step(st, S.botInput(st, b), C.dt); st.events.length = 0; } return { t: st.t, complete: st.complete, lv: st.lv, maxJ: st.maxJ, cells: st.stats.cells, buys: st.stats.buys.length }; },
+  fps() { return G.fps || 0; },
+};
+window.__sdReady = true;
+})();
+</script>
+</body></html>
