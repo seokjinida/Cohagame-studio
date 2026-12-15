@@ -6,12 +6,14 @@
     - `<script id="gm-meta">`: 공통 메타 모듈 GameMeta. `games/_common/meta.js`와 바이트 단위로 같다(sim 테스트 17이 확인).
     - `<script id="md-sim">`: 순수 시뮬레이션 MDSim(DOM 없음, 시드 PRNG). **모든 규칙 수치는 맨 앞 `CFG` 블록**에 있다. 집 3개(0.5m 타일 ASCII 지도 + 방별 짐 목록, 고정 시드 배치), 짐칸 쌓기(뒷문 → 운전석 쪽 미끄럼, 순위 없는 착지 자리 `allPl/slots`, 회전 `rotate`, 다음 짐 `queue`, 힌트 `hintOn`, 줄 콤보), 트럭 왕복, 도우미, 피아노 포장·동전 발견·이사 % 보상 비트, 봇(idle, novice, slow, look, greedy, first, random, efficient, helperIdle; 자리 고르기 `greedyPl`·`lookPl`), 저장 변환.
     - `<script id="md-game">`: 렌더링(맨 앞 `V` 블록에 화면 수치), 플로팅 조이스틱, 싣기 모드 탭/끌기·"지금 / 다음" 줄·돌리기 버튼, 출발 카메라·동전 분수·큰 "+N", HUD·상점, WebAudio 합성음, 진동, 저장, `window.__qa` 훅.
-  - 바닥은 집마다 한 장의 캔버스(32px/m)에 그린다. 방이 비면 그 방만 깨끗한 바닥으로 다시 칠하고, 비우기 전 모습을 잘라 둔 이미지를 쓸기 띠가 지우며 지나간다.
+  - 아트(`../art/direction.md`, 출처 `../art/ASSETS.md`): 외부 에셋 없이 모두 코드로 그린다. 짐(`pieceSprite`), 트럭 몸체(`truckSprite`), 사람 윗몸(`personSprite`), 부드러운 점(`softTint`), 금화, 비네트는 오프스크린 캔버스에 미리 그려 캐시하고 `drawImage`만 한다. 크기는 화면 배율(`ctx.getTransform`)을 1.19배 간격으로 양자화한 픽셀 크기별로 캐시한다(`pxQuant`). 짐 그림은 기본 방향으로 그리고 칸 모양에 맞춰 회전한 뒤 빛(왼쪽 위)을 입힌다(`rotOf`). 그림만 바뀌었고 칸 모양·판정은 그대로다.
+  - 바닥은 집마다 한 장의 캔버스(64px/m)에 그린다(나무 판자·타일·러그·벽지 벽·창·빛 띠·마당). 방이 비면 그 방만 깨끗한 바닥으로 다시 칠하고, 비우기 전 모습을 잘라 둔 이미지를 쓸기 띠가 지우며 지나간다.
 - `test/load-sim.js` — index.html에서 GameMeta와 MDSim 블록을 꺼내 Node에서 실행한다.
 - `test/sim.test.js` — 규칙·밸런스 테스트(완료 조건 2, 3, 9~14, 15s, 17, 배치 L1, 규칙 R1~R8). novice·slow·look·greedy·first·random 각 20시드, efficient 5시드. 약 55초. 10은 QA 엄격 정체 정의, 11은 자리 고르기 사다리(look ≥ greedy×1.15, greedy ≥ random×1.10, novice는 그 사이).
 - `test/harness.js` — Playwright 하네스. 가짜 origin(다른 요청은 모두 차단), 390×844 터치 폰, `navigator.vibrate` 기록.
 - `test/e2e.js` — 실제 CDP 터치로 조이스틱·싣기 탭·돌리기 버튼·"지금" 칸·출발 버튼·상점 버튼을 눌러 완료 조건 1, 4~7, 6b(B01 순위 없는 자리·다음 줄·힌트, B03 버튼/운전석, B04 탑/HUD, B06 상점 토스트, D1 출발 보상, RT 회전·5초 힌트, C1 콤보, W1 피아노 포장), 12(화면), 15, 15b, 16을 확인하고 동작 전후 스크린샷을 남긴다(D-009). 딱 맞았다·콤보·피아노·회전·방 비움·이사 완료만 프리셋(`nearPerfect`, `combo`, `piano`, `longbox`, `roomLast`, `lastItem`)으로 시작하고, 조작은 모두 터치다.
 - `test/play.js` — 프리셋·설정 함수 없이 실제 터치만으로 집 1을 처음부터 이사 완료까지 한다(작은 짐 먼저 → 가구 하나 → 발판 → "다음" 줄을 보고 계획한 자리(`state().plan`)로, 필요하면 돌리기 버튼을 실제로 탭한 뒤 그 열을 탭). P1 완료, P2 핵심 동작 11종 피드백, P3 탭 → 넣기 100ms·흔들림, P4 탑 기울기, P6 출발 카메라·큰 "+N", P5 콘솔 오류 0. `TS` 환경변수로 시간 배율(기본 1.5). 상태는 `__qa.state()`로 읽기만 하고, 길 찾기 방향은 `__qa.steer()`로 받는다(입력은 모두 터치).
+- `test/art-shots.js` — 아트 전후 스크린샷. 390×844, deviceScaleFactor 2, 실제 터치로 타이틀·줍기·싣기·한 줄 꽉(딱 맞았다)·트럭 출발을 찍는다. 결과는 `../art/shots/`(`compare.jpg`가 전후 비교).
 - `test/shots/play-touch.jpg` — 실제 터치 플레이 12장(줍기, 가구 들기·동전 발견, 싣기 모드(지금/다음 줄), 돌리기, 넣기 70ms, 콤보, 출발 카메라·큰 +N, 방 비움, 이사 완료 등). 같은 폴더에 `p3-loading`, `p5b-combo`, `p6-truck-depart` 원본 크기.
 - `test/shots/feel-before-after.jpg` — e2e의 핵심 동작 쌍(전 → 후): 싣기 화면(첫 트럭 힌트), 회전, 5초 망설임 힌트, 넣기, 출발 보상, 콤보, 피아노 포장, 딱 맞았다, 방 비움, 업그레이드.
 
@@ -25,6 +27,7 @@ cd games/moving-day/src
 node test/sim.test.js                 # 약 55초. --quick: 5시드, --json out.json: 수치 저장
 node test/e2e.js [스크린샷폴더]        # 약 2분. 기본 폴더: $TMPDIR/moving-day-shots
 node test/play.js [스크린샷폴더]       # 약 1분 30초. 기본 폴더: $TMPDIR/moving-day-play
+[MD_SRC=이전.html] node test/art-shots.js ../art/shots after|before   # 아트 전후 스크린샷
 ```
 - playwright는 `LIBS`, 전역 설치 순으로 찾는다. 실패한 항목이 있으면 종료 코드 1.
 - fps는 `state().fps`에 참고값으로만 있다(헤드리스는 판정에 쓰지 않음).
