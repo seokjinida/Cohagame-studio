@@ -1,0 +1,102 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#140F26}canvas{display:block}</style></head>
+<body><canvas id="c"></canvas><script src="common.js"></script><script>
+// 컨셉 1: 설탕 공방 — 반투명 유리 사탕 단면. 재질마다 색·투명도·광택·깨짐 모양이 다르다
+const g = setup();
+const M = { // 재질: 채움색, 투명도, 모양
+  a: { c: '#FFB3D1', name: '솜사탕' }, b: { c: '#7BE3A0', name: '젤리' }, c: { c: '#FFB347', name: '캐러멜' },
+  d: { c: '#5B7CFF', name: '블루베리 잼' }, e: { c: '#B49BFF', name: '얼음사탕' }, f: { c: '#FFE27A', name: '금박 사탕' } };
+g.fillStyle = '#140F26'; g.fillRect(0, 0, W, H);
+// 배경 사선 줄무늬(굴절 기준)
+g.save(); g.strokeStyle = 'rgba(255,255,255,.04)'; g.lineWidth = 8; for (let k = -H; k < W + H; k += 26) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k - H * .5, H); g.stroke(); } g.restore();
+function gloss(x, y, a) { g.fillStyle = `rgba(255,255,255,${a})`; rrect(g, x + 5, y + 4, S - 16, 5, 2.5); g.fill(); }
+const T = {
+  cell(g, t, x, y, i, j) {
+    const m = M[t]; g.save(); rrect(g, x + 1.5, y + 1.5, S - 3, S - 3, t === 'e' ? 3 : 9); g.clip();
+    if (t === 'a') { // 솜사탕: 뭉게 원, 불투명하고 부드러움
+      g.fillStyle = '#FF9DC4'; g.fillRect(x, y, S, S);
+      for (let n = 0; n < 7; n++) { g.fillStyle = n % 2 ? '#FFD3E5' : '#FFC0DA'; g.beginPath(); g.arc(x + rr(4, 35), y + rr(4, 35), rr(7, 12), 0, 7); g.fill(); }
+    } else if (t === 'b') { // 젤리: 반투명 초록 + 기포
+      const gr = g.createLinearGradient(x, y, x, y + S); gr.addColorStop(0, 'rgba(123,227,160,.95)'); gr.addColorStop(1, 'rgba(40,150,100,.75)'); g.fillStyle = gr; g.fillRect(x, y, S, S);
+      g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1.2; for (let n = 0; n < 3; n++) { g.beginPath(); g.arc(x + rr(8, 31), y + rr(10, 32), rr(2, 4.5), 0, 7); g.stroke(); }
+      gloss(x, y, .55);
+    } else if (t === 'c') { // 캐러멜: 진한 호박 + 흐르는 무늬
+      const gr = g.createLinearGradient(x, y, x + S, y + S); gr.addColorStop(0, '#FFC15E'); gr.addColorStop(1, '#C9681E'); g.fillStyle = gr; g.fillRect(x, y, S, S);
+      g.strokeStyle = 'rgba(255,230,170,.55)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y + 14 + (i % 3) * 3); g.bezierCurveTo(x + 13, y + 6, x + 26, y + 26, x + S, y + 16); g.stroke(); gloss(x, y, .35);
+    } else if (t === 'd') { // 잼 광맥: 짙은 파랑 + 블루베리 알
+      g.fillStyle = '#2E3FA8'; g.fillRect(x, y, S, S);
+      for (let n = 0; n < 3; n++) { const bx = x + 9 + n * 10 + rr(-2, 2), by = y + rr(12, 28); const gr = g.createRadialGradient(bx - 2, by - 2, 1, bx, by, 7); gr.addColorStop(0, '#9FB4FF'); gr.addColorStop(1, '#3B4FD0'); g.fillStyle = gr; g.beginPath(); g.arc(bx, by, 6.5, 0, 7); g.fill(); }
+      gloss(x, y, .3);
+    } else if (t === 'e') { // 얼음사탕: 각진 결정면
+      g.fillStyle = '#5A43B8'; g.fillRect(x, y, S, S);
+      const cxm = x + S / 2 + rr(-5, 5), cym = y + S / 2 + rr(-5, 5), cs = [[x, y], [x + S, y], [x + S, y + S], [x, y + S]], sh = ['#C9B8FF', '#9A80F0', '#6C52D0', '#8468E0'];
+      for (let n = 0; n < 4; n++) { g.fillStyle = sh[n]; g.beginPath(); g.moveTo(cxm, cym); g.lineTo(...cs[n]); g.lineTo(...cs[(n + 1) % 4]); g.fill(); }
+      g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x + 4, y + 4); g.lineTo(cxm, cym); g.stroke();
+    } else if (t === 'f') { // 금박 사탕: 젤리 속 박힌 금 보석
+      g.fillStyle = 'rgba(123,227,160,.6)'; g.fillRect(x, y, S, S); g.fillStyle = '#5A43B8'; g.globalAlpha = .5; g.fillRect(x, y, S, S); g.globalAlpha = 1;
+      const bx = x + S / 2, by = y + S / 2; g.fillStyle = '#FFD84A'; g.beginPath(); for (let n = 0; n < 6; n++) { const a = n * Math.PI / 3; g.lineTo(bx + Math.cos(a) * 11, by + Math.sin(a) * 11); } g.fill();
+      g.fillStyle = '#FFF6C0'; g.beginPath(); g.moveTo(bx - 6, by - 4); g.lineTo(bx, by - 10); g.lineTo(bx + 2, by - 3); g.fill();
+      g.shadowColor = '#FFE27A'; g.shadowBlur = 14; g.strokeStyle = '#FFF0A0'; g.stroke(); g.shadowBlur = 0;
+    }
+    g.restore();
+  },
+  tunnel(g, x, y) { g.fillStyle = 'rgba(20,15,38,.92)'; g.fillRect(x, y, S, S); g.fillStyle = 'rgba(255,255,255,.035)'; g.fillRect(x, y + S - 6, S, 6); }
+};
+// 위쪽 표면: 디저트 윗면(생크림 물결) + 오븐 공방
+g.fillStyle = '#FFF1F6'; g.beginPath(); g.moveTo(0, GY + 2); for (let x = 0; x <= W; x += 6) g.lineTo(x, GY - 10 + Math.sin(x * .09) * 5); g.lineTo(W, GY + 2); g.fill();
+g.fillStyle = '#FF6FA5'; for (let x = 18; x < W; x += 44) { g.beginPath(); g.arc(x, GY - 16, 5, 0, 7); g.fill(); }
+// 오븐(올라와서 숟가락 데우는 곳)
+rrect(g, 270, 92, 72, 44, 10); g.fillStyle = '#3A2B66'; g.fill(); rrect(g, 280, 102, 52, 24, 6); g.fillStyle = '#FF8A3D'; g.shadowColor = '#FF8A3D'; g.shadowBlur = 16; g.fill(); g.shadowBlur = 0;
+txt(g, '공방', 306, 84, 11, '#FFD6E8', 'center');
+drawGrid(g, T);
+// 판 굴 가장자리 반짝선
+g.strokeStyle = 'rgba(255,240,255,.35)'; g.lineWidth = 1;
+for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) if (at(i, j) === '.') { const x = cx(i), y = cy(j); if (at(i, j + 1) !== '.') { g.beginPath(); g.moveTo(x, y + S); g.lineTo(x + S, y + S); g.stroke(); } }
+// 안개(아직 모르는 깊이)
+const fg = g.createLinearGradient(0, cy(11.6), 0, cy(15)); fg.addColorStop(0, 'rgba(20,15,38,0)'); fg.addColorStop(.45, 'rgba(20,15,38,.85)'); fg.addColorStop(1, 'rgba(20,15,38,.97)'); g.fillStyle = fg; g.fillRect(0, cy(11.6), W, cy(15) - cy(11.6));
+txt(g, '?', cx(3.5), cy(13.3), 22, 'rgba(255,226,122,.6)', 'center'); txt(g, '?', cx(8.3), cy(13.8), 16, 'rgba(180,155,255,.5)', 'center');
+// 파는 중: 캐러멜에 금 + 늘어나는 실
+crackLines(g, cx(CRACK.i), cy(CRACK.j), 3, 'rgba(90,40,0,.8)', 2);
+g.strokeStyle = '#FFC15E'; g.lineWidth = 2; for (let n = 0; n < 3; n++) { g.beginPath(); g.moveTo(cx(8) + 4, cy(7) + 12 + n * 7); g.quadraticCurveTo(cx(8) - 8, cy(7) + 24 + n * 5, cx(7) + 30, cy(7) + 16 + n * 6); g.stroke(); }
+// 진행 점 3/4
+for (let n = 0; n < 4; n++) { g.fillStyle = n < 3 ? '#FFE27A' : 'rgba(255,255,255,.3)'; g.beginPath(); g.arc(cx(8) + 9 + n * 7, cy(7) - 5, 2.6, 0, 7); g.fill(); }
+// 막힌 얼음사탕: 튕겨나온 불꽃 + 경도 표시
+const lx = cx(LOCK.i), ly = cy(LOCK.j);
+g.strokeStyle = '#FFFFFF'; g.lineWidth = 2.5; rrect(g, lx + 1, ly + 1, S - 2, S - 2, 4); g.setLineDash([4, 3]); g.stroke(); g.setLineDash([]);
+for (let n = 0; n < 6; n++) { const a = -Math.PI * (.15 + n * .14); g.strokeStyle = '#E6DCFF'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(lx + S / 2 + Math.cos(a) * 6, ly + 2 + Math.sin(a) * 6); g.lineTo(lx + S / 2 + Math.cos(a) * 15, ly + 2 + Math.sin(a) * 15); g.stroke(); }
+rrect(g, lx - 60, ly + S + 4, 130, 40, 10); g.fillStyle = 'rgba(20,15,38,.95)'; g.fill(); g.strokeStyle = '#B49BFF'; g.lineWidth = 1.5; g.stroke();
+txt(g, '얼음사탕  단단함', lx - 50, ly + S + 16, 11, '#E6DCFF');
+for (let n = 0; n < 5; n++) { g.fillStyle = n < 4 ? '#B49BFF' : 'rgba(255,255,255,.2)'; rrect(g, lx + 34 + n * 6, ly + S + 11, 4, 10, 1); g.fill(); }
+txt(g, '🔒 은숟가락 Lv3 필요', lx - 50, ly + S + 32, 11, '#FFE27A');
+// 디거: 은 숟가락
+g.save(); g.translate(cx(DIG.i) + S / 2, cy(DIG.j) + S / 2); g.rotate(.35);
+g.fillStyle = '#E8ECF5'; g.fillRect(-3, -26, 6, 24); const sg = g.createRadialGradient(-3, 4, 2, 0, 8, 13); sg.addColorStop(0, '#FFFFFF'); sg.addColorStop(1, '#9BA6C2'); g.fillStyle = sg; g.beginPath(); g.ellipse(0, 8, 10, 13, 0, 0, 7); g.fill(); g.restore();
+// 파편(삼각 사탕 조각)
+for (let n = 0; n < 12; n++) { const x = cx(8) + rr(-14, 22), y = cy(7) + rr(-16, 30), s = rr(2, 5); g.fillStyle = n % 3 ? '#FFC15E' : '#FFF0D0'; g.beginPath(); g.moveTo(x, y - s); g.lineTo(x + s, y + s); g.lineTo(x - s, y + s * .6); g.fill(); }
+// 화폐 아이콘
+function icon(t, x, y, r) {
+  if (t === 'sugar') { g.fillStyle = '#FFFFFF'; g.save(); g.translate(x, y); g.rotate(.5); g.fillRect(-r * .7, -r * .7, r * 1.4, r * 1.4); g.restore(); g.strokeStyle = '#FFB3D1'; g.lineWidth = 1; g.strokeRect(x - r * .5, y - r * .5, r, r); }
+  if (t === 'drop') { g.fillStyle = '#FFB347'; g.beginPath(); g.moveTo(x, y - r * 1.2); g.quadraticCurveTo(x + r, y, x, y + r); g.quadraticCurveTo(x - r, y, x, y - r * 1.2); g.fill(); g.fillStyle = '#FFF0C8'; g.beginPath(); g.arc(x - r * .3, y, r * .25, 0, 7); g.fill(); }
+  if (t === 'berry') { g.fillStyle = '#5B7CFF'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = '#C8D4FF'; g.beginPath(); g.arc(x - r * .35, y - r * .35, r * .3, 0, 7); g.fill(); }
+  if (t === 'gem') { g.fillStyle = '#FFD84A'; g.beginPath(); for (let n = 0; n < 6; n++) { const a = n * Math.PI / 3 + .5; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.fill(); g.shadowColor = '#FFE27A'; g.shadowBlur = 10; g.fill(); g.shadowBlur = 0; }
+}
+function pop(t, s, x, y, col, big) { const r = big ? 9 : 6.5; g.font = 'bold ' + (big ? 18 : 14) + 'px ' + FONT; rrect(g, x - r - 4, y - r - 4, r * 2 + 10 + g.measureText(s).width, r * 2 + 8, r + 4); g.fillStyle = 'rgba(20,15,38,.9)'; g.fill(); g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 4; icon(t, x, y, r); txt(g, s, x + r + 3, y + 1, big ? 18 : 14, col); g.restore(); }
+pop('drop', '+3', cx(8) + 18, cy(6) + 8, '#FFC15E');
+pop('sugar', '+1', cx(5) + 10, cy(5) - 10, '#FFFFFF');
+pop('berry', '+6', cx(1) + 26, cy(4) + 30, '#9FB4FF');
+pop('gem', '+1 금박!', cx(3) + 8, cy(8) - 8, '#FFE27A', true);
+g.strokeStyle = 'rgba(255,226,122,.7)'; g.lineWidth = 1.5; for (let n = 0; n < 8; n++) { const a = n * Math.PI / 4; g.beginPath(); g.moveTo(cx(3) + 19 + Math.cos(a) * 16, cy(8) + 19 + Math.sin(a) * 16); g.lineTo(cx(3) + 19 + Math.cos(a) * 23, cy(8) + 19 + Math.sin(a) * 23); g.stroke(); }
+// HUD 위
+g.fillStyle = 'rgba(20,15,38,.9)'; g.fillRect(0, 0, W, 74);
+const cur = [['sugar', '1,284'], ['drop', '96'], ['berry', '211'], ['gem', '3']];
+cur.forEach((c, n) => { const x = 12 + n * 94; rrect(g, x, 10, 86, 28, 14); g.fillStyle = 'rgba(255,255,255,.08)'; g.fill(); icon(c[0], x + 16, 24, 7); txt(g, c[1], x + 30, 25, 14, '#FFF'); });
+txt(g, '숟가락 온기', 14, 56, 11, '#FFD6E8'); rrect(g, 88, 50, 190, 12, 6); g.fillStyle = 'rgba(255,255,255,.12)'; g.fill();
+const hg = g.createLinearGradient(88, 0, 278, 0); hg.addColorStop(0, '#FF6FA5'); hg.addColorStop(1, '#FFB347'); rrect(g, 88, 50, 120, 12, 6); g.fillStyle = hg; g.fill();
+txt(g, '깊이 9칸', 376, 56, 12, '#B49BFF', 'right');
+// HUD 아래: 업그레이드
+g.fillStyle = 'rgba(20,15,38,.96)'; g.fillRect(0, 740, W, 104); g.fillStyle = '#FF6FA5'; g.fillRect(0, 740, W, 2);
+const ups = [['은숟가락', 'Lv2 → 3', '🍬 40', true], ['온기 통', '+20%', '🍯 60', false], ['잼 국자', '잼 ×2', '🫐 150', false]];
+ups.forEach((u, n) => { const x = 10 + n * 98; rrect(g, x, 752, 90, 78, 12); g.fillStyle = u[3] ? '#3A2B66' : 'rgba(255,255,255,.06)'; g.fill(); if (u[3]) { g.strokeStyle = '#FFE27A'; g.lineWidth = 2; g.stroke(); }
+  txt(g, u[0], x + 45, 772, 13, '#FFF', 'center'); txt(g, u[1], x + 45, 792, 11, '#C9B8FF', 'center'); txt(g, u[2], x + 45, 814, 12, u[3] ? '#FFE27A' : '#998', 'center'); });
+rrect(g, 306, 752, 74, 78, 12); g.fillStyle = '#FF6FA5'; g.fill(); txt(g, '▲', 343, 776, 16, '#FFF', 'center'); txt(g, '공방으로', 343, 800, 12, '#FFF', 'center');
+done();
+</script></body></html>
