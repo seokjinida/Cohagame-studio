@@ -388,22 +388,22 @@ const CFG = {
     gul: { name: '굴', sign: '굴 붙은 바위', ground: ['gravel'], work: 3, yield: [3, 4], n: 4, tool: 'jose', need: { jose: 1 } },
     nakji: { name: '낙지', sign: '흙더미와 큰 구멍', ground: ['mud'], zMin: 11, work: 7, yield: [1, 1], n: 6, tool: 'spade', need: { spade: 1 } },
     baekhap: { name: '백합', sign: '물결무늬 반짝임', ground: ['bar'], work: 4, yield: [1, 2], n: 6, tool: 'hoe', need: { hoe: 2 } },
-    golden: { name: '황금 백합', sign: '금빛 기둥', ground: ['bar'], work: 8, yield: [1, 1], n: 0, tool: 'hoe', need: { hoe: 3, spade: 2 } },
+    golden: { name: '황금 백합', sign: '금빛 기둥', ground: ['bar'], work: 16, yield: [1, 1], n: 0, tool: 'hoe', need: { hoe: 3, spade: 2, boots: 3 } },
   },
   golden: { x: 0, z: 33 },
   saltTime: 0.6, grabWin: { mat: 2.2, crab: 2.0 },
   up: {
     salt: { name: '소금통', base: 0, values: [0, 4, 6, 9, 12], costs: [{ dongjuk: 8, bajirak: 5 }, { mat: 6, dongjuk: 10 }, { godung: 8, mat: 7 }, { crab: 2, mat: 9 }] },
-    hoe: { name: '호미', base: 1, values: [1, 1.35, 1.8, 2.4], costs: [{ bajirak: 16, dongjuk: 12 }, { mat: 9, godung: 8 }, { baekhap: 4, gul: 8 }] },
+    hoe: { name: '호미', base: 1, values: [1, 1.35, 1.8, 2.4], costs: [{ bajirak: 14, dongjuk: 10 }, { mat: 7, godung: 6 }, { baekhap: 4, gul: 9 }] },
     basket: { name: '바구니', base: 1, values: [15, 19, 24, 30, 38], costs: [{ dongjuk: 8 }, { bajirak: 12, dongjuk: 6 }, { godung: 8, bajirak: 10 }, { gul: 8, mat: 8 }] },
     boots: { name: '장화', base: 1, values: [0.65, 0.73, 0.81, 0.9, 1.0], speed: [3.8, 3.9, 4.05, 4.2, 4.4], costs: [{ bajirak: 10 }, { dongjuk: 10, bajirak: 8 }, { godung: 9, bajirak: 12 }, { nakji: 2, gul: 6 }] },
     rake: { name: '갈퀴', base: 0, values: [0, 1, 1.6], costs: [{ godung: 8, dongjuk: 9 }, { crab: 4, godung: 9 }] },
     jose: { name: '조새', base: 0, values: [0, 1, 1.6], costs: [{ crab: 2, godung: 8 }, { gul: 10, baekhap: 2 }] },
-    spade: { name: '가래', base: 0, values: [0, 1, 1.6], costs: [{ gul: 8, bajirak: 12 }, { nakji: 2, mat: 5 }] },
+    spade: { name: '가래', base: 0, values: [0, 1, 1.6], costs: [{ gul: 6, bajirak: 10 }, { nakji: 2, mat: 5 }] },
   },
   order: { spotsMin: 2, units: 0.12, min: 2, reward: 1, perTide: 12 },   // one stall order per tide: ~55% of the order species' units on the flat, reward 3 of a scarce species the next tool needs
   upOrder: ['salt', 'hoe', 'basket', 'boots', 'rake', 'jose', 'spade'],
-  path: [['salt', 1], ['hoe', 1], ['rake', 1], ['hoe', 2], ['jose', 1], ['spade', 1], ['spade', 2], ['hoe', 3]],   // the must-have chain toward the golden clam
+  path: [['salt', 1], ['hoe', 1], ['rake', 1], ['hoe', 2], ['jose', 1], ['spade', 1], ['boots', 3], ['spade', 2], ['hoe', 3]],   // the must-have chain toward the golden clam
 };
 
 function rng(seed) { let a = seed >>> 0; return function () { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
