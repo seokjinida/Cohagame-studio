@@ -31,7 +31,7 @@ const SPOON = [1, 1, 2, 3, 4, 5]; // spoon value needed to dig the band's own ma
   // the ending: dig a legendary core
   await ev(() => { __qa.reset(6); const C = __qa.sim.CFG; __qa.setLevels({ spoon: 4, speed: 6, warmth: 7 }); __qa.dive(4, C.rows - 2); __qa.clearFx(); }); await sleep(600);
   const cr = await ev(() => { const C = __qa.sim.CFG; return __qa.cellRect(4, C.rows - 1); }); await H.tap(page, cr.cx, cr.cy);
-  await sleep(1700); await jpg('9-core'); await sleep(3200); await jpg('10-end');
+  await sleep(3600); await jpg('9-core'); await sleep(3800); await jpg('10-end');
   // contact sheet
   const imgs = files.map(f => 'data:image/jpeg;base64,' + fs.readFileSync(f).toString('base64'));
   const sheet = await browser.newPage({ viewport: { width: 390 * 6 + 70, height: 844 * 2 + 30 }, deviceScaleFactor: 1 });

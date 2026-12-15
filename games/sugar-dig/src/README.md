@@ -18,15 +18,15 @@ LIBS=... node test/art-shots.js       # art/shots/ 지층별 스크린샷(device
 - 헤드리스 fps는 합격 기준이 아니다(참고용 `__qa.fps()`).
 
 ## QA 훅 (`window.__qa`)
-- `state()`, `ui()`(버튼·카드·칩 위치, 공방의 다음 구매 안내 `nextBuy`, 파티클 종류별 수, 토스트, 콤보, 첫 프레임 지연), `cells()`(화면 안 칸: 재질, 굴에 붙었는지, 팔 수 있는지), `cellRect(i, j)`, `feel()` / `clearFeel()`(소리·진동·연출 시각 기록).
+- `state()`, `ui()`(버튼·카드·칩 위치, 공방의 목표 안내 `nextBuy`, 카드별 금테 `gold`, 파티클 종류별 수, 토스트, 콤보, 첫 프레임 지연), `cells()`(화면 안 칸: 재질, 굴에 붙었는지, 팔 수 있는지), `cellRect(i, j)`, `feel()` / `clearFeel()`(소리·진동·연출 시각 기록).
 - `reset(seed)`, `setTimeScale(x)`, `give({화폐: 양})`(설탕 가루는 `dust`), `setLevels({...})`, `setWarmth(w)`, `setCell(i, j, 재질)`, `dive(i, j)`, `phaseShop()`, `clearFx()`, `save()`, `saved()`, `storageOk()`, `fps()`.
 - `runBot(profile, seconds, seed)`: `novice`, `human`, `smart`, `nearest`, `idle` (SDSim.PROFILES).
 
 ## 봇 모델 (SDSim.PROFILES)
 | 봇 | 탭 간격 | 활동 | 고르기 | 사기 |
 |---|---|---|---|---|
-| novice | 0.35~0.9초 | 계속 | 70%는 필요한 재질을 3칸 안에서 노림, 나머지는 가까운 칸 | 은숟가락 먼저, 그다음 싼 것. 은숟가락을 살 수 있으면 돌아가고, 살 수 있는 카드가 있고 온기가 60% 아래이면 돌아감 |
+| novice | 0.35~0.9초 | 계속 | 70%는 필요한 재질과 공방 주문 재질을 3칸 안에서 노림, 나머지는 가까운 칸 | 은숟가락 먼저, 그다음 싼 것. 은숟가락을 살 수 있으면 돌아가고, 살 수 있는 카드가 있고 온기가 60% 아래이면 돌아감 |
 | human | novice와 같음 | 3~15초 하고 2~8초 쉼(약 64%) | novice와 같음 | novice와 같음 |
-| smart | 0.35~0.9초 | 계속 | 늘 필요한 재질을 노림, 은숟가락 최대 뒤 핵으로 직행 | 우선순위 |
+| smart | 0.35~0.9초 | 계속 | 늘 필요한 재질을 노림(주문은 덜 쫓음), 은숟가락 최대 뒤 핵으로 직행 | 은숟가락 먼저, 살 것이 있고 온기 60% 아래이면 돌아감 |
 | nearest | 0.35~0.9초 | 계속 | 늘 가장 가까운 칸 | 은숟가락 먼저 |
 | idle | 안 누름 | - | - | - |

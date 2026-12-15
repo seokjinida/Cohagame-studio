@@ -27,7 +27,7 @@ function check(id, name, ok, detail) { if (!ok) fails++; console.log(`${ok ? 'PA
   // F2: every material breaks differently (shape of particles + own sound), screenshots right after the break
   const sig = {
     cotton: u => u.fluff >= 8 && u.rings >= 1, jelly: u => u.cubes >= 6, jam: u => u.berries >= 3 && u.drops >= 4, caramel: u => u.snapping >= 1 && u.drops >= 5,
-    gold: u => u.hex >= 6 && u.rings >= 1 && u.sparks >= 6, rock: u => u.glass >= 14 && u.flash > 0, opal: u => u.glass >= 10 && u.rings >= 1, star: u => u.stars >= 8,
+    gold: u => u.hex >= 6 && u.rings >= 1 && u.sparks >= 6, rock: u => u.glass >= 14 && u.flash > 0, opal: u => u.hex >= 10 && u.rings >= 1, star: u => u.stars >= 8,
   };
   const tierLv = { cotton: 0, jelly: 0, jam: 0, caramel: 1, gold: 1, rock: 2, opal: 3, star: 4 }, rows = [];
   let caramelStretch = 0;
@@ -41,7 +41,7 @@ function check(id, name, ok, detail) { if (!ok) fails++; console.log(`${ok ? 'PA
     rows.push(`${m}${sig[m](u) && snd ? '' : '✗'}(${['fluff', 'cubes', 'berries', 'drops', 'hex', 'glass', 'stars', 'rings'].filter(k => u[k]).map(k => k + u[k]).join(' ')})`);
     if (!(br && snd && sig[m](u) && (m !== 'caramel' || caramelStretch >= 1))) rows.push('FAILED:' + m);
   }
-  check('F2', '재질마다 깨지는 모양과 소리가 다르다 (솜털·젤리 조각·굴러가는 블루베리·늘어나는 캐러멜 실·금 육각·유리 파편+섬광·무지개 파편·별)', !rows.some(r => r.startsWith('FAILED')), rows.join(' | ') + ` / 캐러멜 실 ${caramelStretch}`);
+  check('F2', '재질마다 깨지는 모양과 소리가 다르다 (솜털·젤리 조각·굴러가는 블루베리·늘어나는 캐러멜 실·금 육각·유리 파편+섬광·오팔 육각 조각·별)', !rows.some(r => r.startsWith('FAILED')), rows.join(' | ') + ` / 캐러멜 실 ${caramelStretch}`);
   // F3: currency pops fly to their own HUD chip
   await ev(() => { __qa.reset(23); __qa.setCell(4, 0, 'jam'); __qa.clearFeel(); __qa.clearFx(); }); await sleep(100); await tapCell(4, 0);
   await waitFeel('break'); await sleep(150); const uP = await ui(); await shot('e04-pops-flying');
@@ -66,7 +66,7 @@ function check(id, name, ok, detail) { if (!ok) fails++; console.log(`${ok ? 'PA
   const cu0 = (await st()).cur; await tapCell(4, 11); await sleep(1400); await ev(() => __qa.clearFeel()); await tapCell(4, 12); const gf = await waitFeel('gift', 4000); await sleep(250); const uG = await ui(), cu1 = (await st()).cur; await shot('e12-gift');
   check('F11', '새 지층에 처음 닿으면 선물(화폐 묶음)이 칩으로 날아가고 안내가 뜬다', !!gf && /선물/.test(uG.toast || '') && cu1.jelly > cu0.jelly && cu1.jam > cu0.jam, `"${uG.toast}"`);
   await ev(() => __qa.phaseShop()); await sleep(500); const uN = await ui(); await shot('e13-next-buy');
-  check('F12', '공방 화면에 지금 살 수 있는 수와 다음 카드까지 모자란 양이 보인다', /다음: .+ 더/.test(uN.nextBuy || ''), `"${uN.nextBuy}"`);
+  check('F12', '공방 화면 안내가 목표(다음 은숟가락)와 아직 모자란 재료를 짚고, 금테는 목표 카드에만', /^목표: 은숟가락 Lv\d .+ 더/.test(uN.nextBuy || '') && uN.cards.every(c => !c.gold || c.id === 'spoon'), `"${uN.nextBuy}"`);
   await ev(() => { __qa.reset(25); __qa.phaseShop(); }); await sleep(400);
   // F7: buy upgrades by tap (each one visible)
   await ev(() => { __qa.give({ cotton: 5000, jelly: 5000, jam: 5000, caramel: 5000, gold: 500, rock: 5000, opal: 5000, star: 5000, dust: 5000 }); __qa.clearFeel(); }); await sleep(100);
@@ -83,8 +83,8 @@ function check(id, name, ok, detail) { if (!ok) fails++; console.log(`${ok ? 'PA
   await ev(() => { __qa.reset(26); __qa.setCell(4, 0, 'cotton'); __qa.setCell(4, 1, 'cotton'); __qa.setCell(4, 2, 'cotton'); __qa.setCell(5, 2, 'cotton'); __qa.clearFeel(); }); await sleep(100);
   const r0 = await ev(() => __qa.cellRect(4, 0)), r2 = await ev(() => __qa.cellRect(4, 2)), r5 = await ev(() => __qa.cellRect(5, 2));
   await H.touch(page, 'touchStart', r0.cx, r0.cy); for (let k = 1; k <= 8; k++) { await H.touch(page, 'touchMove', r0.cx, r0.cy + (r2.cy - r0.cy) * k / 8); await sleep(16); } await H.touch(page, 'touchMove', r5.cx, r5.cy); await sleep(16); await H.touch(page, 'touchEnd');
-  const sQ = await st(); await shot('e11-drag-queue'); await sleep(4000); const sQ2 = await st();
-  check('F9', '손가락으로 끌면 지나간 칸을 차례로 판다 (4칸)', sQ.queue + (sQ.action ? 1 : 0) >= 3 && sQ2.cells >= 4, `대기 ${sQ.queue}, 4초 뒤 판 칸 ${sQ2.cells}`);
+  const sQ = await st(); await shot('e11-drag-queue'); await sleep(7000); const sQ2 = await st();
+  check('F9', '손가락으로 끌면 지나간 칸을 차례로 판다 (4칸)', sQ.queue + (sQ.action ? 1 : 0) >= 3 && sQ2.cells >= 4, `대기 ${sQ.queue}, 7초 뒤 판 칸 ${sQ2.cells}`);
   await ev(() => __qa.clearFeel()); await tapCell(1, 6); await sleep(80); const uF = await ui();
   check('F10', '굴과 이어지지 않은 칸을 누르면 빨간 고리 + 안내 + 소리', (await feel()).some(x => x.k === 'sound:nope') && /이어진 칸/.test(uF.toast || ''), `"${uF.toast}"`);
   // E4: combo ribbon when following a vein

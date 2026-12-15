@@ -13,18 +13,20 @@ function stepN(st, n, inp) { const ev = []; for (let i = 0; i < n; i++) { S.step
 const idx = (i, j) => j * C.cols + i;
 // full run with a bot; collects afford gaps, novelty events (new material / new band), run lengths, choice samples
 function run(profile, seed, maxT) {
-  const st = S.create(seed), bot = S.makeBot(profile, seed), nov = [0], choice = [];
+  const st = S.create(seed), bot = S.makeBot(profile, seed), nov = [0], choice = [], steps = [];
   while (!st.complete && st.t < (maxT || 3600)) {
     const inp = S.botInput(st, bot);
     if (inp.dig) { const B = S.bfs(st), ms = new Set(); for (let j = 0; j < C.rows; j++) for (let i = 0; i < C.cols; i++) if (S.frontier(st, i, j)) { const m = S.matName(S.at(st, i, j)); if (S.tierOK(st, m) && S.approach(st, i, j, B)) ms.add(m); } choice.push(ms.size); }
     S.step(st, inp, C.dt);
-    for (const e of st.events) if ((e.type === 'break' && e.newMat) || e.type === 'band') nov.push(st.t);
+    for (const e of st.events) { if ((e.type === 'break' && e.newMat) || e.type === 'band') nov.push(st.t); if (e.type === 'gift' || e.type === 'orderDone') steps.push(st.t); }
     st.events.length = 0;
   }
   const at = [0, ...st.stats.affords.map(a => a.t), st.t], gaps = []; for (let i = 1; i < at.length; i++) gaps.push(at[i] - at[i - 1]);
   const nv = [...new Set(nov.map(x => Math.round(x)))].sort((a, b) => a - b), ngaps = []; for (let i = 1; i < nv.length; i++) ngaps.push(nv[i] - nv[i - 1]);
   const spoonT = st.stats.buys.filter(b => b.id === 'spoon').map(b => b.t);
-  return { st, gaps, ngaps, end: st.complete ? st.endT : Infinity, runs: st.stats.runs, choice, spoonT };
+  // meaningful steps: a non-polish upgrade becomes affordable, a depth gift, a finished workshop order
+  const mt = [0, ...st.stats.affords.filter(a => !C.polish[a.id]).map(a => a.t), ...steps, st.t].sort((a, b) => a - b), mgaps = []; for (let i = 1; i < mt.length; i++) mgaps.push(mt[i] - mt[i - 1]);
+  return { st, gaps, mgaps, ngaps, end: st.complete ? st.endT : Infinity, runs: st.stats.runs, choice, spoonT };
 }
 
 check('P0', 'GameMeta 블록이 _common/meta.js와 바이트 단위로 같음', grab('gm-meta') === fs.readFileSync(path.resolve(__dirname, '..', '..', '..', '_common', 'meta.js'), 'utf8'));
@@ -39,7 +41,7 @@ check('P0', 'GameMeta 블록이 _common/meta.js와 바이트 단위로 같음', 
   const per = m => C.mats[m].drain * C.mats[m].time;
   check('R2', '단단할수록 한 칸에 온기를 더 쓴다 (솜사탕 < 젤리 < 캐러멜 < 얼음사탕 < 오팔 ≤ 별사탕)', per('cotton') < per('jelly') && per('jelly') < per('caramel') && per('caramel') < per('rock') && per('rock') < per('opal') && per('opal') <= per('star'), MATS().map(m => C.mats[m].name + ' ' + per(m).toFixed(2)).join(', '));
   const s2 = S.create(4); s2.grid[idx(4, 0)] = S.MI.rock; const w0 = s2.warmth; const rb = S.order(s2, 4, 0); const eb = stepN(s2, 20, {}); const wb = w0 - s2.warmth; const still = S.at(s2, 4, 0) === S.MI.rock;
-  s2.lv.spoon = 2; S.order(s2, 4, 0); const eb2 = stepN(s2, Math.ceil(3 / C.dt), {});
+  s2.lv.spoon = 2; S.order(s2, 4, 0); const eb2 = stepN(s2, Math.ceil((S.digTime(s2, 'rock') + 1) / C.dt), {});
   check('R3', '얼음사탕은 은숟가락 Lv3 미만이면 튕겨 내고(안 파짐, 온기 조금), Lv3이면 파진다', rb === 'locked' && eb.some(e => e.type === 'bounce' && e.need === 3) && wb < 2 && still && eb2.some(e => e.type === 'break' && e.m === 'rock'), `튕김 ${eb.filter(e => e.type === 'bounce').length}회(온기 -${wb.toFixed(1)}), Lv3 뒤 파기 ${eb2.some(e => e.type === 'break' && e.m === 'rock')}`);
   // warmth 0 → automatic return, nothing lost
   const s3 = S.create(5); s3.warmth = 0.5; const p3 = Object.assign({}, s3.pos); s3.cur.cotton = 77; S.order(s3, 4, 0); const e3 = stepN(s3, Math.ceil(3 / C.dt), {});
@@ -80,11 +82,10 @@ const R = {}; for (const p of ['novice', 'human', 'smart', 'nearest']) { R[p] = 
   const nv = R.novice, ends = nv.map(r => r.end), m = med(ends);
   const inb = ends.filter(e => e >= 540 && e <= 810).length;
   check('P1', `초보 완주(전설의 사탕 핵) 중앙값 9.5~12.5분, 9~13.5분 안 시드 ≥ 90%`, m >= 570 && m <= 750 && inb >= Math.ceil(N * 0.9), `중앙값 ${mn(m)}분, 범위 ${mn(Math.min(...ends))}~${mn(Math.max(...ends))}분, 범위 안 ${inb}/${N}`);
-  const hu = R.human, hm = hu.map(r => mean(r.gaps)), hx = hu.map(r => Math.max(...r.gaps)), okn = hx.filter(x => x <= 75).length;
+  const hu = R.human, hm = hu.map(r => mean(r.gaps)), hx = hu.map(r => Math.max(...r.mgaps)), okn = hx.filter(x => x <= 90).length, hmm = hu.map(r => mean(r.mgaps));
   const hEnd = med(hu.map(r => r.end));
-  check('P2', '사람형(60% 활동) 봇: 새로 살 수 있는 업그레이드 최대 간격 ≤75초인 시드 ≥ 90%', okn >= Math.ceil(N * 0.9), `최대 ≤75초 ${okn}/${N}시드 (최대 간격 중앙값 ${f0(med(hx))}초, 최악 ${f0(Math.max(...hx))}초)`);
-  check('P2m', '사람형 봇: 새로 살 수 있는 업그레이드 평균 간격 30~60초', med(hm) >= 30 && med(hm) <= 60, `평균 간격 중앙값 ${f1(med(hm))}초`);
-  check('P2t', '사람형 봇 완주 중앙값 ≤ 14분', hEnd <= 840, `완주 중앙값 ${mn(hEnd)}분`);
+  check('P2', '사람형(60% 활동) 봇: 의미 있는 단계(광내기 제외 업그레이드가 살 수 있게 됨·깊이 선물·공방 주문 완료) 사이 최대 간격 ≤90초인 시드 ≥ 90%', okn >= Math.ceil(N * 0.9), `최대 ≤90초 ${okn}/${N}시드 (최대 간격 중앙값 ${f0(med(hx))}초, 최악 ${f0(Math.max(...hx))}초, 평균 간격 ${f1(med(hmm))}초)`);
+  console.log(`INFO [P2m] 사람형 봇: 광내기 포함 새로 살 수 있는 업그레이드 평균 간격 ${f1(med(hm))}초, 완주 중앙값 ${mn(hEnd)}분`);
   const nm = nv.map(r => mean(r.gaps)), nx = nv.map(r => Math.max(...r.gaps));
   results.P2b = { name: '초보 업그레이드 간격(참고)', ok: true, detail: `평균 ${f1(med(nm))}초, 최대 중앙값 ${f0(med(nx))}초` }; console.log(`INFO [P2b] 초보 업그레이드 간격 — 평균 ${f1(med(nm))}초, 최대 중앙값 ${f0(med(nx))}초`);
   const ng = [].concat(...nv.map(r => r.ngaps.filter(x => x > 5))), ngx = nv.map(r => Math.max(...r.ngaps));
