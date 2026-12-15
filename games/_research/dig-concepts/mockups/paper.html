@@ -1,0 +1,107 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#1E1B4B}canvas{display:block}</style></head>
+<body><canvas id="c"></canvas><script src="common.js"></script><script>
+// 컨셉 B: 거인의 꿈 지층 — 종이 오리기 디오라마 (겹친 종이 + 그림자 + 오려낸 구멍)
+const ctx = setup();
+const C = { night: '#1E1B4B', lav: '#8E7CC3', lav2: '#B7A8E0', cream: '#FFF4E0', peach: '#F4B183', coral: '#E98A7A', mint: '#8FD3C1', teal: '#3C8D93', deep: '#2B5F75', gold: '#F2C14E' };
+const SH = { x0: 170, x1: 220, dig: 470 };
+// 종이 한 장: 레이어에 그리고, 구멍을 오리고, 결을 입힌 뒤 그림자와 함께 합성
+function sheet(color, shape, holes, sh = 6) {
+  const g = layer(); g.fillStyle = color; shape(g); g.fill();
+  g.globalCompositeOperation = 'source-atop';
+  for (let i = 0; i < 2500; i++) { g.fillStyle = rnd() < .5 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.05)'; g.fillRect(rr(0, W), rr(0, H), rr(.5, 2), rr(.5, 1.2)); }
+  // 가장자리 살짝 밝게 (종이 두께감)
+  g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000';
+  if (holes) holes(g);
+  // 갱도
+  g.beginPath(); g.moveTo(SH.x0, 0); g.lineTo(SH.x1, 0); g.lineTo(SH.x1, SH.dig); g.arc(195, SH.dig, 25, 0, Math.PI); g.closePath(); g.fill();
+  ctx.save(); ctx.filter = `brightness(0) blur(${sh * 1.2}px)`; ctx.globalAlpha = .75;
+  ctx.drawImage(g.canvas, sh * .4, -sh * .9, W, H); ctx.restore();
+  ctx.drawImage(g.canvas, 0, 0, W, H);
+}
+const wave = (y, a, f, ph) => g => wavePath(g, y, a, f, ph, H);
+const star = (g, x, y, r) => { g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? r * .45 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.fill(); };
+const fish = (g, x, y, s, d = 1) => { g.save(); g.translate(x, y); g.scale(s * d, s); g.beginPath(); g.ellipse(0, 0, 14, 7, 0, 0, 6.28); g.moveTo(12, 0); g.lineTo(22, -7); g.lineTo(22, 7); g.closePath(); g.fill(); g.restore(); };
+const house = (g, x, y, s) => { g.beginPath(); g.moveTo(x, y); g.lineTo(x + 11 * s, y - 10 * s); g.lineTo(x + 22 * s, y); g.lineTo(x + 22 * s, y + 18 * s); g.lineTo(x, y + 18 * s); g.closePath(); g.fill(); };
+
+// 배경: 밤 + 먼 별
+ctx.fillStyle = C.night; ctx.fillRect(0, 0, W, H);
+for (let i = 0; i < 60; i++) { ctx.fillStyle = `rgba(255,244,224,${rr(.2, .7)})`; ctx.beginPath(); ctx.arc(rr(0, W), rr(0, H), rr(.5, 1.6), 0, 6.28); ctx.fill(); }
+
+// ---- 지층 1: 구름 꿈 (뒤 → 앞)
+sheet(C.lav, wave(150, 10, .03, 0), g => { star(g, 60, 230, 10); star(g, 320, 200, 8); star(g, 270, 260, 6); }, 4);
+sheet(C.lav2, wave(210, 14, .025, 2), g => { star(g, 110, 280, 9); star(g, 350, 290, 7); }, 6);
+// 구름 덩이
+{ const cl = g => { g.beginPath(); for (const [x, y, r] of [[40, 300, 26], [75, 290, 32], [112, 304, 24], [300, 296, 24], [334, 284, 30], [368, 300, 26]]) { g.moveTo(x + r, y); g.arc(x, y, r, 0, 6.28); } g.rect(0, 300, W, 40); };
+  sheet(C.cream, cl, null, 7); }
+
+// ---- 지층 2: 바다 꿈
+sheet(C.deep, wave(330, 8, .05, 1), g => { fish(g, 60, 420, 1); fish(g, 330, 380, .8, -1); fish(g, 300, 560, 1.1); }, 5);
+sheet(C.teal, wave(372, 10, .04, 3), g => { fish(g, 110, 500, 1.3, -1); fish(g, 345, 470, .9); for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(rr(20, 380), rr(420, 600), rr(3, 6), 0, 6.28); g.fill(); } }, 7);
+// 종이 고래 (앞 장)
+{ const wh = g => { g.beginPath(); g.moveTo(20, 580); g.bezierCurveTo(30, 530, 120, 520, 150, 560); g.lineTo(170, 540); g.lineTo(168, 580); g.bezierCurveTo(130, 600, 50, 610, 20, 580); g.closePath(); };
+  sheet(C.mint, wh, g => { g.beginPath(); g.arc(48, 568, 4, 0, 6.28); g.fill(); }, 8); }
+// 해초
+sheet(C.mint, g => { g.beginPath(); for (const bx of [250, 290, 340, 375]) { g.moveTo(bx, 615); for (let y = 615; y > 540; y -= 8) g.lineTo(bx + Math.sin(y * .15 + bx) * 6, y); g.lineTo(bx + 6, 615); } }, null, 5);
+
+// ---- 지층 3: 어린 시절 마을
+sheet(C.coral, wave(612, 9, .035, 0), g => { for (const [x, s] of [[40, 1], [90, 1.2], [300, 1.1], [345, .9]]) { g.fillRect(x + 7 * s, 700, 6 * s, 6 * s); } }, 6);
+sheet(C.peach, wave(650, 6, .06, 2), null, 7);
+// 집 실루엣 + 불 켜진 창
+{ const hs = [[24, 690, 1.6], [76, 700, 1.3], [270, 694, 1.5], [330, 704, 1.2]];
+  sheet(C.night, g => { g.beginPath(); for (const [x, y, s] of hs) { g.moveTo(x, y); g.lineTo(x + 11 * s, y - 12 * s); g.lineTo(x + 22 * s, y); g.lineTo(x + 22 * s, y + 22 * s); g.lineTo(x, y + 22 * s); g.closePath(); } },
+    g => { for (const [x, y, s] of hs) g.fillRect(x + 7 * s, y + 4 * s, 8 * s, 7 * s); }, 4);
+  ctx.fillStyle = C.gold; for (const [x, y, s] of hs) { ctx.globalAlpha = .9; ctx.fillRect(x + 7 * s, y + 4 * s, 8 * s, 7 * s); } ctx.globalAlpha = 1;
+  // 창 빛 번짐
+  for (const [x, y, s] of hs) { const gr = ctx.createRadialGradient(x + 11 * s, y + 8 * s, 0, x + 11 * s, y + 8 * s, 30); gr.addColorStop(0, 'rgba(242,193,78,.35)'); gr.addColorStop(1, 'rgba(242,193,78,0)'); ctx.fillStyle = gr; ctx.fillRect(x - 30, y - 30, 80, 80); }
+}
+
+// ---- 거인의 감은 눈꺼풀 (화면 맨 위, 가장 앞 장)
+sheet(C.cream, g => { g.beginPath(); g.moveTo(0, 0); g.lineTo(W, 0); g.lineTo(W, 96); g.bezierCurveTo(300, 150, 90, 150, 0, 96); g.closePath(); }, null, 9);
+{ ctx.strokeStyle = C.night; ctx.lineWidth = 4; ctx.lineCap = 'round';
+  for (let i = 0; i < 11; i++) { const t = (i + .5) / 11, x = t * W, y = 96 + Math.sin(t * Math.PI) * 38; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (t - .5) * 18, y + 16); ctx.stroke(); } }
+
+// ---- 디거: 잠옷 모자 쓴 꿈 잠수부 + 연필 드릴 (종이 조각)
+{ const x = 195, y = SH.dig - 12;
+  ctx.fillStyle = 'rgba(10,6,40,.6)'; ctx.fillRect(SH.x0, 0, SH.x1 - SH.x0, SH.dig); // 갱도 깊이감
+  const parts = [
+    [C.gold, g => { g.beginPath(); g.moveTo(x - 13, y); g.lineTo(x + 13, y); g.lineTo(x, y + 30); g.closePath(); }],          // 연필 드릴
+    [C.night, g => { g.beginPath(); g.moveTo(x - 4, y + 18); g.lineTo(x + 4, y + 18); g.lineTo(x, y + 30); g.closePath(); }],
+    [C.lav2, g => { g.beginPath(); g.ellipse(x, y - 14, 17, 16, 0, 0, 6.28); }],                                            // 몸
+    [C.cream, g => { g.beginPath(); g.arc(x, y - 36, 12, 0, 6.28); }],                                                       // 얼굴
+    [C.coral, g => { g.beginPath(); g.moveTo(x - 12, y - 40); g.quadraticCurveTo(x, y - 64, x + 22, y - 58); g.lineTo(x + 12, y - 40); g.closePath(); }], // 수면 모자
+    [C.cream, g => { g.beginPath(); g.arc(x + 23, y - 58, 4.5, 0, 6.28); }],
+  ];
+  for (const [col, f] of parts) { ctx.save(); ctx.shadowColor = 'rgba(10,6,40,.6)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 3; ctx.fillStyle = col; f(ctx); ctx.fill(); ctx.restore(); }
+  ctx.strokeStyle = C.night; ctx.lineWidth = 1.6; for (const dx of [-5, 5]) { ctx.beginPath(); ctx.arc(x + dx, y - 36, 2.5, .2, Math.PI - .2); ctx.stroke(); } // 감은 눈
+  // 종이 부스러기 (꽃가루처럼)
+  for (let i = 0; i < 14; i++) { const a = rr(-.3, 3.4), r = rr(34, 70); ctx.save(); ctx.translate(x + Math.cos(a) * r, y + 22 + Math.sin(a) * r * .5); ctx.rotate(rnd() * 6);
+    ctx.shadowColor = 'rgba(10,6,40,.5)'; ctx.shadowBlur = 3; ctx.shadowOffsetY = 2; ctx.fillStyle = [C.mint, C.cream, C.gold, C.teal][i % 4]; ctx.fillRect(-4, -2, rr(5, 9), rr(3, 6)); ctx.restore(); }
+}
+// 꿈 방울 + 획득 수치
+function bubble(x, y, r, t) { ctx.save(); ctx.shadowColor = 'rgba(10,6,40,.5)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 3; ctx.fillStyle = C.cream; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.28); ctx.fill(); ctx.restore();
+  ctx.fillStyle = C.night; ctx.font = `900 ${r * .8}px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(t, x, y + r * .28); ctx.textAlign = 'left'; }
+bubble(262, 418, 24, '+42'); bubble(128, 440, 16, '+8');
+
+// ---- 지층 이름표 (종이 리본)
+function ribbon(y, t, col) { ctx.save(); ctx.shadowColor = 'rgba(10,6,40,.5)'; ctx.shadowBlur = 5; ctx.shadowOffsetY = 3; ctx.fillStyle = col;
+  ctx.beginPath(); ctx.moveTo(12, y); ctx.lineTo(150, y); ctx.lineTo(140, y + 11); ctx.lineTo(150, y + 22); ctx.lineTo(12, y + 22); ctx.closePath(); ctx.fill(); ctx.restore();
+  ctx.fillStyle = C.night; ctx.font = `bold 12px ${FONT}`; ctx.fillText(t, 20, y + 15); }
+ribbon(342, '2번째 꿈 · 바다', C.cream); ribbon(624, '3번째 꿈 · 어린 시절', C.cream);
+
+// ---- HUD (눈꺼풀 위)
+ctx.fillStyle = C.night; ctx.font = `bold 12px ${FONT}`; ctx.fillText('꿈 조각', 22, 66); ctx.fillText('깊이', 316, 66);
+ctx.font = `900 32px ${FONT}`; ctx.fillText('12,480', 20, 98); ctx.textAlign = 'right'; ctx.fillText('128m', 370, 98); ctx.textAlign = 'left';
+// 진행: 종이 띠
+{ ctx.save(); ctx.shadowColor = 'rgba(10,6,40,.5)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 2; ctx.fillStyle = C.lav; rrect(ctx, 22, 164, 346, 14, 7); ctx.fill(); ctx.restore();
+  ctx.fillStyle = C.gold; rrect(ctx, 22, 164, 346 * .62, 14, 7); ctx.fill();
+  ctx.fillStyle = C.cream; ctx.font = `bold 11px ${FONT}`; ctx.fillText('다음 꿈: 어린 시절까지 32m', 24, 196); }
+// 업그레이드 칩: 종이 카드 두 겹
+{ ctx.save(); ctx.shadowColor = 'rgba(10,6,40,.6)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 6;
+  ctx.fillStyle = C.lav2; ctx.save(); ctx.translate(195, 768); ctx.rotate(-.025); rrect(ctx, -180, -44, 360, 86, 6); ctx.fill(); ctx.restore();
+  ctx.fillStyle = C.cream; rrect(ctx, 18, 728, 354, 80, 6); ctx.fill(); ctx.restore();
+  ctx.fillStyle = C.night; ctx.font = `bold 12px ${FONT}`; ctx.fillText('업그레이드 가능!', 32, 752);
+  ctx.font = `900 20px ${FONT}`; ctx.fillText('연필 드릴 Lv.7 → 8', 32, 778); ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = C.teal; ctx.fillText('파는 속도 +18%', 32, 798);
+  ctx.save(); ctx.shadowColor = 'rgba(10,6,40,.4)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 3; ctx.fillStyle = C.gold; rrect(ctx, 252, 742, 106, 52, 26); ctx.fill(); ctx.restore();
+  ctx.fillStyle = C.night; ctx.font = `900 22px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('9.6K', 305, 776); ctx.textAlign = 'left'; }
+document.title = 'ready';
+</script></body></html>
