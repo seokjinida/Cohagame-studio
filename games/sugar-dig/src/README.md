@@ -9,7 +9,7 @@
 ```
 cd games/sugar-dig/src
 node test/sim.test.js                 # 규칙·지도·진행 20시드 (약 2~3분). --quick = 6시드, --json out.json
-LIBS=<playwright가 있는 node_modules> node test/e2e.js [outDir]    # 실제 터치 390x844 손맛·흐름 21항목
+LIBS=<playwright가 있는 node_modules> node test/e2e.js [outDir]    # 실제 터치 390x844 손맛·흐름 23항목
 LIBS=... node test/play.js [outDir]   # 실제 터치만으로 처음 두 판 + 공방 2번 (TS=3 배속, 약 60초)
 LIBS=... node test/art-shots.js       # art/shots/ 지층별 스크린샷(deviceScaleFactor 2) + sheet.jpg
 ```
@@ -18,15 +18,15 @@ LIBS=... node test/art-shots.js       # art/shots/ 지층별 스크린샷(device
 - 헤드리스 fps는 합격 기준이 아니다(참고용 `__qa.fps()`).
 
 ## QA 훅 (`window.__qa`)
-- `state()`, `ui()`(버튼·카드·칩 위치, 파티클 종류별 수, 토스트, 콤보, 첫 프레임 지연), `cells()`(화면 안 칸: 재질, 굴에 붙었는지, 팔 수 있는지), `cellRect(i, j)`, `feel()` / `clearFeel()`(소리·진동·연출 시각 기록).
-- `reset(seed)`, `setTimeScale(x)`, `give({화폐: 양})`, `setLevels({...})`, `setWarmth(w)`, `setCell(i, j, 재질)`, `dive(i, j)`, `phaseShop()`, `clearFx()`, `save()`, `saved()`, `storageOk()`, `fps()`.
+- `state()`, `ui()`(버튼·카드·칩 위치, 공방의 다음 구매 안내 `nextBuy`, 파티클 종류별 수, 토스트, 콤보, 첫 프레임 지연), `cells()`(화면 안 칸: 재질, 굴에 붙었는지, 팔 수 있는지), `cellRect(i, j)`, `feel()` / `clearFeel()`(소리·진동·연출 시각 기록).
+- `reset(seed)`, `setTimeScale(x)`, `give({화폐: 양})`(설탕 가루는 `dust`), `setLevels({...})`, `setWarmth(w)`, `setCell(i, j, 재질)`, `dive(i, j)`, `phaseShop()`, `clearFx()`, `save()`, `saved()`, `storageOk()`, `fps()`.
 - `runBot(profile, seconds, seed)`: `novice`, `human`, `smart`, `nearest`, `idle` (SDSim.PROFILES).
 
 ## 봇 모델 (SDSim.PROFILES)
 | 봇 | 탭 간격 | 활동 | 고르기 | 사기 |
 |---|---|---|---|---|
-| novice | 0.35~0.9초 | 계속 | 70%는 필요한 재질을 3칸 안에서 노림, 나머지는 가까운 칸 | 은숟가락 먼저, 그다음 싼 것. 은숟가락을 살 수 있으면 돌아감 |
-| human | novice와 같음 | 3~15초 하고 2~8초 쉼(약 60%) | novice와 같음 | novice와 같음 |
+| novice | 0.35~0.9초 | 계속 | 70%는 필요한 재질을 3칸 안에서 노림, 나머지는 가까운 칸 | 은숟가락 먼저, 그다음 싼 것. 은숟가락을 살 수 있으면 돌아가고, 살 수 있는 카드가 있고 온기가 60% 아래이면 돌아감 |
+| human | novice와 같음 | 3~15초 하고 2~8초 쉼(약 64%) | novice와 같음 | novice와 같음 |
 | smart | 0.35~0.9초 | 계속 | 늘 필요한 재질을 노림, 은숟가락 최대 뒤 핵으로 직행 | 우선순위 |
 | nearest | 0.35~0.9초 | 계속 | 늘 가장 가까운 칸 | 은숟가락 먼저 |
 | idle | 안 누름 | - | - | - |

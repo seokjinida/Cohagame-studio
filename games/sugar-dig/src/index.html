@@ -137,30 +137,24 @@
     ],
     // time = seconds to dig at speed 1, drain = warmth per second while digging, y = base yield of its own currency
     mats: {
-      cotton: { name: '솜사탕', cur: 'cotton', tier: 1, time: 0.75, drain: 1.0, y: 10 },
-      jelly: { name: '젤리', cur: 'jelly', tier: 1, time: 1.2, drain: 1.25, y: 5 },
-      jam: { name: '블루베리 잼', cur: 'jam', tier: 1, time: 0.6, drain: 1.0, y: 15 },
-      caramel: { name: '캐러멜', cur: 'caramel', tier: 2, time: 1.8, drain: 2.0, y: 5 },
-      gold: { name: '금박 사탕', cur: 'gold', tier: 2, time: 1.2, drain: 1.2, y: 5 },
-      rock: { name: '얼음사탕', cur: 'rock', tier: 3, time: 1.8, drain: 2.2, y: 8 },
-      opal: { name: '오팔 젤리', cur: 'opal', tier: 4, time: 2.0, drain: 2.4, y: 9 },
-      star: { name: '별사탕', cur: 'star', tier: 5, time: 2.4, drain: 2.4, y: 10 },
-      core: { name: '전설의 사탕 핵', cur: null, tier: 5, time: 3.0, drain: 0, y: 0 },
+      cotton: { name: '솜사탕', cur: 'cotton', tier: 1, time: 0.89, drain: 1.0, y: 10 },
+      jelly: { name: '젤리', cur: 'jelly', tier: 1, time: 1.42, drain: 1.25, y: 5 },
+      jam: { name: '블루베리 잼', cur: 'jam', tier: 1, time: 0.71, drain: 1.0, y: 15 },
+      caramel: { name: '캐러멜', cur: 'caramel', tier: 2, time: 2.13, drain: 2.0, y: 5 },
+      gold: { name: '금박 사탕', cur: 'gold', tier: 2, time: 1.42, drain: 1.2, y: 5 },
+      rock: { name: '얼음사탕', cur: 'rock', tier: 3, time: 2.13, drain: 2.2, y: 8 },
+      opal: { name: '오팔 젤리', cur: 'opal', tier: 4, time: 2.37, drain: 2.4, y: 9 },
+      star: { name: '별사탕', cur: 'star', tier: 5, time: 2.84, drain: 2.4, y: 10 },
+      core: { name: '전설의 사탕 핵', cur: null, tier: 5, time: 3.55, drain: 0, y: 0 },
     },
     matOrder: ['cotton', 'jelly', 'jam', 'caramel', 'gold', 'rock', 'opal', 'star', 'core'],
     curs: ['cotton', 'jelly', 'jam', 'caramel', 'gold', 'rock', 'opal', 'star'],
     curName: { cotton: '솜', jelly: '젤리알', jam: '블루베리', caramel: '꿀방울', gold: '금박', rock: '결정', opal: '오팔', star: '별가루' },
     up: {
-      spoon: { name: '은숟가락', values: [1, 2, 3, 4, 5], costs: [{ jelly: 210, jam: 195 }, { caramel: 220, jam: 195 }, { rock: 325, gold: 30 }, { opal: 320, caramel: 195, gold: 30 }] },
-      warmth: { name: '온기 통', values: [60, 75, 92, 112, 135, 160, 190, 225], costs: [{ cotton: 125 }, { jelly: 260, jam: 125 }, { caramel: 215, jam: 215 }, { caramel: 325, rock: 105 }, { rock: 260, caramel: 215 }, { opal: 125, gold: 20 }, { opal: 260, star: 65 }] },
-      speed: { name: '손목 힘', values: [1, 1.25, 1.5, 1.8, 2.15, 2.55, 3], costs: [{ jelly: 90, cotton: 90 }, { jam: 215, cotton: 325 }, { caramel: 300, gold: 5 }, { rock: 170, caramel: 215 }, { opal: 105, rock: 125 }, { star: 90, opal: 170 }] },
-      mCotton: { name: '솜사탕 체', cur: 'cotton', values: [1, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5], costs: [{ cotton: 75 }, { cotton: 120 }, { jelly: 175 }, { caramel: 220 }, { rock: 260 }, { opal: 325 }] },
-      mJelly: { name: '젤리 틀', cur: 'jelly', values: [1, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5], costs: [{ jelly: 65 }, { jelly: 105 }, { jam: 165 }, { caramel: 200 }, { rock: 230 }, { opal: 295 }] },
-      mJam: { name: '잼 국자', cur: 'jam', values: [1, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5], costs: [{ jam: 80 }, { jam: 125 }, { caramel: 155 }, { rock: 185 }, { opal: 235 }, { star: 290 }] },
-      mCaramel: { name: '캐러멜 냄비', cur: 'caramel', values: [1, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5], costs: [{ caramel: 45 }, { caramel: 75 }, { rock: 80 }, { rock: 130 }, { opal: 170 }, { star: 215 }] },
-      mGold: { name: '금박 집게', cur: 'gold', values: [1, 1.25, 1.5, 1.75], costs: [{ caramel: 75, gold: 15 }, { rock: 80, gold: 30 }, { opal: 105, gold: 45 }] },
-      mRock: { name: '결정 망치', cur: 'rock', values: [1, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5], costs: [{ rock: 40 }, { rock: 60 }, { opal: 80 }, { opal: 125 }, { star: 155 }, { star: 235 }] },
-      mOpal: { name: '오팔 붓', cur: 'opal', values: [1, 1.25, 1.5, 1.75, 2.0], costs: [{ opal: 30 }, { opal: 50 }, { star: 65 }, { star: 105 }] },
+      spoon: { name: '은숟가락', values: [1, 2, 3, 4, 5], costs: [{ cotton: 220, jelly: 150 }, { caramel: 300, jelly: 160 }, { rock: 425, gold: 25 }, { opal: 320, rock: 260, gold: 25 }] },
+      warmth: { name: '온기 통', values: [60, 75, 92, 112, 135, 160, 190, 225], costs: [{ cotton: 160 }, { jelly: 200, jam: 160 }, { caramel: 250, jam: 250 }, { caramel: 300, rock: 140 }, { rock: 300, caramel: 250 }, { opal: 160, gold: 15 }, { opal: 340, star: 85 }] },
+      speed: { name: '손목 힘', values: [1, 1.25, 1.5, 1.8, 2.15, 2.55, 3], costs: [{ jelly: 115, cotton: 115 }, { jam: 280, cotton: 400 }, { caramel: 390, gold: 5 }, { rock: 220, caramel: 280 }, { opal: 135, rock: 160 }, { star: 115, opal: 220 }] },
+      mGold: { name: '금박 집게', cur: 'gold', values: [1, 1.25, 1.5, 1.75], costs: [{ caramel: 100, jelly: 80 }, { rock: 105, caramel: 100 }, { opal: 135, rock: 100 }] },
     },
     upOrder: ['spoon', 'warmth', 'speed', 'mCotton', 'mJelly', 'mJam', 'mCaramel', 'mGold', 'mRock', 'mOpal'],
     walk: 0.07,            // s per cell walking through tunnels
@@ -172,6 +166,23 @@
     queueMax: 6,
     depthBonus: 0.5,   // yield × (1 + depthBonus × how far into its band)
   };
+  // value tracks ("polish"): 10 cheap levels paid in their own currency, each level ×1.1 of the last
+  // paid in sugar dust (설탕 가루): every dug cell gives some, harder cells more. Dust buys only these, so it never competes with the spoon.
+  CFG.polish = { mCotton: ['솜사탕 체', 'cotton'], mJelly: ['젤리 틀', 'jelly'], mJam: ['잼 국자', 'jam'], mCaramel: ['캐러멜 냄비', 'caramel'], mRock: ['결정 망치', 'rock'], mOpal: ['오팔 붓', 'opal'] };
+  CFG.polishN = 10; CFG.polishC0 = 15; CFG.polishGrow = 1.25; CFG.polishSpread = 2;
+  CFG.dust = { cotton: 2, jelly: 2, jam: 2, caramel: 5, gold: 5, rock: 10, opal: 12, star: 14, core: 0 };
+  CFG.curs.push('dust'); CFG.curName.dust = '설탕 가루';
+  function buildPolish() { let t = 0; for (const id in CFG.polish) { const off = t++ / (Object.keys(CFG.polish).length - 1); const [name, cur] = CFG.polish[id], c0 = CFG.polishC0, values = [1], costs = []; for (let k = 0; k < CFG.polishN; k++) { values.push(Math.ceil(values[k] * 110 + 1e-6) / 100); costs.push({ dust: Math.round(c0 * Math.pow(CFG.polishSpread, off) * Math.pow(CFG.polishGrow, k)) || 1 }); } CFG.up[id] = { name, cur, values, costs }; } }
+  buildPolish();
+  // depth milestones: the first time the spoon reaches a band's first row (and its middle row) the workshop sends a gift
+  CFG.gifts = [
+    [null, { cotton: 40, jelly: 30, jam: 30 }],
+    [{ jelly: 40, jam: 40 }, { jam: 40, caramel: 30 }],
+    [{ caramel: 40, gold: 8 }, { caramel: 50, jam: 40 }],
+    [{ rock: 40, gold: 8 }, { rock: 60, caramel: 40, gold: 8 }],
+    [{ opal: 40, gold: 8 }, { opal: 60, rock: 40, gold: 8 }],
+    [{ star: 30 }, { star: 40, opal: 40 }],
+  ];
   CFG.rows = CFG.bands.reduce((a, b) => a + b.rows, 0) + 1; // + core row
   const MI = {}; CFG.matOrder.forEach((m, i) => { MI[m] = i + 1; }); // 0 = dug
   const bandStart = []; { let r = 0; for (const b of CFG.bands) { bandStart.push(r); r += b.rows; } }
@@ -179,6 +190,13 @@
   function rng(seed) { let s = (seed * 2654435761) >>> 0 || 1; return function () { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
   function bandOf(j) { for (let b = bandStart.length - 1; b >= 0; b--) if (j >= bandStart[b]) return b; return 0; }
 
+  function veinCount(g, j0, rows, fill) {
+    const W = CFG.cols, seen = new Uint8Array(g.length); let n = 0;
+    for (let j = j0; j < j0 + rows; j++) for (let i = 0; i < W; i++) { const k = g[j * W + i]; if (seen[j * W + i] || k === fill) continue; let c = 0; const q = [[i, j]]; seen[j * W + i] = 1;
+      while (q.length) { const [a, b] = q.pop(); c++; for (const [da, db] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = a + da, y = b + db; if (x < 0 || x >= W || y < j0 || y >= j0 + rows || seen[y * W + x] || g[y * W + x] !== k) continue; seen[y * W + x] = 1; q.push([x, y]); } }
+      if (c >= 3) n++; }
+    return n;
+  }
   function genMap(seed) {
     const R = rng(seed * 31 + 7), W = CFG.cols, H = CFG.rows, g = new Uint8Array(W * H);
     for (let b = 0; b < CFG.bands.length; b++) {
@@ -194,6 +212,13 @@
       }
       if (B.gold) for (let n = 0; n < B.gold; n++) g[(j0 + 2 + Math.floor(R() * (B.rows - 2))) * W + Math.floor(R() * W)] = MI.gold; // guaranteed rare cells
       if (B.crust) for (let i = 0; i < W; i++) g[j0 * W + i] = MI[B.crust];
+      // make sure every band shows at least 3 separate veins (clusters of 3+ cells that are not the band's main fill); own random stream so other maps stay the same
+      const R2 = rng(seed * 97 + b * 13 + 5), fill = MI[ws.slice().sort((x, y) => y[1] - x[1])[0][0]];
+      for (let tries = 0; tries < 12 && veinCount(g, j0, B.rows, fill) < 3; tries++) {
+        const m = MI[B.veins[Math.floor(R2() * B.veins.length)][0] === 'gold' ? B.veins[0][0] : B.veins[Math.floor(R2() * B.veins.length)][0]];
+        if (m === fill) continue; let i = Math.floor(R2() * (W - 2)), j = j0 + 2 + Math.floor(R2() * (B.rows - 3));
+        for (const [a, c] of [[0, 0], [1, 0], [0, 1], [1, 1]]) g[(j + c) * W + i + a] = m;
+      }
     }
     const jc = H - 1; for (let i = 0; i < W; i++) g[jc * W + i] = (i >= 3 && i <= 6) ? MI.core : MI.star;
     return g;
@@ -224,7 +249,7 @@
   function starved(st) { const c = CFG.up.spoon.costs[st.lv.spoon]; if (!c) return false; const left = {}, Wd = CFG.cols, seen = new Uint8Array(Wd * CFG.rows), q = [];
     for (let i = 0; i < Wd; i++) q.push([i, 0]); // flood from the surface through open or diggable cells only
     while (q.length) { const [i, j] = q.pop(); if (i < 0 || i >= Wd || j < 0 || j >= CFG.rows || seen[j * Wd + i]) continue; const k = at(st, i, j), m = matName(k); if (k > 0 && !tierOK(st, m)) continue; seen[j * Wd + i] = 1; if (m && CFG.mats[m].cur) left[CFG.mats[m].cur] = (left[CFG.mats[m].cur] || 0) + yieldOf(st, m, 1); q.push([i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]); }
-    for (const k in c) if (st.cur[k] + (left[k] || 0) < c[k]) return true; return false; }
+    for (const k in c) if (st.cur[k] + (left[k] || 0) < c[k]) { st.stats.starvedBy = k; return true; } return false; }
   function stuck(st) { for (let j = 0; j < CFG.rows; j++) for (let i = 0; i < CFG.cols; i++) if (frontier(st, i, j) && tierOK(st, matName(at(st, i, j)))) return false; return true; }
   function canAfford(st, c) { if (!c) return false; for (const k in c) if ((st.cur[k] || 0) < c[k]) return false; return true; }
   function tierOK(st, m) { return value(st, 'spoon') >= CFG.mats[m].tier; }
@@ -251,11 +276,13 @@
   function pathTo(B, i, j) { const out = []; let c = B.id(i, j); while (c >= 0 && B.dist[c] > 0) { out.push({ i: c % B.Wd, j: Math.floor(c / B.Wd) - 1 }); c = B.prev[c]; } return out.reverse(); }
 
   function ev(st, type, o) { const e = Object.assign({ type, t: st.t }, o || {}); st.events.push(e); return e; }
+  function miles() { const o = []; CFG.bands.forEach((B, b) => { const g = CFG.gifts[b] || []; if (g[0]) o.push({ j: bandStart[b], gift: g[0], band: b, mid: false }); if (g[1]) o.push({ j: bandStart[b] + (B.rows >> 1), gift: g[1], band: b, mid: true }); }); return o; }
+  function gifts(st, j) { for (const M of miles()) { const key = 'g' + M.j; if (j >= M.j && !st.seenAfford[key]) { st.seenAfford[key] = 1; for (const k in M.gift) { st.cur[k] += M.gift[k]; st.runGain[k] += M.gift[k]; } st.stats.gifts = (st.stats.gifts || 0) + 1; ev(st, 'gift', { gift: M.gift, band: M.band, mid: M.mid }); } } }
   function checkAffords(st) {
     for (const id of CFG.upOrder) { const c = cost(st, id); if (!c) continue; const key = id + st.lv[id]; if (!st.seenAfford[key] && canAfford(st, c)) { st.seenAfford[key] = 1; st.stats.affords.push({ t: st.t, id }); ev(st, 'afford', { id }); } }
   }
   function startReturn(st, why) { if (st.phase !== 'run') return; st.phase = 'return'; st.phaseT = 0; st.action = null; st.queue.length = 0; st.combo = { m: null, n: 0 };
-    st.stats.runs.push({ t0: st.stats.runStart, t1: st.t, why, gain: Object.assign({}, st.runGain), j: st.pos.j }); ev(st, 'return', { why }); }
+    st.stats.runs.push({ t0: st.stats.runStart, t1: st.t, why, w: st.warmth / cap(st), gain: Object.assign({}, st.runGain), j: st.pos.j }); ev(st, 'return', { why }); }
   function buy(st, id) {
     if (st.phase !== 'shop' && st.phase !== 'run') return false; const c = cost(st, id); if (!c || !canAfford(st, c)) { ev(st, 'cantBuy', { id }); return false; }
     for (const k in c) st.cur[k] -= c[k]; st.lv[id]++; if (id === 'warmth' && st.phase === 'run') st.warmth += cap(st) - CFG.up.warmth.values[st.lv[id] - 1];
@@ -291,11 +318,13 @@
     st.combo = st.combo.m === m ? { m, n: st.combo.n + 1 } : { m, n: 1 };
     const M = CFG.mats[m], y = yieldOf(st, m, st.combo.n, j);
     if (M.cur) { st.cur[M.cur] += y; st.runGain[M.cur] += y; }
+    const du = CFG.dust[m] || 0; st.cur.dust += du; st.runGain.dust += du;
     st.stats.cells++; st.stats.dug[m] = (st.stats.dug[m] || 0) + 1;
     const newMat = !st.seenMat[m]; if (newMat) { st.seenMat[m] = 1; st.stats.matT[m] = st.t; }
-    ev(st, 'break', { i, j, m, y, cur: M.cur, combo: st.combo.n, newMat });
+    ev(st, 'break', { i, j, m, y, cur: M.cur, combo: st.combo.n, newMat, dust: du });
     st.pos = { i, j }; if (j > st.maxJ) st.maxJ = j;
     const b = bandOf(j); if (b > st.band) { st.band = b; st.stats.bandT[b] = st.t; ev(st, 'band', { band: b }); }
+    gifts(st, j);
     checkAffords(st);
     if (m === 'core') { st.complete = true; st.endT = st.t; st.phase = 'end'; ev(st, 'complete'); }
   }
@@ -333,8 +362,8 @@
 
   // ---------------- bots ----------------
   const PROFILES = {
-    novice: { delay: [0.35, 0.9], smartP: 0.7, retSpoon: 1, save: 1, active: null, buyDelay: [2, 5], buy: 'spoonFirst', vein: 0.5 },
-    human: { delay: [0.4, 1.0], smartP: 0.7, retSpoon: 1, save: 1, active: [3, 15], rest: [2, 8], buyDelay: [3, 8], buy: 'spoonFirst', vein: 0.5 },
+    novice: { delay: [0.35, 0.9], smartP: 0.7, retSpoon: 1, save: 1, active: null, buyDelay: [2, 5], buy: 'spoonFirst', vein: 0.5, retAny: 2 },
+    human: { delay: [0.35, 0.9], smartP: 0.7, retSpoon: 1, save: 1, active: [3, 15], rest: [2, 8], buyDelay: [3, 8], buy: 'spoonFirst', vein: 0.5, retAny: 2 },
     smart: { delay: [0.35, 0.9], smartP: 1, retSpoon: 1, active: null, buyDelay: [2, 5], buy: 'priority', vein: 1 },
     nearest: { delay: [0.35, 0.9], smartP: 0, active: null, buyDelay: [2, 5], buy: 'spoonFirst', vein: 0 },
     idle: { idle: true },
@@ -347,7 +376,7 @@
     const need = {}, needO = {}; for (const c of CFG.curs) need[c] = 0, needO[c] = 0;
     let goal = null, gs = Infinity;
     for (const id of CFG.upOrder) { const c = cost(st, id); if (!c) continue; let miss = 0, ok = true;
-      for (const k in c) { const d = Math.max(0, c[k] - st.cur[k]); miss += d * (k === 'gold' ? 6 : 1); const m = CFG.matOrder.find(x => CFG.mats[x].cur === k); if (d > 0 && !tierOK(st, m)) ok = false; }
+      for (const k in c) { const d = Math.max(0, c[k] - st.cur[k]); miss += d * (k === 'gold' ? 6 : 1); if (k === 'dust') continue; const m = CFG.matOrder.find(x => CFG.mats[x].cur === k); if (d > 0 && !tierOK(st, m)) ok = false; }
       if (!ok) continue; const pr = id === 'spoon' ? 0.25 : id === 'warmth' ? 0.7 : id === 'speed' ? 0.8 : 1.15; const s = miss * pr; if (s < gs) { gs = s; goal = id; } }
     if (SPOONGOAL && cost(st, 'spoon')) goal = 'spoon';
     if (goal) { const c = cost(st, goal); for (const k in c) need[k] += Math.max(0, c[k] - st.cur[k]) * 1.0; }
@@ -398,7 +427,7 @@
     if (bot.wait > 0) { bot.wait -= dt; return {}; }
     bot.wait = rr(R, P.delay);
     if (P.retSpoon && (canAfford(st, cost(st, 'spoon')) || (RETSPD && canAfford(st, cost(st, 'speed'))))) return { ret: true };
-    if (P.retAny) { const sc = cost(st, 'spoon'); let n = 0; for (const id of CFG.upOrder) { const c = cost(st, id); if (c && canAfford(st, c) && !(id !== 'spoon' && sc && eatsGoal(st, c, sc))) n++; } if (n >= P.retAny && st.warmth < cap(st) * 0.6) return { ret: true }; } // smart: go buy the next spoon now
+    if (P.retAny) { const sc = cost(st, 'spoon'); let n = 0; for (const id of CFG.upOrder) { const c = cost(st, id); if (c && canAfford(st, c) && !(id !== 'spoon' && sc && eatsGoal(st, c, sc))) n++; } if (n >= P.retAny && st.warmth < cap(st) * (P.retW || 0.6)) return { ret: true }; } // smart: go buy the next spoon now
     const B = bfs(st); const smart = R() < P.smartP; let c = smart ? chooseSmart(st, B, R) : chooseNearest(st, B, R, P.smartP > 0);
     if (!c) c = chooseNearest(st, B, R);
     if (!c) return { ret: true };
@@ -406,7 +435,7 @@
   }
   function runBot(profile, seed, maxT) { const st = create(seed), bot = makeBot(profile, seed); maxT = maxT || 3600; while (!st.complete && st.t < maxT) { step(st, botInput(st, bot), CFG.dt); st.events.length = 0; } return st; }
 
-  root.SDSim = { CFG, MI, bandStart, rng, genMap, create, step, at, matName, open, frontier, value, cost, canAfford, tierOK, digTime, yieldOf, cap, bfs, approach, order, buy, descend, startReturn, bandOf, PROFILES, makeBot, botInput, runBot, needs, stuck, eatsGoal, tune(o) { if (o.LOOK) LOOK = o.LOOK; if (o.DEC) DEC = o.DEC; if (o.SG != null) SPOONGOAL = o.SG; if (o.OW != null) OTHERW = o.OW; if (o.RS != null) RETSPD = o.RS; if (o.SA != null) SAVEAT = o.SA; } };
+  root.SDSim = { CFG, MI, bandStart, rng, genMap, create, step, at, matName, open, frontier, value, cost, canAfford, tierOK, digTime, yieldOf, cap, bfs, approach, order, buy, descend, startReturn, bandOf, PROFILES, makeBot, miles, buildPolish, botInput, runBot, needs, stuck, eatsGoal, tune(o) { if (o.LOOK) LOOK = o.LOOK; if (o.DEC) DEC = o.DEC; if (o.SG != null) SPOONGOAL = o.SG; if (o.OW != null) OTHERW = o.OW; if (o.RS != null) RETSPD = o.RS; if (o.SA != null) SAVEAT = o.SA; } };
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script id="sd-game">
@@ -428,7 +457,7 @@ resize(); window.addEventListener('resize', resize);
 
 const MATS = C.matOrder, CURS = C.curs;
 const MCOL = { cotton: '#FF9DC4', jelly: '#5FD08F', jam: '#4A5CE0', caramel: '#F09A3A', gold: '#FFD84A', rock: '#9A80F0', opal: '#7DF9FF', star: '#FF8FB8', core: '#FFE27A' };
-const CCOL = { cotton: '#FFFFFF', jelly: '#7BE3A0', jam: '#9FB4FF', caramel: '#FFC15E', gold: '#FFE27A', rock: '#C9B8FF', opal: '#9FF6FF', star: '#FFE9A8' };
+const CCOL = { cotton: '#FFFFFF', jelly: '#7BE3A0', jam: '#9FB4FF', caramel: '#FFC15E', gold: '#FFE27A', rock: '#C9B8FF', opal: '#9FF6FF', star: '#FFE9A8', dust: '#FFF3D6' };
 const BANDBG = ['#1A1230', '#102420', '#24160C', '#16123A', '#10203A', '#2A1028'];
 const BANDLINE = ['rgba(255,157,196,.05)', 'rgba(123,227,160,.05)', 'rgba(255,179,71,.06)', 'rgba(180,155,255,.07)', 'rgba(125,249,255,.06)', 'rgba(255,226,122,.07)'];
 const SPOONCOL = [['#F4F6FB', '#9BA6C2'], ['#FFD9C6', '#C98A70'], ['#FFE98F', '#C9A030'], ['#C8F7FF', '#8A6CFF'], ['#FFFFFF', '#FF8FB8']];
@@ -520,6 +549,7 @@ function icon(c, k, x, y, r) {
   else if (k === 'gold') { c.fillStyle = '#FFD84A'; c.shadowColor = '#FFE27A'; c.shadowBlur = 6; c.beginPath(); for (let n = 0; n < 6; n++) { const a = n * Math.PI / 3 + 0.5; c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } c.closePath(); c.fill(); }
   else if (k === 'rock') { c.fillStyle = '#B49BFF'; poly(c, [x, y - r * 1.1, x + r, y + r * 0.8, x - r, y + r * 0.8]); c.fill(); c.fillStyle = '#E6DCFF'; poly(c, [x, y - r * 1.1, x + r * 0.2, y + r * 0.8, x - r, y + r * 0.8]); c.fill(); }
   else if (k === 'opal') { const gr = c.createLinearGradient(x - r, y - r, x + r, y + r); gr.addColorStop(0, '#7DF9FF'); gr.addColorStop(0.5, '#FF9DE2'); gr.addColorStop(1, '#FFE27A'); c.fillStyle = gr; poly(c, [x, y - r * 1.15, x + r * 0.9, y, x, y + r * 1.15, x - r * 0.9, y]); c.fill(); }
+  else if (k === 'dust') { c.fillStyle = '#FFF3D6'; poly(c, [x, y - r * 1.15, x + r * 0.32, y - r * 0.32, x + r * 1.15, y, x + r * 0.32, y + r * 0.32, x, y + r * 1.15, x - r * 0.32, y + r * 0.32, x - r * 1.15, y, x - r * 0.32, y - r * 0.32]); c.fill(); c.fillStyle = '#FFB3D1'; poly(c, [x, y - r * 1.15, x + r * 0.32, y - r * 0.32, x, y]); c.fill(); }
   else if (k === 'star') { c.fillStyle = '#FFE9A8'; c.beginPath(); for (let n = 0; n < 8; n++) { const a = n * Math.PI / 4 - Math.PI / 2, q = n % 2 ? r * 0.42 : r * 1.1; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.closePath(); c.fill(); }
   c.restore();
 }
@@ -577,7 +607,7 @@ function restore() {
   const d = SAVE.data; if (!d.has || !d.st || !d.grid) return null; const st = S.create(d.seed);
   for (let i = 0; i < st.grid.length && i < d.grid.length; i++) st.grid[i] = parseInt(d.grid[i], 36);
   const o = d.st; Object.assign(st, { t: o.t, pos: o.pos, phase: o.phase, warmth: o.warmth, cur: o.cur, lv: o.lv, maxJ: o.maxJ, band: o.band, seenMat: o.seenMat || {}, seenAfford: o.seenAfford || {}, runN: o.runN || 0, complete: !!o.complete, endT: o.endT || 0 });
-  Object.assign(st.stats, o.stats || {}); for (const id of C.upOrder) if (st.lv[id] == null) st.lv[id] = 0; return st;
+  Object.assign(st.stats, o.stats || {}); for (const id of C.upOrder) if (st.lv[id] == null) st.lv[id] = 0; for (const c of CURS) if (st.cur[c] == null) st.cur[c] = 0; return st;
 }
 
 // ---------------- game state ----------------
@@ -604,7 +634,7 @@ function burst(m, cx, cy, big) {
   else if (m === 'core') { for (let n = 0; n < 70; n++) P.push({ t: 'shard', x: cx + rb(-60, 60), y: cy + rb(-10, 10), vx: rb(-320, 320), vy: rb(-420, -60), g: 700, life: rb(1, 2), s: rb(5, 12), r: rb(0, 6), vr: rb(-10, 10), c: ['#FFE27A', '#FF6FA5', '#B49BFF', '#FFFFFF', '#7DF9FF'][n % 5], glass: 1 }); G.flash = 1; }
 }
 function chips(m, cx, cy, n) { const c = MCOL[m]; for (let q = 0; q < n; q++) G.parts.push({ t: m === 'cotton' ? 'fluff' : m === 'jelly' ? 'cube' : 'shard', x: cx + rb(-6, 6), y: cy + rb(-6, 6), vx: rb(-90, 90), vy: rb(-140, -30), g: 600, life: rb(0.25, 0.5), s: rb(2, 4), r: rb(0, 6), vr: rb(-8, 8), c: c, glass: m === 'rock' || m === 'opal' ? 1 : 0 }); }
-function chipRect(k) { const n = CURS.indexOf(k); return { x: 6 + (n % 4) * 96, y: 6 + Math.floor(n / 4) * 28, w: 90, h: 24 }; }
+function chipRect(k) { const n = CURS.indexOf(k); return { x: 5 + (n % 5) * 76.5, y: 6 + Math.floor(n / 5) * 28, w: 72, h: 24 }; }
 
 // ---------------- events from the sim ----------------
 function handle(e) {
@@ -616,6 +646,7 @@ function handle(e) {
     if (e.m === 'jelly') for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) G.wob[(e.j + b) * 10 + e.i + a] = 0.35;
     if (e.m === 'caramel') snapStrings(e.i, e.j);
     if (e.cur) { const n = clamp(Math.ceil(e.y / 6), 2, 7); for (let q = 0; q < n; q++) G.pops.push({ k: e.cur, x: cx + rb(-8, 8), y: cy + rb(-8, 8), vx: rb(-70, 70), vy: rb(-160, -80), t: -q * 0.04, last: q === n - 1 }); G.texts.push({ s: '+' + e.y + ' ' + C.curName[e.cur], x: cx, y: cy - 8, t: 0, c: CCOL[e.cur], big: e.m === 'gold' }); }
+    if (e.dust) G.pops.push({ k: 'dust', x: cx, y: cy, vx: rb(-40, 40), vy: rb(-140, -90), t: -0.1, last: true });
     if (e.combo >= 2) { G.combo = { m: e.m, n: e.combo, t: 0 }; sfx('combo', e.combo); }
     if (e.newMat && e.m !== 'core') { G.newMat = e.m; G.newMatT = 0; }
     if (e.m === 'core') { G.coreT = 0; G.shake = 10; }
@@ -630,6 +661,9 @@ function handle(e) {
   else if (e.type === 'descend') { sfx('whoosh', false); feel('descend'); G.descFrom = 0; }
   else if (e.type === 'run') { G.toast = null; G.runSummary = null; feel('run'); }
   else if (e.type === 'band') { G.ribbon = C.bands[e.band].name; G.ribbonSub = bandSub(e.band); G.ribbonT = 0; sfx('band'); vib([15, 30, 15]); feel('band'); }
+  else if (e.type === 'gift') { const p0 = cellXY(st.pos.i, st.pos.j), p = { x: p0.x + CS / 2, y: p0.y + CS / 2 }; G.toast = (e.mid ? '깊이 선물' : C.bands[e.band].name + ' 도착 선물') + ': ' + Object.keys(e.gift).map(k => C.curName[k] + ' ' + e.gift[k]).join(' · '); G.toastT = 2.6; sfx('afford'); vib([10, 25, 10]); feel('gift');
+    for (const k in e.gift) { G.chipBounce[k] = 0.25; for (let q = 0; q < 4; q++) G.pops.push({ k, x: p.x + rb(-14, 14), y: p.y + rb(-14, 6), vx: rb(-90, 90), vy: rb(-200, -120), t: -q * 0.05, last: q === 3 }); }
+    for (let n = 0; n < 14; n++) G.parts.push({ t: 'star', x: p.x, y: p.y, vx: rb(-150, 150), vy: rb(-260, -80), g: 600, life: rb(0.7, 1.1), s: rb(3, 6), r: rb(0, 6), vr: rb(-6, 6), c: '#FFE27A' }); }
   else if (e.type === 'help') { G.toast = '재료가 바닥나서 공방이 모자란 만큼 채워 줬어요'; G.toastT = 3; feel('help'); }
   else if (e.type === 'complete') { feel('complete'); doSave(); }
 }
@@ -831,9 +865,9 @@ function drawPart(q) {
 function drawPops() { for (const q of G.pops) { if (q.t < 0) continue; icon(g, q.k, q.x, q.y, 7); } for (const q of G.parts) if (q.ui) drawPart(q); }
 function drawHUD() {
   const st = G.st; g.fillStyle = 'rgba(20,15,38,.94)'; g.fillRect(0, 0, W, TOP); g.fillStyle = 'rgba(255,111,165,.5)'; g.fillRect(0, TOP - 1.5, W, 1.5);
-  for (const k of CURS) { const seen = st.cur[k] > 0 || CURS.indexOf(k) < 3 || Object.keys(st.seenMat).some(m => C.mats[m].cur === k); const r = chipRect(k), b = G.chipBounce[k] || 0;
-    rr(r.x, r.y, r.w, r.h, 12); g.fillStyle = seen ? 'rgba(255,255,255,.09)' : 'rgba(255,255,255,.03)'; g.fill(); if (!seen) { txt('?', r.x + 45, r.y + 12, 12, 'rgba(255,255,255,.25)', 'center'); continue; }
-    g.save(); g.translate(r.x + 14, r.y + 12); g.scale(1 + b * 1.6, 1 + b * 1.6); icon(g, k, 0, 0, 6.5); g.restore(); txt(fmt(st.cur[k]), r.x + 26, r.y + 13, 13, b > 0 ? CCOL[k] : '#FFF', 'left', 900); }
+  for (const k of CURS) { const seen = st.cur[k] > 0 || CURS.indexOf(k) < 3 || k === 'dust' || Object.keys(st.seenMat).some(m => C.mats[m].cur === k); const r = chipRect(k), b = G.chipBounce[k] || 0;
+    rr(r.x, r.y, r.w, r.h, 12); g.fillStyle = seen ? 'rgba(255,255,255,.09)' : 'rgba(255,255,255,.03)'; g.fill(); if (!seen) { txt('?', r.x + r.w / 2, r.y + 12, 12, 'rgba(255,255,255,.25)', 'center'); continue; }
+    g.save(); g.translate(r.x + 14, r.y + 12); g.scale(1 + b * 1.6, 1 + b * 1.6); icon(g, k, 0, 0, 6.5); g.restore(); txt(fmt(st.cur[k]), r.x + 25, r.y + 13, 12.5, b > 0 ? CCOL[k] : '#FFF', 'left', 900); }
   // warmth bar
   const wr = clamp(st.warmth / S.cap(st), 0, 1), low = wr < 0.25 && st.phase === 'run', pulse = low ? 0.5 + 0.5 * Math.sin(performance.now() / 110) : 0;
   txt('온기', 8, 77, 12, low ? '#FF8FA3' : '#FFD6E8'); const bx = 40, bw = 165 + Math.min(45, (S.cap(st) - 60) * 0.28);
@@ -857,6 +891,14 @@ function drawBottom() {
   poly(g, [b.x + b.w / 2, b.y + 9, b.x + b.w / 2 + 9, b.y + 19, b.x + b.w / 2 - 9, b.y + 19]); g.fillStyle = '#FFF'; g.fill();
   txt('공방으로', b.x + b.w / 2, b.y + 36, 15, sp ? '#3A2200' : '#FFF', 'center', 900); txt(sp ? '은숟가락 살 수 있어요!' : ready ? '살 수 있는 것 있음' : '온기를 다시 채워요', b.x + b.w / 2, b.y + 53, 10.5, sp ? '#3A2200' : '#FFE9F2', 'center');
 }
+// return-screen line: how many cards are gold now, and the nearest card still out of reach with what is missing
+function nextBuy(st) {
+  let can = 0, best = null, bm = Infinity;
+  for (const id of C.upOrder) { const c = S.cost(st, id); if (!c) continue; if (S.canAfford(st, c)) { can++; continue; } let m = 0; const miss = {}; for (const k in c) { const d = c[k] - st.cur[k]; if (d > 0) { miss[k] = d; m += d / Math.max(1, c[k]); } } if (m < bm) { bm = m; best = { id, miss }; } }
+  const a = can ? '지금 살 수 있는 것 ' + can + '개' : '';
+  const b = best ? '다음: ' + C.up[best.id].name + ' ← ' + Object.keys(best.miss).map(k => C.curName[k] + ' ' + fmt(best.miss[k])).join(' · ') + ' 더' : '';
+  return [a, b].filter(Boolean).join('  ·  ');
+}
 function drawShop() {
   const st = G.st, k = st.phase === 'shop' ? ease(Math.min(1, G.shopT / 0.35)) : 0; const oy = (1 - k) * 700; if (k <= 0) return;
   g.save(); g.translate(0, oy); g.fillStyle = 'rgba(20,15,38,.97)'; g.fillRect(0, TOP, W, H - TOP);
@@ -865,7 +907,7 @@ function drawShop() {
   g.save(); g.translate(195, 137); g.rotate(-0.4); g.fillStyle = SPOONCOL[S.value(st, 'spoon') - 1][0]; g.fillRect(-2, -22, 4, 18); poly(g, [0, -4, 8, 2, 8, 12, 0, 18, -8, 12, -8, 2]); g.fill(); g.restore();
   txt('설탕 공방 · 숟가락을 데웠어요', 195, 190, 15, '#FFF', 'center', 900);
   const sum = G.runSummary || {}; let x = 20; txt('이번에 캔 것', 20, 216, 12, '#C9B8FF'); x = 100; for (const c of CURS) if (sum[c] > 0) { icon(g, c, x + 6, 216, 6); txt('+' + fmt(sum[c]), x + 15, 217, 12, CCOL[c], 'left', 900); g.font = '900 12px ' + FONT; x += 26 + g.measureText('+' + fmt(sum[c])).width; if (x > 360) break; }
-  txt('목표 재료를 쓰는 카드는 "목표 재료" 표시', 20, 244, 11, 'rgba(255,214,232,.7)');
+  const nx = nextBuy(st); txt(nx, 20, 244, 11.5, '#FFE27A', 'left', 900);
   const sc = S.cost(st, 'spoon');
   for (const id of C.upOrder) { const r = cardRect(id), c = S.cost(st, id), can = c && S.canAfford(st, c), sh = G.cardShake[id] ? Math.sin(G.cardShake[id] * 60) * 4 : 0, pressed = G.buyFxId === id && G.buyFx > 0 ? G.buyFx : 0;
     g.save(); g.translate(r.x + r.w / 2 + sh, r.y + r.h / 2); const s = 1 - pressed * 0.08 + (pressed > 0 && pressed < 0.3 ? 0.06 : 0); g.scale(s, s); g.translate(-r.w / 2, -r.h / 2);
@@ -919,7 +961,7 @@ window.__qa = {
     const o = { phase: st ? st.phase : G.phase, gphase: G.phase, camY: G.camY, parts: G.parts.length, shards: cnt('shard'), glass: G.parts.filter(q => q.glass).length, fluff: cnt('fluff'), cubes: cnt('cube'), berries: cnt('berry'), drops: cnt('drop'), hex: cnt('hex'), stars: cnt('star'), sparks: cnt('spark'), pops: G.pops.length, texts: G.texts.map(t => t.s), strings: G.strings.filter(s => !s.snap).length, snapping: G.strings.filter(s => s.snap).length, rings: G.rings.length, shake: G.shake, flash: G.flash, combo: G.combo ? G.combo.n : 0, lockTag: G.lockTag ? G.lockTag.need : 0, toast: G.toast, ribbon: G.ribbon, newMat: G.newMat, hint: !!G.hint, sound, downAt: G.downAt, firstFrameAfterDown: G.firstFrameAfterDown, chipBounce: Object.assign({}, G.chipBounce), buyFx: G.buyFx, coreT: G.coreT,
       digger: st ? { x: G.dp.x, y: G.dp.y - G.camY + TOP } : null, start: UI.start, ret: UI.ret, descend: UI.descend, soundBtn: UI.sound, endBtn: UI.endBtn,
       warmthPulse: !!(st && st.phase === 'run' && st.warmth / S.cap(st) < 0.25), spoonColor: st ? SPOONCOL[S.value(st, 'spoon') - 1][0] : null };
-    if (st) { o.cards = C.upOrder.map(id => { const r = cardRect(id), c = S.cost(st, id); return { id, x: r.x, y: r.y, w: r.w, h: r.h, cx: r.x + r.w / 2, cy: r.y + r.h / 2, can: !!(c && S.canAfford(st, c)), max: !c, lv: st.lv[id], cost: c }; }); o.chips = {}; for (const k of CURS) o.chips[k] = chipRect(k); }
+    if (st) { o.cards = C.upOrder.map(id => { const r = cardRect(id), c = S.cost(st, id); return { id, x: r.x, y: r.y, w: r.w, h: r.h, cx: r.x + r.w / 2, cy: r.y + r.h / 2, can: !!(c && S.canAfford(st, c)), max: !c, lv: st.lv[id], cost: c }; }); o.chips = {}; for (const k of CURS) o.chips[k] = chipRect(k); o.nextBuy = nextBuy(st); }
     return o;
   },
   // screen-space info about cells the player could tap right now

@@ -61,8 +61,15 @@ function check(id, name, ok, detail) { if (!ok) fails++; console.log(`${ok ? 'PA
   await ev(() => { __qa.setWarmth(0.6); __qa.clearFeel(); }); const c0 = (await st()).cur;
   await tapCell(4, 1); const rt = await waitFeel('return', 4000); await sleep(400); await shot('e07-return-fly'); const sh = await waitFeel('shop', 3000); await sleep(500); const sS = await st(), uS = await ui(); await shot('e08-workshop');
   check('F6', '온기 0 → 자동으로 공방에 올라감(1.3초 연출), 잃는 것 없음, 공방 화면', rt && rt.why === 'cold' && sh && sS.phase === 'shop' && Object.keys(c0).every(k => sS.cur[k] >= c0[k]), `귀환 ${rt ? rt.why : '없음'}, 공방 ${!!sh}, 젤리알 ${c0.jelly}→${sS.cur.jelly}`);
+  // F11: depth milestone gift (first time a band is reached) + the return screen says what to buy next
+  await ev(() => { __qa.reset(23); __qa.dive(4, 10); __qa.setCell(4, 11, 'cotton'); __qa.setCell(4, 12, 'jelly'); __qa.clearFeel(); __qa.clearFx(); }); await sleep(200);
+  const cu0 = (await st()).cur; await tapCell(4, 11); await sleep(1400); await ev(() => __qa.clearFeel()); await tapCell(4, 12); const gf = await waitFeel('gift', 4000); await sleep(250); const uG = await ui(), cu1 = (await st()).cur; await shot('e12-gift');
+  check('F11', '새 지층에 처음 닿으면 선물(화폐 묶음)이 칩으로 날아가고 안내가 뜬다', !!gf && /선물/.test(uG.toast || '') && cu1.jelly > cu0.jelly && cu1.jam > cu0.jam, `"${uG.toast}"`);
+  await ev(() => __qa.phaseShop()); await sleep(500); const uN = await ui(); await shot('e13-next-buy');
+  check('F12', '공방 화면에 지금 살 수 있는 수와 다음 카드까지 모자란 양이 보인다', /다음: .+ 더/.test(uN.nextBuy || ''), `"${uN.nextBuy}"`);
+  await ev(() => { __qa.reset(25); __qa.phaseShop(); }); await sleep(400);
   // F7: buy upgrades by tap (each one visible)
-  await ev(() => { __qa.give({ cotton: 5000, jelly: 5000, jam: 5000, caramel: 5000, gold: 500, rock: 5000, opal: 5000, star: 5000 }); __qa.clearFeel(); }); await sleep(100);
+  await ev(() => { __qa.give({ cotton: 5000, jelly: 5000, jam: 5000, caramel: 5000, gold: 500, rock: 5000, opal: 5000, star: 5000, dust: 5000 }); __qa.clearFeel(); }); await sleep(100);
   const before = await ui(), capB = (await st()).cap; const lat2 = [];
   for (const id of ['spoon', 'warmth', 'speed', 'mJelly']) { const c = (await ui()).cards.find(c => c.id === id); await ev(() => __qa.clearFeel()); await H.tap(page, c.cx, c.cy); const tt = await ev(() => __qa.ui().downAt); await sleep(60); const f = await feel(); const b = f.find(x => x.k === 'buy'), s = f.find(x => x.k === 'sound:buy'); lat2.push(id + ' ' + (b && s ? Math.max(b.t, s.t) - tt : Infinity).toFixed(0) + 'ms'); if (id === 'spoon') await shot('e09-buy-spoon'); }
   await sleep(300); const after = await ui(), sA = await st();
