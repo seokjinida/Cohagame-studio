@@ -6,12 +6,14 @@
     - `<script id="gm-meta">`: 공통 메타 모듈 GameMeta. `games/_common/meta.js`와 바이트 단위로 같다(sim 테스트 15가 확인).
     - `<script id="lr-sim">`: 순수 시뮬레이션 LRSim(DOM 없음, 시드 PRNG). **모든 규칙 수치는 맨 앞 `CFG` 블록**에 있다. 0.25m 풀 칸 격자, 구역·발판·깜짝 발견 고정 배치(`LAYOUT`), 봇(idle, novice, slow, efficient), 저장 변환, QA 프리셋(`z2`, `end`).
     - `<script id="lr-game">`: 렌더링(맨 앞 `V` 블록에 화면 수치), 플로팅 조이스틱, HUD·정비소, WebAudio 합성음(엔진 톱니파 + 깎는 노이즈), 진동, 저장, `window.__qa` 훅.
-  - 풀은 텍스처 캔버스 3장(키 큰 풀, 풀 그림자, 줄무늬, 24px/m)이다. 깎을 때 칼날 캡슐(둥근 끝)을 풀·그림자에서 지우고(`destination-out`) 줄무늬 캔버스에 지도 고정 1m 띠 패턴(가로/세로 2개, 축 전환 히스테리시스 `V.axisSwitch` 1.6)을 칠한다. 복원 때는 구역 전체에 가로 띠 잔디를 새로 깐다(`restoreLawn`). 복원 와이프의 "전" 화면은 시작 때 복사해 둔 풀 텍스처다.
+  - 아트(`art/direction.md`): 모든 그래픽은 코드로 그린다. 스프라이트(발판 고친/부서진 모습, 주민·동물·발견물, 잔디깎이 Lv·날 폭·수거통 조합, 압축기, 로봇, 장애물, 꽃)는 처음 쓸 때 64px/m 오프스크린 캔버스에 한 번 그리고(`makeSprite`, 부서진 모습은 `ruinify`), 땅(풀밭·보도블록·경계목·덤불)도 한 장(`groundC`)으로 미리 그린다. 키 큰 풀은 화면 크기 레이어(`glC`)에 저해상도 풀 색을 그리고 선명한 풀잎 무늬를 남은 풀에만 겹친다(`source-atop`). 미복원 구역은 `saturation` 합성으로 색만 뺀다(지원하지 않으면 회색 막). 화면 빛은 `lightC`.
+  - 풀은 텍스처 캔버스 3장(키 큰 풀 32px/m, 풀 그림자 12px/m, 줄무늬 32px/m)이다. 처음 풀은 한 번만 그려 `beforeC`에 두고 복사한다. 깎을 때 칼날 캡슐(둥근 끝)을 풀·그림자에서 지우고(`destination-out`) 줄무늬 캔버스에 지도 고정 1m 띠 패턴(가로/세로 2개, 축 전환 히스테리시스 `V.axisSwitch` 1.6)을 칠한다. 복원 때는 구역 전체에 가로 띠 잔디를 새로 깐다(`restoreLawn`). 복원 와이프의 "전" 화면은 시작 때 복사해 둔 풀 텍스처다.
 - `test/load-sim.js` — index.html에서 GameMeta와 LRSim 블록을 꺼내 Node에서 실행한다.
 - `test/sim.test.js` — 규칙·밸런스 테스트(완료 조건 2, 3, 8~12, 13s, 15, 규칙 R1~R7, 배치 L1, 장치 T1·T2, 표시 %=복원 판정 B4). novice·slow 각 20시드, efficient 5시드.
 - `test/harness.js` — Playwright 하네스. 가짜 origin(다른 요청은 모두 차단), 390×844 터치 폰.
 - `test/e2e.js` — 실제 CDP 터치로 조이스틱을 끌어 플레이하며 완료 조건 1, 4~7, 11(날·로봇 화면 확인), 13, 13b, 14와 완성 화면을 확인하고 핵심 동작 전후 스크린샷을 남긴다(D-009).
 - `test/play.js` — 프리셋 없이 실제 CDP 터치로 구역 1을 처음부터 끝까지 깎는 자유 플레이(줄 맞춰 왕복, 가득 차면 압축기, 발판·장난감 반환, 85% 뒤 반짝이는 남은 풀 따라가기). P1 복원, P2 풀 조각 화면 6~15px + 먼지 퍼프, P3 남은 풀 표시, P4 콘솔 오류 0. `node test/play.js [폴더]`, `TS` 환경변수로 시간 배율(기본 2).
+- `test/art-shots.js` — 아트 전후 스크린샷(390×844, deviceScaleFactor 2, 실제 터치): 타이틀, 처음 깎기, 중간 구역, 복원, 후반 구역. `LR_SRC=이전.html node test/art-shots.js 폴더 before`, `node test/art-shots.js 폴더 after`. 결과는 `art/shots/`.
 - `test/shots/feel-before-after.jpg` — e2e 스크린샷 중 핵심 동작 14쌍(전 → 후)을 붙인 띠.
 - `test/shots/play-touch.jpg` — 실제 터치 플레이 6장(깎는 중 2, 남은 풀 반짝임, 장난감 반환, 복원 직후, 복원 뒤 잔디). 같은 폴더에 `p1-mow-1`, `p4-left-highlight`, `p6-toy-return`, `p9-after-restore-still` 원본 크기.
 
