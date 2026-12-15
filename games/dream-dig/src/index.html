@@ -134,13 +134,13 @@ canvas{display:block;position:fixed;left:0;top:0;touch-action:none}
   'use strict';
   const CFG = {
     dt: 1 / 30,
-    fragBase: 10,            // fragments per meter at width 1, value 1, layer x1
-    tapCharge: 0.32,         // seconds of digging one tap gives (hold = continuous)
+    fragBase: 10,           // fragments per meter at width 1, value 1, layer x1
+    tapCharge: 0.32,        // seconds of digging one tap gives (hold = continuous)
     tapChargeMax: 0.6,
-    layerPx: 3000,           // every dream layer is drawn 3000 px tall, whatever its meters
-    bandPx: 250,             // one paper sheet (band) inside a layer; tearing through one = "rip"
-    shaftHalfPx: 22,         // half shaft width in px per width unit
-    findSpreadPx: 168,       // finds float at |x| <= this from the shaft centre
+    layerPx: 3000,          // every dream layer is drawn 3000 px tall, whatever its meters
+    bandPx: 250,            // one paper sheet (band) inside a layer; tearing through one = "rip"
+    shaftHalfPx: 22,        // half shaft width in px per width unit
+    findSpreadPx: 168,      // finds float at |x| <= this from the shaft centre
     layers: [
       { id: 'cloud', name: '구름 꿈', len: 150, frag: 1, speed: 1.35, twist: 'drift', tip: '폭신한 구름이라 더 빨리 내려가요' },
       { id: 'sea', name: '바다 꿈', len: 180, frag: 2.4, speed: 1, twist: 'fish', tip: '종이 물고기가 꿈 조각을 물고 다녀요' },
@@ -150,23 +150,23 @@ canvas{display:block;position:fixed;left:0;top:0;touch-action:none}
       { id: 'heart', name: '거인의 심장', len: 970, frag: 55, speed: 1, twist: 'heartbeat', tip: '심장이 뛸 때 쑥 내려가요' },
     ],
     up: {
-      power: { name: '연필 드릴', desc: '파는 속도', values: [1, 1.6, 2.5, 3.8, 5.6, 8.2], costs: [390, 13000, 73000, 700000, 2000000] },
-      width: { name: '넓은 삽', desc: '구멍 폭·조각', values: [1, 1.5, 2.1], costs: [2100, 40000] },
+      power: { name: '연필 드릴', desc: '파는 속도', values: [1, 1.6, 2.5, 3.8, 5.6, 8.2], costs: [250, 13000, 62000, 700000, 2000000] },
+      width: { name: '넓은 삽', desc: '구멍 폭·조각', values: [1, 1.5, 2.1], costs: [2300, 44000] },
       value: { name: '꿈 돋보기', desc: '조각 가치', values: [1, 1.5, 2.2, 3.2], costs: [7400, 160000, 1200000] },
-      auto: { name: '꿈 두더지', desc: '안 눌러도 파기', values: [0.12, 0.3, 0.6, 1.1], costs: [1600, 32000, 440000] },
-      magnet: { name: '별 자석', desc: '줍는 거리', values: [0, 60, 130], costs: [5100, 290000] },
+      auto: { name: '꿈 두더지', desc: '안 눌러도 파기', values: [0.12, 0.3, 0.6, 1.1], costs: [1400, 32000, 440000] },
+      magnet: { name: '별 자석', desc: '줍는 거리', values: [0, 60, 130], costs: [4300, 230000] },
     },
     order: ['power', 'width', 'value', 'auto', 'magnet'],
     finds: {                 // bonuses in "meters of digging" at the current fragments-per-meter
-      memory: { per: 9, bonus: 8 },       // floating memories per layer
+      memory: { per: 9, bonus: 8 },      // floating memories per layer
       keepsake: { bonus: 15, mul: 0.08 }, // one per layer, permanent +8% fragment value
       fish: { per: 10, bonus: 5, speed: [35, 70] },
       window: { per: 9, bonus: 3 },
-      crane: { bonus: 3 },                // every band rip in the forest
+      crane: { bonus: 3 },               // every band rip in the forest
       star: { per: 14, bonus: 3, constellation: 5, conBonus: 25 },
       heart: { period: 2.2, beat: 0.45, mul: 1.9 },
     },
-    endHold: 3.2,            // seconds of "the giant stirs" before the wake card
+    endHold: 3.2,           // seconds of "the giant stirs" before the wake card
   };
   const LAY = CFG.layers, NL = LAY.length;
   const UPG = root.GameMeta ? root.GameMeta.upgrades(CFG.up) : null;
@@ -433,7 +433,10 @@ function sheetDeco(g, b) { // separate paper pieces on the band (drawn with thei
       g.fillStyle = '#3B2A20'; g.fillRect(x - 2 * s, y, 4 * s, 8 * s); }
     if (h(8) < .4) piece('#E98A7A', () => { const x = sideX(h(9), 10), y = y0 + 200; g.beginPath(); g.arc(x, y, 9, Math.PI, 0); g.rect(x - 3, y, 6, 9); }, 3);
   } else if (li === 4) {
-    if (k === 3) piece('#FFE9A8', () => { g.beginPath(); g.arc(W - 72, y0 + 100, 34, 0, 6.283); }, 8);
+    if (k % 4 === 1) { const mx = k % 8 === 1 ? W - 70 : 72, my = y0 + 95; g.save(); g.shadowColor = 'rgba(255,233,168,.6)'; g.shadowBlur = 26 * DPR; g.fillStyle = '#FFE9A8'; g.beginPath(); g.arc(mx, my, 36, 0, 6.283); g.arc(mx + 15, my - 9, 31, 0, 6.283, true); g.fill(); g.restore(); }
+    if (k % 4 === 3) { g.save(); shadowUp(g, 5, .5); g.fillStyle = '#1C1A4E'; g.beginPath(); const l = hash(b) < .5, bx = l ? -20 : W - 150; g.moveTo(bx, y0 + 260); g.quadraticCurveTo(bx + 85, y0 + 150, bx + 170, y0 + 260); g.fill();
+      for (let i = 0; i < 4; i++) { const tx = bx + 40 + i * 26, ty = y0 + 205 - Math.sin((i + 1) / 5 * Math.PI) * 30; g.moveTo(tx, ty - 22); g.lineTo(tx + 8, ty); g.lineTo(tx - 8, ty); g.closePath(); } g.fill(); g.restore(); }
+    for (let i = 0; i < 2; i++) { const x = sideX(hash(b * 41 + i * 7), 6), len = 40 + hash(b * 3 + i) * 60; g.strokeStyle = 'rgba(255,244,224,.45)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y0 - 6); g.lineTo(x, y0 + len); g.stroke(); piece(i ? '#F2C14E' : '#FFF4E0', () => star(g, x, y0 + len + 8, 9), 4); }
     for (let i = 0; i < 2; i++) if (h(i + 1) < .6) piece('#F2C14E', () => { star(g, sideX(h(i + 4), 10), y0 + 40 + h(i + 6) * 160, 6 + h(i + 8) * 5); }, 4);
   } else if (li === 5) {
     if (h(1) < .7) { g.save(); shadowUp(g, 4, .5); g.strokeStyle = '#F2A0A8'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); const x = sideX(h(2), 30); g.moveTo(x, y0 + 30); g.bezierCurveTo(x + 40, y0 + 80, x - 40, y0 + 140, x + 10, y0 + 210); g.stroke(); g.restore(); }
@@ -537,6 +540,7 @@ function sTear(amp, dur) { // crackly paper tear: band-passed noise chopped into
   for (let x = 0; x < dur; x += .007) gg.setValueAtTime(Math.random() < .6 ? amp * (.35 + Math.random() * .65) : amp * .05, t + x);
   gg.setValueAtTime(0, t + dur);
 }
+function sRip() { feel('sound:rip'); sTear(.32, .42); if (!AC || !soundOn) return; tone(190, 62, .22, .22, 'triangle'); const t = AC.currentTime, n = noise(.08, 'highpass', 3500, .7); n.g.gain.setValueAtTime(.3, t); n.g.gain.exponentialRampToValueAtTime(.001, t + .07); }
 function sRustle(amp) { if (!AC || !soundOn) return; const t = AC.currentTime, n = noise(.25, 'lowpass', 900 + Math.random() * 500, .5); n.g.gain.setValueAtTime(0, t); n.g.gain.linearRampToValueAtTime(amp, t + .05); n.g.gain.exponentialRampToValueAtTime(.0005, t + .24); }
 function tone(f0, f1, dur, amp, type, delay) { if (!AC || !soundOn) return; const t = AC.currentTime + (delay || 0), o = AC.createOscillator(), g = AC.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur * .7); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(amp, t + .008); g.gain.exponentialRampToValueAtTime(.0005, t + dur); o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .02); }
 let popN = 0, popAt = 0;
@@ -598,14 +602,15 @@ function restore(d) {
   for (const id of C.order) st.lv[id] = Math.min((d.lv && d.lv[id]) | 0, UP.max(id));
   st.layer = S.layerOf(Math.min(st.depth, C.total - 1e-6)); st.band = Math.floor(S.depthToPx(st.depth) / BAND);
   const px = S.depthToPx(st.depth); st.nextFind = st.finds.findIndex(f => f.layer * LPX + f.py > px); if (st.nextFind < 0) st.nextFind = st.finds.length;
-  const got = new Set(d.got || []); st.finds.forEach(f => f.got = got.has(f.id)); st.keepsakes = (d.keepsakes || []).slice(); st.stars = d.stars | 0; st.constellations = d.cons | 0;
+  const got = new Set(d.got || []); st.finds.forEach(f => f.got = got.has(f.id)); st.stats.finds = st.finds.filter(f => f.got).length;
+  if (d.done) { st.complete = true; st.endT = d.endT || st.t; st.depth = C.total; st.layer = NL - 1; } st.keepsakes = (d.keepsakes || []).slice(); st.stars = d.stars | 0; st.constellations = d.cons | 0;
   st.stats.affords = (d.affords || []).slice(); st.stats.layerT = (d.layerT || [0]).slice();
   for (const id of C.order) for (let l = 0; l <= st.lv[id]; l++) { const c = C.up[id].costs[l]; if (c != null && (l < st.lv[id] || st.frags >= c)) st.seenAff[id + l] = 1; }
   camPx = px; dispFrags = st.frags; hw = S.halfPx(st);
 }
 function saveNow() {
   if (!st) return; const d = save.data; d.seed = st.seed; d.depth = st.depth; d.frags = st.frags; d.total = st.total; d.t = st.t; d.lv = Object.assign({}, st.lv);
-  d.got = st.finds.filter(f => f.got).map(f => f.id); d.keepsakes = st.keepsakes.slice(); d.stars = st.stars; d.cons = st.constellations; d.sound = soundOn; d.done = st.complete;
+  d.got = st.finds.filter(f => f.got).map(f => f.id); d.keepsakes = st.keepsakes.slice(); d.stars = st.stars; d.cons = st.constellations; d.sound = soundOn; d.done = st.complete; d.endT = st.endT;
   d.affords = st.stats.affords.slice(-40); d.layerT = st.stats.layerT.slice(); save.save();
 }
 // ================= events, particles =================
@@ -615,7 +620,7 @@ function spawnScraps(n, big, x0, y0) {
   const cols = scrapCols(), x = x0 == null ? cx() : x0, y = y0 == null ? scrY(tipPx()) : y0;
   for (let i = 0; i < n; i++) {
     if (parts.length > 260) parts.shift();
-    const s = big ? rr(7, 15) : rr(3, 8.5);
+    const s = big ? rr(9, 18) : rr(4.5, 10);
     parts.push({ k: R() < .25 ? 'tri' : 'scrap', x: x + rr(-hw * .8, hw * .8), y: y - rr(0, 8), vx: rr(-170, 170) * (big ? 1.4 : 1), vy: rr(-330, -90) * (big ? 1.2 : 1), g: 640, rot: rr(0, 6.28), vr: rr(-12, 12), w: s, h: s * rr(.45, .9), col: cols[Math.floor(R() * cols.length)], life: rr(.8, 1.4), max: 1.4 });
   }
 }
@@ -632,7 +637,8 @@ function addBubble(x, y, txt, r, big) { bubbles.push({ x, y, txt, r, life: big ?
 function handleEvents() {
   for (const e of st.events) {
     if (e.type === 'dig') { fragAcc += e.n; bubbleAcc += e.n; }
-    else if (e.type === 'rip') { if (phase === 'play') { spawnScraps(16, true); spawnConfetti(10, cx(), scrY(tipPx()), hw); shake = Math.max(shake, 2.2); sTear(.22, .32); vib(12); feel('rip'); } }
+    else if (e.type === 'rip') { if (phase === 'play') { const ty = scrY(tipPx()); spawnScraps(30, true); spawnConfetti(26, cx(), ty, hw + 20); shake = Math.max(shake, 6); ripFx = { t: 0, y: ty }; sRip(); vib(22); feel('rip');
+      bubbles.push({ x: cx() + (R() < .5 ? -1 : 1) * (hw + 58), y: ty - 34, txt: '찢!', r: 27, life: .9, max: .9, rip: true, rot: rr(-.25, .25) }); } }
     else if (e.type === 'bonus') {
       const f = e.find >= 0 ? st.finds[e.find] : null, p = f ? findPos(f) : [cx(), scrY(tipPx())];
       if (e.why === 'crane') { flyers.push({ k: 'crane', x: cx() + rr(-20, 20), y: scrY(tipPx()) - 10, tx: rr(40, W - 40), ty: -40, t: 0, d: 2.2, n: e.n }); addBubble(cx() + (R() < .5 ? -1 : 1) * (hw + 44), scrY(tipPx()) - 40, '+' + fmt(e.n), 15); sRustle(.12); tone(988, 1319, .18, .05, 'triangle'); feel('find'); }
@@ -706,9 +712,12 @@ function update(dt) {
   if (phase === 'end') endT += dt;
   if (peel) { peel.t += dt; if (peel.t >= peel.d) { peel = null; ribbonShow(`${st.layer + 1}번째 꿈 · ${LAY[st.layer].name}`, LAY[st.layer].tip, 3.4); feel('ribbon'); } }
   if (ribbon) { ribbon.t += dt; if (ribbon.t > ribbon.d) ribbon = null; }
+  if (ripFx) { ripFx.t += dt; if (ripFx.t > .35) ripFx = null; }
+  if (phase === 'play' && st.layer === 4) { shootT -= dt; if (shootT <= 0) { shootT = 2.5 + R() * 3; const l = R() < .5; shooting.push({ x: l ? -20 : W + 20, y: rr(150, H * .55), vx: (l ? 1 : -1) * rr(380, 520), vy: rr(90, 160), t: 0 }); tone(2637, 1760, .5, .02, 'sine'); } }
+  for (const s of shooting) { s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt; } shooting = shooting.filter(s => s.t < 1.4);
   updateParts(dt);
 }
-let endT = 0;
+let endT = 0, ripFx = null, shootT = 1.5, shooting = [];
 // ================= drawing =================
 function drawTile(img, off, th, alpha) { if (alpha != null) ctx.globalAlpha = alpha; ctx.drawImage(img, 0, -off, W, th); if (th - off < H) ctx.drawImage(img, 0, th - off, W, th); if (th - off + th < H) ctx.drawImage(img, 0, 2 * th - off, W, th); ctx.globalAlpha = 1; }
 function icon(kind, x, y, s, col) {
@@ -760,11 +769,30 @@ function drawFinds(now) {
       ctx.fillStyle = P.night; ctx.beginPath(); ctx.arc(x - 8 * d * 1.15, y - 1.5, 1.8, 0, 6.283); ctx.fill();
       if (!f.got) { ctx.fillStyle = P.gold; star4(ctx, x - 17 * d, y + 1, 6, t * 2); ctx.fill(); }
     } else if (f.type === 'star') {
-      const rg = ctx.createRadialGradient(x, y, 0, x, y, 26); rg.addColorStop(0, 'rgba(255,233,168,.55)'); rg.addColorStop(1, 'rgba(255,233,168,0)'); ctx.fillStyle = rg; ctx.fillRect(x - 26, y - 26, 52, 52);
-      ctx.save(); shadow(ctx, 3, .5); ctx.fillStyle = '#FFE9A8'; star(ctx, x, y, 10, .45, Math.sin(t + f.id) * .3); ctx.fill(); ctx.restore();
+      const rg = ctx.createRadialGradient(x, y, 0, x, y, 34); rg.addColorStop(0, 'rgba(255,233,168,.6)'); rg.addColorStop(1, 'rgba(255,233,168,0)'); ctx.fillStyle = rg; ctx.fillRect(x - 34, y - 34, 68, 68);
+      ctx.save(); shadow(ctx, 3, .5); ctx.fillStyle = '#FFE9A8'; star(ctx, x, y, 14, .45, Math.sin(t + f.id) * .3); ctx.fill(); ctx.restore(); ctx.fillStyle = 'rgba(255,255,255,.6)'; star4(ctx, x + 9, y - 10, 3 + Math.sin(t * 5 + f.id) * 1.5, t);  ctx.fill();
     }
     ctx.globalAlpha = 1;
   }
+}
+function drawRipFx() { // a bright torn line flashes across the screen at the tip
+  if (!ripFx) return; const u = ripFx.t / .35, y = ripFx.y + 4; ctx.save(); ctx.globalAlpha = 1 - u; ctx.strokeStyle = P.cream; ctx.lineWidth = 3 * (1 - u) + 1; ctx.beginPath();
+  for (let x = -5, i = 0; x <= W + 5; x += 9, i++) ctx.lineTo(x, y + (i % 2 ? -5 : 4) + (hash(i * 7) - .5) * 4); ctx.stroke();
+  const rg = ctx.createRadialGradient(cx(), y, 0, cx(), y, 160); rg.addColorStop(0, `rgba(255,244,224,${.35 * (1 - u)})`); rg.addColorStop(1, 'rgba(255,244,224,0)'); ctx.fillStyle = rg; ctx.fillRect(cx() - 160, y - 160, 320, 320); ctx.restore();
+}
+function drawStarsFx(now) { // starry night: paper constellations that connect as you pass, shooting stars
+  if (st.layer !== 4) return; const t = now / 1000, top = camPx - DIGY(), tp = tipPx();
+  for (let b = Math.floor(top / BAND) - 1; b * BAND < top + H + 60; b++) {
+    if (b < 4 * BPL || b >= 5 * BPL || b % 2) continue; const y0 = b * BAND, left = hash(b * 5) < .5, n = 5 + Math.floor(hash(b * 3) * 2);
+    const pts = []; for (let i = 0; i < n; i++) pts.push([(left ? 26 : W / 2 + 70) + i * ((W / 2 - 104) / (n - 1)) + (hash(b * 11 + i) - .5) * 14, y0 + 40 + hash(b * 13 + i) * 120]);
+    const prog = clamp((tp - (y0 + 20)) / 170, 0, 1), k = prog * (n - 1);
+    ctx.strokeStyle = 'rgba(255,233,168,.8)'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.beginPath();
+    for (let i = 0; i < n - 1 && i < k; i++) { const a = pts[i], c = pts[i + 1], f = Math.min(1, k - i), sy = scrY(0) - scrY(0); ctx.moveTo(a[0], scrY(a[1])); ctx.lineTo(a[0] + (c[0] - a[0]) * f, scrY(a[1] + (c[1] - a[1]) * f)); }
+    ctx.stroke(); ctx.setLineDash([]);
+    pts.forEach((p, i) => { const on = i <= k, y = scrY(p[1]); if (on) { const rg = ctx.createRadialGradient(p[0], y, 0, p[0], y, 18); rg.addColorStop(0, 'rgba(255,233,168,.55)'); rg.addColorStop(1, 'rgba(255,233,168,0)'); ctx.fillStyle = rg; ctx.fillRect(p[0] - 18, y - 18, 36, 36); }
+      ctx.save(); shadow(ctx, 3, .5); ctx.fillStyle = on ? '#FFE9A8' : '#8C82C4'; star(ctx, p[0], y, on ? 7 + Math.sin(t * 3 + i) : 5); ctx.fill(); ctx.restore(); });
+  }
+  for (const s of shooting) { const a = Math.min(1, (1.4 - s.t) / .5); ctx.save(); ctx.globalAlpha = a; const gr = ctx.createLinearGradient(s.x, s.y, s.x - s.vx * .18, s.y - s.vy * .18); gr.addColorStop(0, 'rgba(255,244,224,.95)'); gr.addColorStop(1, 'rgba(255,244,224,0)'); ctx.strokeStyle = gr; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x - s.vx * .18, s.y - s.vy * .18); ctx.stroke(); ctx.fillStyle = '#FFE9A8'; star4(ctx, s.x, s.y, 6, s.t * 6); ctx.fill(); ctx.restore(); }
 }
 function drawShaft(now) {
   const ty = scrY(tipPx()), top = Math.max(-10, scrY(6)), x0 = cx() - hw, x1 = cx() + hw, bot = ty + 6, ry = hw * .7;
@@ -855,6 +883,8 @@ function drawParts(now) {
   ctx.globalAlpha = 1;
   for (const b of bubbles) {
     const age = b.max - b.life, s = age < .14 ? .4 + .8 * (age / .14) : age < .24 ? 1.2 - .2 * ((age - .14) / .1) : 1; ctx.globalAlpha = Math.min(1, b.life / .3);
+    if (b.rip) { ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.rot); ctx.scale(s * 1.1, s * 1.1); ctx.save(); shadow(ctx, 5, .55); ctx.fillStyle = P.coral; ctx.beginPath(); for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283, q = i % 2 ? b.r * .78 : b.r * 1.12; ctx.lineTo(Math.cos(a) * q * 1.25, Math.sin(a) * q); } ctx.closePath(); ctx.fill(); ctx.restore();
+      ctx.fillStyle = P.cream; ctx.font = `900 ${Math.round(b.r * .95)}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(b.txt, 0, 1); ctx.restore(); continue; }
     ctx.save(); ctx.translate(b.x, b.y); ctx.scale(s, s); paperCircle(0, 0, b.r + b.txt.length * (b.big ? 2.2 : 1.6), b.big ? P.gold : P.cream, 5);
     ctx.fillStyle = P.night; ctx.font = `900 ${Math.round(b.r * .85)}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(b.txt, 0, 1); ctx.restore();
   }
@@ -891,7 +921,7 @@ function drawTray(now) {
     if (can) { ctx.strokeStyle = P.gold; ctx.lineWidth = 3; rrect(ctx, -r.w / 2 + 1.5, -r.h / 2 + 1.5, r.w - 3, r.h - 3, 6); ctx.stroke(); }
     ctx.globalAlpha = can || max ? 1 : .8; icon(UPICON[id], 0, -r.h / 2 + 28, 24); ctx.globalAlpha = 1;
     ctx.fillStyle = P.night; ctx.textAlign = 'center'; ctx.font = `800 12px ${FONT}`; ctx.fillText(C.up[id].name, 0, -r.h / 2 + 64);
-    ctx.fillStyle = P.teal; ctx.font = `800 10.5px ${FONT}`; ctx.fillText(max ? '최대 레벨' : `Lv.${lv} → ${lv + 1}`, 0, -r.h / 2 + 80);
+    ctx.fillStyle = P.teal; ctx.font = `800 12px ${FONT}`; ctx.fillText(max ? '최대 레벨' : `Lv.${lv} → ${lv + 1}`, 0, -r.h / 2 + 80);
     ctx.save(); if (can) shadow(ctx, 3, .4); ctx.fillStyle = max ? '#D9CCF2' : can ? P.gold : '#E4DAF2'; rrect(ctx, -r.w / 2 + 6, r.h / 2 - 31, r.w - 12, 23, 11.5); ctx.fill(); ctx.restore();
     ctx.fillStyle = can ? P.night : 'rgba(30,27,75,.55)'; ctx.font = `900 13px ${FONT}`; ctx.fillText(max ? 'MAX' : fmt(c), 0, r.h / 2 - 14.5);
     ctx.restore(); ctx.textAlign = 'left';
@@ -921,7 +951,7 @@ function drawHUD(now) {
   ctx.fillStyle = P.gold; rrect(ctx, 22, 77, Math.max(13, (W - 44) * prog), 13, 6.5); ctx.fill();
   for (let i = 1; i < NL; i++) { } 
   const left = Math.max(0, Math.ceil(S.starts[li] + L.len - st.depth));
-  ctx.fillStyle = 'rgba(30,27,75,.8)'; ctx.font = `800 11.5px ${FONT}`; ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(30,27,75,.85)'; ctx.font = `800 12.5px ${FONT}`; ctx.textAlign = 'center';
   ctx.fillText(li < NL - 1 ? `${li + 1}/${NL} · 다음 꿈 「${LAY[li + 1].name}」까지 ${left}m` : `${NL}/${NL} · 거인이 깨기까지 ${left}m`, W / 2, 107); ctx.textAlign = 'left';
 }
 function drawGiantEye(now, lift) {
@@ -950,7 +980,7 @@ function drawConstellation(now) {
   if (st.layer !== 4) return; const pts = [[30, 162], [54, 150], [78, 166], [104, 152], [128, 168]], k = conFlash > 0 ? 5 : st.stars % 5;
   ctx.strokeStyle = `rgba(255,233,168,${conFlash > 0 ? .9 : .6})`; ctx.lineWidth = 1.6; ctx.beginPath(); for (let i = 0; i < k; i++) i ? ctx.lineTo(pts[i][0], pts[i][1] + 22) : ctx.moveTo(pts[i][0], pts[i][1] + 22); ctx.stroke();
   pts.forEach((p, i) => { ctx.fillStyle = i < k ? '#FFE9A8' : 'rgba(255,233,168,.25)'; star(ctx, p[0], p[1] + 22, i < k ? 6 + conFlash * 3 : 4); ctx.fill(); });
-  ctx.fillStyle = 'rgba(255,244,224,.85)'; ctx.font = `800 11px ${FONT}`; ctx.fillText(`별자리 ${st.constellations}개 · 별 ${st.stars % 5}/5`, 24, 214);
+  ctx.fillStyle = 'rgba(255,244,224,.85)'; ctx.font = `800 12px ${FONT}`; ctx.fillText(`별자리 ${st.constellations}개 · 별 ${st.stars % 5}/5`, 24, 214);
 }
 function clipPoly(pts, f) { const out = []; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length], fa = f(a), fb = f(b); if (fa >= 0) out.push(a); if ((fa >= 0) !== (fb >= 0)) { const u = fa / (fa - fb); out.push([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]); } } return out; }
 function drawPeel() {
@@ -998,8 +1028,8 @@ function drawTitle(now) {
   if (!titleCv) titleCv = renderTitle(); ctx.drawImage(titleCv, 0, 0, W, H); const t = now / 1000;
   ctx.fillStyle = P.cream; ctx.font = `900 ${22 + Math.sin(t * 2) * 2}px ${FONT}`; ctx.fillText('Z', W / 2 + 120, H * .3 - (t * 12 % 30)); ctx.font = `900 16px ${FONT}`; ctx.fillText('z', W / 2 + 150, H * .26 - (t * 9 % 24));
   const by = H - 230, s = 1 + Math.sin(t * 3) * .03; ctx.save(); ctx.translate(W / 2, by); ctx.scale(s, s); shadow(ctx, 6, .6); ctx.fillStyle = P.gold; rrect(ctx, -110, -30, 220, 60, 30); ctx.fill(); ctx.restore();
-  ctx.fillStyle = P.night; ctx.font = `900 21px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(save.data.depth > 0 && !save.data.done ? '이어서 파기' : '탭해서 시작', W / 2, by + 7.5);
-  ctx.fillStyle = 'rgba(255,244,224,.75)'; ctx.font = `700 12.5px ${FONT}`; ctx.fillText('실패 없음 · 멍하니 눌러도 괜찮아요', W / 2, by + 56); ctx.textAlign = 'left';
+  ctx.fillStyle = P.night; ctx.font = `900 21px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(save.data.done ? '완료 기록 보기' : save.data.depth > 0 ? '이어서 파기' : '탭해서 시작', W / 2, by + 7.5);
+  ctx.fillStyle = 'rgba(255,244,224,.75)'; ctx.font = `700 12.5px ${FONT}`; ctx.fillText(save.data.done ? `거인을 깨웠어요 · ${Math.floor((save.data.endT || 0) / 60)}분 ${Math.floor((save.data.endT || 0) % 60)}초` : '실패 없음 · 멍하니 눌러도 괜찮아요', W / 2, by + 56); ctx.textAlign = 'left';
 }
 function endRects() { const cw = 316, ch = 380, x = (W - cw) / 2, y = (H - ch) / 2 + 40; return { card: { x, y, w: cw, h: ch }, btn: { x: W / 2 - 100, y: y + ch - 76, w: 200, h: 54 } }; }
 function drawEnd(now) {
@@ -1030,9 +1060,9 @@ function draw(now) {
   for (let ci = Math.floor(top / CH); ci <= Math.floor((top + H) / CH); ci++) if (ci >= -1 && ci * CH < NL * LPX) ctx.drawImage(getChunk(ci), 0, CM * DPR, W * DPR, CH * DPR, 0, ci * CH - top, W, CH);
   drawHeartCore(now);
   if (!peel && st.layer < NL - 1 && phase === 'play') { if (!coverCv) coverCv = renderCover(); const y = scrY((st.layer + 1) * LPX) - 24; if (y < H) ctx.drawImage(coverCv, 0, y, W, 700); }
-  drawShaft(now); drawFinds(now); drawMagnet(now); drawMoles(now); drawDigger(now);
+  drawStarsFx(now); drawShaft(now); drawFinds(now); drawMagnet(now); drawMoles(now); drawDigger(now);
   drawTile(fg(st.layer), ((top * 1.3) % FG_H + FG_H) % FG_H, FG_H);
-  drawParts(now);
+  drawParts(now); drawRipFx();
   if (st.layer === NL - 1 && beatPulse > 0) { const rg = ctx.createRadialGradient(W / 2, H / 2, H * .25, W / 2, H / 2, H * .7); rg.addColorStop(0, 'rgba(184,71,106,0)'); rg.addColorStop(1, `rgba(184,71,106,${.28 * beatPulse})`); ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H); }
   ctx.restore();
   drawPeel();
@@ -1045,7 +1075,7 @@ function hitCard(x, y) { for (let i = 0; i < C.order.length; i++) { const r = ca
 function startPlay() { phase = 'play'; initAudio(); if (AC) startPad(st.layer); if (st.depth === 0) ribbonShow(`1번째 꿈 · ${LAY[0].name}`, LAY[0].tip, 3.4); }
 function down(x, y, id) {
   initAudio();
-  if (phase === 'title') { if (save.data.depth > 0 && !save.data.done) restore(save.data); else newGame(); startPlay(); return; }
+  if (phase === 'title') { if (save.data.done) { restore(save.data); phase = 'end'; endT = 0; return; } if (save.data.depth > 0) restore(save.data); else newGame(); startPlay(); return; }
   if (phase === 'end') { const b = endRects().btn; if (endT > .6 && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) { save.reset(); save.data.sound = soundOn; save.data.arrowDone = true; newGame(); phase = 'play'; startPad(0); ribbonShow(`1번째 꿈 · ${LAY[0].name}`, LAY[0].tip, 3.4); saveNow(); } return; }
   if (phase !== 'play') return;
   if (y >= TRAY() + 14) { const c = hitCard(x, y); if (c) { S.buy(st, c); handleEvents(); } return; }
@@ -1078,7 +1108,7 @@ window.__qa = {
   state() { return { phase, t: st.t, depth: st.depth, frags: st.frags, total: st.total, layer: st.layer, lv: Object.assign({}, st.lv), complete: st.complete, endT: st.endT, digging: st.digging, band: st.band, fpm: S.fpm(st), speedActive: S.speed(st, true), speedIdle: S.speed(st, false), keepsakes: st.keepsakes.slice(), stars: st.stars, cons: st.constellations, finds: st.stats.finds, affords: st.stats.affords.length, buys: st.stats.buys.length, digTime: st.stats.digTime, seed: st.seed, layerT: st.stats.layerT.slice() }; },
   ui() { return { phase, touching, cards: C.order.map((id, i) => { const r = cardRect(i), lv = st.lv[id], c = UP.cost(id, lv); return { id, x: r.x, y: r.y, w: r.w, h: r.h, cx: r.x + r.w / 2, cy: r.y + r.h / 2, lv, cost: c, can: c != null && st.frags >= c }; }),
     parts: parts.length, scraps: parts.filter(p => p.k === 'scrap' || p.k === 'tri').length, confetti: parts.filter(p => p.k === 'conf').length, crumples: parts.filter(p => p.k === 'crumple').length, flyers: flyers.length, frags: flyers.filter(f => f.k === 'frag').length, bubbles: bubbles.map(b => b.txt), rings: rings.length,
-    peel: peel ? peel.t : -1, ribbon: ribbon ? ribbon.text : '', ribbonSub: ribbon ? ribbon.sub : '', hw, targetHw: S.halfPx(st), drillScale: drillScale(), moles: st.lv.auto + 1, magnetR: S.val(st, 'magnet') ? magnetR() : 0, hudFrags: fmtBig(dispFrags), hudBump, shake,
+    peel: peel ? peel.t : -1, ripFx: !!ripFx, ribbon: ribbon ? ribbon.text : '', ribbonSub: ribbon ? ribbon.sub : '', hw, targetHw: S.halfPx(st), drillScale: drillScale(), moles: st.lv.auto + 1, magnetR: S.val(st, 'magnet') ? magnetR() : 0, hudFrags: fmtBig(dispFrags), hudBump, shake,
     downAt, firstFrameAfterDown, tipY: scrY(tipPx()), digY: DIGY(), tray: TRAY(), fps: Math.round(fps), arrow: firstAffordArrow, hint: st.stats.digTime <= 1.2, endBtn: endRects().btn, wakeT, endT, chunks: chunks.size, sound: soundOn, W, H, DPR }; },
   feel() { return feelLog.slice(); }, clearFeel() { feelLog.length = 0; },
   setTimeScale(x) { timeScale = x; },
@@ -1094,7 +1124,7 @@ window.__qa = {
 };
 // ================= boot =================
 resize(); grainCv = grainTile(); save.load(); soundOn = save.data.sound !== false;
-newGame(save.data.seed || 1); if (save.data.depth > 0 && !save.data.done) restore(save.data);
+newGame(save.data.seed || 1); if (save.data.depth > 0 || save.data.done) restore(save.data);
 far(st.layer); fg(st.layer);
 window.__ddReady = true;
 requestAnimationFrame(frame);

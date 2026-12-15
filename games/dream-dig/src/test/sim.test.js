@@ -56,6 +56,15 @@ const R = {}; for (const p of ['novice-active', 'slow-novice', 'efficient', 'idl
   check('P9', '발견물: 초보가 꿈마다 줍고 기념품 6개를 모두 얻음', ks.every(k => k === 6) && Math.min(...fd) >= 30, `주운 발견물 중앙값 ${med(fd)}개(최소 ${Math.min(...fd)}), 기념품 ${Math.min(...ks)}~${Math.max(...ks)}개, 별자리 ${nv[0].st.constellations}개`);
   results.summary = { novice: ends, slow: R['slow-novice'].map(r => r.end), efficient: R['efficient'].map(r => r.end), idle: idle.map(r => r.end), gapsMedian: gm, gapsMax: gx };
 }
+// P10: human-like player (same model as qa/scripts/human.js: hold 3–15 s, rest 2–8 s, buys cheapest 3–15 s after it is affordable)
+{
+  function human(seed) { const st = S.create(seed), R = S.rng(seed * 7919 + 13), rr = (a, b) => a + (b - a) * R(); let dig = true, until = rr(3, 15), buyAt = -1;
+    while (!st.complete && st.t < 5400) { if (st.t >= until) { dig = !dig; until = st.t + (dig ? rr(3, 15) : (R() < 0 ? 0 : rr(2, 8))); } const inp = { dig }; let can = null, bc = Infinity; for (const id of C.order) { const c = S.cost(st, id); if (c != null && c <= st.frags && c < bc) { bc = c; can = id; } }
+      if (can && buyAt < 0) buyAt = st.t + rr(3, 15); if (!can) buyAt = -1; if (can && buyAt >= 0 && st.t >= buyAt) { inp.buy = can; buyAt = -1; } S.step(st, inp, C.dt); st.events.length = 0; }
+    const at = [0, ...st.stats.affords.map(a => a.t)], g = []; for (let i = 1; i < at.length; i++) g.push(at[i] - at[i - 1]); return { end: st.endT, gmax: Math.max(...g), gmed: med(g) }; }
+  const hs = []; for (let s = 1; s <= 20; s++) hs.push(human(s)); const ok = hs.filter(r => r.gmax <= 75).length;
+  check('P10', '사람형(60% 누르기) 봇: 업그레이드 간격 ≤75초가 20시드 중 18 이상', ok >= 18, `${ok}/20 시드, 최대 ${f1(Math.max(...hs.map(r => r.gmax)))}초, 간격 중앙값 ${f1(med(hs.map(r => r.gmed)))}초, 완주 ${mn(med(hs.map(r => r.end)))}분`);
+}
 if (jsonOut) fs.writeFileSync(jsonOut, JSON.stringify(results, null, 1));
 console.log(fails ? `\n${fails} FAIL` : '\nALL PASS');
 process.exit(fails ? 1 : 0);

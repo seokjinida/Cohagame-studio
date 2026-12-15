@@ -32,8 +32,8 @@ function check(id, name, ok, detail) { if (!ok) fails++; console.log(`${ok ? 'PA
   await H.touch(page, 'touchStart', 195, 420);
   let rip = null; for (let i = 0; i < 60 && !rip; i++) { await sleep(25); const f = await feel(); rip = f.find(x => x.k === 'rip'); }
   const uR = await ui(), fR = await feel(); await shot('e04-rip'); await H.touch(page, 'touchEnd');
-  const ripSnd = rip && fR.find(x => x.k === 'sound:tear' && Math.abs(x.t - rip.t) < 100 && x.t >= rip.t - 1);
-  check('F2a', '띠 찢기: 큰 조각 + 색종이 + 흔들림 + 긴 찢기 소리 + 진동 (100ms 안)', !!rip && !!ripSnd && uR.confetti > 0 && uR.shake > 0.3, rip ? `색종이 ${uR.confetti}, 흔들림 ${uR.shake.toFixed(1)}px` : '찢기 없음');
+  const ripSnd = rip && fR.find(x => x.k === 'sound:rip' && Math.abs(x.t - rip.t) < 100 && x.t >= rip.t - 1), ripVib = rip && fR.find(x => x.k === 'vib' && Math.abs(x.t - rip.t) < 100);
+  check('F2a', '띠 찢기: 일반 파기와 다름 — 큰 조각 25+ · 색종이 · 흔들림 ≥3px(시작 6px) · 전용 소리 · 진동 · "찢!" (100ms 안)', !!rip && !!ripSnd && !!ripVib && uR.scraps >= 25 && uR.confetti >= 15 && uR.shake >= 3 && uR.bubbles.includes('찢!') && uR.ripFx, rip ? `조각 ${uR.scraps}, 색종이 ${uR.confetti}, 흔들림 ${uR.shake.toFixed(1)}px, 방울 ${uR.bubbles.join(' ')}, 찢김 선 ${uR.ripFx}` : '찢기 없음');
   // F2b: find pickup (memory) — put a find right under the tip with magnet on
   await page.evaluate(() => { const S = DDSim; __qa.setLevels({ magnet: 2, width: 2 }); __qa.clearFeel(); __qa.clearFx(); });
   const fid = await page.evaluate(() => { const S = DDSim, s = __qa.state(); const st = S; return null; });
@@ -86,11 +86,19 @@ function check(id, name, ok, detail) { if (!ok) fails++; console.log(`${ok ? 'PA
   check('E6', '마지막 꿈 끝 → 거인이 깨어남(3.2초) → 완료 카드', !!wk && uE.phase === 'end', `phase ${uE.phase}`);
   const b = uE.endBtn; await H.tap(page, b.x + b.w / 2, b.y + b.h / 2); await sleep(300); const sR = await st();
   check('E7', '"다시 꿈꾸기" → 처음부터', sR.phase === 'play' && sR.depth < 1 && sR.lv.power === 0, `depth ${sR.depth.toFixed(1)}`);
-  // E8: save + reload resume
+  // E11 (B-06): after completion a reload shows the completion record, not a silent new game
+  await page.evaluate(() => { __qa.jump(5, 0.9995); }); await hold(600); await sleep(4200);
+  const endFinds = (await st()).finds; await page.evaluate(() => __qa.save());
+  await page.reload(); await page.waitForFunction(() => window.__ddReady === true); await sleep(300); await shot('e16-title-after-done');
+  await H.tap(page, 195, 614); await sleep(700); const uD = await ui(), sD = await st(); await shot('e17-reload-end');
+  check('E11', '완료 뒤 새로 고침 → "완료 기록 보기" → 완료 카드 (새 판 아님)', uD.phase === 'end' && sD.complete && sD.finds === endFinds, `phase ${uD.phase}, 발견물 ${sD.finds}/${endFinds}`);
+  await H.tap(page, uD.endBtn.x + uD.endBtn.w / 2, uD.endBtn.y + uD.endBtn.h / 2); await sleep(300);
+  // E8: save + reload resume (B-01: finds count survives)
+  await page.evaluate(() => { __qa.setLevels({ magnet: 2, width: 2 }); __qa.jump(0, 0.05); __qa.setTimeScale(5); }); await hold(4000); await page.evaluate(() => __qa.setTimeScale(1)); const f0 = (await st()).finds;
   await page.evaluate(() => { __qa.jump(1, 0.3); __qa.setLevels({ power: 2 }); __qa.save(); });
   await page.reload(); await page.waitForFunction(() => window.__ddReady === true); await sleep(300);
   await H.tap(page, 195, 614); await sleep(300); const sL = await st();
-  check('E8', '새로 고침 뒤 이어서 파기', sL.layer === 1 && sL.lv.power === 2 && sL.depth > 150, `꿈 ${sL.layer + 1}, 깊이 ${sL.depth.toFixed(0)}m, 드릴 Lv${sL.lv.power}`);
+  check('E8', '새로 고침 뒤 이어서 파기, 주운 발견물 수 유지(B-01)', sL.layer === 1 && sL.lv.power === 2 && sL.depth > 150 && f0 > 0 && sL.finds === f0, `꿈 ${sL.layer + 1}, 깊이 ${sL.depth.toFixed(0)}m, 드릴 Lv${sL.lv.power}, 발견물 ${f0}→${sL.finds}`);
   check('E9', '외부 요청 0, 콘솔 오류 0', requests.every(u => u.startsWith(H.ORIGIN)) && errors.length === 0, `요청 ${requests.length}개, 오류 ${errors.join(' | ')}`);
   await browser.close();
   // E10: storage blocked

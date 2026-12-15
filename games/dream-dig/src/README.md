@@ -7,13 +7,14 @@
 ## 테스트 (Node 18+, Playwright)
 ```
 cd games/dream-dig/src
-node test/sim.test.js            # 규칙·진행 20시드 (약 3초). --quick = 5시드, --json out.json
+node test/sim.test.js            # 규칙·진행 20시드 + 사람형 봇 P10 (약 4초). --quick = 5시드, --json out.json
+node ../qa/scripts/human.js       # QA 사람형 봇(60% 누르기) 독립 측정
 LIBS=<playwright가 있는 node_modules> node test/e2e.js [outDir]       # 실제 터치 390x844 (약 40초)
 LIBS=... node test/play.js [outDir]       # 실제 터치만으로 1~2번째 꿈 플레이 (TS=3 배속, 약 70초)
 LIBS=... node test/art-shots.js            # art/shots/ 꿈별 스크린샷 (deviceScaleFactor 2)
 ```
 - Playwright는 `LIBS`, `/opt/node-tools/node_modules`, 전역 설치 순서로 찾는다.
-- 테스트 화면 모음: `test/shots/play-touch.jpg`(play.js 실제 터치 11장), `test/shots/feel-e2e.jpg`(e2e 동작 전후 16장).
+- 테스트 화면 모음: `test/shots/play-touch.jpg`(play.js 실제 터치 11장), `test/shots/feel-e2e.jpg`(e2e 동작 전후 18장).
 
 ## QA 훅 (`window.__qa`)
 - `state()`, `ui()`(카드 위치, 파티클 수, 벗겨짐 진행, 구멍 반폭, 드릴 크기, 두더지 수, 자석 반지름, 첫 프레임 지연), `feel()` / `clearFeel()`(소리·진동·연출 시각 기록).
@@ -27,3 +28,4 @@ LIBS=... node test/art-shots.js            # art/shots/ 꿈별 스크린샷 (dev
 | slow-novice | 4~12초 | 2~7초 | 4~12초 | 가장 싼 것 |
 | efficient | 계속 | 없음 | 0.4~0.8초 | 가성비 |
 | idle-only | 안 누름 | - | 45~90초마다 들여다보고 살 수 있는 것 전부 | 가장 싼 것 |
+| 사람형(P10, qa/scripts/human.js) | 3~15초 | 2~8초 | 3~15초 | 가장 싼 것 |
