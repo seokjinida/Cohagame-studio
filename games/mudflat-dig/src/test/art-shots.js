@@ -12,7 +12,10 @@ async function until(page, fn, ms) { const t0 = Date.now(); while (Date.now() - 
 async function tapKind(page, kinds) {
   const p = await page.evaluate(() => __qa.state().p);
   const sp = (await page.evaluate(() => __qa.spots())).filter(s => kinds.includes(s.kind) && s.on && s.sy < 700).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
-  if (sp) await H.tap(page, sp.sx, sp.sy); return sp;
+  if (!sp) return null;
+  await page.evaluate(([x, z]) => __qa.setPos(x, z), [sp.x, sp.z - 0.6]); await sleep(900);   // stand by it: the joystick build digs by itself
+  const q = (await page.evaluate(() => __qa.spots())).find(q => q.id === sp.id); if (q) await H.tap(page, q.sx, q.sy);   // the old tap build needs the tap
+  return sp;
 }
 (async () => {
   const { browser, page, errors } = await H.open({ dpr: 2 });

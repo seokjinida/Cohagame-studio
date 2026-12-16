@@ -31,6 +31,8 @@ async function open(opts = {}) {
 }
 const sessions = new WeakMap();
 async function cdp(page) { if (!sessions.has(page)) sessions.set(page, await page.context().newCDPSession(page)); return sessions.get(page); }
-async function touch(page, type, x, y) { const c = await cdp(page); await c.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] }); }
+async function touch(page, type, x, y) { const c = await cdp(page); await c.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] }); }
+// a drag: press at (x0,y0), move in n steps to (x1,y1) (ms between steps), optionally keep holding
+async function drag(page, x0, y0, x1, y1, n = 6, ms = 16, hold = false) { await touch(page, 'touchStart', x0, y0); for (let i = 1; i <= n; i++) { await touch(page, 'touchMove', x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n); if (ms) await new Promise(r => setTimeout(r, ms)); } if (!hold) await touch(page, 'touchEnd'); }
 async function tap(page, x, y) { await touch(page, 'touchStart', x, y); await touch(page, 'touchEnd'); }
-module.exports = { open, touch, tap, ORIGIN, LIBS };
+module.exports = { open, touch, tap, drag, ORIGIN, LIBS };
