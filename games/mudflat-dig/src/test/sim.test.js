@@ -8,7 +8,9 @@ const jsonOut = process.argv.includes('--json') ? process.argv[process.argv.inde
 let fails = 0; const results = {};
 function check(id, name, ok, detail) { results[id] = { name, ok, detail }; if (!ok) fails++; console.log(`${ok ? 'PASS' : 'FAIL'} [${id}] ${name}${detail ? ' — ' + detail : ''}`); }
 const med = a => { const b = a.slice().sort((x, y) => x - y); return b.length % 2 ? b[b.length >> 1] : (b[b.length / 2 - 1] + b[b.length / 2]) / 2; };
-function stepUntil(st, cond, maxT) { const ev = []; const t0 = st.t; while (!cond(st, ev) && st.t - t0 < (maxT || 30)) { S.step(st, C.dt); ev.push(...st.events); st.events.length = 0; } return ev; }
+function stepUntil(st, cond, maxT, pre) { const ev = []; const t0 = st.t; while (!cond(st, ev) && st.t - t0 < (maxT || 30)) { if (pre) pre(st); S.step(st, C.dt); ev.push(...st.events); st.events.length = 0; } return ev; }
+// the thumb: steer the joystick to a sign and let go next to it (the sim's precise pilot), then keep still until cond
+function goDig(st, s, cond, maxT) { const pl = S.makePilot(false, S.rng(1)); S.aim(pl, s); return stepUntil(st, cond, maxT, x => S.pilotStep(x, pl)); }
 function fresh(seed) { const st = S.create(seed); stepUntil(st, s => s.phase === 'flat', 3); return st; }
 function place(st, kind, x, z) { const s = { id: 9000 + st.spots.length, kind, x, z, prog: 0, st: 'sign', yield: 2, var: 0.3 }; st.spots.push(s); return s; }
 const BD = C.bands;
@@ -27,18 +29,48 @@ check('M0', 'GameMeta 블록이 _common/meta.js와 바이트 단위로 같음', 
 }
 { // R2 tools: a crab rock without a rake is locked; with it the rock is lifted and the crab runs
   const st = fresh(4), g = findGround(st, 'gravel', BD[1] + 1.5, BD[2] - 1.2); st.low = 40; const s = place(st, 'crab', g.x, g.z); st.p.x = g.x; st.p.z = g.z - 1.2;
-  S.tapSpot(st, s.id); const e1 = stepUntil(st, (x, ev) => ev.some(e => e.type === 'locked'), 5);
-  st.lv.rake = 1; S.tapSpot(st, s.id); const e2 = stepUntil(st, (x, ev) => ev.some(e => e.type === 'pop'), 10);
+  const e1 = goDig(st, s, (x, ev) => ev.some(e => e.type === 'locked'), 5);
+  st.lv.rake = 1; st.blocked = {}; const e2 = goDig(st, s, (x, ev) => ev.some(e => e.type === 'pop'), 10);
   const strokes = e2.filter(e => e.type === 'stroke').length;
-  check('R2', '도구가 없으면 표시 앞에서 멈추고(잠김), 도구가 있으면 판다', e1.some(e => e.type === 'locked' && e.tool === 'rake') && e2.some(e => e.type === 'pop' && e.kind === 'crab'), `갈퀴 없음: 잠김, 갈퀴 1단계: 돌 들기 ${strokes}번 → 꽃게 도망`);
+  // a missed crab is not lost: it scuttles back under the same stone, which stays half lifted
+  const e3 = stepUntil(st, (x, ev) => ev.some(e => e.type === 'escape'), 5); const half = s.st === 'sign' && s.prog > 0 && s.prog < S.workOf(s);
+  const e4 = stepUntil(st, (x, ev) => ev.some(e => e.type === 'pop'), 10); const strokes2 = e4.filter(e => e.type === 'stroke').length;
+  check('R2', '도구가 없으면 표시 앞에서 멈추고(잠김), 도구가 있으면 판다. 놓친 꽃게는 같은 돌 밑으로 돌아가 반쯤 들린 채 남는다', e1.some(e => e.type === 'locked' && e.tool === 'rake') && e2.some(e => e.type === 'pop' && e.kind === 'crab') && e3.length && half && strokes2 > 0 && strokes2 < strokes,
+    `갈퀴 없음: 잠김, 갈퀴 1단계: 돌 들기 ${strokes}번 → 꽃게 튀어나옴, 놓친 뒤 다시 ${strokes2}번`);
 }
 { // R3 salt + grab: no salt → message; salt → razor clam pops; grab → catch; miss → it goes back and the sign stays
   const st = fresh(5), g = findGround(st, 'sand', 2, 7); const s = place(st, 'mat', g.x, g.z); st.p.x = g.x; st.p.z = g.z - 1;
-  st.lv.salt = 1; st.salt = 0; S.tapSpot(st, s.id); const e0 = stepUntil(st, (x, ev) => ev.some(e => e.type === 'noSalt'), 5);
-  st.salt = 2; S.tapSpot(st, s.id); const e1 = stepUntil(st, (x, ev) => ev.some(e => e.type === 'pop'), 5); const popT = st.t;
-  const e2 = stepUntil(st, (x, ev) => ev.some(e => e.type === 'escape'), 5); const missOK = s.st === 'sign' && st.salt === 1;
-  S.tapSpot(st, s.id); stepUntil(st, (x, ev) => ev.some(e => e.type === 'pop'), 5); S.grab(st); const got = st.bask.mat;
-  check('R3', '맛조개: 소금이 없으면 안내, 소금을 뿌리면 솟고, 잡으면 바구니에, 놓치면 다시 들어가고 표시는 남는다', e0.length && e1.some(e => e.type === 'salt') && e2.some(e => e.type === 'escape') && missOK && got >= 1, `잡기 시간 ${C.grabWin.mat}s, 놓친 뒤 소금 ${1}개 남음, 잡은 맛조개 ${got}`);
+  st.lv.salt = 1; st.salt = 0; const e0 = goDig(st, s, (x, ev) => ev.some(e => e.type === 'noSalt'), 5);
+  st.salt = 2; st.blocked = {}; const e1 = goDig(st, s, (x, ev) => ev.some(e => e.type === 'pop'), 5); const popT = st.t;
+  const e2 = stepUntil(st, (x, ev) => ev.some(e => e.type === 'escape'), 5); const missOK = s.st === 'sign' && st.salt + (st.act && st.act.type === 'salt' ? 1 : 0) === 2;   // standing still re-salts right away
+  goDig(st, s, (x, ev) => ev.some(e => e.type === 'pop'), 5); S.grab(st); const got = st.bask.mat;
+  check('R3', '맛조개: 소금이 없으면 안내, 서 있으면 소금을 뿌려 솟고, 튕겨 잡으면 바구니에, 놓치면 다시 들어가고 표시와 소금이 남는다', e0.length && e1.some(e => e.type === 'salt') && e2.some(e => e.type === 'escape') && missOK && got >= 1, `잡기 시간 ${C.grabWin.mat}s, 놓친 뒤 소금 ${2}개 그대로, 잡은 맛조개 ${got}`);
+}
+{ // C1 (controls) joystick: pushing moves, letting go next to a sign digs it by itself, moving away stops the dig and keeps the hole
+  const st = fresh(12), g = findGround(st, 'mud', BD[0] + 1.5, BD[1] - 1.5); st.low = 40; const s = place(st, 'bajirak', g.x, g.z); s.yield = 3;
+  st.p.x = g.x; st.p.z = g.z - 3; st.p.face = 0;
+  const z0 = st.p.z; stepUntil(st, () => false, 0.5, x => S.setStick(x, 0, 1)); const moved = st.p.z - z0;
+  st.p.z = g.z - 0.6; const t0 = st.t; const e1 = stepUntil(st, (x, ev) => ev.some(e => e.type === 'digStart'), 3, x => S.setStick(x, 0, 0)); const lag = st.t - t0;
+  stepUntil(st, (x, ev) => ev.filter(e => e.type === 'stroke').length >= 1, 3); const prog = s.prog;
+  const e2 = stepUntil(st, () => false, 0.5, x => S.setStick(x, 1, 0)); const stopped = e2.some(e => e.type === 'digStop') && !st.act && s.prog === prog && s.st === 'sign';
+  const e3 = goDig(st, s, (x, ev) => ev.some(e => e.type === 'catch'), 10); const left = e3.filter(e => e.type === 'stroke').length;
+  const full = Math.ceil(S.workOf(s) / (S.power(st, 'bajirak') / S.hardAt(st, s)) - 1e-9);
+  check('C1', '조이스틱: 밀면 걷고, 표시 옆에서 손을 떼면 저절로 파고, 움직이면 멈추되 판 만큼은 남는다', moved > 1 && e1.some(e => e.type === 'digStart') && lag < 0.1 && stopped && left === full - 2,
+    `0.5초에 ${moved.toFixed(2)}m, 손 떼고 ${(lag * 1000).toFixed(0)}ms 만에 파기 시작, 2번 판 뒤 옆으로 → 멈춤(${(prog / S.workOf(s) * 100).toFixed(0)}% 남음), 돌아와서 ${left}/${full}번 더`);
+}
+{ // C2 the sign that will be dug: the nearest one within reach in front of the player; one behind is not dug
+  const st = fresh(13), g = findGround(st, 'sand', 2, 7); st.low = 40; const a = place(st, 'dongjuk', g.x, g.z + 0.9), b = place(st, 'dongjuk', g.x, g.z - 0.95);
+  st.p.x = g.x; st.p.z = g.z; st.p.face = 0; const t1 = S.targetOf(st); st.p.face = Math.PI; const t2 = S.targetOf(st);
+  st.p.face = Math.PI / 2; const t3 = S.targetOf(st);
+  check('C2', '팔 표시: 손이 닿는 곳(1.15m) 안, 앞쪽에서 가장 가까운 것 하나 (뒤쪽·옆쪽 것은 안 판다)', t1 === a && t2 === b && t3 === null, `앞을 보면 앞 표시 ${t1 === a}, 뒤돌면 뒤 표시 ${t2 === b}, 옆을 보면 ${t3 ? '있음' : '없음'}`);
+}
+{ // C3 (D-016 by feel) stroke rhythm follows the ground: quick in sand, slow and heavy in mud
+  const beats = {}; for (const gname of ['sand', 'bar', 'gravel', 'mud']) beats[gname] = C.ground[gname].beat;
+  const st = fresh(14), gs = findGround(st, 'sand', 2, 7), gm = findGround(st, 'mud', BD[0] + 1.5, BD[1] - 1.5); st.low = 40; st.spots.length = 0;
+  const rhythm = (g, kind) => { const s = place(st, kind, g.x, g.z); s.yield = 3; st.p.x = g.x; st.p.z = g.z - 0.5; st.p.face = 0; st.act = null; const a = stepUntil(st, (x, ev) => ev.filter(e => e.type === 'stroke').length >= 2, 5).filter(e => e.type === 'stroke'); s.st = 'gone'; st.act = null; return a.length > 1 ? a[1].t - a[0].t : 0; };
+  const d1 = rhythm(gs, 'dongjuk'), d2 = rhythm(gm, 'bajirak');
+  check('C3', '호미질 박자가 바닥을 따른다: 모래는 빠르고 가볍게, 펄은 느리고 무겁게 (펄 ≥ 모래 × 1.5)', d1 > 0 && d2 >= d1 * 1.5 && beats.sand < beats.bar && beats.bar < beats.gravel && beats.gravel < beats.mud,
+    `모래 ${d1.toFixed(2)}초, 펄 ${d2.toFixed(2)}초 간격 (설정: 모래 ${beats.sand}, 모래톱 ${beats.bar}, 자갈 ${beats.gravel}, 펄 ${beats.mud})`);
 }
 { // R4 tide: water comes after the still time, sweeps the player to shore, the basket is banked (nothing lost)
   const st = fresh(6); st.p.x = 0; st.p.z = 12; st.bask.bajirak = 5; st.bN = 5; st.wasOut = true;
@@ -47,7 +79,7 @@ check('M0', 'GameMeta 블록이 _common/meta.js와 바이트 단위로 같음', 
 }
 { // R5 basket full
   const st = fresh(7), g = findGround(st, 'sand', 2, 7); const s = place(st, 'dongjuk', g.x, g.z); st.p.x = g.x; st.p.z = g.z - 1; st.bN = S.cap(st); st.bask.dongjuk = st.bN;
-  S.tapSpot(st, s.id); const ev = stepUntil(st, (x, ev) => ev.some(e => e.type === 'full'), 5);
+  const ev = goDig(st, s, (x, ev) => ev.some(e => e.type === 'full'), 5);
   check('R5', '바구니가 가득이면 새로 파지 않고 안내한다', ev.some(e => e.type === 'full') && !ev.some(e => e.type === 'stroke'), `바구니 ${st.bN}/${S.cap(st)}`);
 }
 { // R6 upgrades: buy with the right species only, each level changes its value by ≥ 5% (and the model shows it, see e2e 8)
@@ -62,7 +94,7 @@ check('M0', 'GameMeta 블록이 _common/meta.js와 바이트 단위로 같음', 
 }
 { // R8 granny's order: done → reward straight into the store
   const st = fresh(10); st.order = { kind: 'dongjuk', n: 2, got: 0, done: false, reward: { godung: 1 } }; const g = findGround(st, 'sand', 2, 7); const s = place(st, 'dongjuk', g.x, g.z); st.p.x = g.x; st.p.z = g.z - 1;
-  S.tapSpot(st, s.id); const ev = stepUntil(st, (x, ev) => ev.some(e => e.type === 'catch'), 10);
+  const ev = goDig(st, s, (x, ev) => ev.some(e => e.type === 'catch'), 10);
   check('R8', '할머니 주문을 채우면 보상이 바로 창고에 들어온다', ev.some(e => e.type === 'orderDone') && st.store.godung === 1, `주문 동죽 2 → 고둥 +${st.store.godung}`);
 }
 { // R10 (D-016) the first tide already offers easy-and-cheap vs hard-and-rich: sand clams take fewer strokes than mud clams, and big holes are harder but pay double
@@ -81,7 +113,7 @@ check('M0', 'GameMeta 블록이 _common/meta.js와 바이트 단위로 같음', 
 { // R9 golden clam: only on spring tides, needs hoe 4 and spade 2, ends the game
   const st = S.create(11, { save: { tide: 4, lv: { hoe: 6, spade: 2, boots: 6 }, store: {}, found: {}, t: 0 } }); stepUntil(st, s => s.phase === 'flat', 3);
   const gs = st.spots.find(s => s.kind === 'golden'); const st2 = S.create(11); const none = !st2.spots.some(s => s.kind === 'golden');
-  st.p.x = gs.x; st.p.z = gs.z - 1; S.tapSpot(st, gs.id); stepUntil(st, s => s.complete, 20);
+  st.p.x = gs.x; st.p.z = gs.z - 1; goDig(st, gs, s => s.complete, 20);
   check('R9', '황금 백합은 사리에만 드러나고, 호미 7단계·가래 2단계·장화 7단계로 캐면 끝난다', !!gs && none && st.complete, `사리 ${st.tide}물 위치 z=${gs && gs.z}, 1물에는 없음, 완료 ${st.complete}`);
 }
 
@@ -92,9 +124,9 @@ for (const prof of ['smart', 'naive']) {
   for (let s = 1; s <= N; s++) {
     const st = S.create(s), bot = S.makeBot(prof, s); const reach = []; let firstMin = null;
     while (!st.complete && st.t < 2400) {
-      const before = st.act;
+      const before = bot.pl.tgt;
       S.botStep(st, bot);
-      if (st.act && st.act !== before && st.act.spot && st.phase === 'flat') { const ks = new Set(); for (const q of st.spots) if (q.st === 'sign' && Math.hypot(q.x - st.p.x, q.z - st.p.z) < 12 && S.needOK(st, q.kind) && q.z < S.waterZ(st) - 1 && !(C.kinds[q.kind].salt && st.salt <= 0)) ks.add(q.kind); reach.push(ks.size); }
+      if (bot.pl.tgt && bot.pl.tgt !== before && bot.pl.tgt.id != null && st.phase === 'flat') { const ks = new Set(); for (const q of st.spots) if (q.st === 'sign' && Math.hypot(q.x - st.p.x, q.z - st.p.z) < 12 && S.needOK(st, q.kind) && q.z < S.waterZ(st) - 1 && !(C.kinds[q.kind].salt && st.salt <= 0)) ks.add(q.kind); reach.push(ks.size); }
       S.step(st, C.dt);
       if (firstMin == null && st.t >= 60) firstMin = Object.keys(st.found).length;
       st.events.length = 0;

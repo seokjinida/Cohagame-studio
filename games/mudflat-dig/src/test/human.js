@@ -8,8 +8,10 @@
 //    needs (q = 0.55, +0.05 per tide up to 0.8 = learning), with 0.5 it also counts the granny's order species,
 //    otherwise it taps the nearest known sign (or one of the 3 nearest).
 //    When no needed sign is on screen, the game's edge arrow points at the nearest one; it follows it with probability q.
-//  - Reaction delays: 0.6–1.6 s between actions. While digging it rapid-taps on 40% of digs (3 taps/s).
-//  - Grab ("잡아!"): reacts in 0.5–1.3 s, fumbles 8%.
+//  - Reaction delays: 0.6–1.6 s between actions.
+//  - Joystick (the sim's pilot, human mode): aims up to ~±20° off and re-aims every 0.4–0.9 s, eases off near the sign,
+//    lets go 0.08–0.3 s late (overshoot) and re-aims when nothing starts; digging starts by itself while standing still.
+//  - Grab (flick when it pops): reacts in 0.5–1.3 s, fumbles 8% (a miss only costs time).
 //  - Tide: goes home when the basket is full (after 1 s), when the warning shows (reacts in 1–2.5 s), but ignores the
 //    warning 25% of the time and gets swept. Goes out again only if ≥ 8 m of flat is left.
 //  - Stall: reads 8 s on the first two visits, then 4–6 s, +1.5 s per purchase. Buys the goal tool when it can,
@@ -23,7 +25,7 @@ const N = +(process.argv[2] || 20), OUT = process.argv[3], FIRST = +(process.env
 const hyp = Math.hypot;
 function runHuman(seed) {
   const st = S.create(seed), R = S.rng(seed * 7919 + 5), rr = (a, b) => a + R() * (b - a);
-  const know = {}, lockKnown = {}; let wait = 8, visits = 0, shopT = -1, popT = null, popMiss = false, tapMode = false, nextTap = 0, homeAt = null, ignoreWarn = false, warnSeen = false;
+  const know = {}, lockKnown = {}; const pl = S.makePilot(true, S.rng(seed * 131 + 9)); let wait = 8, visits = 0, shopT = -1, popT = null, popMiss = false, homeAt = null, ignoreWarn = false, warnSeen = false;
   const marks = [0], log = []; let orderTide = -1;
   const mark = (t, what) => { marks.push(t); if (process.env.VERBOSE) log.push(Math.round(t) + ' ' + what); };
   const visible = s => { const dz = s.z - st.p.z; return dz < 15 && dz > -5 && Math.abs(s.x - st.p.x * 0.75) < 7.5; };
@@ -41,14 +43,13 @@ function runHuman(seed) {
       if (st.pop) { if (popT == null) { popT = t + rr(0.5, 1.3); popMiss = R() < 0.08; } if (t >= popT) { if (!popMiss) S.grab(st); popT = null; } }
       else { popT = null;
         const a = st.act;
-        if (a && a.type === 'dig') { if (tapMode && t >= nextTap) { S.bonus(st); nextTap = t + 1 / 3; } }
-        else if (!st.swept && !(a && (a.type === 'salt' || a.type === 'pick')) && !(a && a.type === 'walk' && (a.spot || a.home)) && t >= wait) {
+        if (!a && !st.swept && !pl.tgt && t >= wait) {
           const wz = S.waterZ(st), out = st.p.z >= 0;
           const warn = out && st.tt > C.tide.still - 1 && wz - st.p.z < C.tide.warn;
           if (warn && !warnSeen) { warnSeen = true; ignoreWarn = R() < 0.25; homeAt = t + rr(1, 2.5); }
           if (!warn) warnSeen = false;
           if (out && st.bN >= S.cap(st)) { if (homeAt == null) homeAt = t + 1; }
-          if (homeAt != null && t >= homeAt && (!ignoreWarn || st.bN >= S.cap(st))) { S.goShore(st); homeAt = null; wait = t + 0.3; }
+          if (homeAt != null && t >= homeAt && (!ignoreWarn || st.bN >= S.cap(st))) { S.aim(pl, null); S.goShore(st); homeAt = null; wait = t + 0.3; }
           else if (homeAt == null || ignoreWarn) {
             wait = t + rr(0.6, 1.6);
             const g = S.goal(st), need = g.id === 'golden' ? {} : S.missing(st, g.id, true), q = Math.min(0.8, 0.55 + 0.05 * (st.tide - 1));
@@ -67,17 +68,21 @@ function runHuman(seed) {
               else if (r < q && arrow()) pick = arrow();   // follows the edge arrow to the nearest needed sign off screen
               else { const k = near(cand.filter(s => know[s.kind] || unknown.length === cand.length)); pick = k.length ? k[Math.floor(R() * Math.min(3, k.length))] : null; }
             }
-            if (pick) S.tapSpot(st, pick.id);
+            if (pick) S.aim(pl, pick);
             else if (out && (st.bN > 0 || wz - st.p.z < 8)) S.goShore(st);
-            else if (wz - st.p.z > 8) S.tapGround(st, st.p.x + rr(-3, 3), Math.min(wz - 3, st.p.z + 8));
+            else if (wz - st.p.z > 8) S.aim(pl, { x: st.p.x + rr(-3, 3), z: Math.min(wz - 3, st.p.z + 8) });
             else if (!out) { /* waiting on the beach for nothing: go to the stall */ S.goShore(st); }
           }
         }
       }
     }
+    if (st.phase === 'flat') {
+      // a warning while the thumb is still on the stick: let go and head home (same reaction as above)
+      if (pl.tgt && st.p.z >= 0 && homeAt != null && t >= homeAt && (!ignoreWarn || st.bN >= S.cap(st))) { S.aim(pl, null); S.goShore(st); homeAt = null; }
+      S.pilotStep(st, pl);
+    }
     S.step(st, C.dt);
     for (const e of st.events) {
-      if (e.type === 'digStart') { tapMode = R() < 0.4; nextTap = st.t + 0.5; }
       if (e.type === 'catch') { if (e.first) mark(st.t, 'new ' + e.kind); know[e.kind] = true; }
       if (e.type === 'locked') lockKnown[e.kind] = true;
       if (e.type === 'buy') mark(st.t, 'buy ' + e.id + e.lvl);

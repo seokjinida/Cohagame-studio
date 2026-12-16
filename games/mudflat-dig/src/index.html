@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>물때 갯벌</title>
-<meta name="claude:search" content="물때 갯벌은 썰물에 드러난 서해 갯벌에서 조개를 캐는 3D 디깅 게임입니다. 쌍구멍은 바지락, 옴폭 패인 자리는 동죽, 열쇠구멍에는 소금을 뿌려 맛조개를 뽑고, 자갈밭에서는 고둥과 꽃게, 깊은 펄에서는 낙지를 잡습니다. 물이 들어오면 뭍으로 돌아와 잡은 것으로 호미, 장화, 바구니, 소금통, 갈퀴, 가래를 바꾸고, 사리 물때에 가장 먼 모래톱의 황금 백합을 캐면 끝납니다. 한 손가락 탭으로 약 10분 동안 플레이합니다.">
+<meta name="claude:search" content="물때 갯벌은 썰물에 드러난 서해 갯벌에서 조개를 캐는 3D 디깅 게임입니다. 쌍구멍은 바지락, 옴폭 패인 자리는 동죽, 열쇠구멍에는 소금을 뿌려 맛조개를 뽑고, 자갈밭에서는 고둥과 꽃게, 깊은 펄에서는 낙지를 잡습니다. 물이 들어오면 뭍으로 돌아와 잡은 것으로 호미, 장화, 바구니, 소금통, 갈퀴, 가래를 바꾸고, 사리 물때에 가장 먼 모래톱의 황금 백합을 캐면 끝납니다. 한 손가락으로 끌어 걷고, 멈춰 서면 저절로 캐며, 약 10분 동안 플레이합니다.">
 <meta name="theme-color" content="#3B3550">
 <style>
 :root{--glass:linear-gradient(180deg,rgba(52,44,70,.84),rgba(28,24,40,.84));--gline:1px solid rgba(255,235,210,.18);--gshadow:0 3px 10px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.14);--ink:#2E2620;--gold:#F4B740;--sun:#FF9F5A;--sea:#4E8C93;--paper:#FFF8EC;--danger:#E2483D;--mud:#5A4838;
@@ -100,13 +100,29 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #banner small{display:block;font-size:16px;text-shadow:0 2px 0 rgba(0,0,0,.5)}
 #grab{position:absolute;left:0;top:0;z-index:6;pointer-events:none}
 #grab .ring{position:absolute;left:-60px;top:-60px;width:120px;height:120px;border-radius:50%;border:5px solid #FFE07A;box-shadow:0 0 14px rgba(255,220,120,.8)}
-#grab .core{position:absolute;left:-36px;top:-36px;width:72px;height:72px;border-radius:50%;border:3px dashed rgba(255,255,255,.9)}
-#grab .lab{position:absolute;left:-60px;width:120px;top:-96px;text-align:center;font-size:26px;color:#fff;text-shadow:0 3px 0 #B5401D,0 0 10px rgba(0,0,0,.4)}
+#grab .core{display:none}
+#grab .lab{position:absolute;left:-100px;width:200px;top:-94px;text-align:center;font-size:22px;white-space:nowrap;color:#fff;text-shadow:0 3px 0 #B5401D,0 0 10px rgba(0,0,0,.4)}
 #arrow{position:absolute;left:0;top:0;z-index:4;pointer-events:none;width:0;height:0}
 #arrow .ar{position:absolute;left:-23px;top:-23px;width:46px;height:46px;border-radius:50%;background:rgba(255,250,240,.92);border:2.5px solid var(--gold);box-shadow:0 2px 6px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center}
 #arrow .ar .ic{width:30px;height:30px}
 #arrow .pt{position:absolute;left:-9px;top:-38px;width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:14px solid var(--gold);transform-origin:9px 38px}
 #tapfx{position:absolute;left:0;top:0;pointer-events:none;z-index:4}
+#joy{position:absolute;left:0;top:0;width:0;height:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .25s}
+#joy.on{opacity:1;transition:none}
+#joy .bs{position:absolute;left:-56px;top:-56px;width:112px;height:112px;border-radius:50%;border:2.5px solid rgba(255,255,255,.55);background:radial-gradient(rgba(255,255,255,.05),rgba(255,255,255,.16));box-shadow:0 0 0 1px rgba(60,40,20,.12),0 2px 10px rgba(0,0,0,.12)}
+#joy .kn{position:absolute;left:-24px;top:-24px;width:48px;height:48px;border-radius:50%;background:rgba(255,250,240,.82);border:2px solid rgba(255,255,255,.95);box-shadow:0 2px 6px rgba(0,0,0,.25)}
+#joy.go .kn{background:#FFE9A8;border-color:#fff}
+button.down{transform:translateY(3px);filter:brightness(.95)}
+#flick{position:absolute;left:50%;bottom:calc(var(--sab) + 120px);width:0;height:0;z-index:6;pointer-events:none}
+#flick .fa{position:absolute;left:-46px;top:-150px;width:92px;height:150px;animation:fup 0.9s ease-in infinite}
+#flick .fa:before{content:'';position:absolute;left:28px;top:44px;width:36px;height:100px;border-radius:18px;background:linear-gradient(rgba(255,240,180,.95),rgba(255,224,122,0))}
+#flick .fa:after{content:'';position:absolute;left:0;top:0;width:0;height:0;border-left:46px solid transparent;border-right:46px solid transparent;border-bottom:54px solid #FFE07A;filter:drop-shadow(0 3px 0 #B5701D)}
+#flick.any .fa{animation:fany 0.9s ease-in-out infinite alternate;transform-origin:46px 120px}
+#flick .fl{position:absolute;left:-150px;width:300px;top:12px;text-align:center;font-size:19px;color:#fff;text-shadow:0 2px 0 #B5401D,0 0 8px rgba(0,0,0,.45);word-break:keep-all}
+#flick.small .fa{transform:scale(.55);top:-110px}#flick.small .fl{display:none}
+#flick.small.any .fa{animation:none}
+@keyframes fup{0%{transform:translateY(40px);opacity:0}25%{opacity:1}100%{transform:translateY(-30px);opacity:0}}
+@keyframes fany{0%{transform:rotate(-55deg)}100%{transform:rotate(55deg)}}
 .tr{position:absolute;left:-22px;top:-22px;width:44px;height:44px;border-radius:50%;border:3px solid rgba(255,255,255,.9);animation:tr .4s ease-out forwards}
 @keyframes tr{from{transform:scale(.3);opacity:1}to{transform:scale(1.3);opacity:0}}
 #vign{position:absolute;inset:0;pointer-events:none;z-index:3;opacity:0;box-shadow:inset 0 0 80px 24px rgba(60,140,170,.85);transition:opacity .3s}
@@ -200,6 +216,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
     <div id="goal"></div>
     <button id="home">뭍으로<small>바구니 비우기</small></button>
   </div>
+  <div id="joy"><div class="bs"></div><div class="kn"></div></div>
+  <div id="flick" class="hidden"><div class="fa"></div><div class="fl"></div></div>
   <div id="grab" class="hidden"><div class="core"></div><div class="ring"></div><div class="lab">잡아!</div></div>
   <div id="tip" class="hidden"></div>
   <div id="toasts"></div>
@@ -376,16 +394,18 @@ const CFG = {
   x0: -9, x1: 9,
   start: { x: 0, z: -1.6 },
   shoreIn: -0.4,              // crossing below this z (coming from the flat) opens the stall
-  strokeInt: 0.42, tapMin: 0.14,
-  arrive: 0.7,
+  // one-thumb controls: a floating joystick moves the player; standing still at a sign digs it
+  stick: { dead: 0.18 },      // joystick magnitude below this = standing still
+  reach: 1.15, front: 1.4,    // a sign within reach (m) and within ±80° of where the player faces is dug (always if closer than 0.55 m)
+  near: 0.55,
   tide: { low: [13, 18, 22.5, 27], still: 19, speed: 0.9, warn: 4, recede: 1.5, sariFrom: 4 },
   sweptSpeed: 2.2,
   ground: {
-    shore: { name: '모래사장', hard: 1, walk: 1 },
-    sand: { name: '모래', hard: 1.0, walk: 1 },
-    mud: { name: '펄', hard: 1.3, walk: -1 },       // -1: boots table
-    gravel: { name: '자갈', hard: 1.5, walk: 0.85 },
-    bar: { name: '모래톱', hard: 1.4, walk: 1 },
+    shore: { name: '모래사장', hard: 1, walk: 1, beat: 0.4 },
+    sand: { name: '모래', hard: 1.0, walk: 1, beat: 0.27 },
+    mud: { name: '펄', hard: 1.3, walk: -1, beat: 0.47 },       // -1: boots table
+    gravel: { name: '자갈', hard: 1.5, walk: 0.85, beat: 0.4 },
+    bar: { name: '모래톱', hard: 1.4, walk: 1, beat: 0.33 },
   },
   species: ['dongjuk', 'bajirak', 'mat', 'godung', 'crab', 'gul', 'nakji', 'baekhap'],
   kinds: {
@@ -402,12 +422,12 @@ const CFG = {
   bands: [5.25, 12.75, 21.4],      // sand | mud | gravel (left) & deep mud (right) | sandbar
   golden: { x: 0, z: 25 },
   big: { kinds: ['dongjuk', 'bajirak'], p: 0.28, work: 1.8, yield: 2 },   // "큰 숨구멍": harder to dig, twice the catch
-  saltTime: 0.6, grabWin: { mat: 2.2, crab: 2.0 },
+  saltTime: 0.6, grabWin: { mat: 3.2, crab: 3.0 },   // flick window; a miss costs nothing but time (salt back, crab back under its stone)
   up: {   // every level is a real step (salt per tide, hoe power, basket size, boots speed); costs ask for two materials
     salt: { name: '소금통', base: 0, values: [0, 2, 4, 5, 6, 8, 9, 11, 12], costs: [{ dongjuk: 4, bajirak: 3 }, { dongjuk: 4, bajirak: 3 }, { mat: 3, dongjuk: 5 }, { mat: 3, dongjuk: 5 }, { godung: 4, mat: 4 }, { godung: 4, mat: 4 }, { crab: 1, mat: 4 }, { crab: 1, mat: 4 }] },
     hoe: { name: '호미', base: 1, values: [1, 1.175, 1.35, 1.575, 1.8, 2.1, 2.4], costs: [{ bajirak: 10, dongjuk: 8 }, { bajirak: 10, dongjuk: 8 }, { mat: 6, godung: 4 }, { mat: 6, godung: 4 }, { baekhap: 3, gul: 7 }, { baekhap: 3, gul: 7 }] },
     basket: { name: '바구니', base: 1, values: [15, 17, 19, 22, 24, 27, 30, 34, 38], costs: [{ dongjuk: 2 }, { dongjuk: 2 }, { bajirak: 3, dongjuk: 1 }, { bajirak: 3, dongjuk: 1 }, { godung: 2, bajirak: 2 }, { godung: 2, bajirak: 2 }, { gul: 2, mat: 2 }, { gul: 2, mat: 2 }] },
-    boots: { name: '장화', base: 1, values: [0.65, 0.69, 0.73, 0.77, 0.81, 0.855, 0.9, 0.95, 1.0], speed: [3.8, 3.85, 3.9, 3.97, 4.05, 4.13, 4.2, 4.3, 4.4], costs: [{ bajirak: 6 }, { bajirak: 6 }, { dongjuk: 6, bajirak: 4 }, { dongjuk: 6, bajirak: 4 }, { godung: 5, bajirak: 6 }, { godung: 5, bajirak: 6 }, { nakji: 1, gul: 3 }, { nakji: 1, gul: 3 }] },
+    boots: { name: '장화', base: 1, values: [0.65, 0.69, 0.73, 0.77, 0.81, 0.855, 0.9, 0.95, 1.0], speed: [4.26, 4.31, 4.37, 4.45, 4.54, 4.63, 4.7, 4.82, 4.93], costs: [{ bajirak: 6 }, { bajirak: 6 }, { dongjuk: 6, bajirak: 4 }, { dongjuk: 6, bajirak: 4 }, { godung: 5, bajirak: 6 }, { godung: 5, bajirak: 6 }, { nakji: 1, gul: 3 }, { nakji: 1, gul: 3 }] },
     rake: { name: '갈퀴', base: 0, values: [0, 1, 1.6], costs: [{ godung: 7, dongjuk: 8 }, { crab: 4, godung: 8 }] },
     jose: { name: '조새', base: 0, values: [0, 1, 1.6], costs: [{ crab: 3, godung: 13 }, { gul: 16, baekhap: 3 }] },
     spade: { name: '가래', base: 0, values: [0, 1, 1.6], costs: [{ gul: 5, bajirak: 9 }, { nakji: 2, mat: 4 }] },
@@ -446,7 +466,7 @@ function create(seed, opt) {
   const st = {
     seed, R: rng(seed), map: makeMap(seed), t: 0, tide: 0, tt: 0, low: 0, maxLow: 0,
     phase: 'flat', ebb: 0, tideOver: false,
-    p: { x: CFG.start.x, z: CFG.start.z, face: 0 }, act: null, pop: null, swept: false, wasOut: false,
+    p: { x: CFG.start.x, z: CFG.start.z, face: 0 }, act: null, pop: null, swept: false, wasOut: false, stick: { x: 0, z: 0, m: 0 }, blocked: {},
     store: {}, bask: {}, bN: 0, salt: 0, lv: { salt: 0, hoe: 0, basket: 0, boots: 0, rake: 0, jose: 0, spade: 0 },
     found: {}, spots: [], order: null, nextId: 1, lastStroke: -9, complete: false, endT: 0,
     events: [], affordable: {}, met: {},
@@ -527,26 +547,31 @@ function levelLabel(id, lvl) { return CFG.up[id].base + lvl; }   // hoe/basket/b
 
 // ---------------- actions (UI and bots call these) ----------------
 function busy(st) { return st.phase !== 'flat' || st.swept || st.pop || (st.act && st.act.type !== 'walk'); }
-function tapSpot(st, id, pt) {
-  if (st.phase !== 'flat' || st.swept || st.complete) return 'no';
-  if (st.pop) { grab(st, pt); return 'grab'; }
-  const s = st.spots.find(q => q.id === id && q.st === 'sign'); if (!s) return 'no';
-  if (st.act && st.act.type !== 'walk') { if (st.act.spot === s) { bonus(st, pt); return 'bonus'; } }
-  st.act = { type: 'walk', tx: s.x, tz: s.z, spot: s }; ev(st, 'order', { id: s.id, kind: s.kind, pt }); return 'ok';
+function setStick(st, x, z, pt) {
+  // joystick in world units: (x, z) direction scaled by how far the thumb is pulled (0..1)
+  const m = Math.min(1, hyp(x, z)); if (pt != null) st.stick.pt = pt;
+  if (m < CFG.stick.dead) { st.stick.m = 0; return; }
+  st.stick.x = x / hyp(x, z); st.stick.z = z / hyp(x, z); st.stick.m = m;
 }
-function tapGround(st, x, z, pt) {
-  if (st.phase !== 'flat' || st.swept || st.complete) return 'no';
-  if (st.pop) { grab(st, pt); return 'grab'; }
-  if (st.act && st.act.type !== 'walk') { bonus(st, pt); return 'bonus'; }
-  st.act = { type: 'walk', tx: clamp(x, CFG.x0, CFG.x1), tz: clamp(z, -2.5, 47), spot: null }; ev(st, 'move', { x, z, pt }); return 'ok';
+function targetOf(st) {
+  // the sign that standing still here would dig: nearest within reach, in front of the player
+  if (st.phase !== 'flat' || st.swept) return null;
+  let best = null, bd = 1e9;
+  for (const s of st.spots) {
+    if (s.st !== 'sign') continue;
+    const dx = s.x - st.p.x, dz = s.z - st.p.z, d = hyp(dx, dz); if (d > CFG.reach || d >= bd) continue;
+    if (d > CFG.near) { let da = Math.atan2(dx, dz) - st.p.face; da = Math.atan2(Math.sin(da), Math.cos(da)); if (Math.abs(da) > CFG.front) continue; }
+    best = s; bd = d;
+  }
+  return best;
+}
+function settle(st, pt) {   // pt: the input time when called right on the thumb lifting (feel latency)
+  // standing still (thumb lifted, or resting on the stick's centre): dig the sign in front, if any
+  if (st.phase !== 'flat' || st.act || st.swept || st.pop || st.stick.m > 0 || st.p.z < -0.3) return null;
+  const s = targetOf(st); if (s && !st.blocked[s.id]) begin(st, s, pt); return s;
 }
 function goShore(st, pt) { if (st.phase !== 'flat' || st.complete) return 'no'; if (st.pop) return 'no'; if (st.p.z < 0 && !st.swept) { ev(st, 'goShore', { pt }); enterShop(st); return 'ok'; }   // already on the beach: open the stall
   st.act = { type: 'walk', tx: st.p.x * 0.5, tz: -1.8, spot: null, home: true }; ev(st, 'goShore', { pt }); return 'ok'; }
-function bonus(st, pt) {
-  const a = st.act; if (!a || a.type !== 'dig') return false;
-  if (st.t - st.lastStroke < CFG.tapMin) return false;
-  stroke(st, true, pt); return true;
-}
 function grab(st, pt) {
   const p = st.pop; if (!p) return false;
   st.pop = null; const s = p.spot;
@@ -565,9 +590,10 @@ function leaveShop(st) { if (st.phase !== 'shop' || st.tideOver) return false; s
 function nextTide(st) { if (st.phase !== 'shop' || st.complete) return false; startTide(st, false); return true; }
 
 // ---------------- simulation step ----------------
+function beatOf(st, s) { return CFG.ground[groundAt(st.map, s.x, s.z)].beat; }   // sand: quick light strokes, mud: slow heavy ones
 function stroke(st, isBonus, pt) {
   const a = st.act, s = a.spot, K = CFG.kinds[s.kind];
-  st.lastStroke = st.t; a.next = st.t + CFG.strokeInt; st.stats.strokes++;
+  a.next = st.t + beatOf(st, s); st.stats.strokes++;
   s.prog += power(st, s.kind) / hardAt(st, s);
   const done = s.prog >= workOf(s) - 1e-9;
   ev(st, 'stroke', { id: s.id, kind: s.kind, ground: groundAt(st.map, s.x, s.z), k: Math.min(1, s.prog / workOf(s)), bonus: !!isBonus, pt });
@@ -620,7 +646,9 @@ function step(st, dt) {
   // pop window
   if (st.pop && st.t > st.pop.until) {
     const s = st.pop.spot; st.pop = null; st.stats.missed++;
-    if (s.kind === 'crab') { s.st = 'gone'; ev(st, 'escape', { id: s.id, kind: s.kind }); } else { s.st = 'sign'; ev(st, 'escape', { id: s.id, kind: s.kind }); }
+    // a miss only costs time: the razor clam goes back down (salt returned), the crab scuttles back under its stone (half lifted)
+    if (s.kind === 'crab') s.prog = workOf(s) * 0.5; else st.salt++;
+    s.st = 'sign'; ev(st, 'escape', { id: s.id, kind: s.kind });
   }
   // water: warn and sweep
   if (p.z >= 0) {
@@ -629,20 +657,28 @@ function step(st, dt) {
     if (gap < CFG.tide.warn && !st.warned && st.tt > CFG.tide.still - 1) { st.warned = true; ev(st, 'warn'); }
     if (gap > CFG.tide.warn + 1) st.warned = false;
     if (gap < 0.3 && !st.swept) {
-      st.swept = true; st.stats.swept++; if (st.pop) { const s = st.pop.spot; s.st = s.kind === 'crab' ? 'gone' : 'sign'; st.pop = null; }
+      st.swept = true; st.stats.swept++; if (st.pop) { const s = st.pop.spot; s.st = 'sign'; if (s.kind === 'crab') s.prog = workOf(s) * 0.5; else st.salt++; st.pop = null; }
       st.act = { type: 'walk', tx: p.x * 0.6, tz: -1.8, home: true, spot: null }; ev(st, 'swept');
     }
   }
   // spots under water vanish (fade on screen)
   for (const s of st.spots) if (s.st === 'sign' && s.z > wz + 0.2) { s.st = 'gone'; s.drown = true; }
+  // joystick: moving cancels whatever the player was doing (progress on the hole stays), standing still digs the sign in front
+  if (st.stick.m > 0 && !st.swept && !st.pop) {
+    const a0 = st.act;
+    if (a0) { if (a0.type === 'salt') st.salt++; if (a0.type !== 'walk') ev(st, 'digStop', { id: a0.spot && a0.spot.id }); st.act = null; }
+    const v = speedAt(st, p.x, p.z) * st.stick.m;
+    p.x = clamp(p.x + st.stick.x * v * dt, CFG.x0, CFG.x1); p.z = clamp(p.z + st.stick.z * v * dt, -2.6, 47); p.face = Math.atan2(st.stick.x, st.stick.z);
+    st.blocked = {};
+  } else settle(st);
   const a = st.act;
   if (a && a.type === 'walk') {
     if (a.spot && a.spot.st !== 'sign') { st.act = null; }
     else {
-      const dx = a.tx - p.x, dz = a.tz - p.z, d = hyp(dx, dz), stop = a.spot ? CFG.arrive : 0.05;
+      const dx = a.tx - p.x, dz = a.tz - p.z, d = hyp(dx, dz), stop = 0.05;
       const v = st.swept ? CFG.sweptSpeed : speedAt(st, p.x, p.z);
       if (d > stop) { const m = Math.min(v * dt, d - stop * 0.98); p.x += dx / d * m; p.z += dz / d * m; p.face = Math.atan2(dx, dz); }
-      else arrive(st, a);
+      else st.act = null;
     }
   } else if (a && a.type === 'dig') {
     if (st.t >= a.next) stroke(st, false);
@@ -653,20 +689,19 @@ function step(st, dt) {
   }
   if (p.z < CFG.shoreIn && (st.wasOut || st.tideOver) && !st.pop) enterShop(st);
 }
-function arrive(st, a) {
-  const s = a.spot; st.act = null;
-  if (!s) { return; }
+function begin(st, s, pt) {
+  // standing still at a sign: dig it (or say why not, once, until the player moves)
   const K = CFG.kinds[s.kind];
   st.p.face = Math.atan2(s.x - st.p.x, s.z - st.p.z);
-  if (!needOK(st, s.kind)) { const n = K.need, id = Object.keys(n).find(k => st.lv[k] < n[k]); ev(st, 'locked', { id: s.id, kind: s.kind, tool: id, lvl: n[id] }); return; }
-  if (st.bN >= cap(st)) { ev(st, 'full', { arrive: true }); return; }
+  if (!needOK(st, s.kind)) { st.blocked[s.id] = true; const n = K.need, id = Object.keys(n).find(k => st.lv[k] < n[k]); ev(st, 'locked', { id: s.id, kind: s.kind, tool: id, lvl: n[id], pt }); return; }
+  if (st.bN >= cap(st)) { st.blocked[s.id] = true; ev(st, 'full', { arrive: true, pt }); return; }
   if (K.salt) {
-    if (st.salt <= 0) { ev(st, 'noSalt', { id: s.id }); return; }
-    st.salt--; st.act = { type: 'salt', spot: s, until: st.t + CFG.saltTime }; ev(st, 'salt', { id: s.id }); return;
+    if (st.salt <= 0) { st.blocked[s.id] = true; ev(st, 'noSalt', { id: s.id, pt }); return; }
+    st.salt--; st.act = { type: 'salt', spot: s, until: st.t + CFG.saltTime }; ev(st, 'salt', { id: s.id, pt }); return;
   }
-  if (K.pick) { st.act = { type: 'pick', spot: s, until: st.t + K.pick }; ev(st, 'pick', { id: s.id, kind: s.kind }); return; }
-  st.act = { type: 'dig', spot: s, next: st.t }; ev(st, 'digStart', { id: s.id, kind: s.kind });
-  stroke(st, false);
+  if (K.pick) { st.act = { type: 'pick', spot: s, until: st.t + K.pick }; ev(st, 'pick', { id: s.id, kind: s.kind, pt }); return; }
+  st.act = { type: 'dig', spot: s, next: st.t }; ev(st, 'digStart', { id: s.id, kind: s.kind, pt });
+  stroke(st, false, pt);
 }
 
 // ---------------- save ----------------
@@ -685,9 +720,10 @@ function applySave(st, d) {
 // profile: smart (targets what the next tool needs), naive (always the nearest sign), human (D-013: delays, misreads, misses)
 function makeBot(profile, seed) {
   const H = profile === 'human';
-  return { profile, R: rng(seed * 31 + 17), wait: H ? 8 : 0.5, shopVisits: 0, knowLocked: {}, shopT: -1, lastTap: 0,
+  const R = rng(seed * 31 + 17);
+  return { profile, R, pl: makePilot(H, R), wait: H ? 8 : 0.5, shopVisits: 0, knowLocked: {}, shopT: -1,
     pSmart: H ? 0.6 : profile === 'smart' ? 1 : 0, react: H ? [0.45, 1.1] : [0.35, 0.6], miss: H ? 0.1 : 0.03,
-    think: H ? [0.5, 1.4] : [0.25, 0.5], tapRate: 0.3, view: 13, lateWarn: H ? 0.3 : 0 };
+    think: H ? [0.5, 1.4] : [0.25, 0.5], view: 13, lateWarn: H ? 0.3 : 0 };
 }
 function valueWeights(st) {
   // what the next must-have tool needs counts most, then any other upgrade's next cost
@@ -701,7 +737,7 @@ function valueWeights(st) {
 function estTime(st, s) {
   const d = hyp(s.x - st.p.x, s.z - st.p.z), v = speedAt(st, (s.x + st.p.x) / 2, (s.z + st.p.z) / 2);
   const K = CFG.kinds[s.kind];
-  const work = K.salt ? CFG.saltTime + 1 : K.pick ? K.pick : strokesFor(st, s) * CFG.strokeInt * 0.8 + (K.grab ? 1 : 0);
+  const work = K.salt ? CFG.saltTime + 1 : K.pick ? K.pick : strokesFor(st, s) * beatOf(st, s) + (K.grab ? 1 : 0);
   return d / v + work + 0.6;
 }
 function candidates(st, bot) {
@@ -720,6 +756,9 @@ function candidates(st, bot) {
 }
 function botStep(st, bot) {
   if (st.complete) return;
+  botDecide(st, bot); if (st.phase === 'flat') pilotStep(st, bot.pl);
+}
+function botDecide(st, bot) {
   if (st.phase === 'ebb') return;
   const R = bot.R, rr = (a) => a[0] + R() * (a[1] - a[0]);
   if (st.phase === 'shop') {
@@ -750,32 +789,31 @@ function botStep(st, bot) {
   } else bot.popT = null;
   if (st.swept) return;
   const a = st.act;
-  if (a && a.type === 'dig') { if (st.t - bot.lastTap > CFG.strokeInt && R() < bot.tapRate * CFG.dt / CFG.strokeInt * 3) { bonus(st); bot.lastTap = st.t; } return; }
-  if (a && (a.type === 'salt' || a.type === 'pick')) return;
+  if (a) return;   // digging (auto), salting, picking or walking home
   if (st.events.some(e => e.type === 'locked')) { const e = st.events.find(e => e.type === 'locked'); bot.knowLocked[e.kind] = true; }
-  if (a && a.type === 'walk') { if (!a.spot && !a.home && hyp(a.tx - st.p.x, a.tz - st.p.z) > 0.2) return; if (a.spot || a.home) return; }
+  if (bot.pl.tgt) return;   // thumb still on the stick
   if (st.t < bot.wait) return;
   bot.wait = st.t + rr(bot.think);
   // tide: human reacts to the warning (sometimes late), others plan
   const wz = waterZ(st);
   if (st.p.z >= 0) {
-    if (st.bN >= cap(st)) { goShore(st); return; }
+    if (st.bN >= cap(st)) { aim(bot.pl, null); goShore(st); return; }
     const near = wz - st.p.z < CFG.tide.warn;
-    if (near && (bot.profile !== 'human' || R() > bot.lateWarn)) { goShore(st); return; }
+    if (near && (bot.profile !== 'human' || R() > bot.lateWarn)) { aim(bot.pl, null); goShore(st); return; }
   }
   const cand = candidates(st, bot);
   if (!cand.length) {
     // nothing reachable in view: walk toward the water line if there is time, else go home
     const far = st.spots.filter(s => s.st === 'sign' && needOK(st, s.kind) && s.z < wz - 4 && !(CFG.kinds[s.kind].salt && st.salt <= 0));
-    if (far.length && wz - st.p.z > 8) { far.sort((x, y) => hyp(x.x - st.p.x, x.z - st.p.z) - hyp(y.x - st.p.x, y.z - st.p.z)); tapSpot(st, far[0].id); return; }
-    if (st.p.z >= 0 && (st.bN > 0 || wz - st.p.z < 8)) { goShore(st); return; }
-    if (st.p.z < 0) { if (!st.tideOver && wz > 6) { tapGround(st, st.p.x, 2); return; } return; }
+    if (far.length && wz - st.p.z > 8) { far.sort((x, y) => hyp(x.x - st.p.x, x.z - st.p.z) - hyp(y.x - st.p.x, y.z - st.p.z)); aim(bot.pl, far[0]); return; }
+    if (st.p.z >= 0 && (st.bN > 0 || wz - st.p.z < 8)) { aim(bot.pl, null); goShore(st); return; }
+    if (st.p.z < 0) { if (!st.tideOver && wz > 6) { aim(bot.pl, { x: st.p.x, z: 2 }); return; } return; }
     return;
   }
   let best;
   if (R() < bot.pSmart) {
     const w = valueWeights(st);
-    if (st.spots.some(s => s.kind === 'golden' && s.st === 'sign') && needOK(st, 'golden')) { const g = cand.find(c => c.s.kind === 'golden'); if (g) { tapSpot(st, g.s.id); return; } }
+    if (st.spots.some(s => s.kind === 'golden' && s.st === 'sign') && needOK(st, 'golden')) { const g = cand.find(c => c.s.kind === 'golden'); if (g) { aim(bot.pl, g.s); return; } }
     let bs = -1;
     for (const c of cand) { const sc = c.s.yield * w[c.s.kind] / c.T * (bot.profile === 'human' ? 0.7 + R() * 0.6 : 1); if (sc > bs) { bs = sc; best = c.s; } }
   } else {
@@ -783,7 +821,32 @@ function botStep(st, bot) {
     best = cand[bot.profile === 'human' ? Math.floor(R() * Math.min(3, cand.length)) : 0].s;
     if (bot.profile === 'naive' && cand.some(c => c.s.kind === 'golden')) best = cand.find(c => c.s.kind === 'golden').s;
   }
-  tapSpot(st, best.id);
+  aim(bot.pl, best);
+}
+// thumb on a joystick: steer toward a sign (or a point) and let go near it; a human aims a little off,
+// re-aims every 0.4–0.9 s, slows down near the sign and lets go a bit late (overshoot), then re-aims if nothing happens
+function makePilot(human, R) { return { human, R, tgt: null, err: 0, nextAim: 0, rel: null, stopT: null, close: false, sx: 0, sz: 0 }; }
+function aim(pl, tgt) { if (pl.tgt === tgt) return; pl.tgt = tgt; pl.rel = null; pl.stopT = null; pl.close = false; pl.nextAim = 0; }
+function pilotStep(st, pl) {
+  const t = st.t, R = pl.R, p = st.p, still = () => { pl.sx = pl.sz = 0; setStick(st, 0, 0); };
+  if (st.phase !== 'flat') { pl.tgt = null; still(); return 'idle'; }
+  if (st.swept || st.pop) { still(); return 'busy'; }
+  if (st.act) { still(); if (st.act.spot && pl.tgt && pl.tgt.id != null) pl.tgt = st.act.spot; pl.rel = null; pl.stopT = null; return 'busy'; }
+  const g = pl.tgt; if (!g) { still(); return 'idle'; }
+  if (g.id != null && (g.st !== 'sign' || st.spots.indexOf(g) < 0)) { pl.tgt = null; still(); return 'done'; }
+  const dx = g.x - p.x, dz = g.z - p.z, d = hyp(dx, dz), stopR = g.id == null ? 0.5 : pl.close ? 0.4 : 0.62;
+  if (pl.rel == null && d < stopR) pl.rel = t + (pl.human ? 0.08 + R() * 0.22 : 0);
+  if (pl.rel != null && t < pl.rel) { setStick(st, pl.sx, pl.sz); return 'moving'; }
+  if (pl.rel != null) {
+    still(); if (pl.stopT == null) pl.stopT = t;
+    if (g.id == null) { pl.tgt = null; return 'done'; }
+    if (t - pl.stopT > 0.35) { if (st.blocked[g.id]) { pl.tgt = null; return 'failed'; } pl.close = true; pl.rel = null; pl.stopT = null; }
+    return 'stopped';
+  }
+  if (pl.human && t >= pl.nextAim) { pl.err = (R() + R() + R() - 1.5) * 0.35; pl.nextAim = t + 0.4 + R() * 0.5; }
+  const ang = Math.atan2(dx, dz) + (pl.human ? pl.err * Math.min(1, d / 2) : 0), m = pl.human ? clamp(d / 1.5, 0.45, 1) : clamp(d / 1.0, 0.35, 1);
+  pl.sx = Math.sin(ang) * m; pl.sz = Math.cos(ang) * m; setStick(st, pl.sx, pl.sz);
+  return 'moving';
 }
 // full headless run
 function runBot(profile, seed, maxT, onFrame) {
@@ -797,7 +860,7 @@ function runBot(profile, seed, maxT, onFrame) {
 }
 
 root.MDSim = { CFG, rng, groundAt, workOf, create, step, startTide, waterZ, tideLeft, tideLen, isSari, lowFor, upVal, cap, speedAt, needOK, power, hardAt, strokesFor, costOf, canBuy, have, goal, missing, levelLabel,
-  busy, tapSpot, tapGround, goShore, bonus, grab, buy, leaveShop, nextTide, toSave, applySave, makeBot, botStep, runBot, candidates, valueWeights };
+  busy, setStick, targetOf, settle, beatOf, goShore, grab, buy, leaveShop, nextTide, toSave, applySave, makeBot, botStep, makePilot, aim, pilotStep, runBot, candidates, valueWeights };
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script type="module" id="md-game">
@@ -1274,11 +1337,11 @@ function applyLooks() {
   saltBelt.visible = st.lv.salt > 0; saltBelt.scale.setScalar(1 + st.lv.salt * 0.075);
 }
 const shadowBlob = disc(0.4, new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.22, depthWrite: false }), 0.012); scene.add(shadowBlob);
-// tap target ring on the ground
-const tapRing = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.36, 28), new THREE.MeshBasicMaterial({ color: '#FFF4D8', transparent: true, opacity: 0, depthWrite: false })); tapRing.rotation.x = -Math.PI / 2; scene.add(tapRing);
-let tapRingT = 9;
-// walk target marker
-const marker = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.5, 28), new THREE.MeshBasicMaterial({ color: '#FFE07A', transparent: true, opacity: 0.0, depthWrite: false })); marker.rotation.x = -Math.PI / 2; scene.add(marker);
+// the sign that will be dug: a small gold ring on the ground (thin, with a soft inner glow so it reads on sand and mud)
+const aimRing = new THREE.Group(); aimRing.visible = false; scene.add(aimRing);
+{ const m = new THREE.MeshBasicMaterial({ color: '#FFE07A', transparent: true, opacity: 0.8, depthWrite: false }); const r = new THREE.Mesh(new THREE.RingGeometry(0.44, 0.53, 32), m); r.rotation.x = -Math.PI / 2; aimRing.add(r);
+  const g = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.44, 32), new THREE.MeshBasicMaterial({ color: '#FFF4D0', transparent: true, opacity: 0.18, depthWrite: false })); g.rotation.x = -Math.PI / 2; aimRing.add(g);
+  aimRing.material = m; }
 await loadStep(0.82);
 
 // ======================= craters (dug holes deepen per stroke), particles, footprints =======================
@@ -1460,8 +1523,7 @@ function toast(html, ms) { const el = GM.toast(toastsEl, '', { ms: ms || 2200 })
 
 // ---- stall (shop) ----
 let shopOpen = false, lastHaul = null;
-let shopAt = 0, downAt = 0; document.addEventListener('pointerdown', () => { downAt = performance.now(); }, true);
-const shopFresh = () => downAt <= shopAt;   // the press that opened the stall must not also press a stall button (its click lands after the stall is up)
+let shopAt = 0;   // a press that began before the stall opened never presses a stall button (see onTap)
 function openShop() { shopAt = performance.now(); shopOpen = true; shopEl.classList.remove('off'); renderShop(); fxNote('shop'); }
 function closeShop() { shopOpen = false; shopEl.classList.add('off'); }
 function renderShop() {
@@ -1470,48 +1532,95 @@ function renderShop() {
   $('haul').innerHTML = h && h.n ? '이번에 잡은 것 ' + Object.keys(h.got).map(k => `${icHTML(k)}${h.got[k]}`).join(' ') + (h.reward ? ' · 주문 보상 ' + Object.keys(h.reward).map(k => `${icHTML(k)}+${h.reward[k]}`).join(' ') : '') : (h && h.reward ? '주문 보상 ' + Object.keys(h.reward).map(k => `${icHTML(k)}+${h.reward[k]}`).join(' ') : '빈 바구니로 돌아왔어요');
   const gh = goalHTML(false); $('sgoal').innerHTML = `${icHTML(gh.ic)}<b>${gh.title}</b><span>${gh.sub}</span>`;
   const g = S.goal(st);
-  $('cards').innerHTML = C.upOrder.map(id => {
+  const cardsHTML = C.upOrder.map(id => {
     const lv = st.lv[id], c = S.costOf(id, lv), max = !c, can = !max && S.canBuy(st, id, false);
     const cs = max ? '<span>최고 단계</span>' : Object.keys(c).map(k => `<span class="${S.have(st, k) < c[k] ? 'lack' : ''}">${icHTML(k)}${S.have(st, k)}/${c[k]}</span>`).join('');
     return `<button class="card${can ? ' can' : ''}${g.id === id ? ' goal' : ''}${max ? ' max' : ''}" data-id="${id}"><span class="ti">${icHTML(id)}</span><b>${UPN(id)}</b> <span class="lv">${lvText(id, lv)}${max ? '' : ' → ' + lvText(id, lv + 1)}</span><span class="ef">${max ? upDesc(id, lv) : upDesc(id, lv + 1)}</span><span class="cs">${cs}</span></button>`;
   }).join('');
+  if ($('cards').dataset.h !== cardsHTML) { $('cards').innerHTML = cardsHTML; $('cards').dataset.h = cardsHTML; }   // rebuild only on change (keeps a card under the thumb)
   const left = S.waterZ(st);
   $('bOut').classList.toggle('dim', st.tideOver || left < 3); $('bOutS').textContent = st.tideOver ? '물이 다 찼어요' : left < 3 ? '물이 거의 찼어요' : `물 ${Math.ceil(S.tideLeft(st))}초 남음`;
   $('bNext').firstChild.textContent = (st.tide + 1 >= C.tide.sariFrom ? '다음 물때 (사리) ▶' : '다음 물때 ▶'); $('bNextS').textContent = st.tideOver ? `${tideLabel(st.tide + 1)} · 더 멀리까지 물이 빠져요` : '남은 시간 건너뛰기';
   if (st.tide + 1 > C.tide.low.length) $('bNextS').textContent = st.tideOver ? `${tideLabel(st.tide + 1)}` : '남은 시간 건너뛰기';
 }
-$('cards').addEventListener('pointerdown', e => {
-  const b = e.target.closest('.card'); if (!b) return; e.stopPropagation(); if (shopFresh()) return; const pt = performance.now(); audioInit();
+
+// ======================= input =======================
+let started = false;
+// one thumb: touch anywhere on the flat and drag = floating joystick (lift = stand still = dig the sign in front);
+// while a razor clam / crab is out, the same thumb flicks it out (clam: up, crab: any direction)
+const joyEl = $('joy'), knobEl = joyEl.querySelector('.kn'), flickEl = $('flick'), JR = 52, FLICK = 34;
+let ftS = 0; const J = { id: null, ox: 0, oy: 0, x: 0, y: 0 }, F = { x: 0, y: 0, nudged: false };
+let seenFlick = Object.assign({}, save.data.flick || {});
+function joyDraw() { joyEl.style.transform = `translate(${J.ox.toFixed(0)}px,${J.oy.toFixed(0)}px)`; knobEl.style.transform = `translate(${(J.x - J.ox).toFixed(0)}px,${(J.y - J.oy).toFixed(0)}px)`; }
+const fxy = e => { const r = frame.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+frame.addEventListener('pointerdown', e => {
+  if (!started || st.complete) return;
+  if (e.target.closest('button, #shop, .screen')) return;   // a press that starts on a button never moves the player
+  if (J.id != null && J.id !== e.pointerId) return;          // one thumb
+  const [x, y] = fxy(e), pt = performance.now();   // D-009 latency: from the handler getting the touch to the feedback (the event queue wait is logged as q)
+  J.id = e.pointerId; J.ox = J.x = x; J.oy = J.y = y; F.x = x; F.y = y; F.nudged = false;
+  if (st.phase === 'flat' && !st.pop) { feelStart('stick', pt).q = pt - e.timeStamp; joyDraw(); joyEl.classList.add('on'); fxNote('joy'); }
+  else if (st.phase === 'flat') { feelStart('flickDown', pt); fxNote('flickArm'); }
+  audioInit(); try { frame.setPointerCapture(e.pointerId); } catch (err) {}
+  if (st.phase !== 'flat' || st.pop) return;
+  sfx('tick'); vib(6); S.setStick(st, 0, 0, pt);
+});
+frame.addEventListener('pointermove', e => {
+  if (e.pointerId !== J.id) return;
+  const [x, y] = fxy(e); J.x = x; J.y = y;
+  if (st.phase !== 'flat') return;
+  if (st.pop) { ftS = e.timeStamp; tryFlick(x, y); return; }
+  if (st.swept) return;
+  let dx = x - J.ox, dy = y - J.oy; const d = hyp(dx, dy);
+  if (d > JR) { J.ox = x - dx / d * JR; J.oy = y - dy / d * JR; dx = x - J.ox; dy = y - J.oy; }   // the base floats after the thumb
+  joyEl.classList.add('on'); joyDraw();
+  const was = st.stick.m > 0, pt = performance.now();
+  S.setStick(st, -dx / JR, -dy / JR, pt);   // camera looks out to sea: screen up = further out (+z), screen right = -x
+  if (!was && st.stick.m > 0) { feelStart('stickGo', pt); fxNote('knob'); joyEl.classList.add('go'); }
+  else if (was && st.stick.m === 0) joyEl.classList.remove('go');
+  if (st.events.length) handleEvents();
+});
+function joyEnd(e) {
+  if (e.pointerId !== J.id) return;
+  J.id = null; joyEl.classList.remove('on', 'go');
+  const pt = performance.now(); S.setStick(st, 0, 0, pt);
+  if (st.phase === 'flat') { S.settle(st, pt); handleEvents(); }   // let go next to a sign: the first stroke lands this frame
+}
+frame.addEventListener('pointerup', joyEnd); frame.addEventListener('pointercancel', joyEnd);
+function tryFlick(x, y) {
+  const dx = x - F.x, dy = y - F.y, d = hyp(dx, dy); if (d < FLICK) return;
+  const kind = st.pop.spot.kind, ok = kind === 'crab' || (dy < 0 && Math.abs(dx) < -dy * 1.7);   // clam: upward (±60°), crab: any way
+  if (!ok) { if (!F.nudged) { F.nudged = true; floatText('위로 쓸어 올려요 ↑', st.pop.spot.x, heightAt(st.pop.spot.x, st.pop.spot.z) + 1.4, st.pop.spot.z, 'msg', 0.9); sfx('tick'); } F.x = x; F.y = y; return; }
+  const pt = performance.now(); feelStart('flick', pt).q = pt - ftS; fxNote('flick');
+  if (!seenFlick[kind]) { seenFlick[kind] = 1; save.data.flick = seenFlick; save.save(); }
+  S.grab(st, pt); handleEvents(); flickEl.classList.add('hidden');
+  J.ox = J.x = x; J.oy = J.y = y;   // the thumb stays down: it is a joystick again from here, without a jump
+}
+// buttons fire on a tap in place: pressed and released on the same button without sliding off it, so a joystick drag that ends
+// on a button never presses it and a press that starts on a button never moves the player
+const press = { el: null, key: null, id: null, x: 0, y: 0, t: 0 };
+const keyOf = b => b.dataset && b.dataset.id ? 'card:' + b.dataset.id : b;   // stall cards are re-rendered while the stall is open
+function onTap(root, sel, fn) {
+  root.addEventListener('pointerdown', e => {
+    const b = sel ? e.target.closest(sel) : root; if (!b) return; e.stopPropagation(); audioInit();
+    press.el = b; press.key = keyOf(b); press.id = e.pointerId; press.x = e.clientX; press.y = e.clientY; press.t = performance.now(); b.classList.add('down');
+  });
+  root.addEventListener('pointerup', e => {
+    const b = sel ? e.target.closest(sel) : root, ok = b && press.el && press.key === keyOf(b) && press.id === e.pointerId && hyp(e.clientX - press.x, e.clientY - press.y) < 24 && press.t > shopAt;
+    if (press.el) press.el.classList.remove('down'); press.el = null; if (ok) { e.stopPropagation(); fn(b, performance.now()); }
+  });
+  root.addEventListener('click', e => e.stopPropagation());
+}
+document.addEventListener('pointermove', e => { if (press.el && e.pointerId === press.id && hyp(e.clientX - press.x, e.clientY - press.y) >= 24) { press.el.classList.remove('down'); press.el = null; } }, true);
+document.addEventListener('pointercancel', () => { if (press.el) press.el.classList.remove('down'); press.el = null; }, true);
+onTap($('cards'), '.card', (b, pt) => {
   const id = b.dataset.id;
   if (!S.buy(st, id, pt)) { feelStart('cantBuy', pt); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); sfx('nope'); vib(30); st.events.length = 0; return; }
   handleEvents(); renderShop(); const nb = $('cards').querySelector(`[data-id="${id}"]`); if (nb) nb.classList.add('flash');
 });
-$('bOut').addEventListener('click', e => { e.stopPropagation(); if (shopFresh()) return; audioInit(); feelStart('out', performance.now()); if (S.leaveShop(st)) { sfx('click'); closeShop(); handleEvents(); } else { sfx('nope'); } });
-$('bNext').addEventListener('click', e => { e.stopPropagation(); if (shopFresh()) return; audioInit(); feelStart('next', performance.now()); if (S.nextTide(st)) { sfx('click'); closeShop(); handleEvents(); writeSave(); } });
-homeBtn.addEventListener('pointerdown', e => { e.stopPropagation(); audioInit(); const pt = performance.now(); feelStart('home', pt); if (S.goShore(st, pt) === 'ok') { if (st.phase === 'shop') shopAt = performance.now(); sfx('click'); vib(10); handleEvents(); } });
-
-// ======================= input =======================
-const raycaster = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hitP = new THREE.Vector3();
-let started = false, lastDown = { t: 0, x: 0, y: 0 };
-function tapRipple(x, y) { const el = document.createElement('div'); el.className = 'tr'; el.style.left = x + 'px'; el.style.top = y + 'px'; $('tapfx').appendChild(el); setTimeout(() => el.remove(), 420); fxNote('ripple'); }
-function pickSpot(x, y) {
-  let best = null, bd = 46;
-  for (const s of st.spots) { if (s.st !== 'sign') continue; const sc = toScreen(s.x, heightAt(s.x, s.z) + 0.1, s.z); if (!sc.ok) continue; const d = hyp(sc.x - x, sc.y - y); if (d < bd) { bd = d; best = s; } }
-  return best;
-}
-frame.addEventListener('pointerdown', e => {
-  if (!started || st.complete) return;
-  if (e.target.closest('button, #shop, .screen')) return;
-  const r = frame.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, pt = performance.now();
-  lastDown = { t: pt, x, y }; audioInit();
-  feelStart('tap', pt); tapRipple(x, y); sfx('tick'); vib(8);
-  if (st.phase !== 'flat') return;
-  if (st.pop) { S.grab(st, pt); handleEvents(); return; }
-  const s = pickSpot(x, y);
-  if (s) { const res = S.tapSpot(st, s.id, pt); if (res === 'ok') { tapRing.position.set(s.x, heightAt(s.x, s.z) + 0.02, s.z); tapRingT = 0; } handleEvents(); return; }
-  ndc.set(x / r.width * 2 - 1, -(y / r.height) * 2 + 1); raycaster.setFromCamera(ndc, camera);
-  if (raycaster.ray.intersectPlane(plane, hitP)) { const res = S.tapGround(st, hitP.x, hitP.z, pt); if (res === 'ok') { tapRing.position.set(hitP.x, heightAt(hitP.x, hitP.z) + 0.02, hitP.z); tapRingT = 0; } handleEvents(); }
-});
+onTap($('bOut'), null, (b, pt) => { feelStart('out', pt); if (S.leaveShop(st)) { sfx('click'); closeShop(); handleEvents(); } else { sfx('nope'); } });
+onTap($('bNext'), null, (b, pt) => { feelStart('next', pt); if (S.nextTide(st)) { sfx('click'); closeShop(); handleEvents(); writeSave(); } });
+onTap(homeBtn, null, (b, pt) => { feelStart('home', pt); if (S.goShore(st, pt) === 'ok') { if (st.phase === 'shop') shopAt = performance.now(); sfx('click'); vib(10); handleEvents(); } else sfx('nope'); });
 
 // ======================= sim events -> feel =======================
 let shake = 0, swing = 0, swingKind = 'hoe', saltAnim = 0, grabAnim = 0, sweptT = 0, goldenT = -1, lockedAnim = 0;
@@ -1521,8 +1630,7 @@ function handleEvents() {
     feelStart(e.type, e.pt != null ? e.pt : performance.now());
     const s = e.id != null ? st.spots.find(q => q.id === e.id) : null;
     switch (e.type) {
-      case 'order': case 'move': marker.position.set(e.type === 'order' ? s.x : e.x, 0.03 + (e.type === 'order' ? heightAt(s.x, s.z) : heightAt(e.x, e.z)), e.type === 'order' ? s.z : e.z); marker.userData.t = 0; fxNote('marker'); if (tipStage === 0 && e.type === 'order') { tipStage = 1; tipT = 0.01; } break;
-      case 'digStart': { const c = craterFor(s); c.wob = 0.3; swingKind = C.kinds[s.kind].tool || 'hoe'; fxNote('crater'); break; }
+      case 'digStart': { if (tipStage === 0) { tipStage = 1; tipT = 0.01; } const c = craterFor(s); c.wob = 0.3; swingKind = C.kinds[s.kind].tool || 'hoe'; fxNote('crater'); break; }
       case 'stroke': {
         const c = craterFor(s); c.target = 0.1 + 0.42 * e.k; c.wob = 0.5; swing = 1; swingKind = C.kinds[s.kind].tool || 'hoe';
         const g = e.ground, y = heightAt(s.x, s.z) + 0.05, dir = Math.atan2(s.x - st.p.x, s.z - st.p.z);
@@ -1535,7 +1643,7 @@ function handleEvents() {
           floatText(`<span class="pips ${g}">${'<i class="on"></i>'.repeat(done)}${'<i></i>'.repeat(tot - done)}</span>`, s.x, y + 1.25, s.z, 'pipw', 0.55); }
         if (e.bonus) floatText('<b style="font-size:15px">탁!</b>', s.x, y + 0.6, s.z, '', 0.5);
         break; }
-      case 'catch': {
+      case 'catch': { if (C.kinds[e.kind].grab) flickEl.classList.add('hidden');
         const n = e.n; flyCatch(e.kind, e.x, e.z, n); burst('drop', e.x, heightAt(e.x, e.z) + 0.1, e.z, 8, 2, 0.035, 4); burst('spark', e.x, heightAt(e.x, e.z) + 0.3, e.z, 6, 1.5, 0.04, 2);
         floatText(`+${n}${icHTML(e.kind)}`, e.x, heightAt(e.x, e.z) + 0.9, e.z, 'plus', 1.2); sfx('catch', n); vib([12, 30, 12]); pendingChipBump = e.kind; bump($('bask'));
         if (s && s.big && !seenBig) { seenBig = true; toast(`${icHTML(e.kind)} 큰 숨구멍! 더 단단하지만 두 배로 나와요`, 2600); }
@@ -1546,8 +1654,13 @@ function handleEvents() {
         popMesh.geometry = CATCH[e.kind]; popMesh.material = VGLOSS; popMesh.visible = true; popMesh.userData = { kind: e.kind, x: s.x, z: s.z, t0: st.t, dir: Math.random() < 0.5 ? -1 : 1 };
         burst('drop', s.x, heightAt(s.x, s.z) + 0.1, s.z, 10, 1.6, 0.04, 3.8); sfx(e.kind === 'crab' ? 'scuttle' : 'pop'); vib([20, 40, 20]); shake = 0.08;
         floatText(e.kind === 'crab' ? '꽃게가 도망쳐요!' : '쏙!', s.x, heightAt(s.x, s.z) + 1.1, s.z, 'msg', 0.9); fxNote('grabRing');
+        joyEl.classList.remove('on', 'go'); if (J.id != null) { F.x = J.x; F.y = J.y; } F.nudged = false;   // a thumb already on the glass can flick straight away
+        grabEl.querySelector('.lab').textContent = e.kind === 'crab' ? '휙! 쓸어요' : '↑ 쓸어 올려요';
+        flickEl.className = (e.kind === 'crab' ? 'any' : 'up') + (seenFlick[e.kind] ? ' small' : '');
+        flickEl.querySelector('.fl').textContent = e.kind === 'crab' ? '화면 아무 데나 휙 쓸어서 잡아요' : '화면 아무 데나 위로 휙 쓸어 올려요';
         break; }
-      case 'escape': popMesh.visible = false; floatText('놓쳤어요…', s.x, heightAt(s.x, s.z) + 0.9, s.z, 'msg bad', 1.2); sfx('escape'); vib(40); burst('drop', s.x, heightAt(s.x, s.z) + 0.1, s.z, 8, 1.4, 0.04, 2.5); break;
+      case 'escape': popMesh.visible = false; flickEl.classList.add('hidden');   // no penalty: the clam goes back down (salt returned), the crab back under its half-lifted stone
+        floatText(e.kind === 'crab' ? '돌 밑으로 숨었어요 · 다시!' : '쏙 들어갔어요 · 소금은 그대로', s.x, heightAt(s.x, s.z) + 0.9, s.z, 'msg', 1.3); sfx('escape'); vib(15); burst('drop', s.x, heightAt(s.x, s.z) + 0.1, s.z, 8, 1.4, 0.04, 2.5); break;
       case 'salt': saltAnim = 1; burst('salt', s.x, heightAt(s.x, s.z) + 0.9, s.z, 18, 0.4, 0.018, 0.4); sfx('salt'); vib(10); floatText(`${icHTML('salt')}솔솔`, s.x, heightAt(s.x, s.z) + 1.0, s.z, 'msg', 0.7); break;
       case 'pick': grabAnim = 1; sfx('pick'); vib(10); break;
       case 'locked': { seenLock[e.kind] = true; lockedAnim = 1; const id = e.tool; const msg = e.kind === 'golden' ? `${UPN(id)} ${S.levelLabel(id, e.lvl)}단계가 있어야 캐요` : e.kind === 'baekhap' ? `호미 ${S.levelLabel('hoe', e.lvl)}단계가 있어야 백합을 캐요` : LOCK_TXT[id]; floatText(`${icHTML(id)} ${msg}`, s.x, heightAt(s.x, s.z) + 1.2, s.z, 'msg bad', 1.8); sfx('locked'); vib([30, 30, 30]); break; }
@@ -1577,7 +1690,7 @@ function onTideStart(e) {
   buildSpots(); clearCraters(); clearFootprints(); popMesh.visible = false;
   sfx('tide'); vib(20);
   banner(`${tideLabel(e.tide)}${e.sari ? ' 🌕' : ''}<small>${e.reveal && !e.first ? (e.sari ? '가장 먼 모래톱까지 물이 빠졌어요!' : '물이 더 멀리 빠졌어요 · 새 갯벌!') : '썰물이에요. 물이 빠졌어요'}</small>`, 2.4);
-  if (e.first && st.tide === 1 && !Object.keys(st.found).length) { tipStage = 0; tip('갯벌의 숨구멍을 탭하면 캐요', 60); }
+  if (e.first && st.tide === 1 && !Object.keys(st.found).length) { tipStage = 0; tip('화면을 누른 채 끌면 걸어요. 숨구멍 옆에서 손을 떼면 저절로 캐요', 60); }
   writeSave();
 }
 
@@ -1593,7 +1706,7 @@ function simAdvance(dt) {
 function animate(dt, t) {
   const p = st.p, a = st.act;
   // walk / dig poses
-  const walking = a && a.type === 'walk' && st.phase === 'flat';
+  const walking = st.phase === 'flat' && (a && a.type === 'walk' || !a && st.stick.m > 0 && !st.pop && !st.swept);
   const prevX = player.position.x, prevZ = player.position.z;
   digSink = Math.max(0, digSink - dt * 2.5); player.position.set(p.x, heightAt(p.x, p.z) - 0.07 * Math.sin(Math.min(1, digSink) * Math.PI), p.z);
   const moved = hyp(player.position.x - prevX, player.position.z - prevZ);
@@ -1605,7 +1718,8 @@ function animate(dt, t) {
     if (fpDist > 0.5 && p.z > 0) { fpDist = 0; addFootprint(p.x, p.z, p.face); if (g === 'mud') { burst('mud', p.x, 0.05, p.z, 2, 0.6, 0.035, 1.2); if (Math.random() < 0.3) sfx('mud', 0.8); } } }
   else { legL.rotation.x = lerp(legL.rotation.x, 0, dt * 10); legR.rotation.x = lerp(legR.rotation.x, 0, dt * 10); armL.rotation.x = lerp(armL.rotation.x, 0, dt * 10); }
   if (a && a.type === 'dig' || swing > 0) {
-    swing = Math.max(0, swing - dt / C.strokeInt * (stick > 0 ? 0.55 : 1.15)); stick = Math.max(0, stick - dt * 3);   // mud holds the hoe a moment
+    const bt = a && a.type === 'dig' ? S.beatOf(st, a.spot) : 0.4;   // the swing follows the ground's beat: quick in sand, slow and heavy in mud
+    swing = Math.max(0, swing - dt / bt * (stick > 0 ? 0.7 : 1.15)); stick = Math.max(0, stick - dt * 3);   // mud holds the hoe a moment
     const k = 1 - swing; const arm = k < 0.15 ? lerp(0.2, -0.1, k / 0.15) : lerp(-0.1, -2.3, Math.min(1, (k - 0.15) / 0.7));   // hit at the event, then wind up
     armR.rotation.x = arm; armL.rotation.x = arm * 0.7; torso.rotation.x = lerp(torso.rotation.x, 0.55, dt * 10); legL.rotation.x = 0.25; legR.rotation.x = -0.15;
   } else if (saltAnim > 0) { saltAnim = Math.max(0, saltAnim - dt / C.saltTime); armR.rotation.x = -1.4 + Math.sin(t * 40) * 0.25; torso.rotation.x = lerp(torso.rotation.x, 0.3, dt * 8); }
@@ -1626,9 +1740,11 @@ function animate(dt, t) {
   } else { grabEl.classList.add('hidden'); if (!st.pop) popMesh.visible = popMesh.visible && false; }
   // craters ease toward their depth
   for (const c of craters) { if (!c.spot) continue; if (Math.abs(c.depth - c.target) > 0.002 || c.wob > 0.01) { c.depth = lerp(c.depth, c.target, Math.min(1, dt * 14)); c.wob *= Math.pow(0.02, dt); shapeCrater(c); } }
-  // markers
-  tapRingT += dt; tapRing.material.opacity = Math.max(0, 0.9 - tapRingT * 2); tapRing.scale.setScalar(1 + tapRingT * 2);
-  const mt = (marker.userData.t = (marker.userData.t || 0) + dt); marker.material.opacity = a && a.type === 'walk' && !a.home ? 0.55 + 0.3 * Math.sin(t * 8) : Math.max(0, marker.material.opacity - dt * 3); marker.scale.setScalar(1 + 0.08 * Math.sin(t * 6));
+  // the sign that standing still would dig (or is being dug): a small gold ring that breathes
+  { const tg = st.phase === 'flat' && !st.pop && !st.swept ? (a && a.spot && a.type !== 'walk' ? a.spot : !a ? S.targetOf(st) : null) : null;
+    if (tg && !st.blocked[tg.id]) { aimRing.visible = true; aimRing.position.set(tg.x, heightAt(tg.x, tg.z) + 0.03, tg.z); const busyDig = a && a.spot === tg; aimRing.material.opacity = busyDig ? 0.75 : st.stick.m > 0 ? 0.45 : 0.6 + 0.3 * Math.sin(t * 7); aimRing.scale.setScalar((tg.big ? 1.4 : 1) * (busyDig ? 1 : 1 + 0.06 * Math.sin(t * 7))); }
+    else aimRing.visible = false; }
+  if (!st.pop) flickEl.classList.add('hidden');
   // gulls
   for (const gl of gulls) { gl.a += dt * gl.sp; gl.m.position.set(gl.cx + Math.cos(gl.a) * gl.r, gl.h + Math.sin(gl.a * 3) * 0.4, gl.cz + Math.sin(gl.a) * gl.r * 0.6); gl.m.rotation.set(0, -gl.a, Math.sin(t * 5 + gl.r) * 0.25); gl.m.scale.y = 0.6 + 0.4 * Math.abs(Math.sin(t * 6 + gl.r)); }
   if (Math.random() < dt * 0.08) gull();
@@ -1731,11 +1847,11 @@ window.__qa = {
   start() { startGame(); },
   tick(n, dt) { for (let i = 0; i < (n || 1); i++) { simAdvance(dt || 1 / 30); animate(dt || 1 / 30, clock += (dt || 1 / 30)); } updateHUD(); renderer.render(scene, camera); return this.state(); },
   live(on) { live = !!on; }, setTimeScale(x) { timeScale = x; },
-  state() { return { t: st.t, tide: st.tide, tt: st.tt, low: st.low, phase: st.phase, tideOver: st.tideOver, water: S.waterZ(st), p: { x: st.p.x, z: st.p.z }, act: st.act ? { type: st.act.type, spot: st.act.spot && st.act.spot.id } : null, pop: st.pop ? { id: st.pop.spot.id, kind: st.pop.spot.kind, left: st.pop.until - st.t } : null, swept: st.swept, bN: st.bN, cap: S.cap(st), salt: st.salt, lv: Object.assign({}, st.lv), store: Object.assign({}, st.store), bask: Object.assign({}, st.bask), found: Object.assign({}, st.found), order: st.order && Object.assign({}, st.order), goal: S.goal(st), complete: st.complete, endT: st.endT, stats: JSON.parse(JSON.stringify(st.stats)), fps: Math.round(fps), frameMs: +frameMs.toFixed(1) }; },
+  state() { return { t: st.t, tide: st.tide, tt: st.tt, low: st.low, phase: st.phase, tideOver: st.tideOver, water: S.waterZ(st), p: { x: st.p.x, z: st.p.z }, act: st.act ? { type: st.act.type, spot: st.act.spot && st.act.spot.id } : null, pop: st.pop ? { id: st.pop.spot.id, kind: st.pop.spot.kind, left: st.pop.until - st.t } : null, swept: st.swept, bN: st.bN, cap: S.cap(st), salt: st.salt, lv: Object.assign({}, st.lv), store: Object.assign({}, st.store), bask: Object.assign({}, st.bask), found: Object.assign({}, st.found), order: st.order && Object.assign({}, st.order), goal: S.goal(st), stick: st.stick.m, target: (() => { const g = st.phase === 'flat' ? S.targetOf(st) : null; return g ? g.id : null; })(), face: st.p.face, complete: st.complete, endT: st.endT, stats: JSON.parse(JSON.stringify(st.stats)), fps: Math.round(fps), frameMs: +frameMs.toFixed(1) }; },
   spots() { return st.spots.filter(s => s.st === 'sign' || s.st === 'pop').map(s => { const sc = toScreen(s.x, heightAt(s.x, s.z) + 0.1, s.z); return { id: s.id, kind: s.kind, x: s.x, z: s.z, st: s.st, prog: s.prog, ground: S.groundAt(st.map, s.x, s.z), ok: S.needOK(st, s.kind), sx: sc.x, sy: sc.y, on: sc.ok && sc.x > 0 && sc.y > 80 && sc.x < frame.clientWidth && sc.y < frame.clientHeight - 90 }; }); },
   screenOf(x, z) { return toScreen(x, heightAt(x, z), z); },
   ui() { return { started, shopOpen, arrow: !arrowEl.classList.contains('hidden') ? arrowKind : null, home: rect(homeBtn), homeCan: homeBtn.classList.contains('can'), goal: goalEl.textContent, tide: $('tideName').textContent + ' ' + $('tideTxt').textContent, warn: tidePan.classList.contains('warn'), grab: !grabEl.classList.contains('hidden'), grabPos: rect(grabEl), card: !cardEl.classList.contains('hidden') ? cardEl.textContent : null, banner: !bannerEl.classList.contains('hidden') ? bannerEl.textContent : null, tip: !tipEl.classList.contains('hidden') ? tipEl.textContent : null, toasts: [...toastsEl.children].map(e => e.textContent), labels: [...wui.querySelectorAll('.wl')].filter(e => e.style.display !== 'none' && e.firstChild && e.firstChild.className && String(e.firstChild.className).includes('bub')).length,
-    chips: chipsEl.textContent, order: orderEl.classList.contains('hidden') ? null : orderEl.textContent, cards: [...$('cards').children].map(b => Object.assign({ id: b.dataset.id, can: b.classList.contains('can'), goal: b.classList.contains('goal'), text: b.textContent }, rect(b))), bOut: rect($('bOut')), bNext: rect($('bNext')), bOutDim: $('bOut').classList.contains('dim'), done: !$('done').classList.contains('hidden'), title: !titleEl.classList.contains('hidden'), start: rect($('startBtn')),
+    chips: chipsEl.textContent, order: orderEl.classList.contains('hidden') ? null : orderEl.textContent, cards: [...$('cards').children].map(b => Object.assign({ id: b.dataset.id, can: b.classList.contains('can'), goal: b.classList.contains('goal'), text: b.textContent }, rect(b))), bOut: rect($('bOut')), bNext: rect($('bNext')), bOutDim: $('bOut').classList.contains('dim'), joy: joyEl.classList.contains('on'), joyPos: rect(joyEl.querySelector('.bs')), knob: rect(knobEl), flick: flickEl.classList.contains('hidden') ? null : flickEl.className, aim: aimRing.visible ? (() => { const sc = toScreen(aimRing.position.x, aimRing.position.y, aimRing.position.z); return { x: aimRing.position.x, z: aimRing.position.z, sx: sc.x, sy: sc.y }; })() : null, done: !$('done').classList.contains('hidden'), title: !titleEl.classList.contains('hidden'), start: rect($('startBtn')),
     looks: { boot: '#' + bootMats[0].color.getHexString(), basket: +basketG.scale.x.toFixed(2), salt: saltBelt.visible, tool: Object.keys(toolMeshes).find(k => toolMeshes[k].visible) }, craters: craters.filter(c => c.spot).map(c => ({ id: c.spot.id, depth: +c.depth.toFixed(3) })), parts: parts.filter(p => p.life > 0).length, flyers: flyers.filter(f => f.t < f.dur).length, footprints: footprints.count, water: +waterVis.toFixed(2), vign: +$('vign').style.opacity || 0 }; },
   feel() { return feelLog.slice(); }, clearFeel() { feelLog.length = 0; },
   give(o) { for (const k in o) st.store[k] = o[k]; }, setLv(o) { Object.assign(st.lv, o); applyLooks(); }, found(list) { for (const k of list) st.found[k] = true; },
