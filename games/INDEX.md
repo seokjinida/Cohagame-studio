@@ -2,6 +2,7 @@
 
 | id | 한 줄 소개 | 단계 | 상태 | 갱신일 | 비고 |
 |---|---|---|---|---|---|
+| pearl-dive | 진주 잠수부 · 산호를 터뜨려 왕복하는 조개로 진주 수집 | S1 | 폐기 | 2026-12-17 | 오너 판정은 재미 부족. [24판 플레이](pearl-dive/src/index.html) |
 | toy-topple | 와르르 토이박스: 장난감 대포로 블록을 무너뜨리고 태엽 로봇을 책상 밖으로 떨어뜨리는 3D 물리 파괴 퍼즐 | S1 | 오너 판정 대기 | 2026-12-10 | 차별점: 깨우면 걸어가는 태엽 로봇. 한 번 더 반영(13레벨). 플레이: https://claude.ai/artifact/BPE2u5NgFw4YVndK4mwvaB |
 | wobbly-pottery | 휘청휘청 도자기 장터: 지게에 도자기를 쌓아 나르며 공방을 장터로 키우는 3D 아케이드 아이들 | S1 | 폐기 | 2026-12-15 | 차별점: 흔들리다 쏟아지는 도자기 탑. 플레이: https://claude.ai/artifact/EKAToPeVGLgvTYJSZXYHcM |
 | lantern-dragon | 등불용 행렬: 마디마다 영웅이 붙은 종이 등불 용을 몰며 먹물 요괴를 물리치는 2D 서바이버 | S1 | 폐기 | 2026-12-15 | 차별점: 마디 순서와 이웃 시너지가 곧 빌드. 플레이: https://claude.ai/artifact/UygijRykKFNvNVadHBxULG |
