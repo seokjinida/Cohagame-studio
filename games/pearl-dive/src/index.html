@@ -1,0 +1,286 @@
+<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>진주 잠수부</title>
+<style>
+*{box-sizing:border-box;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#011631;color:white;font:700 16px system-ui;overflow:hidden}
+main{position:absolute;left:50%;top:50%;width:390px;height:844px;transform:translate(-50%,-50%) scale(var(--z));overflow:hidden;text-align:center}
+main>*,#tiles>*,#foam>*{position:absolute}svg{left:0;top:0}
+button{color:#06335c;background:linear-gradient(#fff7a4,#ffbe40);font:900 21px system-ui;border:2px solid #ffed95;border-radius:32px;padding:12px 36px;box-shadow:0 6px #cf6b28,0 12px 19px #01244a77}
+button:active{transform:translateY(4px)}
+#hud{top:24px;left:20px;width:350px;display:flex;justify-content:space-around;align-items:center;background:#042754df;border:1px solid #b4ffff80;border-radius:22px;padding:12px;font-size:20px}
+small{display:block;color:#8affed;font-size:12px;letter-spacing:2px}
+#tiles,#foam{left:27px;top:202px;width:336px;height:384px}
+#tiles{border-radius:18px;background:repeating-linear-gradient(90deg,#00183999 0 47px,#629ebb44 47px 48px);box-shadow:0 0 0 6px #03244499,0 0 0 8px #7efaff44}
+#foam{pointer-events:none}
+#rail{top:598px;left:27px;width:336px;height:58px;border-radius:22px;background:#032445bc;border:1px solid #70e5ff88}
+#shell{position:absolute;top:0;transition:left .17s;display:flex;align-items:center;justify-content:center;width:48px;height:56px}
+#shell svg{width:54px;flex:none;filter:drop-shadow(0 2px 4px #ffaaff)}
+#arrow{position:absolute;font-size:28px;color:#ffe478}
+#hint,#note{width:100%;text-shadow:0 2px 5px #03224a}
+#hint{top:680px}#note{top:137px;color:#fff;font-size:19px}
+#cover{inset:0;background:#00204460;display:flex;align-items:center;flex-direction:column;justify-content:center;gap:18px;backdrop-filter:blur(4px)}
+#cover.title{background:linear-gradient(transparent,#01336555,transparent);backdrop-filter:none;justify-content:flex-start;padding-top:143px}
+h1{font-size:46px;margin:0;line-height:1.15;letter-spacing:-2px;text-shadow:0 5px #045080,0 8px 20px #002344}
+.title h1{font-size:59px}#sub{line-height:1.65;text-shadow:0 2px 4px #002344}#label{font-size:14px;letter-spacing:4px;color:#ffef95;text-shadow:0 2px 4px #06466c}
+#hero{width:195px;height:184px;position:relative;animation:bob 3s infinite ease-in-out}
+#hero svg{width:100%;position:absolute;bottom:0;top:auto;filter:drop-shadow(0 10px 20px #063561)}
+#hero .pearl{position:absolute;left:51px;top:0;width:94px;height:94px}
+#sound{right:20px;bottom:24px;padding:0;width:46px;height:46px;background:#022648cc;border:1px solid #fff8;color:white;box-shadow:none}
+[hidden]{display:none!important}
+.tile,.pearl{width:42px;height:42px;margin:3px;border-radius:14px;background:radial-gradient(ellipse at 32% 12%,#ffffffbb,transparent 38%),linear-gradient(var(--a),var(--b));box-shadow:inset 0 2px 1px #fff9,inset 0 -5px 1px #35044740,0 2px 2px #0006;line-height:39px;font-size:24px;color:#fff9;text-shadow:0 2px #03144530}
+.pearl{border-radius:50%;background:radial-gradient(circle at 30% 24%,white 8%,#fff6de 20%,#ffd6ea 44%,#ad8cde 65%,#b3faff 76%,white);box-shadow:0 0 12px #ffcde1,inset 0 0 4px white}
+@keyframes bob{50%{transform:translateY(-9px)}}
+@keyframes pulse{50%{outline:3px solid white;filter:brightness(1.24)}}
+main:has(.title) :is(#hud,#rail,#tiles){visibility:hidden}
+</style>
+<main>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 390 844" width="390" height="844" preserveAspectRatio="none">
+<defs>
+<linearGradient id="rdSea" x2="0" y2="1">
+<stop stop-color="#21dbd7"/><stop offset=".19" stop-color="#09779b"/><stop offset=".48" stop-color="#052148"/><stop offset=".76" stop-color="#06345a"/><stop offset="1" stop-color="#087e87"/></linearGradient>
+<linearGradient id="rdSun" x2="0" y2="1"><stop stop-color="#d7fff5" stop-opacity=".34"/><stop offset="1" stop-color="#adecff" stop-opacity="0"/></linearGradient>
+<linearGradient id="rdKelp" x2="0" y2="1"><stop stop-color="#59ffdd"/><stop offset="1" stop-color="#005371"/></linearGradient>
+<linearGradient id="rdCor" x2="0" y2="1"><stop stop-color="#ffb381"/><stop offset=".45" stop-color="#ff7277"/><stop offset="1" stop-color="#9b387c"/></linearGradient>
+<g id="rdFish">
+<path fill="#ff9145" d="M-21-8Q-18 0-21 8L-9 2Q5 14 16 0Q8-11-9-2Z"/>
+<path fill="#ffd968" d="M-9-2Q6-14 16 0Q6-4-9 2Z"/>
+<path fill="#fffddd" d="M-4-5Q-7 0-4 5L0 7Q-3 0 0-6ZM5-6Q3 0 6 6L9 5Q6 0 9-5Z"/>
+<circle cx="11" cy="-1" r="1.6" fill="#092340"/></g>
+<g id="rdWeed" fill="url(#rdKelp)"><path d="M0 0C-48-53-2-74-39-136C-3-125-22-72 2-46C23-91 0-107 27-161C17-107 48-64 0 0"/><path d="M0 0Q-6-66 54-98C20-62 46-39 0 0M0 0Q-14-79-52-63Q-22-46 0 0"/></g>
+<path id="rdFan" stroke="url(#rdCor)" fill="none" stroke-width="9" stroke-linecap="round" d="M0 0Q-11-43 3-85M-2-30Q-44-37-36-72M-31-44Q-49-42-52-55M-1-45Q34-52 30-85M14-51Q43-48 50-69M0-65Q-21-75-17-101M-11-75L-24-81M2-72Q19-79 14-101"/>
+<g id="rdAir" fill="#b5fffe" stroke="#c0feff"><circle r="5" fill-opacity=".12" stroke-opacity=".49"/><circle r="1.3" cx="-2" cy="-2" stroke="none"/><circle cx="3" cy="-14" r="2" fill-opacity=".2" stroke-opacity=".45"/></g>
+</defs>
+<path fill="url(#rdSea)" d="M0 0H390V844H0Z"/>
+<path fill="url(#rdSun)" d="M75 0L-95 360L109 0H149L-30 430H44L167 0H184L128 356L193 0H237L237 455H381L251 0H288L446 287L321 0Z"/>
+<path fill="#ccfff7" opacity=".37" d="M0 0H390V17Q346 8 320 20T226 16Q194 8 146 20T50 17L0 26ZM21 40Q60 21 91 34L68 32ZM178 31Q228 22 263 43ZM291 37Q311 24 348 33Z"/>
+<use xlink:href="#rdFish" transform="translate(53 127) rotate(-12) scale(1.2)"/><use xlink:href="#rdFish" transform="translate(22 151) scale(.7)"/><use xlink:href="#rdFish" transform="translate(341 145) scale(-1 1)"/><use xlink:href="#rdFish" transform="translate(368 118) scale(-.6 .6)"/>
+<use xlink:href="#rdAir" x="89" y="112"/><use xlink:href="#rdAir" x="308" y="147"/>
+<path fill="#042344" d="M0 542Q20 547 26 716T97 761L162 831H255L343 705L390 458V844H0Z"/>
+<use xlink:href="#rdWeed" transform="translate(360 806) rotate(-12)"/><use xlink:href="#rdWeed" transform="translate(21 821) rotate(10)"/>
+<use xlink:href="#rdFan" transform="translate(359 822) rotate(-13) scale(.93)"/><use xlink:href="#rdFan" transform="translate(64 834) rotate(14) scale(.82)"/>
+<g transform="translate(205 793) rotate(13)" fill="#022445">
+<circle cx="19" cy="-6" r="11"/><path d="M10 0Q18 14-14 10L-36 0L-54 3L-69 10L-68-2L-36-8L-15 0L-1-5Z"/>
+<rect x="-17" y="-12" width="25" height="10" rx="5"/>
+<path stroke="#022445" stroke-width="6" stroke-linecap="round" fill="none" d="M6 4L22 10L41 3M-7 6L-32 11L-47 24"/>
+<path d="M-44 22L-57 35L-63 23L-49 19Z"/><rect x="20" y="-11" width="10" height="7" fill="#43e8df" rx="3"/></g>
+<use xlink:href="#rdAir" x="239" y="781"/><use xlink:href="#rdAir" x="248" y="748"/>
+<path fill="#011832" d="M0 748Q45 783 49 806Q68 789 102 820Q198 854 292 814Q335 782 354 789L390 732V844H0Z"/>
+<use xlink:href="#rdWeed" transform="translate(16 863) scale(.64)"/><use xlink:href="#rdWeed" transform="translate(367 876) scale(.69)"/>
+</svg>
+
+<div id=hud></div><div id=note></div><div id=tiles></div>
+<div id=rail><div id=shell></div></div><div id=hint></div><div id=foam></div>
+<div id=cover class=title><b id=label></b><h1></h1><div id=hero></div><div id=sub></div><button id=start></button></div>
+<button id=sound aria-label="소리"></button>
+</main>
+<script>
+/* ==== GameMeta: common meta module (v1) ====================================
+ * Self-contained, no dependencies. Copy this block into an MVP's HTML as a
+ * classic <script> (it defines window.GameMeta / globalThis.GameMeta).
+ * The pure parts (save data, wallet, upgrades) also run in Node.
+ *
+ * API
+ *  GameMeta.createSave({ key, version, defaults, migrate? })
+ *      -> { data, ok, load(), save(), reset(), clear() }
+ *      Versioned JSON in localStorage. Every storage call is in try/catch;
+ *      when storage is blocked `ok` is false and data lives in memory only.
+ *      load() merges stored data over a deep copy of `defaults`; an older
+ *      version is passed to migrate(old) (or dropped if migrate is absent).
+ *  GameMeta.wallet(obj, field = 'money')
+ *      -> { get(), add(n), canAfford(n), spend(n) -> bool }   (integer currency)
+ *  GameMeta.upgrades(defs)        defs: { id: { name, values:[v0..vN], costs:[c1..cN] } }
+ *      -> { defs, max(id), value(id, lvl), cost(id, lvl) -> cost of next level or null,
+ *           canBuy(id, lvl, money), buy(levels, id, wallet) -> new level or -1,
+ *           cheapestAffordable(levels, money, ids?) -> id or null }
+ *      `levels` is a plain object { id: level } owned by the game (e.g. in save data).
+ *  GameMeta.toast(parent, text, { ms = 2500, className = 'gm-toast' })
+ *      Short purchase/info toast (DOM). Returns the element.
+ *  GameMeta.soundToggle({ button, get, set, onChange? })
+ *      Wires a button to a boolean sound setting; updates aria-pressed and
+ *      the 'off' class. Returns { refresh() }.
+ * ========================================================================= */
+(function (root) {
+  'use strict';
+  function clone(o) { return o == null ? o : JSON.parse(JSON.stringify(o)); }
+  function merge(base, over) {
+    if (!over || typeof over !== 'object' || Array.isArray(over)) return over === undefined ? base : over;
+    const out = (base && typeof base === 'object' && !Array.isArray(base)) ? base : {};
+    for (const k of Object.keys(over)) out[k] = merge(out[k], over[k]);
+    return out;
+  }
+  function storage() { try { const s = root.localStorage; if (!s) return null; const t = '__gm_probe'; s.setItem(t, '1'); s.removeItem(t); return s; } catch (e) { return null; } }
+
+  function createSave(opt) {
+    const key = opt.key, version = opt.version || 1;
+    const api = { data: clone(opt.defaults), ok: false };
+    api.load = function () {
+      const s = storage(); api.ok = !!s;
+      let raw = null;
+      try { raw = s ? s.getItem(key) : null; } catch (e) { raw = null; }
+      api.data = clone(opt.defaults);
+      if (raw) {
+        try {
+          let d = JSON.parse(raw);
+          if (d && d.v !== version) d = opt.migrate ? opt.migrate(d) : null;
+          if (d) api.data = merge(api.data, d);
+        } catch (e) { /* corrupt save: start fresh */ }
+      }
+      api.data.v = version;
+      return api.data;
+    };
+    api.save = function () {
+      api.data.v = version;
+      try { const s = root.localStorage; s.setItem(key, JSON.stringify(api.data)); api.ok = true; return true; } catch (e) { api.ok = false; return false; }
+    };
+    api.reset = function () { api.data = clone(opt.defaults); api.data.v = version; api.save(); return api.data; };
+    api.clear = function () { try { root.localStorage.removeItem(key); } catch (e) {} };
+    return api;
+  }
+
+  function wallet(obj, field) {
+    field = field || 'money';
+    return {
+      get: function () { return obj[field] || 0; },
+      add: function (n) { obj[field] = (obj[field] || 0) + Math.round(n); return obj[field]; },
+      canAfford: function (n) { return (obj[field] || 0) >= n; },
+      spend: function (n) { if ((obj[field] || 0) < n) return false; obj[field] -= n; return true; },
+    };
+  }
+
+  function upgrades(defs) {
+    const r = { defs: defs };
+    r.max = function (id) { return defs[id].values.length - 1; };
+    r.value = function (id, lvl) { const v = defs[id].values; return v[Math.max(0, Math.min(v.length - 1, lvl | 0))]; };
+    r.cost = function (id, lvl) { const c = defs[id].costs; return (lvl | 0) < c.length ? c[lvl | 0] : null; };
+    r.canBuy = function (id, lvl, money) { const c = r.cost(id, lvl); return c != null && money >= c; };
+    r.buy = function (levels, id, w) {
+      const lvl = levels[id] | 0, c = r.cost(id, lvl);
+      if (c == null || !w.spend(c)) return -1;
+      levels[id] = lvl + 1; return lvl + 1;
+    };
+    r.cheapestAffordable = function (levels, money, ids) {
+      let best = null, bc = Infinity;
+      for (const id of (ids || Object.keys(defs))) { const c = r.cost(id, levels[id] | 0); if (c != null && c <= money && c < bc) { bc = c; best = id; } }
+      return best;
+    };
+    return r;
+  }
+
+  function toast(parent, text, o) {
+    o = o || {};
+    if (!parent || !root.document) return null;
+    const el = root.document.createElement('div');
+    el.className = o.className || 'gm-toast';
+    el.textContent = text;
+    parent.appendChild(el);
+    setTimeout(function () { el.classList.add('out'); }, Math.max(0, (o.ms || 2500) - 300));
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, o.ms || 2500);
+    return el;
+  }
+
+  function soundToggle(o) {
+    function refresh() { const on = !!o.get(); o.button.setAttribute('aria-pressed', on ? 'true' : 'false'); o.button.classList.toggle('off', !on); }
+    o.button.addEventListener('click', function (e) { e.stopPropagation(); o.set(!o.get()); refresh(); if (o.onChange) o.onChange(!!o.get()); });
+    refresh();
+    return { refresh: refresh };
+  }
+
+  root.GameMeta = { version: 1, createSave: createSave, wallet: wallet, upgrades: upgrades, toast: toast, soundToggle: soundToggle };
+})(typeof window !== 'undefined' ? window : globalThis);
+/* ==== end GameMeta ==== */
+
+</script><script>
+const levels=24
+function make(l,retries=0){
+ let seed=l*137,rand=n=>Math.floor((seed=seed*16807%2147483647)/2147483647*n)
+ let h=4+Math.floor(l/7),n=Math.min(7,3+Math.floor(l/4)),k=3+(l>5)+(l>14)
+ let b=Array.from({length:7},()=>Array.from({length:h},()=>rand(k)))
+ let p=b.map((_,i)=>(i*3+l)%7<n)
+ if(l===1){p=[true,true,false,true,false,false,false];b[0].fill(0);b[1][0]=0}
+ let bonus=Math.floor((l-1)/6)+Math.min(8,retries*2)
+ let air=Math.round(n*h*.56)+7+bonus
+ if(l===6||l===17)air+=4; if(l>6)air+=(l>14?9:4);return {deep:l>6,b,p,x:0,d:1,air,max:air,bonus,n,win:false}
+}
+function group(s,x,y){
+ let a=[],v=s.b[x]?.[y]
+ function add(i,j){
+ if(v==null||s.b[i]?.[j]!==v||a.some(([u,w])=>u===i&&w===j))return
+ a.push([i,j]);add(i-1,j);add(i+1,j);add(i,j-1);add(i,j+1)}
+ add(x,y);return a
+}
+function move(s,x,y){
+ if(!s.air||s.win)return
+ let a=group(s,x,y)
+ if(!a.length&&x!==-1)return
+ for(let [i,j] of a.sort((u,v)=>v[1]-u[1]))s.b[i].splice(j,1)
+ function catchIt(){if(!s.b[s.x].length)s.p[s.x]=false}
+ catchIt();s.x+=s.d;if(s.x===6||!s.x)s.d*=-1;catchIt()
+ s.air=Math.max(0,s.air-(s.deep&&a.length===1?2:1));s.win=!s.p.some(Boolean)
+}
+if(typeof module!=='undefined')module.exports={make,move,group}
+
+const $=id=>document.getElementById(id)
+onresize=()=>document.body.style.setProperty('--z',Math.min(innerWidth/390,innerHeight/844));onresize()
+const save=GameMeta.createSave({key:'pearl-dive-v1',defaults:{l:1,r:0,on:true}})
+save.load()
+let data=save.data,s,ctx,busy=true
+const fan='<svg viewBox="0 0 100 76"><path fill="#bf498c" stroke="#ffadcd" stroke-width="3" d="M36 70Q-10 47 6 29Q5 17 20 17Q23 4 38 8Q50 -5 62 8Q77 4 80 17Q95 17 94 29Q110 47 64 70Z"/>'+[10,24,40,60,76,90].map((x,i)=>'<path fill="'+(i%2?'#ff86af':'#ffb8be')+'" d="M50 69 Q'+(x-19)+' '+(8+Math.abs(50-x))+' '+x+' '+(3+Math.abs(50-x)*.65)+' Q'+(x+19)+' '+(8+Math.abs(50-x))+' 50 69"/>').join('')+'<ellipse cx="50" cy="60" rx="36" ry="10" fill="#862762" stroke="#fff0ba" stroke-width="4"/><path d="M14 60Q50 92 86 60Q50 74 14 60" fill="#ff81b8"/></svg>'
+$('hero').innerHTML=fan+'<div class=pearl></div>'
+function tone(f,t=0){
+ if(!data.on||!window.AudioContext)return
+ ctx??=new AudioContext();let o=ctx.createOscillator(),g=ctx.createGain(),a=ctx.currentTime+t
+ o.frequency.value=f;o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(.09,a);g.gain.exponentialRampToValueAtTime(.001,a+.24);o.start(a);o.stop(a+.25)
+}
+function sound(){ $('sound').textContent=data.on?'♫':'×';save.save() }
+$('sound').onclick=()=>{data.on=!data.on;sound();tone(700)};sound()
+function modal(label,title,sub,btn){
+ $('cover').hidden=false;$('label').textContent=label;document.querySelector('h1').textContent=title;$('sub').innerHTML=sub;$('start').textContent=btn
+}
+modal('P E A R L   D I V E','진주 잠수부','같은 색 산호를 톡!<br>조개로 진주를 받아요',data.l===1?'잠수 시작':'이어하기 · '+data.l)
+$('start').onclick=()=>{
+ tone(520);$('cover').hidden=true;$('cover').className='';$('hero').hidden=true
+ s=make(data.l,data.r);busy=false;draw()
+}
+const palette=[['#ff9d83','#f33c60','✿'],['#75f7da','#04b598','◆'],['#ffea80','#ff991b','★'],['#c294ff','#7645de','●'],['#8eeaff','#2485ff','✚']]
+function draw(old,a=[]){
+ let caught=s.n-s.p.filter(Boolean).length
+ $('hud').innerHTML='<div><small>잠수</small>'+data.l+' / 24</div><div style="color:'+(s.air<=4?'#ff947a':'white')+'"><small>산소</small>'+s.air+' / '+s.max+'</div><div><small>진주</small>'+caught+' / '+s.n+'</div>'
+ $('note').textContent=s.p.every((p,i)=>!p||!s.b[i].length)?'조개를 톡! 진주를 받으세요':!old?'진주 아래 산호를 톡!':caught>old.n-old.p.filter(Boolean).length?'진주 획득!':a.length?'산호 × '+a.length:'조류를 타고 한 칸!'
+ $('hint').innerHTML='조개를 누르면 한 칸 이동 · 산소 −1<br><small>'+(s.deep?'낱개 −2 · 묶음 −1 · 추가 산소 +'+s.bonus:'산호를 눌러도 조개가 움직여요')+'</small>'
+ $('shell').style.left=s.x*48+'px';$('shell').innerHTML=fan+'<b id=arrow style="left:'+ (s.d>0?61:-36)+'px">'+(s.d>0?'→':'←')+'</b>'
+ $('tiles').replaceChildren()
+ function tile(x,y,v,dy){
+ let e=document.createElement('div');e.className=v==null?'pearl':'tile'
+ e.style.cssText='left:'+48*x+'px;bottom:'+48*y+'px'
+ if(v!=null){let [u,w,z]=palette[v];e.style.setProperty('--a',u);e.style.setProperty('--b',w);e.textContent=z}
+ $('tiles').append(e)
+ if(dy)e.animate([{transform:'translateY(-'+dy*48+'px)'},{transform:'translateY(3px)'},{transform:'none'}],210)
+ if(!old&&data.l===1&&!x&&v===0)e.style.animation='pulse 1s infinite'
+ return e
+ }
+ s.b.forEach((col,x)=>{
+ let before=old?.b[x]||col,ys=before.map((_,i)=>i).filter(i=>!a.some(([u,v])=>u===x&&v===i))
+ col.forEach((v,y)=>tile(x,y,v,ys[y]-y))
+ if(s.p[x])tile(x,col.length,null,before.length-col.length)
+ else if(old?.p[x]){let e=tile(x,0,null,before.length);e.animate([{transform:'translateY(-'+before.length*48+'px)'},{transform:'translateY(64px) scale(.25)',opacity:0}],{duration:320,fill:'forwards'});tone(880,.09);tone(1320,.19)}
+ })
+}
+function play(x,y){
+ if(busy)return
+ let a=group(s,x,y),old=structuredClone(s)
+ if(x!==-1&&!a.length){$('note').textContent='진주 아래 색깔 산호를 눌러요';return}
+ busy=true;move(s,x,y);tone(300+45*a.length);navigator.vibrate?.(12)
+ for(let [i,j] of a)for(let n=0;n<6;n++){
+ let e=document.createElement('i');$('foam').append(e);e.style.cssText='position:absolute;width:9px;height:9px;border-radius:50%;background:'+palette[old.b[i][j]][0]+';left:'+(20+48*i)+'px;bottom:'+(20+48*j)+'px'
+ e.animate([{transform:'scale(1.4)'},{transform:'translate('+Math.cos(n)*51+'px,'+(Math.sin(n)*50-25)+'px)',opacity:0}],360).onfinish=()=>e.remove()
+ }
+ draw(old,a)
+ if(s.win||!s.air){
+ let l=data.l,end=l===levels&&s.win
+ if(s.win){data.l=end?1:l+1;data.r=0}else data.r=Math.min(4,data.r+1)
+ save.save()
+ setTimeout(()=>{tone(s.win?990:125);modal(l+' / 24',end?'바다의 보물':s.win?'잠수 성공':'산소 소진',s.win?'진주 '+s.n+'개 수집 완료'+(end?'<br>24개 바다를 모두 탐험했어요':l%6===0?'<br>산소통 강화! 다음 판부터 산소 +1':''):'남은 진주 '+s.p.filter(Boolean).length+'개<br>조개가 올 열부터 비워보세요',end?'처음부터':s.win?'다음 바다':'재도전 · 산소 +'+data.r*2)},470)
+ }else setTimeout(()=>busy=false,175)
+}
+$('tiles').onpointerdown=e=>{let r=$('tiles').getBoundingClientRect();play(Math.floor((e.clientX-r.left)*7/r.width),Math.floor((r.bottom-e.clientY)*8/r.height))}
+$('rail').onpointerdown=()=>play(-1)
+</script></html>
