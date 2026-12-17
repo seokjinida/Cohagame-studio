@@ -11,7 +11,7 @@ const prefix = process.argv[2] || 'after';
   await page.evaluate(() => { __qa.reset(7, null, { noTips: true, live: false }); __qa.tick(45); }); await shot('start');
   // a few minutes of smart play, then pause in area B
   await page.evaluate(() => { __qa.reset(7, null, { noTips: true, live: false }); __qa.runBot('smart', 400, 7); for (let i = 0; i < 400 && __qa.state().housed < 5; i++) __qa.tick(30); __qa.stopBot(); __qa.tick(70); });
-  await shot('alley');
+  await page.evaluate(() => { __qa.quiet(); __qa.tick(2); }); await shot('alley');
   await page.evaluate(() => { __qa.reset(9, 'rich', { noTips: true, live: false }); const st = __qa.st, S = __qa.sim; st.p.x = 2.6; st.p.z = 5.4; for (const f of ['boxhouse', 'cushion', 'step']) S.craft(st, 2, f); __qa.tick(50); });
   await shot('stack');
   await page.evaluate(() => { __qa.reset(5, 'late', { noTips: true, live: false }); __qa.tick(60); });

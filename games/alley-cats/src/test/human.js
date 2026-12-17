@@ -47,7 +47,7 @@ function runHuman(seed, opt) {
           const canRemove = why => pad.stack.length && (why || t - tabu.placed > 25);
           const place = (f, why) => { if (opt.trace) log.push('  ' + why + ' g=' + (g && g.cat + '@' + g.pad)); S.craft(st, pad.i, f); tabu.placed = t; }, takeDown = why => { if (opt.trace) log.push('  ' + why + ' g=' + (g && g.cat + '@' + g.pad) + ' ' + pad.stack.map(x => x.f)); tabu.removed[pad.stack[pad.stack.length - 1].f] = t; S.removeTop(st, pad.i); };
           const hearts = mkAll.filter(f => S.hint(st, pad, f).comes);
-          const g = S.goal(st), off = S.putOff(st, pad), helps = mk.filter(f => S.hint(st, pad, f).helps.length);
+          const g = S.goal(st), goalHere0 = g && g.pad === pad.i, off = S.putOff(st, pad).filter(o => !goalHere0 || o.id === g.cat), helps = mk.filter(f => S.hint(st, pad, f).helps.length);
           let did = false;
           const goalHere = g && g.pad === pad.i;
           const job = padJob && padJob.pad === pad ? padJob : null; padJob = null;

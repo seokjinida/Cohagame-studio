@@ -358,7 +358,7 @@ const CFG = {
   dt: 1 / 30,
   x0: -5.0, x1: 5.0, z0: 0.3, z1: 37.6,
   start: { x: 0, z: 1.5 },
-  speed: 2.3, stick: { dead: 0.18 },
+  speed: 2.2, stick: { dead: 0.18 },
   pickR: 0.95, padR: 1.35,
   shy: { near: 2.2, wait: 2.8 }, catSpeed: 1.5,
   gates: [{ z: 13, need: 2 }, { z: 26, need: 7 }],
@@ -372,7 +372,7 @@ const CFG = {
   // [kind, x, z]  (area from z)
   spawns: [
     ['box', -1.92, 4.0], ['box', -1.44, 7.8], ['box', -2.08, 11.2], ['blanket', 1.76, 3.4], ['blanket', 2.08, 8.4], ['blanket', 0.8, 11.6], ['cap', 0.48, 6.0],
-    ['stick', -1.92, 14.6], ['stick', 1.76, 17.4], ['stick', -1.28, 20.6], ['stick', 1.44, 24.2], ['pot', 1.92, 21.2], ['pot', -2.08, 24.6], ['box', 0.32, 16.2], ['yarn', -0.32, 22.8], ['blanket', -2.24, 17.6],
+    ['stick', -1.92, 14.6], ['stick', 1.76, 17.4], ['stick', -1.28, 20.6], ['stick', 1.44, 24.2], ['pot', 1.92, 21.2], ['pot', -2.08, 24.6], ['box', 0.32, 16.2], ['yarn', -0.32, 22.8], ['blanket', -2.24, 17.6], ['cap', -0.6, 17.2], ['box', 2.0, 13.9],
     ['yarn', -2.08, 27.0], ['yarn', 2.08, 33.6], ['cap', 0.0, 26.8], ['cap', -2.24, 33.4], ['churu', 2.24, 37.0], ['churu', -1.92, 30.4], ['blanket', 0.64, 37.2], ['stick', 2.08, 29.6], ['blanket', -2.08, 36.0], ['box', 0.0, 31.0], ['box', 1.6, 27.6], ['blanket', -1.0, 27.4],
   ],
   furn: {
@@ -399,7 +399,7 @@ const CFG = {
     { id: 'P15', name: '자전거 옆', x: 3.52, z: 31.8 }, { id: 'P16', name: '벤치 옆', x: -3.52, z: 35.2 }, { id: 'P17', name: '계단 아래', x: 3.52, z: 35.4 },
     { id: 'P18', name: '놀이터 모래밭', x: -1.12, z: 33.2 },
     { id: 'P19', name: '골목 가운데', x: 0.0, z: 8.8 }, { id: 'P20', name: '공터 가운데', x: -0.2, z: 29.4 },
-    { id: 'G', name: '큰 아지트', x: 1.12, z: 35.6, grand: true },
+    { id: 'G', name: '큰 아지트', x: 0.6, z: 35.8, grand: true },
   ],
   // need: tag ≥ value (h = height ≥); hate: tag ≥ value, hmax: height > value, wobbly
   cats: {
@@ -407,7 +407,7 @@ const CFG = {
     granny: { name: '할미', kind: '할머니 고양이', area: 0, need: { warm: 4 }, hate: { play: 1, hmax: 1.5 }, hide: { x: 4.8, z: 4.0 }, gift: 'blanket', every: 50, stash: 'sg', plan: ['cushion', 'cushion'], like: '따뜻한 방석', dislike: '시끄러운 장난감, 높은 곳' },
     cheese: { name: '노랑이', kind: '치즈 고양이', area: 0, need: { box: 2, warm: 2 }, hate: {}, hide: { x: -4.8, z: 7.8 }, gift: 'cap', every: 50, stash: 'sc', plan: ['boxhouse', 'cushion'], like: '박스와 방석 둘 다', dislike: '없음' },
     bori: { name: '보리', kind: '갈색 줄무늬 고양이', area: 0, need: { box: 4 }, hate: { warm: 1 }, hide: { x: 4.8, z: 8.4 }, gift: 'box', every: 55, stash: 'sb', plan: ['boxhouse', 'boxhouse'], like: '박스 두 채', dislike: '담요' },
-    climber: { name: '날쌘이', kind: '등산가 고양이', area: 1, need: { h: 3.0 }, hate: { wobbly: true }, hide: { x: -4.8, z: 13.6 }, gift: 'stick', every: 50, stash: 's1', plan: ['step', 'step', 'planter'], like: '높은 탑', dislike: '흔들리는 탑' },
+    climber: { name: '날쌘이', kind: '등산가 고양이', area: 1, need: { h: 2.4 }, hate: { wobbly: true }, hide: { x: -4.8, z: 13.6 }, gift: 'stick', every: 50, stash: 's1', plan: ['step', 'step'], like: '높은 탑', dislike: '흔들리는 탑' },
     bangul: { name: '방울이', kind: '샴 고양이', area: 1, need: { play: 2, box: 2 }, hate: { warm: 2 }, hide: { x: 4.8, z: 13.8 }, gift: 'yarn', every: 55, stash: 's7', plan: ['boxhouse', 'toy'], like: '박스와 장난감', dislike: '푹신한 담요' },
     garden: { name: '풀잎이', kind: '정원사 고양이', area: 1, need: { green: 4 }, hate: { box: 2 }, hide: { x: 4.8, z: 17.2 }, gift: 'pot', every: 50, stash: 's2', plan: ['planter', 'planter'], like: '풀', dislike: '박스' },
     heendung: { name: '흰둥이', kind: '하얀 고양이', area: 1, need: { green: 2, box: 2 }, hate: { hmax: 2.0 }, hide: { x: -4.8, z: 17.0 }, gift: 'pot', every: 55, stash: 'sh', plan: ['boxhouse', 'planter'], like: '박스와 화분', dislike: '높은 곳' },
@@ -426,7 +426,7 @@ const CFG = {
   },
   catOrder: ['kitten', 'granny', 'cheese', 'bori', 'climber', 'bangul', 'garden', 'heendung', 'tuxedo', 'jeom', 'kkami', 'mocha', 'hodu', 'cloud', 'kongtteok', 'mango', 'somi', 'dodo', 'chubby'],
   prio: ['kongtteok', 'dodo', 'hodu', 'chubby', 'kkami', 'somi', 'mango', 'tuxedo', 'mocha', 'heendung', 'jeom', 'bangul', 'cloud', 'garden', 'climber', 'bori', 'cheese', 'granny', 'kitten'],
-  guideDelay: 25, visible: 2,
+  guideDelay: 35, visible: 2,
   stashes: {
     sk: { name: '편의점 뒤', x: -4.48, z: 1.2, items: { box: 1, blanket: 1, cap: 1 } },
     sg: { name: '대문 옆 화분 뒤', x: 4.48, z: 12.4, items: { blanket: 2, box: 1 } },
@@ -871,7 +871,9 @@ function writeSave() { save.data.sim = st.complete ? null : S.toSave(st); save.d
 
 // ======================= feel log (D-009: input → feedback latency, effects, sounds, vibration) =======================
 const feelLog = []; let curFeel = null;
-function feelStart(type, pt) { curFeel = { type, lat: pt != null ? performance.now() - pt : 0, at: performance.now(), fx: [], snd: [], vib: [] }; feelLog.push(curFeel); if (feelLog.length > 500) feelLog.shift(); return curFeel; }
+// lat = handler start → feedback applied (DOM/sound/vibration started, D-009: under 100 ms); q = input event → handler (browser queue);
+// frameLat = handler → next animation frame. q and frameLat depend on the GPU (SwiftShader in tests is slow), lat is the game's own delay.
+function feelStart(type, pt, ts) { const now = performance.now(), base = pt != null ? pt : now; const f = curFeel = { type, lat: now - base, q: ts != null ? base - ts : 0, at: now, fx: [], snd: [], vib: [], frame: false }; requestAnimationFrame(() => { f.frameLat = performance.now() - base; f.frame = true; }); feelLog.push(f); if (feelLog.length > 500) feelLog.shift(); return f; }
 const fxNote = n => { if (curFeel) curFeel.fx.push(n); };
 
 // ======================= audio (WebAudio synth only) =======================
@@ -916,6 +918,7 @@ const penta = (base, k) => base * Math.pow(2, (PENTA[k % 5] + 12 * Math.floor(k 
 let pickRun = 0, pickRunT = 0;
 const SFX = {
   tick() { tone(900, 0.03, 'square', 0.025); },
+  step(k) { noise(0.06, 0.05, k % 2 ? 650 : 800, 1.2, 0, 'bandpass'); },
   pick(k) { tone(penta(520, k), 0.12, 'triangle', 0.16, 1.5); tone(penta(1040, k), 0.08, 'sine', 0.06, 1, 0.03); },
   whoosh() { noise(0.18, 0.06, 1800, 0.8, 0, 'bandpass'); },
   thump(w) { tone(140 - w * 30, 0.18, 'sine', 0.35, 0.45); noise(0.12, 0.16, 400, 0.7, 0, 'lowpass'); tone(320, 0.05, 'triangle', 0.08, 0.6, 0.01); },
@@ -1112,7 +1115,7 @@ for (const s of [-1, 1]) addS(box(0.35, 0.03, 32), '#6E6670', s * (WALLX - 0.35)
 for (const [x, z] of [[0.9, 9.0], [-0.6, 20.5]]) { addS(cyl(0.42, 0.42, 0.03, 18), '#5E5860', x, 0.015, z); addS(cyl(0.3, 0.3, 0.035, 18), '#6E6870', x, 0.017, z); }
 // sandbox in the playground (P18) and a wooden deck for the grand hideout
 addS(cyl(1.45, 1.45, 0.06, 24), '#E8D2A0', -1.12, 0.03, 33.2); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; addS(box(0.8, 0.14, 0.14), '#B07C44', -1.12 + Math.cos(a) * 1.5, 0.07, 33.2 + Math.sin(a) * 1.5, 0, -a + Math.PI / 2, 0); }
-for (let i = 0; i < 6; i++) addS(box(0.42, 0.1, 2.9), i % 2 ? '#C9965A' : '#B88550', 1.12 - 1.05 + i * 0.42, 0.05, 35.6);
+for (let i = 0; i < 6; i++) addS(box(0.42, 0.1, 2.9), i % 2 ? '#C9965A' : '#B88550', 0.6 - 1.05 + i * 0.42, 0.05, 35.8);
 // ---------- walls (담벼락) with tile caps, houses behind ----------
 const brickMat = new THREE.MeshStandardMaterial({ map: brickTex, roughness: 0.9 }), plasterMat = new THREE.MeshStandardMaterial({ map: plasterTex, roughness: 0.95 });
 for (const s of [-1, 1]) for (let z = GZ0; z < GZ1; z += 4) {
@@ -1542,8 +1545,9 @@ let tipT = 0;
 function tip(text, sec) { tipEl.textContent = text; tipEl.classList.remove('hidden'); tipEl.style.opacity = 1; tipT = sec || 3; }
 // big messages (new-friend card, banners) take turns so they never cover each other
 const bigQ = [];
-function queueBig(kind, html, sec) { bigQ.push({ kind, html, sec }); if (bigQ.length > 3) bigQ.splice(bigQ.findIndex(m => m.kind === 'banner') >= 0 ? bigQ.findIndex(m => m.kind === 'banner') : 0, 1); pumpBig(); }
-function pumpBig() { if (cardT > 0 || bannerT > 0 || !bigQ.length) return; const m = bigQ.shift(); if (m.kind === 'card') showCardNow(m.html, m.sec); else bannerNow(m.html, m.sec); }
+function queueBig(kind, html, sec) { bigQ.push({ kind, html, sec, at: clock }); if (bigQ.length > 3) bigQ.splice(bigQ.findIndex(m => m.kind === 'banner') >= 0 ? bigQ.findIndex(m => m.kind === 'banner') : 0, 1); pumpBig(); }
+function pumpBig() { while (bigQ.length && clock - bigQ[0].at > 4) bigQ.shift();   // stale news is dropped
+  if (cardT > 0 || bannerT > 0 || !bigQ.length) return; const m = bigQ.shift(); if (m.kind === 'card') showCardNow(m.html, m.sec); else bannerNow(m.html, m.sec); }
 function clearBig() { bigQ.length = 0; cardT = 0; bannerT = 0; cardEl.classList.add('hidden'); bannerEl.classList.add('hidden'); toastsEl.innerHTML = ''; tipT = 0; tipEl.classList.add('hidden'); }
 const showCard = (html, sec) => queueBig('card', html, sec), banner = (html, sec) => queueBig('banner', html, sec);
 let cardT = 0;
@@ -1569,7 +1573,7 @@ function renderSheet() {
   if (pad.cat) html = `${faceHTML(pad.cat)}<div>${josa(CN(pad.cat), '의', '의')} 집이에요. ${C.cats[pad.cat].like}${pp(C.cats[pad.cat].like, '을', '를')} 좋아해요.</div>`;
   else if (pad.coming) { html = `${faceHTML(pad.coming)}<div>${josa(CN(pad.coming), '이가', '가')} 오고 있어요! 살짝 비켜 주면 들어와요.</div>`; info.className = 'good'; }
   else {
-    const off = S.putOff(st, pad);
+    const g0 = S.goal(st), off = S.putOff(st, pad).filter(o => !(g0 && g0.pad === pad.i) || o.id === g0.cat);   // never contradict the goal line
     if (off.length) { const o = off[0], what = o.hated.map(h => h === 'h' ? '너무 높은 곳' : h === 'wobbly' ? '흔들리는 탑' : C.tagName[h] === '박스' ? '박스' : C.tagName[h] === '따뜻함' ? '담요' : C.tagName[h] === '놀이' ? '장난감' : C.tagName[h]).join(', '); html = `${faceHTML(o.id)}<div>${josa(CN(o.id), '이는', '는')} ${what}${pp(what, '이', '가')} 싫대요. 맨 위를 내려 보세요.</div>`; info.className = 'bad'; }
     else if (pad.grand) { const n = S.housed(st), need = C.cats.boss.friends; html = `${faceHTML('boss')}<div>대장은 ${needIcons(C.cats.boss.need)} 를 원해요${n < need ? ` · 친구 ${n}/${need}` : ''}. 흔들리면 안 와요.</div>`; }
     else { const g = S.goal(st); html = g && !C.cats[g.cat].boss ? `${faceHTML(g.cat)}<div>${josa(CN(g.cat), '이는', '는')} ${needIcons(C.cats[g.cat].need)} 를 좋아해요.</div>` : '<div>무엇을 쌓느냐에 따라 오는 고양이가 달라요.</div>'; }
@@ -1607,7 +1611,7 @@ frame.addEventListener('pointerdown', e => {
   if (J.id != null && J.id !== e.pointerId) return;
   const [x, y] = fxy(e), pt = performance.now();
   J.id = e.pointerId; J.ox = J.x = x; J.oy = J.y = y;
-  feelStart('stick', pt).q = pt - e.timeStamp; joyDraw(); joyEl.classList.add('on'); fxNote('joy');
+  feelStart('stick', pt, e.timeStamp); joyDraw(); joyEl.classList.add('on'); fxNote('joy');
   audioInit(); try { frame.setPointerCapture(e.pointerId); } catch (err) {}
   sfx('tick'); vib(6); S.setStick(st, 0, 0, pt);
 });
@@ -1619,10 +1623,11 @@ frame.addEventListener('pointermove', e => {
   joyEl.classList.add('on'); joyDraw();
   const was = st.stick.m > 0, pt = performance.now();
   S.setStick(st, -dx / JR, -dy / JR, pt);   // camera looks up the alley (+z): screen up = +z, screen right = -x
-  if (!was && st.stick.m > 0) { feelStart('stickGo', pt); fxNote('knob'); joyEl.classList.add('go'); }
+  if (!was && st.stick.m > 0) { feelStart('stickGo', pt, e.timeStamp); fxNote('knob'); sfx('step', 0); stepT = 0.3; joyEl.classList.add('go'); }
   else if (was && st.stick.m === 0) joyEl.classList.remove('go');
 });
-function joyEnd(e) { if (e.pointerId !== J.id) return; J.id = null; joyEl.classList.remove('on', 'go'); S.setStick(st, 0, 0, performance.now()); }
+let lastUpTs = -1e9, lastUpT = -1e9;
+function joyEnd(e) { if (e.pointerId !== J.id) return; J.id = null; lastUpTs = e.timeStamp; lastUpT = performance.now(); S.setStick(st, 0, 0, lastUpT); if (started && live && !st.complete && !rotMQ.matches) { S.step(st, 0); handleEvents(); } joyEl.classList.remove('on', 'go'); S.setStick(st, 0, 0, performance.now()); }
 frame.addEventListener('pointerup', joyEnd); frame.addEventListener('pointercancel', joyEnd);
 const press = { el: null, key: null, id: null, x: 0, y: 0 };
 function onTap(root, sel, fn) {
@@ -1634,23 +1639,23 @@ function onTap(root, sel, fn) {
   root.addEventListener('pointerup', e => {
     const b = sel ? e.target.closest(sel) : root, key = b && b.dataset && b.dataset.id ? 'card:' + b.dataset.id : b;
     const ok = b && press.el && press.key === key && press.id === e.pointerId && hyp(e.clientX - press.x, e.clientY - press.y) < 24 && press.t > sheetAt;
-    if (press.el) press.el.classList.remove('down'); press.el = null; if (ok) { e.stopPropagation(); fn(b, performance.now()); }
+    if (press.el) press.el.classList.remove('down'); press.el = null; if (ok) { e.stopPropagation(); fn(b, performance.now(), e.timeStamp); }
   });
   root.addEventListener('click', e => e.stopPropagation());
 }
 document.addEventListener('pointermove', e => { if (press.el && e.pointerId === press.id && hyp(e.clientX - press.x, e.clientY - press.y) >= 24) { press.el.classList.remove('down'); press.el = null; } }, true);
 document.addEventListener('pointercancel', () => { if (press.el) press.el.classList.remove('down'); press.el = null; }, true);
-onTap(cardsEl, '.card', (b, pt) => {
+onTap(cardsEl, '.card', (b, pt, ts) => {
   if (sheetPad == null) return;
   const id = b.dataset.id;
-  if (id === 'rm') { feelStart('remove', pt); if (S.removeTop(st, sheetPad, pt)) { handleEvents(); renderSheet(); } else { sfx('nope'); } return; }
+  if (id === 'rm') { feelStart('remove', pt, ts); if (S.removeTop(st, sheetPad, pt)) { handleEvents(); renderSheet(); } else { sfx('nope'); } return; }
   const r = S.craft(st, sheetPad, id, pt);
   if (r !== 'ok') {
-    feelStart('cantCraft', pt); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); sfx('nope'); vib(30); fxNote('shake');
+    feelStart('cantCraft', pt, ts); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); sfx('nope'); vib(30); fxNote('shake');
     if (r === 'lack') for (const sp of b.querySelectorAll('.cs .lack')) { sp.style.transition = 'none'; sp.style.background = '#FFD0C8'; setTimeout(() => { sp.style.transition = 'background .4s'; sp.style.background = ''; }, 60); }
     st.events.length = 0; return;
   }
-  feelStart('craft', pt); handleEvents(); renderSheet(); const nb = cardsEl.querySelector(`[data-id="${id}"]`); if (nb) nb.classList.add('flash');
+  feelStart('craft', pt, ts); handleEvents(); renderSheet(); const nb = cardsEl.querySelector(`[data-id="${id}"]`); if (nb) nb.classList.add('flash');
 });
 
 // ======================= game events → feedback =======================
@@ -1685,7 +1690,7 @@ function handleEvents() {
       }
       case 'newFurn': { toast(`${icHTML(e.f)} 처음 만든 가구 <b>${FN(e.f)}</b>`, 1800); break; }
       case 'remove': { fxNote('remove'); sfx('remove'); vib(15); const pad = st.pads[e.pad]; floatText(`${icHTML(e.f)} → 재료`, pad.x, (padObjs[e.pad].top || 0) + 0.8, pad.z, 'msg', 1.0); saveNow = true; break; }
-      case 'padEnter': { feelStart('padStop', performance.now()); openSheet(e.pad); sfx('click'); vib(6); break; }
+      case 'padEnter': { const nw = performance.now(); feelStart('padStop', nw - lastUpT < 400 ? lastUpT : nw, nw - lastUpT < 400 ? lastUpTs : null); openSheet(e.pad); sfx('click'); vib(6); break; }
       case 'padLeave': closeSheet(); break;
       case 'come': {
         const c = st.cats[e.cat]; meow(LOOK[e.cat].pitch, 0.1); fxNote('come');
@@ -1736,7 +1741,7 @@ function handleEvents() {
 
 // ======================= frame loop =======================
 const camPos = new THREE.Vector3(0, 10, -8), camLook = new THREE.Vector3(0, 0, 4);
-let camOverride = null, timeScale = 1, live = true, botRun = null, lastT = performance.now(), clock = 0, fps = 60, fpsAcc = 0, fpsN = 0, frameMs = 0, endT = -1;
+let stepT = 0, stepN = 0, camOverride = null, timeScale = 1, live = true, botRun = null, lastT = performance.now(), clock = 0, fps = 60, fpsAcc = 0, fpsN = 0, frameMs = 0, endT = -1;
 function resize() { const w = frame.clientWidth, h = frame.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w / h < 0.6 ? 52 : 44; camera.updateProjectionMatrix(); }
 window.addEventListener('resize', resize); resize();
 function simAdvance(dt) {
@@ -1749,7 +1754,8 @@ function animate(dt, t) {
   const walking = st.stick.m > 0;
   player.position.set(p.x, 0, p.z); pShadow.position.set(p.x, 0.012, p.z);
   player.rotation.y = lerpAngle(player.rotation.y, p.face, Math.min(1, dt * 12));
-  if (walking) { const ph = t * 11; legL.rotation.x = Math.sin(ph) * 0.7; legR.rotation.x = -Math.sin(ph) * 0.7; armL.rotation.x = -Math.sin(ph) * 0.6; armR.rotation.x = Math.sin(ph) * 0.6; pBody.position.y = Math.abs(Math.sin(ph)) * 0.06; }
+  if (walking) { stepT -= dt; if (stepT <= 0) { stepT = 0.3; SFX.step(stepN++); }
+    const ph = t * 11; legL.rotation.x = Math.sin(ph) * 0.7; legR.rotation.x = -Math.sin(ph) * 0.7; armL.rotation.x = -Math.sin(ph) * 0.6; armR.rotation.x = Math.sin(ph) * 0.6; pBody.position.y = Math.abs(Math.sin(ph)) * 0.06; }
   else { for (const l of [legL, legR, armL, armR]) l.rotation.x = lerp(l.rotation.x, 0, dt * 10); pBody.position.y = lerp(pBody.position.y, 0, dt * 10); if (st.atPad != null) { armL.rotation.x = -0.6; armR.rotation.x = -0.6; } }
   syncPack();
   for (let i = 0; i < gates.length; i++) { const G = gates[i], open = st.area > i ? 1 : 0; G.open = lerp(G.open, open, Math.min(1, dt * 2)); G.lock.visible = G.open < 0.05; G.doors[0].rotation.y = -G.open * 1.5; G.doors[1].rotation.y = G.open * 1.5; }
@@ -1792,7 +1798,7 @@ function updateArrow() {
 const rotMQ = matchMedia('(orientation: landscape) and (max-height: 520px)');
 function loop(now) {
   requestAnimationFrame(loop);
-  const real = Math.min(0.05, (now - lastT) / 1000); lastT = now; fpsAcc += real; fpsN++; if (fpsAcc > 1) { fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; }
+  const real = Math.min(0.1, (now - lastT) / 1000); lastT = now; fpsAcc += real; fpsN++; if (fpsAcc > 1) { fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; }
   const dt = real * timeScale; clock += real;
   const rotated = rotMQ.matches;
   if (started && live && !st.complete && !rotated) simAdvance(dt);
@@ -1859,7 +1865,7 @@ window.__qa = {
   live(on) { live = !!on; }, setTimeScale(x) { timeScale = x; },
   state() { return { t: st.t, area: st.area, p: { x: st.p.x, z: st.p.z }, stick: st.stick.m, atPad: st.atPad, bag: Object.assign({}, st.bag), found: Object.assign({}, st.found), housed: S.housed(st), complete: st.complete, endT: st.endT,
     cats: Object.fromEntries(Object.keys(st.cats).map(id => [id, { st: st.cats[id].st, pad: st.cats[id].pad, x: st.cats[id].x, z: st.cats[id].z, shy: st.cats[id].shy }])),
-    pads: st.pads.map(p => ({ id: p.id, stack: p.stack.map(x => x.f), cat: p.cat, coming: p.coming, wob: +p.wob.a.toFixed(4), wobV: +p.wob.v.toFixed(4), info: S.info(p.stack) })), goal: S.goal(st), stats: JSON.parse(JSON.stringify(st.stats)), fps: Math.round(fps), frameMs: +frameMs.toFixed(1) }; },
+    pads: st.pads.map(p => ({ id: p.id, stack: p.stack.map(x => x.f), cat: p.cat, coming: p.coming, wob: +p.wob.a.toFixed(4), wobV: +p.wob.v.toFixed(4), info: S.info(p.stack) })), goal: S.goal(st), stats: JSON.parse(JSON.stringify(st.stats)), fps: Math.round(fps), frameMs: +frameMs.toFixed(1), calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; },
   items() { return st.items.map(it => { const sc = toScreen(it.x, 0.2, it.z); return { id: it.id, kind: it.kind, x: it.x, z: it.z, sx: sc.x, sy: sc.y, on: sc.ok && sc.x > 0 && sc.x < frame.clientWidth && sc.y > 0 && sc.y < frame.clientHeight }; }); },
   screenOf(x, z, y) { return toScreen(x, y || 0, z); },
   ui() { return { started, sheet: sheetPad, sheetRect: rect(sheetEl), sheetOpen: !sheetEl.classList.contains('off'), cards: [...cardsEl.querySelectorAll('.card')].map(b => Object.assign({ id: b.dataset.id, can: b.classList.contains('can'), hot: b.classList.contains('hot'), text: b.textContent }, rect(b))), padInfo: $('padInfo').textContent, padTags: $('padTags').textContent,
@@ -1869,7 +1875,9 @@ window.__qa = {
   feel() { return feelLog.slice(); }, clearFeel() { feelLog.length = 0; },
   give(o) { for (const k in o) { st.bag[k] = o[k]; st.found[k] = true; } lastHUD = {}; }, setPos(x, z) { st.p.x = x; st.p.z = z; },
   runBot(profile, seconds, seed) { botRun = { bot: S.makeBot(profile || 'smart', seed || 1), until: st.t + (seconds || 60) }; }, stopBot() { botRun = null; S.setStick(st, 0, 0); },
+  quiet() { clearBig(); },
   cam(a) { camOverride = a || null; },
+  quality(o) { if (o.shadows != null) { renderer.shadowMap.enabled = o.shadows; scene.traverse(m => { if (m.material) m.material.needsUpdate = true; }); } if (o.dpr) renderer.setPixelRatio(o.dpr); if (o.aa != null) {} return { shadows: renderer.shadowMap.enabled, dpr: renderer.getPixelRatio() }; },
   lineup(ids, z) { ids.forEach((id, i) => { const c = st.cats[id]; c.st = 'pose'; c.x = (Math.floor(i / 3) ? -1.1 : -1.4) + (i % 3) * (Math.floor(i / 3) ? 1.1 : 1.4); c.z = z + Math.floor(i / 3) * 1.6; c.face = Math.PI; c.giftT = 1e9; c.tx = c.x; c.tz = c.z; }); },
   save() { writeSave(); return JSON.parse(JSON.stringify(save.data)); }, sheetOf() { return sheetPad; },
 };
