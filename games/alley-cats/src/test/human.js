@@ -102,6 +102,8 @@ function runHuman(seed, opt) {
       if (e.type === 'unlock') mark(st.t, 'gate ' + e.area);
       if (e.type === 'stash') { mark(st.t, 'stash ' + e.stash); lootUntil = st.t + 40; }   // the cat sits by its stash and meows: goes to pick it up
       if (e.type === 'gmet') mark(st.t, 'boss-' + e.k);
+      if (e.type === 'wish') mark(st.t, 'wish ' + e.cat + '.' + e.k);
+      if (e.type === 'come') mark(st.t, 'come ' + e.cat);
       if (opt.trace && (e.type === 'place' || e.type === 'remove')) log.push(Math.round(st.t) + ' ' + e.type + ' ' + e.f + '@' + st.pads[e.pad].id);
     }
     st.events.length = 0;

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>골목 냥아지트</title>
-<meta name="claude:search" content="골목 냥아지트는 해 질 녘 한국 골목에서 박스, 헌 담요, 털실, 빈 화분, 나뭇가지, 병뚜껑, 츄르를 주워 고양이 가구로 조합하고 아지트 자리에 쌓는 3D 오픈월드 게임입니다. 무엇을 어떤 순서로 쌓았는지에 따라 꼬물이, 할미, 날쌘이 같은 길고양이 17마리 중 누가 이사 올지 정해지고, 이사 온 고양이는 물건을 물어 오거나 숨은 보물 자리를 알려 줍니다. 모두 모이면 공터의 큰 아지트에 대장 고양이가 들어옵니다. 한 손가락 조이스틱으로 약 10분 동안 플레이합니다.">
+<meta name="claude:search" content="골목 냥아지트는 해 질 녘 한국 골목에서 박스, 헌 담요, 털실, 빈 화분, 나뭇가지, 병뚜껑, 츄르를 주워 고양이 가구로 조합하고 아지트 자리에 쌓는 3D 오픈월드 게임입니다. 무엇을 어떤 순서로 쌓았는지에 따라 꼬물이, 할미, 날쌘이 같은 길고양이 19마리 중 누가 이사 올지 정해지고, 이사 온 고양이는 물건을 물어 오거나 숨은 보물 자리를 알려 줍니다. 모두 모이면 공터의 큰 아지트에 대장 고양이가 들어옵니다. 한 손가락 조이스틱으로 약 10분 동안 플레이합니다.">
 <meta name="theme-color" content="#3A2E4E">
 <style>
 :root{--glass:linear-gradient(180deg,rgba(58,44,74,.86),rgba(34,26,46,.86));--gline:1px solid rgba(255,230,200,.2);--gshadow:0 3px 10px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.14);--ink:#2E2620;--gold:#F4B740;--paper:#FFF8EC;--danger:#E2483D;--heart:#FF6F8E;--mint:#4FB3A8;
@@ -83,7 +83,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #card .n{font-size:26px}
 #card .s{font-size:13px;color:#6A5A48;margin-top:2px;line-height:1.35}
 @keyframes cin{from{transform:translateX(-50%) scale(.4);opacity:0}}
-#banner{position:absolute;left:0;right:0;top:calc(var(--sat) + 36%);text-align:center;z-index:8;pointer-events:none;color:#fff;font-size:32px;text-shadow:0 3px 0 #7A3A20,0 6px 18px rgba(0,0,0,.4);transition:opacity .4s}
+#banner{position:absolute;left:0;right:0;top:calc(var(--sat) + 36%);text-align:center;z-index:8;pointer-events:none;color:#fff;font-size:27px;padding:0 14px;line-height:1.25;word-break:keep-all;text-shadow:0 3px 0 #7A3A20,0 6px 18px rgba(0,0,0,.4);transition:opacity .4s}
 #banner small{display:block;font-size:16px;text-shadow:0 2px 0 rgba(0,0,0,.5)}
 #arrow{position:absolute;left:0;top:0;z-index:4;pointer-events:none;width:0;height:0}
 #arrow .ar{position:absolute;left:-23px;top:-23px;width:46px;height:46px;border-radius:50%;background:rgba(255,250,240,.94);border:2.5px solid var(--gold);box-shadow:0 2px 6px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center}
@@ -175,7 +175,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
   <div id="arrow" class="hidden"><div class="pt"></div><div class="ar"></div></div>
   <div id="hud" class="hidden">
     <div class="row">
-      <div id="areaPan"><div class="top"><span id="areaName">편의점 골목</span><span id="catN">고양이 0/18</span></div><div id="paws"></div></div>
+      <div id="areaPan"><div class="top"><span id="areaName">편의점 골목</span><span id="catN">고양이 0/20</span></div><div id="paws"></div></div>
       <button class="ibtn sndBtn" aria-label="소리" data-snd>
         <svg class="on-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>
         <svg class="off-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg>
@@ -358,9 +358,9 @@ const CFG = {
   dt: 1 / 30,
   x0: -5.0, x1: 5.0, z0: 0.3, z1: 37.6,
   start: { x: 0, z: 1.5 },
-  speed: 2.6, stick: { dead: 0.18 },
+  speed: 2.3, stick: { dead: 0.18 },
   pickR: 0.95, padR: 1.35,
-  shy: { near: 2.2, wait: 2.8 }, catSpeed: 1.8,
+  shy: { near: 2.2, wait: 2.8 }, catSpeed: 1.5,
   gates: [{ z: 13, need: 2 }, { z: 26, need: 7 }],
   areas: [{ name: '편의점 골목', z0: 0, z1: 13 }, { name: '화분 계단 골목', z0: 13, z1: 26 }, { name: '공터', z0: 26, z1: 38 }],
   items: {
@@ -373,7 +373,7 @@ const CFG = {
   spawns: [
     ['box', -1.92, 4.0], ['box', -1.44, 7.8], ['box', -2.08, 11.2], ['blanket', 1.76, 3.4], ['blanket', 2.08, 8.4], ['blanket', 0.8, 11.6], ['cap', 0.48, 6.0],
     ['stick', -1.92, 14.6], ['stick', 1.76, 17.4], ['stick', -1.28, 20.6], ['stick', 1.44, 24.2], ['pot', 1.92, 21.2], ['pot', -2.08, 24.6], ['box', 0.32, 16.2], ['yarn', -0.32, 22.8], ['blanket', -2.24, 17.6],
-    ['yarn', -2.08, 27.0], ['yarn', 2.08, 33.6], ['cap', 0.0, 26.8], ['cap', -2.24, 33.4], ['churu', 2.24, 37.0], ['churu', -1.92, 30.4], ['blanket', 0.64, 37.2], ['stick', 2.08, 29.6], ['blanket', -2.08, 36.0], ['box', 0.0, 31.0],
+    ['yarn', -2.08, 27.0], ['yarn', 2.08, 33.6], ['cap', 0.0, 26.8], ['cap', -2.24, 33.4], ['churu', 2.24, 37.0], ['churu', -1.92, 30.4], ['blanket', 0.64, 37.2], ['stick', 2.08, 29.6], ['blanket', -2.08, 36.0], ['box', 0.0, 31.0], ['box', 1.6, 27.6], ['blanket', -1.0, 27.4],
   ],
   furn: {
     boxhouse: { name: '박스집', need: { box: 2 }, h: 1.0, w: 1.0, tags: { box: 2 } },
@@ -398,6 +398,7 @@ const CFG = {
     { id: 'P12', name: '세탁소 앞', x: -3.52, z: 28.0 }, { id: 'P13', name: '미끄럼틀 옆', x: 3.52, z: 28.4 }, { id: 'P14', name: '화단 옆', x: -3.52, z: 31.6 },
     { id: 'P15', name: '자전거 옆', x: 3.52, z: 31.8 }, { id: 'P16', name: '벤치 옆', x: -3.52, z: 35.2 }, { id: 'P17', name: '계단 아래', x: 3.52, z: 35.4 },
     { id: 'P18', name: '놀이터 모래밭', x: -1.12, z: 33.2 },
+    { id: 'P19', name: '골목 가운데', x: 0.0, z: 8.8 }, { id: 'P20', name: '공터 가운데', x: -0.2, z: 29.4 },
     { id: 'G', name: '큰 아지트', x: 1.12, z: 35.6, grand: true },
   ],
   // need: tag ≥ value (h = height ≥); hate: tag ≥ value, hmax: height > value, wobbly
@@ -406,23 +407,25 @@ const CFG = {
     granny: { name: '할미', kind: '할머니 고양이', area: 0, need: { warm: 4 }, hate: { play: 1, hmax: 1.5 }, hide: { x: 4.8, z: 4.0 }, gift: 'blanket', every: 50, stash: 'sg', plan: ['cushion', 'cushion'], like: '따뜻한 방석', dislike: '시끄러운 장난감, 높은 곳' },
     cheese: { name: '노랑이', kind: '치즈 고양이', area: 0, need: { box: 2, warm: 2 }, hate: {}, hide: { x: -4.8, z: 7.8 }, gift: 'cap', every: 50, stash: 'sc', plan: ['boxhouse', 'cushion'], like: '박스와 방석 둘 다', dislike: '없음' },
     bori: { name: '보리', kind: '갈색 줄무늬 고양이', area: 0, need: { box: 4 }, hate: { warm: 1 }, hide: { x: 4.8, z: 8.4 }, gift: 'box', every: 55, stash: 'sb', plan: ['boxhouse', 'boxhouse'], like: '박스 두 채', dislike: '담요' },
-    climber: { name: '날쌘이', kind: '등산가 고양이', area: 1, need: { h: 2.4 }, hate: { wobbly: true }, hide: { x: -4.8, z: 13.6 }, gift: 'stick', every: 50, stash: 's1', plan: ['step', 'step'], like: '높은 탑', dislike: '흔들리는 탑' },
+    climber: { name: '날쌘이', kind: '등산가 고양이', area: 1, need: { h: 3.0 }, hate: { wobbly: true }, hide: { x: -4.8, z: 13.6 }, gift: 'stick', every: 50, stash: 's1', plan: ['step', 'step', 'planter'], like: '높은 탑', dislike: '흔들리는 탑' },
     bangul: { name: '방울이', kind: '샴 고양이', area: 1, need: { play: 2, box: 2 }, hate: { warm: 2 }, hide: { x: 4.8, z: 13.8 }, gift: 'yarn', every: 55, stash: 's7', plan: ['boxhouse', 'toy'], like: '박스와 장난감', dislike: '푹신한 담요' },
     garden: { name: '풀잎이', kind: '정원사 고양이', area: 1, need: { green: 4 }, hate: { box: 2 }, hide: { x: 4.8, z: 17.2 }, gift: 'pot', every: 50, stash: 's2', plan: ['planter', 'planter'], like: '풀', dislike: '박스' },
     heendung: { name: '흰둥이', kind: '하얀 고양이', area: 1, need: { green: 2, box: 2 }, hate: { hmax: 2.0 }, hide: { x: -4.8, z: 17.0 }, gift: 'pot', every: 55, stash: 'sh', plan: ['boxhouse', 'planter'], like: '박스와 화분', dislike: '높은 곳' },
     jeom: { name: '점박이', kind: '젖소 고양이', area: 1, need: { green: 2, h: 1.8 }, hate: { play: 1 }, hide: { x: -4.8, z: 20.8 }, gift: 'stick', every: 55, stash: 's8', plan: ['step', 'planter'], like: '높은 화분', dislike: '장난감' },
     mocha: { name: '모카', kind: '고등어 고양이', area: 1, need: { warm: 2, green: 2 }, hate: { hmax: 1.6 }, hide: { x: 4.8, z: 21.2 }, gift: 'blanket', every: 55, stash: 'sm', plan: ['cushion', 'planter'], like: '방석과 화분', dislike: '높은 곳' },
-    cloud: { name: '구름이', kind: '낮잠 고양이', area: 1, need: { warm: 2, h: 2.0 }, hate: { box: 2 }, hide: { x: 4.8, z: 25.0 }, gift: 'blanket', every: 50, stash: 's5', plan: ['step', 'hammock'], like: '높은 해먹', dislike: '박스' },
+    cloud: { name: '구름이', kind: '낮잠 고양이', area: 1, need: { warm: 4, h: 2.4 }, hate: { box: 2 }, hide: { x: 4.8, z: 25.0 }, gift: 'blanket', every: 50, stash: 's5', plan: ['step', 'hammock', 'cushion'], like: '높은 해먹', dislike: '박스' },
     tuxedo: { name: '턱시', kind: '장난꾸러기 고양이', area: 2, need: { play: 3 }, hate: { warm: 2 }, hide: { x: -4.8, z: 26.6 }, gift: 'cap', every: 50, stash: 's3', plan: ['scratcher', 'toy'], like: '장난감', dislike: '푹신한 담요' },
     kkami: { name: '까미', kind: '호기심 고양이', area: 2, need: { play: 2, food: 2 }, hate: { wobbly: true }, hide: { x: 4.8, z: 26.8 }, gift: 'stick', every: 50, stash: 's6', plan: ['toy', 'bowl'], like: '장난감과 츄르', dislike: '흔들리는 탑' },
     hodu: { name: '호두', kind: '갈색 얼룩 고양이', area: 2, need: { play: 2, warm: 2 }, hate: {}, hide: { x: -4.8, z: 30.0 }, gift: 'cap', every: 55, stash: 'sd', plan: ['cushion', 'toy'], like: '방석과 장난감', dislike: '없음' },
     mango: { name: '망고', kind: '치즈 턱시도 고양이', area: 2, need: { box: 2, food: 2 }, hate: { wobbly: true }, hide: { x: 4.8, z: 30.2 }, gift: 'yarn', every: 55, stash: 'sn', plan: ['boxhouse', 'bowl'], like: '박스와 츄르', dislike: '흔들리는 탑' },
     somi: { name: '솜뭉치', kind: '페르시안 고양이', area: 2, need: { warm: 2, food: 2 }, hate: { hmax: 1.6 }, hide: { x: -4.8, z: 33.6 }, gift: 'blanket', every: 55, stash: 's9', plan: ['cushion', 'bowl'], like: '방석과 츄르', dislike: '높은 곳' },
-    chubby: { name: '뚱이', kind: '먹보 고양이', area: 2, need: { food: 2, warm: 4 }, hate: { hmax: 2.0 }, hide: { x: 4.8, z: 33.8 }, gift: 'yarn', every: 60, stash: 's4', plan: ['cushion', 'cushion', 'bowl'], like: '츄르와 방석 두 장', dislike: '높은 곳' },
-    boss: { name: '대장', kind: '대장 고양이', area: 2, boss: true, need: { box: 2, warm: 4, play: 3, green: 2, food: 2, h: 5.0 }, hate: { wobbly: true }, hide: { x: 0.0, z: -1.5 }, friends: 17, plan: ['boxhouse', 'cushion', 'hammock', 'step', 'planter', 'scratcher', 'toy', 'bowl'], like: '모든 가구', dislike: '흔들리는 탑' },
+    kongtteok: { name: '콩떡이', kind: '카오스 고양이', area: 2, need: { green: 2, play: 2 }, hate: { box: 2 }, hide: { x: 4.8, z: 36.9 }, gift: 'yarn', every: 55, stash: 'sq', plan: ['planter', 'toy'], like: '화분과 장난감', dislike: '박스' },
+    dodo: { name: '도도', kind: '새침데기 고양이', area: 2, need: { food: 2, h: 1.4 }, hate: { warm: 2 }, hide: { x: -4.8, z: 31.8 }, gift: 'cap', every: 50, stash: 'sr', plan: ['step', 'bowl'], like: '높은 밥상', dislike: '담요' },
+    chubby: { name: '뚱이', kind: '먹보 고양이', area: 2, need: { food: 2, warm: 2, box: 2 }, hate: { hmax: 2.0 }, hide: { x: 4.8, z: 33.8 }, gift: 'yarn', every: 60, stash: 's4', plan: ['boxhouse', 'cushion', 'bowl'], like: '박스집, 방석, 츄르', dislike: '높은 곳' },
+    boss: { name: '대장', kind: '대장 고양이', area: 2, boss: true, need: { box: 4, warm: 6, play: 3, green: 4, food: 2, h: 6.0 }, hate: { wobbly: true }, hide: { x: 0.0, z: -1.5 }, friends: 19, plan: ['boxhouse', 'boxhouse', 'cushion', 'cushion', 'hammock', 'step', 'planter', 'planter', 'scratcher', 'toy', 'bowl'], like: '모든 가구', dislike: '흔들리는 탑' },
   },
-  catOrder: ['kitten', 'granny', 'cheese', 'bori', 'climber', 'bangul', 'garden', 'heendung', 'tuxedo', 'jeom', 'kkami', 'mocha', 'hodu', 'cloud', 'mango', 'somi', 'chubby'],
-  prio: ['hodu', 'chubby', 'kkami', 'somi', 'mango', 'tuxedo', 'mocha', 'heendung', 'jeom', 'bangul', 'cloud', 'garden', 'climber', 'bori', 'cheese', 'granny', 'kitten'],
+  catOrder: ['kitten', 'granny', 'cheese', 'bori', 'climber', 'bangul', 'garden', 'heendung', 'tuxedo', 'jeom', 'kkami', 'mocha', 'hodu', 'cloud', 'kongtteok', 'mango', 'somi', 'dodo', 'chubby'],
+  prio: ['kongtteok', 'dodo', 'hodu', 'chubby', 'kkami', 'somi', 'mango', 'tuxedo', 'mocha', 'heendung', 'jeom', 'bangul', 'cloud', 'garden', 'climber', 'bori', 'cheese', 'granny', 'kitten'],
   guideDelay: 25, visible: 2,
   stashes: {
     sk: { name: '편의점 뒤', x: -4.48, z: 1.2, items: { box: 1, blanket: 1, cap: 1 } },
@@ -441,6 +444,8 @@ const CFG = {
     sd: { name: '세탁소 바구니', x: -4.48, z: 29.8, items: { yarn: 1, cap: 2 } },
     sn: { name: '미끄럼틀 밑', x: 4.48, z: 33.6, items: { churu: 1, box: 1 } },
     s9: { name: '빨래 바구니', x: -0.96, z: 37.4, items: { blanket: 2, churu: 1 } },
+    sq: { name: '계단 옆', x: 3.6, z: 37.5, items: { pot: 1, yarn: 1, cap: 1 } },
+    sr: { name: '화단 속', x: -4.48, z: 32.6, items: { churu: 1, stick: 1, blanket: 1 } },
     s4: { name: '처마 밑', x: -4.48, z: 37.2, items: { churu: 1, box: 2, blanket: 1 } },
   },
   giftMax: 2, giftR: 0.95,
@@ -455,7 +460,7 @@ function create(seed, opt) {
   opt = opt || {};
   const R = rng(seed * 2654435761 + 17);
   const st = { seed, R, t: 0, p: { x: CFG.start.x, z: CFG.start.z, face: 0 }, stick: { x: 0, z: 0, m: 0, pt: null }, bag: {}, found: {}, made: {}, area: 0,
-    items: [], nextId: 1, spawns: [], pads: [], cats: {}, stash: {}, gmet: {}, atPad: null, complete: false, endT: 0, events: [], tipShy: false,
+    items: [], nextId: 1, spawns: [], pads: [], cats: {}, stash: {}, gmet: {}, wish: {}, atPad: null, complete: false, endT: 0, events: [], tipShy: false,
     stats: { picks: 0, crafts: 0, removes: 0, cats: [] } };
   for (const k of CFG.itemOrder) st.bag[k] = 0;
   CFG.spawns.forEach((s, i) => { const sp = { i, kind: s[0], x: s[1], z: s[2], area: areaOf(s[2]), item: null, re: 0 }; st.spawns.push(sp); spawnAt(st, sp); });
@@ -539,6 +544,7 @@ function craft(st, pi, fid, pt) {
   const first = !st.made[fid]; st.made[fid] = (st.made[fid] || 0) + 1;
   ev(st, 'place', { pad: pi, f: fid, first, kick, wobbly: inf.wobbly, newWobbly: inf.wobbly && !before.wobbly, pt });
   if (first) ev(st, 'newFurn', { f: fid });
+  checkWish(st, pad, before, inf);
   if (pad.grand) checkGrand(st);
   checkPad(st, pad);
   return 'ok';
@@ -553,6 +559,17 @@ function removeTop(st, pi, pt) {
   if (pad.grand) checkGrand(st);
   checkPad(st, pad);
   return true;
+}
+// a hiding cat's wish condition met for the first time on a stack it does not dislike (once per cat per condition)
+function checkWish(st, pad, before, inf) {
+  if (pad.grand) return;
+  for (const id of CFG.catOrder) {
+    const c = st.cats[id], C = CFG.cats[id]; if (c.st !== 'hide' || C.area > st.area) continue;
+    const ja = judge(id, inf); if (ja.hated.length || !ja.miss.length) continue;
+    const jb = judge(id, before);
+    if (!st.wish[id] && deficit(id, inf) < deficit(id, before)) { st.wish[id] = true; ev(st, 'wish', { cat: id, k: null, pad: pad.i }); }
+    if (Object.keys(C.need).length > 1) for (const k in C.need) if (!ja.miss.includes(k) && jb.miss.includes(k) && !st.wish[id + '.' + k]) { st.wish[id + '.' + k] = true; ev(st, 'wish', { cat: id, k, pad: pad.i }); }
+  }
 }
 function checkGrand(st) {
   const g = st.pads.find(p => p.grand), inf = info(g.stack), C = CFG.cats.boss;
@@ -718,7 +735,7 @@ function goal(st) {
 function toSave(st) {
   return { t: Math.round(st.t), p: { x: +st.p.x.toFixed(2), z: +st.p.z.toFixed(2) }, bag: Object.assign({}, st.bag), found: Object.assign({}, st.found), made: Object.assign({}, st.made), area: st.area,
     pads: st.pads.map(p => ({ stack: p.stack.map(pc => Object.assign({}, pc)), cat: p.cat, coming: p.coming })),
-    cats: Object.fromEntries(Object.keys(st.cats).map(id => [id, { st: st.cats[id].st, pad: st.cats[id].pad }])), stash: Object.assign({}, st.stash), gmet: Object.assign({}, st.gmet),
+    cats: Object.fromEntries(Object.keys(st.cats).map(id => [id, { st: st.cats[id].st, pad: st.cats[id].pad }])), stash: Object.assign({}, st.stash), gmet: Object.assign({}, st.gmet), wish: Object.assign({}, st.wish),
     loose: st.items.filter(it => it.sp == null).map(it => [it.kind, +it.x.toFixed(2), +it.z.toFixed(2), it.src]), tipShy: st.tipShy, stats: JSON.parse(JSON.stringify(st.stats)) };
 }
 function applySave(st, d) {
@@ -730,7 +747,7 @@ function applySave(st, d) {
     if (s.st === 'hide') c.st = 'hide';
     if (s.st === 'home' || s.st === 'guide' || s.st === 'back') { const pad = st.pads[s.pad]; c.st = 'home'; c.pad = s.pad; c.x = pad.x; c.z = pad.z; c.giftT = st.t + (CFG.cats[id].every || 0); pad.cat = id; }
   }
-  Object.assign(st.stash, d.stash || {}); Object.assign(st.gmet, d.gmet || {}); st.tipShy = !!d.tipShy;
+  Object.assign(st.stash, d.stash || {}); Object.assign(st.gmet, d.gmet || {}); Object.assign(st.wish, d.wish || {}); st.tipShy = !!d.tipShy;
   // a cat that had not shown its stash yet: it gets up again shortly
   for (const id in st.cats) { const C = CFG.cats[id]; if (st.cats[id].st === 'home' && C.stash && st.stash[C.stash] === 'hidden') st.cats[id].guideAt = st.t + 5; }
   for (const l of (d.loose || [])) if (CFG.items[l[0]]) dropItem(st, l[0], l[1], l[2], l[3]);
@@ -966,6 +983,8 @@ const LOOK = {
   hodu: { base: '#A86E44', b2: '#7A4A2A', belly: '#FFFFFF', pat: 'bicolor', eye: '#C8A23A', size: 1.0, pitch: 1.0 },
   mango: { base: '#F0A050', b2: '#D07A30', belly: '#FFFFFF', pat: 'tux', eye: '#5AB0C8', size: 1.0, pitch: 1.1 },
   somi: { base: '#F4E2C8', b2: '#E2C8A4', belly: '#FFF8EC', pat: 'solid', eye: '#E87A3A', size: 1.05, fluff: 0.3, flat: true, pitch: 0.9 },
+  kongtteok: { base: '#3A302C', b2: '#D8843A', b3: '#9A6A44', belly: '#4A3A34', pat: 'calico', eye: '#E8B83A', size: 0.95, pitch: 1.2 },
+  dodo: { base: '#C8CCD2', b2: '#4E525C', belly: '#F4F4F6', pat: 'stripes', eye: '#4AB07A', size: 0.95, slim: true, pitch: 1.05 },
   chubby: { base: '#9A9894', b2: '#55524E', belly: '#FFFFFF', pat: 'stripes', eye: '#C8D04A', size: 1.2, chubby: true, pitch: 0.75 },
   boss: { base: '#34303A', b2: '#24202A', belly: '#F2EEE8', pat: 'tux', eye: '#F2B83A', size: 1.6, boss: true, pitch: 0.6 },
 };
@@ -1699,8 +1718,15 @@ function handleEvents() {
         saveNow = true; break;
       }
       case 'gift': { sfx('gift'); floatText(`${icHTML(e.kind)}`, e.x, 0.9, e.z, 'big', 1.0); break; }
+      case 'wish': {
+        const c = st.cats[e.cat], f = faceHTML(e.cat).replace('class="face"', 'class="face" style="width:22px;height:22px"');
+        meow(LOOK[e.cat].pitch * 1.2, 0.05, 0.28); sfx('gift'); fxNote('wish');
+        floatText('♡', c.x, 1.5 * LOOK[e.cat].size, c.z, 'heart', 1.2);
+        toast(e.k ? `${f} ${CN(e.cat)}: ${icHTML(TAGIC[e.k])} 마음에 들어요!` : `${f} ${josa(CN(e.cat), '이가', '가')} 힐끗 봐요 ♡`, 1800);
+        saveNow = true; break;
+      }
       case 'gmet': { sfx('newItem'); toast(`${faceHTML('boss').replace('class="face"', 'class="face" style="width:22px;height:22px"')} 대장 조건 ${icHTML(TAGIC[e.k])} 채웠어요`, 2000); saveNow = true; break; }
-      case 'complete': { sfx('fanfare'); meow(0.6, 0.1, 0.7); endT = 0; saveNow = true; break; }
+      case 'complete': { clearBig(); banner('대장 고양이가 이사 왔어요!<small>골목 아지트 완성</small>', 4); sfx('fanfare'); meow(0.6, 0.1, 0.7); endT = 0; saveNow = true; break; }
       case 'spawn': break;
     }
   }
@@ -1731,14 +1757,16 @@ function animate(dt, t) {
   // camera: behind and above, looking up the alley; when the work sheet is up, keep the pad in the upper half
   let fx = p.x, fz = p.z;
   if (sheetPad != null) { const pd = st.pads[sheetPad]; fx = lerp(p.x, pd.x, 0.5); fz = lerp(p.z, pd.z, 0.5) - 1.2; }
-  if (endT >= 0) { const g = st.pads.find(x => x.grand); fx = g.x; fz = g.z - 2; }
+  let ch = 10.5, cb = 8.2;
+  let ly = 0.4;
+  if (endT >= 0) { const g = st.pads.find(x => x.grand), top = padObjs[g.i].top || 0; fx = g.x; fz = g.z; ch = 2.5 + top * 0.75; cb = 5 + top * 1.25; ly = top * 0.6; }
   const cx = clamp(fx * 0.6, -2.4, 2.4), cz = fz;
-  _v.set(cx, 10.5, cz - 8.2); camPos.lerp(_v, Math.min(1, dt * 4)); _s.set(cx, 0.4, cz + 4.2); camLook.lerp(_s, Math.min(1, dt * 4));
+  _v.set(cx, ch, cz - cb); camPos.lerp(_v, Math.min(1, dt * 4)); _s.set(cx, ly, cz + (endT >= 0 ? 0 : 4.2)); camLook.lerp(_s, Math.min(1, dt * 4));
   if (camOverride) { camPos.set(camOverride[0], camOverride[1], camOverride[2]); camLook.set(camOverride[3], camOverride[4], camOverride[5]); }
   shake = Math.max(0, shake - dt * 0.5); camera.position.copy(camPos).add(_v.set((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake, 0)); camera.lookAt(camLook);
   sun.position.set(camLook.x - 8, 14, camLook.z - 6); sun.target.position.set(camLook.x, 0, camLook.z);
   updateParts(dt); updateFlyers(dt); updateFloats(dt); updateLabels(t); updateArrow();
-  if (endT >= 0) { endT += dt; if (endT > 3.2 && $('done').classList.contains('hidden')) showDone(); }
+  if (endT >= 0) { endT += dt; if (endT > 4.5 && $('done').classList.contains('hidden')) showDone(); }
 }
 // edge arrow: when no item the goal needs is on screen, point at the nearest one
 const arrowEl = $('arrow'); let arrowKind = null;
