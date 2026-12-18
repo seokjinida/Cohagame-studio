@@ -98,6 +98,15 @@ check('M0', 'GameMeta 블록이 _common/meta.js와 바이트 단위로 같음', 
   check('R12', '방치하면 아무 고양이도 오지 않는다 (10분)', S.housed(st) === 0 && !ev.some(e => e.type === 'come'), `이사 온 고양이 ${S.housed(st)}`);
 }
 
+{ // R13 reload while a cat is on its way (B-03): the cat keeps coming and moves in
+  const st = fresh(14); give(st, { box: 2 }); stand(st, 0); S.craft(st, 0, 'boxhouse'); run(st, 0.5);
+  const coming = st.cats.kitten.st === 'come';
+  const st2 = S.create(14, { save: JSON.parse(JSON.stringify(S.toSave(st))) });
+  const again = st2.cats.kitten.st === 'come' && st2.pads[0].coming === 'kitten';
+  far(st2); const ev = run(st2, 15);
+  check('R13', '고양이가 오는 중에 새로고침해도 다시 오는 중이고, 비켜 주면 이사 온다', coming && again && ev.some(e => e.type === 'arrive' && e.cat === 'kitten'), `저장 시 ${st.cats.kitten.st}, 불러온 뒤 ${st2.cats.kitten.st}/${st2.pads[0].coming}, 도착 ${ev.some(e => e.type === 'arrive')}`);
+}
+
 // ---------------- balance and choice ----------------
 const bots = { smart: [], random: [] };
 for (const prof of ['smart', 'random']) for (let s = 1; s <= (quick ? 4 : 10); s++) { const st = S.runBot(prof, s, 2400); bots[prof].push({ done: st.complete, t: st.complete ? st.endT : 2400, at600: st.stats.cats.filter(c => c[1] <= 600).length }); }

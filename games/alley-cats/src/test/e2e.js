@@ -106,6 +106,14 @@ async function tapCard(page, id) { const c = (await ui(page)).cards.find(c => c.
   await H.tap(page, 195, 500); await sleep(300); const after = await st(page);
   check('E11', '저장 후 새로고침: 타이틀에 "이어서 하기", 시작하면 가방·아지트·고양이가 그대로', u11.title && /이어서/.test(rec) && after.housed === before.housed && after.pads[0].cat === before.pads[0].cat && after.bag.cap === before.bag.cap, `"${rec.replace(/\n/g, ' ')}", 고양이 ${before.housed}→${after.housed}`);
 
+  // E16 reload while a cat is on its way (B-03): standing on the spot keeps it waiting; after reload it still comes and moves in
+  await page.evaluate(() => { __qa.give({ box: 2 }); const p = __qa.st.pads[2]; __qa.setPos(p.x, p.z); }); await sleep(800);
+  await tapCard(page, 'boxhouse'); const c16 = await until(page, () => __qa.state().pads[2].coming, 3000); await sleep(300);
+  await page.reload(); await page.waitForFunction(() => window.__acReady === true, null, { timeout: 30000 }); await sleep(400);
+  await H.tap(page, 195, 500); await sleep(300); const back16 = await page.evaluate(() => __qa.state().pads[2].coming);
+  await page.evaluate(() => __qa.setPos(0, 0.6)); const a16 = await until(page, () => __qa.state().pads[2].cat, 20000);
+  check('E16', '고양이가 오는 중에 새로고침해도, 시작하면 다시 오고 비켜 주면 이사 온다', !!c16 && back16 === c16 && a16 === c16, `오던 고양이 ${c16}, 새로고침 뒤 ${back16}, 도착 ${a16}`);
+
   // E12 landscape: rotate overlay and the clock stops
   const t0 = (await st(page)).t; await page.setViewportSize({ width: 844, height: 390 }); await sleep(800);
   const rot = await page.evaluate(() => getComputedStyle(document.getElementById('rotate')).display !== 'none'); const t1 = (await st(page)).t; await shot(page, '08-landscape');

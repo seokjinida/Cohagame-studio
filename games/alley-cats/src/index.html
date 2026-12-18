@@ -744,7 +744,8 @@ function applySave(st, d) {
   Object.assign(st.bag, d.bag || {}); Object.assign(st.found, d.found || {}); Object.assign(st.made, d.made || {}); st.area = d.area | 0;
   (d.pads || []).forEach((p, i) => { const pad = st.pads[i]; if (!pad) return; pad.stack = (p.stack || []).filter(pc => CFG.furn[pc.f]); pad.cat = p.cat || null; pad.coming = null; });
   for (const id in (d.cats || {})) { const c = st.cats[id], s = d.cats[id]; if (!c) continue;
-    if (s.st === 'hide') c.st = 'hide';
+    // a cat that was visible or on its way (come/shy) is visible again; checkAll below sends it back to its pad
+    if (!CFG.cats[id].boss && (s.st === 'hide' || s.st === 'come' || s.st === 'shy')) c.st = 'hide';
     if (s.st === 'home' || s.st === 'guide' || s.st === 'back') { const pad = st.pads[s.pad]; c.st = 'home'; c.pad = s.pad; c.x = pad.x; c.z = pad.z; c.giftT = st.t + (CFG.cats[id].every || 0); pad.cat = id; }
   }
   Object.assign(st.stash, d.stash || {}); Object.assign(st.gmet, d.gmet || {}); Object.assign(st.wish, d.wish || {}); st.tipShy = !!d.tipShy;
@@ -753,6 +754,7 @@ function applySave(st, d) {
   for (const l of (d.loose || [])) if (CFG.items[l[0]]) dropItem(st, l[0], l[1], l[2], l[3]);
   if (d.stats) st.stats = Object.assign(st.stats, d.stats);
   if (st.p.z > zMax(st)) st.p.z = zMax(st);
+  showCats(st);   // first fill the visible cats, then
   checkAll(st);   // a cat that was on its way comes again
   st.events.length = 0;
 }
