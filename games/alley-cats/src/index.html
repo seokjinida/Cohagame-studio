@@ -1512,7 +1512,8 @@ function updateFlyers(dt) {
 const wui = $('wui');
 const labels = new Map();
 function label(key, cls, html) { let el = labels.get(key); if (!el) { el = document.createElement('div'); el.className = 'wl'; wui.appendChild(el); labels.set(key, el); el._h = null; } if (el._h !== html) { el.innerHTML = `<div class="${cls}">${html}</div>`; el._h = html; el._w = 0; } el._seen = true; return el; }
-function placeLabel(el, x, y, z, dy) { const sc = toScreen(x, y, z); if (!sc.ok) { el.style.display = 'none'; return; } el.style.display = ''; const hw = (el._w || (el._w = el.firstChild ? el.firstChild.offsetWidth / 2 : 40)); sc.x = clamp(sc.x, hw + 4, frame.clientWidth - hw - 4); el.style.transform = `translate(${sc.x.toFixed(0)}px,${(sc.y + (dy || 0)).toFixed(0)}px) translate(-50%,-100%)`; }
+let hudBottom = 0;   // world labels never slide under the top HUD
+function placeLabel(el, x, y, z, dy) { const sc = toScreen(x, y, z); if (!sc.ok || sc.y + (dy || 0) < hudBottom + 24) { el.style.display = 'none'; return; } el.style.display = ''; const hw = (el._w || (el._w = el.firstChild ? el.firstChild.offsetWidth / 2 : 40)); sc.x = clamp(sc.x, hw + 4, frame.clientWidth - hw - 4); el.style.transform = `translate(${sc.x.toFixed(0)}px,${(sc.y + (dy || 0)).toFixed(0)}px) translate(-50%,-100%)`; }
 const floats = [];
 function floatText(html, x, y, z, cls, dur) { const el = document.createElement('div'); el.className = 'wl'; el.innerHTML = `<div class="pop ${cls || ''}">${html}</div>`; wui.appendChild(el); floats.push({ el, x, y, z, t: 0, dur: dur || 1.1 }); return el; }
 function updateFloats(dt) { for (let i = floats.length - 1; i >= 0; i--) { const f = floats[i]; f.t += dt; const k = f.t / f.dur; if (k >= 1) { f.el.remove(); floats.splice(i, 1); continue; } placeLabel(f.el, f.x, f.y + k * 0.9, f.z); f.el.style.opacity = k > 0.7 ? (1 - k) / 0.3 : 1; } }
@@ -1752,6 +1753,7 @@ function handleEvents() {
         save.data.album = save.data.album || {}; save.data.album[e.cat] = true;
         if (e.cat !== 'boss') {
           arriveCam = 2.8; arrivePad = e.pad;   // frame the pad so the cat on top is the reward, the card sits above it
+          for (let i = bigQ.length - 1; i >= 0; i--) if (bigQ[i].kind === 'banner') bigQ.splice(i, 1); if (bannerT > 0) { bannerT = 0; bannerEl.classList.add('hidden'); }   // "coming…" is old news now
           sfx('friend'); meow(LOOK[e.cat].pitch, 0.25); vib([20, 40, 20]);
           showCard(`<div class="k">새 친구</div>${faceHTML(e.cat)}<div class="n">${CN(e.cat)}</div><div class="s">${C.cats[e.cat].kind}<br>좋아하는 것: ${C.cats[e.cat].like}</div>`, 2.4);
           const pad = st.pads[e.pad]; burst('#FF8AA0', pad.x, (padObjs[e.pad].top || 0) + 0.6, pad.z, 14, 1.2, 1.1, 2.4);
@@ -1832,12 +1834,13 @@ function animate(dt, t) {
   else if (sheetPad != null) focus = sheetPad;
   if (focus != null && endT < 0) { const pd = st.pads[focus], top = padObjs[focus].top || 0; fx = lerp(p.x, pd.x, 0.8); fz = pd.z; ch = (6.6 + top * 0.8) * camZoom; cb = (6.4 + top * 0.5) * camZoom; ly = top * 0.4; ahead = 1.2; }
   if (endT >= 0) { const g = st.pads.find(x => x.grand), top = padObjs[g.i].top || 0; fx = g.x; fz = g.z; ch = 2.5 + top * 0.75; cb = 5 + top * 1.25; ly = top * 0.6; ahead = 0; }
-  const cx = clamp(fx * (focus != null ? 0.75 : 0.6), -2.8, 2.8), cz = fz;
+  const cx = clamp(fx * (focus != null ? 0.85 : 0.6), -3.0, 3.0), cz = fz;
   _v.set(cx, ch, cz - cb); camPos.lerp(_v, Math.min(1, dt * 4)); _s.set(cx, ly, cz + ahead); camLook.lerp(_s, Math.min(1, dt * 4));
   if (camOverride) { camPos.set(camOverride[0], camOverride[1], camOverride[2]); camLook.set(camOverride[3], camOverride[4], camOverride[5]); }
   shake = Math.max(0, shake - dt * 0.5); camera.position.copy(camPos).add(_v.set((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake, 0)); camera.lookAt(camLook);
   frameFocus(focus != null && endT < 0 && !camOverride ? focus : null, dt);
   sun.position.set(camLook.x - 8, 14, camLook.z - 6); sun.target.position.set(camLook.x, 0, camLook.z);
+  hudBottom = hud.getBoundingClientRect().bottom - frame.getBoundingClientRect().top;
   updateParts(dt); updateFlyers(dt); updateFloats(dt); updateLabels(t); updateArrow();
   if (endT >= 0) { endT += dt; if (endT > 4.5 && $('done').classList.contains('hidden')) showDone(); }
 }
