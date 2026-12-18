@@ -521,12 +521,12 @@ function maxOf(pad) { return pad.grand ? CFG.maxGrand : CFG.maxStack; }
 function hint(st, pad, fid) {
   const before = info(pad.stack), after = pad.stack.concat([{ f: fid, off: 0 }]), ai = info(after);
   const out = { comes: whoComes(st, pad, after), blocks: [], helps: [], wobbly: ai.wobbly && !before.wobbly };
-  const ids = pad.grand ? ['boss'] : CFG.prio;
+  const ids = pad.grand ? ['boss'] : CFG.prio, g = goal(st), gHere = g && g.pad === pad.i;
   for (const id of ids) {
     const c = st.cats[id], C = CFG.cats[id]; if (c.st !== (C.boss ? 'away' : 'hide') || C.area > st.area) continue;
     const jb = judge(id, before), ja = judge(id, ai);
     const cares = ja.miss.length < Object.keys(C.need).length || jb.miss.length < Object.keys(C.need).length;
-    if (cares && ja.hated.length > jb.hated.length) out.blocks.push(id);
+    if (cares && ja.hated.length > jb.hated.length) { if (!(gHere && (fid === g.next || id !== g.cat))) out.blocks.push(id); }   // never contradict the goal line
     else if (!ja.hated.length && deficit(id, ai) < deficit(id, before)) out.helps.push(id);
   }
   return out;
@@ -1626,7 +1626,7 @@ function renderSheet() {
       const cs = Object.keys(F.need).map(k => `<span class="${lack[k] ? 'lack' : ''}">${icHTML(k)}${F.need[k]}</span>`).join('');
       let tr = ''; for (const k of C.tagOrder) if (F.tags[k]) tr += `<span>${icHTML(TAGIC[k])}+${F.tags[k]}</span>`;
       tr += `<span class="h">${icHTML('h')}${F.h}m</span>`;
-      const blocks = h.blocks.filter(id => !(gHere && (f === g0.next || id !== g0.cat)));   // never contradict the goal line
+      const blocks = h.blocks;   // hint() already drops anything that would contradict the goal line
       let bd = '';
       if (h.wobbly) bd = `<span class="bd wob">${icHTML('wob')}흔들</span>`;
       else if (hintOn && h.comes) bd = `<span class="bd heart">♥ ${faceHTML(h.comes)}${CN(h.comes)}</span>`;
