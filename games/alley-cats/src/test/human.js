@@ -27,7 +27,7 @@ function runHuman(seed, opt) {
   opt = opt || {};
   const st = S.create(seed), R = S.rng(seed * 7919 + 5), rr = (a, b) => a + R() * (b - a);
   const pl = S.makePilot(true, S.rng(seed * 131 + 9)); let wait = 8, lootUntil = 0, padJob = null, padVisits = 0, readKey = null, task = null, shyAt = null, readUntil = null;
-  const seen = {}, memo = {}, marks = [0], log = [];
+  const seen = {}, memo = {}, marks = [0], log = [], hintPads = new Set();   // the game shows ♥/✕ only for the first cat or after a failed try at that pad
   const mark = (t, what) => { marks.push(t); log.push(Math.round(t) + ' ' + what); };
   const q = () => Math.min(0.8, 0.5 + 0.04 * S.housed(st));
   const visible = o => hyp(o.x - st.p.x, o.z - st.p.z) < 9 && o.z > st.p.z - 4;
@@ -46,7 +46,7 @@ function runHuman(seed, opt) {
           const mkAll = C.furnOrder.filter(f => S.known(st, f) && S.hasFor(st, f) && pad.stack.length < S.maxOf(pad)), mk = mkAll.filter(f => !(t - (tabu.removed[f] || -1e9) < 90));
           const canRemove = why => pad.stack.length && (why || t - tabu.placed > 25);
           const place = (f, why) => { if (opt.trace) log.push('  ' + why + ' g=' + (g && g.cat + '@' + g.pad)); S.craft(st, pad.i, f); tabu.placed = t; }, takeDown = why => { if (opt.trace) log.push('  ' + why + ' g=' + (g && g.cat + '@' + g.pad) + ' ' + pad.stack.map(x => x.f)); tabu.removed[pad.stack[pad.stack.length - 1].f] = t; S.removeTop(st, pad.i); };
-          const hearts = mkAll.filter(f => S.hint(st, pad, f).comes);
+          const hintOn = S.housed(st) === 0 || hintPads.has(pad.i), hearts = hintOn ? mkAll.filter(f => S.hint(st, pad, f).comes) : [];
           const g = S.goal(st), goalHere0 = g && g.pad === pad.i, off = S.putOff(st, pad).filter(o => !goalHere0 || o.id === g.cat), helps = mk.filter(f => S.hint(st, pad, f).helps.length);
           let did = false;
           const goalHere = g && g.pad === pad.i;
@@ -86,7 +86,8 @@ function runHuman(seed, opt) {
         else { S.aim(pl, { x: Math.max(-5, Math.min(5, st.p.x + rr(-3, 3))), z: Math.max(1, Math.min(S.zMax(st) - 0.5, st.p.z + rr(-3, 4))), r: 0.6, ok: 2 }); task = { type: 'move' }; }
       }
     }
-    if (opt.dbg && Math.round(t * 30) % 300 === 0) console.log(t.toFixed(0), st.p.x.toFixed(1), st.p.z.toFixed(1), JSON.stringify(st.bag), st.atPad, readUntil, pl.tgt && JSON.stringify(pl.tgt), task && task.type, st.pads.slice(0,2).map(p=>p.stack.map(x=>x.f)+":"+p.coming));
+    if (typeof opt.dbg === 'function') opt.dbg(st, pl, task);
+    else if (opt.dbg && Math.round(t * 30) % 300 === 0) console.log(t.toFixed(0), st.p.x.toFixed(1), st.p.z.toFixed(1), JSON.stringify(st.bag), st.atPad, readUntil, pl.tgt && JSON.stringify(pl.tgt), task && task.type, st.pads.slice(0,2).map(p=>p.stack.map(x=>x.f)+":"+p.coming));
     const r = S.pilotStep(st, pl);
     if (r === 'done' && task && task.type === 'pad') { task = null; readKey = null; S.setStick(st, 0, 0); }
     S.step(st, C.dt);
@@ -104,6 +105,7 @@ function runHuman(seed, opt) {
       if (e.type === 'gmet') mark(st.t, 'boss-' + e.k);
       if (e.type === 'wish') mark(st.t, 'wish ' + e.cat + '.' + e.k);
       if (e.type === 'come') mark(st.t, 'come ' + e.cat);
+      if (e.type === 'remove' || (e.type === 'place' && S.putOff(st, st.pads[e.pad]).length)) hintPads.add(e.pad);
       if (opt.trace && (e.type === 'place' || e.type === 'remove')) log.push(Math.round(st.t) + ' ' + e.type + ' ' + e.f + '@' + st.pads[e.pad].id);
     }
     st.events.length = 0;

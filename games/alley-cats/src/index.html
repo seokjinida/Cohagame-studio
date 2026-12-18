@@ -373,21 +373,21 @@ const CFG = {
   x0: -5.0, x1: 5.0, z0: 0.3, z1: 37.6,
   start: { x: 0, z: 1.5 },
   speed: 2.2, stick: { dead: 0.18 },
-  pickR: 0.95, padR: 1.35,
-  shy: { near: 2.2, wait: 2.8 }, catSpeed: 1.5,
-  gates: [{ z: 13, need: 2 }, { z: 26, need: 7 }],
+  pickR: 0.9, padR: 1.35,
+  shy: { near: 2.2, wait: 2.8 }, catSpeed: 1.5, catTrot: 4,
+  gates: [{ z: 13, need: 3 }, { z: 26, need: 7 }],
   areas: [{ name: '편의점 골목', z0: 0, z1: 13 }, { name: '화분 계단 골목', z0: 13, z1: 26 }, { name: '공터', z0: 26, z1: 38 }],
   items: {
-    box: { name: '박스', re: 20 }, blanket: { name: '헌 담요', re: 20 }, stick: { name: '나뭇가지', re: 16 }, pot: { name: '빈 화분', re: 26 },
-    yarn: { name: '털실', re: 28 }, cap: { name: '병뚜껑', re: 22 }, churu: { name: '츄르', re: 30 },
+    box: { name: '박스', re: 20 }, blanket: { name: '헌 담요', re: 15 }, stick: { name: '나뭇가지', re: 16 }, pot: { name: '빈 화분', re: 26 },
+    yarn: { name: '털실', re: 20 }, cap: { name: '병뚜껑', re: 22 }, churu: { name: '츄르', re: 30 },
   },
   itemOrder: ['box', 'blanket', 'stick', 'pot', 'yarn', 'cap', 'churu'],
   reJit: 0.2,
   // [kind, x, z]  (area from z)
   spawns: [
     ['box', -1.92, 4.0], ['box', -1.44, 7.8], ['box', -2.08, 11.2], ['blanket', 1.76, 3.4], ['blanket', 2.08, 8.4], ['blanket', 0.8, 11.6], ['cap', 0.48, 6.0],
-    ['stick', -1.92, 14.6], ['stick', 1.76, 17.4], ['stick', -1.28, 20.6], ['stick', 1.44, 24.2], ['pot', 1.92, 21.2], ['pot', -2.08, 24.6], ['box', 0.32, 16.2], ['yarn', -0.32, 22.8], ['blanket', -2.24, 17.6], ['cap', -0.6, 17.2], ['box', 2.0, 13.9],
-    ['yarn', -2.08, 27.0], ['yarn', 2.08, 33.6], ['cap', 0.0, 26.8], ['cap', -2.24, 33.4], ['churu', 2.24, 37.0], ['churu', -1.92, 30.4], ['blanket', 0.64, 37.2], ['stick', 2.08, 29.6], ['blanket', -2.08, 36.0], ['box', 0.0, 31.0], ['box', 1.6, 27.6], ['blanket', -1.0, 27.4],
+    ['stick', -1.92, 14.6], ['stick', 1.76, 17.4], ['stick', -1.28, 20.6], ['stick', 1.44, 24.2], ['pot', 1.92, 21.2], ['pot', -2.08, 24.6], ['box', 0.32, 16.2], ['yarn', -0.32, 22.8], ['blanket', -2.24, 17.6], ['blanket', 0.4, 20.0], ['cap', -0.6, 17.2], ['box', 2.0, 13.9],
+    ['yarn', -2.08, 27.0], ['yarn', 2.08, 33.6], ['cap', 0.0, 26.8], ['cap', -2.24, 33.4], ['churu', 2.24, 37.0], ['churu', -1.92, 30.4], ['blanket', 0.64, 37.2], ['stick', 2.08, 29.6], ['blanket', -2.08, 36.0], ['box', 0.0, 31.0], ['box', 1.6, 27.6], ['box', -2.3, 37.3], ['box', 1.5, 30.6], ['stick', 0.8, 33.7], ['blanket', -1.3, 35.1], ['blanket', -1.0, 27.4],
   ],
   furn: {
     boxhouse: { name: '박스집', need: { box: 2 }, h: 1.0, w: 1.0, tags: { box: 2 } },
@@ -402,7 +402,7 @@ const CFG = {
   furnOrder: ['boxhouse', 'cushion', 'step', 'hammock', 'planter', 'scratcher', 'toy', 'bowl'],
   tagOrder: ['box', 'warm', 'play', 'green', 'food'],
   tagName: { box: '박스', warm: '따뜻함', play: '놀이', green: '풀', food: '먹이', h: '높이' },
-  wideTol: 0.12, wobbly: 0.2, maxStack: 5, maxGrand: 14, stackR: 0.78,
+  wideTol: 0.12, wobbly: 0.2, maxStack: 5, maxGrand: 14, stackR: 0.78, planCost: { remove: 3, have: 5, stick: 10 },
   wob: { k: 40, c: 4, base: 0.05, per: 1.6, max: 0.35 },
   pads: [
     { id: 'P1', name: '자판기 앞', x: 3.52, z: 1.8 }, { id: 'P2', name: '편의점 앞', x: -3.52, z: 5.4 }, { id: 'P3', name: '평상 옆', x: 3.52, z: 6.2 },
@@ -421,7 +421,7 @@ const CFG = {
     granny: { name: '할미', kind: '할머니 고양이', area: 0, need: { warm: 4 }, hate: { play: 1, hmax: 1.5 }, hide: { x: 4.8, z: 4.0 }, gift: 'blanket', every: 50, stash: 'sg', plan: ['cushion', 'cushion'], like: '따뜻한 방석', dislike: '시끄러운 장난감, 높은 곳' },
     cheese: { name: '노랑이', kind: '치즈 고양이', area: 0, need: { box: 2, warm: 2 }, hate: {}, hide: { x: -4.8, z: 7.8 }, gift: 'cap', every: 50, stash: 'sc', plan: ['boxhouse', 'cushion'], like: '박스와 방석 둘 다', dislike: '없음' },
     bori: { name: '보리', kind: '갈색 줄무늬 고양이', area: 0, need: { box: 4 }, hate: { warm: 1 }, hide: { x: 4.8, z: 8.4 }, gift: 'box', every: 55, stash: 'sb', plan: ['boxhouse', 'boxhouse'], like: '박스 두 채', dislike: '담요' },
-    climber: { name: '날쌘이', kind: '등산가 고양이', area: 1, need: { h: 2.4 }, hate: { wobbly: true }, hide: { x: -4.8, z: 13.6 }, gift: 'stick', every: 50, stash: 's1', plan: ['step', 'step'], like: '높은 탑', dislike: '흔들리는 탑' },
+    climber: { name: '날쌘이', kind: '등산가 고양이', area: 1, need: { h: 2.2 }, hate: { wobbly: true }, hide: { x: -4.8, z: 13.6 }, gift: 'stick', every: 50, stash: 's1', plan: ['boxhouse', 'step'], like: '높은 탑', dislike: '흔들리는 탑' },
     bangul: { name: '방울이', kind: '샴 고양이', area: 1, need: { play: 2, box: 2 }, hate: { warm: 2 }, hide: { x: 4.8, z: 13.8 }, gift: 'yarn', every: 55, stash: 's7', plan: ['boxhouse', 'toy'], like: '박스와 장난감', dislike: '푹신한 담요' },
     garden: { name: '풀잎이', kind: '정원사 고양이', area: 1, need: { green: 4 }, hate: { box: 2 }, hide: { x: 4.8, z: 17.2 }, gift: 'pot', every: 50, stash: 's2', plan: ['planter', 'planter'], like: '풀', dislike: '박스' },
     heendung: { name: '흰둥이', kind: '하얀 고양이', area: 1, need: { green: 2, box: 2 }, hate: { hmax: 2.0 }, hide: { x: -4.8, z: 17.0 }, gift: 'pot', every: 55, stash: 'sh', plan: ['boxhouse', 'planter'], like: '박스와 화분', dislike: '높은 곳' },
@@ -435,10 +435,10 @@ const CFG = {
     somi: { name: '솜뭉치', kind: '페르시안 고양이', area: 2, need: { warm: 2, food: 2 }, hate: { hmax: 1.6 }, hide: { x: -4.8, z: 33.6 }, gift: 'blanket', every: 55, stash: 's9', plan: ['cushion', 'bowl'], like: '방석과 츄르', dislike: '높은 곳' },
     kongtteok: { name: '콩떡이', kind: '카오스 고양이', area: 2, need: { green: 2, play: 2 }, hate: { box: 2 }, hide: { x: 4.8, z: 36.9 }, gift: 'yarn', every: 55, stash: 'sq', plan: ['planter', 'toy'], like: '화분과 장난감', dislike: '박스' },
     dodo: { name: '도도', kind: '새침데기 고양이', area: 2, need: { food: 2, h: 1.4 }, hate: { warm: 2 }, hide: { x: -4.8, z: 31.8 }, gift: 'cap', every: 50, stash: 'sr', plan: ['step', 'bowl'], like: '높은 밥상', dislike: '담요' },
-    chubby: { name: '뚱이', kind: '먹보 고양이', area: 2, need: { food: 2, warm: 2, box: 2 }, hate: { hmax: 2.0 }, hide: { x: 4.8, z: 33.8 }, gift: 'yarn', every: 60, stash: 's4', plan: ['boxhouse', 'cushion', 'bowl'], like: '박스집, 방석, 츄르', dislike: '높은 곳' },
-    boss: { name: '대장', kind: '대장 고양이', area: 2, boss: true, need: { box: 4, warm: 6, play: 3, green: 4, food: 2, h: 6.0 }, hate: { wobbly: true }, hide: { x: 0.0, z: -1.5 }, friends: 19, plan: ['boxhouse', 'boxhouse', 'cushion', 'cushion', 'hammock', 'step', 'planter', 'planter', 'scratcher', 'toy', 'bowl'], like: '모든 가구', dislike: '흔들리는 탑' },
+    chubby: { name: '뚱이', kind: '먹보 고양이', area: 2, need: { food: 2, green: 2 }, hate: { hmax: 2.0 }, hide: { x: 4.8, z: 33.8 }, gift: 'yarn', every: 60, stash: 's4', plan: ['planter', 'bowl'], like: '캣닢과 츄르', dislike: '높은 곳' },
+    boss: { name: '대장', kind: '대장 고양이', area: 2, boss: true, need: { box: 4, warm: 6, play: 3, green: 4, food: 4, h: 7.0 }, hate: { wobbly: true }, hide: { x: 0.0, z: -1.5 }, friends: 19, plan: ['boxhouse', 'boxhouse', 'cushion', 'cushion', 'hammock', 'step', 'step', 'planter', 'planter', 'scratcher', 'toy', 'bowl', 'bowl'], like: '모든 가구', dislike: '흔들리는 탑' },
   },
-  catOrder: ['kitten', 'granny', 'cheese', 'bori', 'climber', 'bangul', 'garden', 'heendung', 'tuxedo', 'jeom', 'kkami', 'mocha', 'hodu', 'cloud', 'kongtteok', 'mango', 'somi', 'dodo', 'chubby'],
+  catOrder: ['kitten', 'granny', 'cheese', 'bori', 'climber', 'bangul', 'garden', 'heendung', 'tuxedo', 'jeom', 'kkami', 'mocha', 'hodu', 'cloud', 'kongtteok', 'chubby', 'mango', 'somi', 'dodo'],
   prio: ['kongtteok', 'dodo', 'hodu', 'chubby', 'kkami', 'somi', 'mango', 'tuxedo', 'mocha', 'heendung', 'jeom', 'bangul', 'cloud', 'garden', 'climber', 'bori', 'cheese', 'granny', 'kitten'],
   guideDelay: 35, visible: 2,
   stashes: {
@@ -474,7 +474,7 @@ function create(seed, opt) {
   opt = opt || {};
   const R = rng(seed * 2654435761 + 17);
   const st = { seed, R, t: 0, p: { x: CFG.start.x, z: CFG.start.z, face: 0 }, stick: { x: 0, z: 0, m: 0, pt: null }, bag: {}, found: {}, made: {}, area: 0,
-    items: [], nextId: 1, spawns: [], pads: [], cats: {}, stash: {}, gmet: {}, wish: {}, atPad: null, complete: false, endT: 0, events: [], tipShy: false,
+    items: [], nextId: 1, spawns: [], pads: [], cats: {}, stash: {}, gmet: {}, wish: {}, plan: {}, atPad: null, complete: false, endT: 0, events: [], tipShy: false,
     stats: { picks: 0, crafts: 0, removes: 0, cats: [] } };
   for (const k of CFG.itemOrder) st.bag[k] = 0;
   CFG.spawns.forEach((s, i) => { const sp = { i, kind: s[0], x: s[1], z: s[2], area: areaOf(s[2]), item: null, re: 0 }; st.spawns.push(sp); spawnAt(st, sp); });
@@ -659,7 +659,7 @@ function stepCat(st, id, dt) {
     const shy = pn < CFG.shy.near && dp <= CFG.shy.wait + 0.05;
     if (shy) { if (!c.shy) { c.shy = true; ev(st, 'shy', { cat: id, pad: pad.i, first: !st.tipShy }); st.tipShy = true; } c.face = Math.atan2(pad.x - c.x, pad.z - c.z); return; }
     c.shy = false;
-    if (walkTo(c, pad.x, pad.z, dt, C.boss ? 2.4 : CFG.catSpeed)) arrive(st, id);
+    if (walkTo(c, pad.x, pad.z, dt, C.boss ? 2.4 : dp > CFG.catTrot ? CFG.catSpeed * 2.4 : CFG.catSpeed)) arrive(st, id);   // from far away it trots, the last steps are a sneak
   } else if (c.st === 'guide') {
     const S = CFG.stashes[C.stash];
     if (walkTo(c, S.x, S.z, dt, 2.4)) {
@@ -696,9 +696,13 @@ function showCats(st) {
   for (const id of CFG.catOrder) { if (n >= CFG.visible) break; const c = st.cats[id]; if (c.st === 'later' && CFG.cats[id].area <= st.area) { c.st = 'hide'; n++; ev(st, 'appear', { cat: id }); } }
 }
 function revealStash(st, sid, cat) {
+  // the stash holds as many things as listed, but the cat brings out what you are missing right now first (the goal line's items)
   const S = CFG.stashes[sid]; st.stash[sid] = 'shown'; let k = 0;
-  for (const kind in S.items) for (let n = 0; n < S.items[kind]; n++) { const a = k * 2.1; dropItem(st, kind, S.x + Math.cos(a) * 0.45 * (S.x > 0 ? -1 : 1) - (S.x > 0 ? 0.5 : -0.5), S.z + Math.sin(a) * 0.45, 'stash'); k++; }
-  ev(st, 'stash', { stash: sid, cat });
+  const total = Object.values(S.items).reduce((a, b) => a + b, 0), g = goal(st), list = [];
+  if (g && g.miss) for (const kind in g.miss) for (let n = 0; n < g.miss[kind] && list.length < total; n++) list.push(kind);
+  for (const kind in S.items) for (let n = 0; n < S.items[kind] && list.length < total; n++) list.push(kind);
+  for (const kind of list) { const a = k * 2.1; dropItem(st, kind, S.x + Math.cos(a) * 0.45 * (S.x > 0 ? -1 : 1) - (S.x > 0 ? 0.5 : -0.5), S.z + Math.sin(a) * 0.45, 'stash'); k++; }
+  ev(st, 'stash', { stash: sid, cat, items: list });
 }
 
 // ---------- goal (UI + bots) ----------
@@ -726,14 +730,17 @@ function planState(st, id, pad) {
   }
   return { rem, extra: pad.stack.length - L, L, next, remove, have: L };
 }
-function planPad(st, id) {   // the best open pad for this cat: nothing in the way, most of the plan already there, then nearest
-  let best = null, bk = null;
+function planPad(st, id, taken) {   // the best open pad for this cat, in seconds: pieces to take down, plan already there, walking; sticky so the goal does not flip as you walk
+  let best = null, bk = 1e9, prevK = null; const prev = st.plan[id], P = CFG.planCost, H = CFG.cats[id].hide;   // halfway between you and the cat's corner
   for (const pad of st.pads) {
-    if (!padOpen(st, pad) || pad.grand !== !!CFG.cats[id].boss) continue;
+    if (!padOpen(st, pad) || pad.grand !== !!CFG.cats[id].boss || (taken && taken.has(pad.i))) continue;
     const ps = planState(st, id, pad);
-    const k = [ps.extra + (ps.remove && !ps.extra ? 1 : 0), -ps.have, 0, hyp(pad.x - st.p.x, pad.z - st.p.z)];
-    if (!bk || k.some((v, i) => v !== bk[i]) && (() => { for (let i = 0; i < 4; i++) if (k[i] !== bk[i]) return k[i] < bk[i]; return false; })()) { bk = k; best = pad; }
+    const k = (ps.extra + (ps.remove && !ps.extra ? 1 : 0)) * P.remove - ps.have * P.have + (hyp(pad.x - st.p.x, pad.z - st.p.z) + hyp(pad.x - H.x, pad.z - H.z)) / 2 / CFG.speed;
+    if (pad.i === prev) prevK = k;
+    if (k < bk - 1e-9) { bk = k; best = pad; }
   }
+  if (prevK != null && prevK <= bk + P.stick) best = st.pads[prev];
+  if (best && !taken) st.plan[id] = best.i;
   return best;
 }
 function needFor(st, id, pad) {   // items still needed for the rest of the plan on that pad, minus the bag
@@ -789,6 +796,8 @@ function pilotStep(st, pl) {
   const t = st.t, R = pl.R, p = st.p, still = () => { pl.sx = pl.sz = 0; setStick(st, 0, 0); };
   const g = pl.tgt; if (!g) { still(); return 'idle'; }
   if (g.item != null && !st.items.some(it => it.id === g.item)) { pl.tgt = null; still(); return 'done'; }
+  for (const pad of st.pads) { if (!pad.stack.length) continue; const ex = g.x - pad.x, ez = g.z - pad.z, e = hyp(ex, ez);   // a stack is solid: stop at its edge
+    if (e < CFG.stackR + 0.05) { const nx = e > 1e-3 ? ex / e : (pad.x > 0 ? -1 : 1), nz = e > 1e-3 ? ez / e : 0; g.x = pad.x + nx * (CFG.stackR + 0.12); g.z = pad.z + nz * (CFG.stackR + 0.12); } }
   const dx = g.x - p.x, dz = g.z - p.z, d = hyp(dx, dz), stopR = g.r || 0.35;
   if (pl.rel == null && d < stopR) pl.rel = t + (pl.human ? 0.08 + R() * 0.22 : 0);
   if (pl.rel != null && t < pl.rel) { setStick(st, pl.sx, pl.sz); return 'moving'; }
@@ -813,9 +822,9 @@ function makeBot(profile, seed) { return { profile, R: rng(seed * 977 + 3), pl: 
 function smartTarget(st) {
   // the cats that peek out, in order, then the boss: build/clear for the first that can act now; else fetch items for the cat that needs the fewest
   const order = CFG.catOrder.filter(id => st.cats[id].st === 'hide' && CFG.cats[id].area <= st.area).concat(st.area >= 2 && st.cats.boss.st === 'away' ? ['boss'] : []);
-  const cands = [];
+  const cands = [], taken = new Set();   // two cats never get planned onto the same pad (one would undo the other's pieces)
   for (const id of order) {
-    const pad = planPad(st, id); if (!pad) continue;
+    const pad = planPad(st, id, taken); if (!pad) continue; taken.add(pad.i);
     const nf = needFor(st, id, pad), boss = CFG.cats[id].boss;
     if (nf.remove && !(boss && cands.length)) return { type: 'remove', pad, cat: id };
     if (nf.next && hasFor(st, nf.next) && !(boss && cands.length)) return { type: 'craft', pad, f: nf.next, cat: id };

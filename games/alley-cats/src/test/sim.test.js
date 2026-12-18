@@ -64,9 +64,9 @@ check('M0', 'GameMeta 블록이 _common/meta.js와 바이트 단위로 같음', 
   far(st); const e2 = run(st, 8);
   check('R6', '수줍음: 플레이어가 아지트에 있으면 고양이가 앞에서 기다리고, 비켜 주면 들어온다', shy && e2.some(e => e.type === 'arrive' && e.cat === 'kitten'), `기다림 ${shy}, 비킨 뒤 도착 ${e2.some(e => e.type === 'arrive')}`);
 }
-{ // R7 gates open at 2 / 7 cats; locked area keeps the player out
+{ // R7 gates open at 3 / 7 cats; locked area keeps the player out
   const st = fresh(9); const zm0 = S.zMax(st);
-  far(st); give(st, { box: 2, blanket: 4 }); S.craft(st, 0, 'boxhouse'); run(st, 15); S.craft(st, 2, 'cushion'); S.craft(st, 2, 'cushion'); const ev = run(st, 15);
+  far(st); give(st, { box: 4, blanket: 6 }); S.craft(st, 0, 'boxhouse'); run(st, 15); S.craft(st, 2, 'cushion'); S.craft(st, 2, 'cushion'); run(st, 15); S.craft(st, 1, 'boxhouse'); S.craft(st, 1, 'cushion'); const ev = run(st, 15);
   check('R7', `대문: 닫힌 구역에는 못 들어가고, 고양이 ${C.gates[0].need}마리가 되면 B가 열린다(C는 ${C.gates[1].need}마리)`, zm0 < C.gates[0].z && ev.some(e => e.type === 'unlock' && e.area === 1) && S.zMax(st) > C.gates[0].z, `닫혔을 때 최대 z ${zm0}, 열린 뒤 ${S.zMax(st)}`);
 }
 { // R8 helpers: arrived cat guides to its stash after the delay, then brings gifts; stash once
@@ -98,6 +98,12 @@ check('M0', 'GameMeta 블록이 _common/meta.js와 바이트 단위로 같음', 
   check('R12', '방치하면 아무 고양이도 오지 않는다 (10분)', S.housed(st) === 0 && !ev.some(e => e.type === 'come'), `이사 온 고양이 ${S.housed(st)}`);
 }
 
+{ // R14 a stash brings out what the goal line is missing first (then its usual things), same count
+  const st = fresh(15); far(st); give(st, { box: 2 }); S.craft(st, 0, 'boxhouse'); run(st, 15);
+  const g = S.goal(st), want = Object.keys(g.miss);
+  const ev = run(st, C.guideDelay + 30).filter(e => e.type === 'stash'), n = Object.values(C.stashes[C.cats.kitten.stash].items).reduce((a, b) => a + b, 0);
+  check('R14', '보물 더미는 목표 줄에 모자란 물건부터 꺼낸다(개수는 그대로)', ev.length === 1 && ev[0].items.length === n && want.includes(ev[0].items[0]), `목표 ${g.cat} 모자람 ${JSON.stringify(g.miss)}, 보물 ${ev[0] && ev[0].items}`);
+}
 { // R13 reload while a cat is on its way (B-03): the cat keeps coming and moves in
   const st = fresh(14); give(st, { box: 2 }); stand(st, 0); S.craft(st, 0, 'boxhouse'); run(st, 0.5);
   const coming = st.cats.kitten.st === 'come';
