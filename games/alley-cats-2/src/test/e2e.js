@@ -25,7 +25,12 @@ async function steer(page, x, z, r = 0.4, ms = 15000) {
   }
   await H.touch(page, 'touchEnd'); await sleep(150); return d;
 }
-async function tapCard(page, id) { if (await page.evaluate(id => { const b = document.querySelector(`#sheet [data-id="${id}"]`); if (b) b.scrollIntoView({ block: 'nearest' }); return !!b; }, id)) await sleep(150); const c = (await ui(page)).cards.find(c => c.id === id); if (!c) return null; await H.tap(page, c.cx, c.cy); await sleep(150); return c; }
+// the hideout sheet shows one slot at a time: tap that slot's tab first (like a player)
+async function showTab(page, id) {
+  const slot = await page.evaluate(id => { const F = __qa.sim.CFG.furn[id]; return F ? F.slot : null; }, id); if (!slot) return;
+  const u = await ui(page); if (!u.tab || u.tab === slot) return; const t = u.tabs.find(x => x.id === slot); if (t) { await H.tap(page, t.cx, t.cy); await sleep(200); }
+}
+async function tapCard(page, id) { await showTab(page, id); if (await page.evaluate(id => { const b = document.querySelector(`#sheet [data-id="${id}"]`); if (b) b.scrollIntoView({ block: 'nearest' }); return !!b; }, id)) await sleep(150); const c = (await ui(page)).cards.find(c => c.id === id); if (!c) return null; await H.tap(page, c.cx, c.cy); await sleep(150); return c; }
 const noHide = () => { const s = __qa.st; for (const id in s.cats) if (s.cats[id].st === 'hide') s.cats[id].st = 'later'; };
 
 (async () => {
@@ -65,7 +70,7 @@ const noHide = () => { const s = __qa.st; for (const id in s.cats) if (s.cats[id
   const P3 = await page.evaluate(() => { const p = __qa.st.pads[3]; return { x: p.x, z: p.z }; });
   await steer(page, P3.x - 0.1, P3.z - 0.6, 0.35);
   const fStop = await waitFeel(page, 'stop', 1500); await sleep(500); const u4 = await ui(page); await shot(page, '03-sheet');
-  check('E4', '아지트 자리에서 멈추면 100ms 안에 시트(화면 50% 이하)가 오르고 칸별 카드(바닥·기둥·꼭대기·옆)가 보인다', feelOK(fStop, 'sheet') && u4.sheet === 'pad' && u4.sheetRect.h <= 844 * 0.5 && u4.cards.length >= 8, `${fdesc(fStop)}, 시트 높이 ${Math.round(u4.sheetRect.h)}px, 카드 ${u4.cards.length}장`);
+  check('E4', '아지트 자리에서 멈추면 100ms 안에 시트(화면 50% 이하)가 오르고 칸 탭(바닥·기둥·꼭대기·옆)과 그 칸의 카드가 보인다', feelOK(fStop, 'sheet') && u4.sheet === 'pad' && u4.sheetRect.h <= 844 * 0.46 + 1 && u4.tabs.map(t => t.id).join() === 'base,pillar,top,side' && u4.tab === 'base' && u4.cards.length >= 3, `${fdesc(fStop)}, 시트 높이 ${Math.round(u4.sheetRect.h)}px, 탭 ${u4.tabs.map(t => t.id)} (${u4.tab}), 카드 ${u4.cards.length}장`);
 
   // E5 base → pillar ×2 → top → side: drop + squash, the tower grows, a pillar needs a base
   await page.evaluate(() => { __qa.clearFeel(); __qa.setTimeScale(0.15); });
@@ -81,7 +86,7 @@ const noHide = () => { const s = __qa.st; for (const id in s.cats) if (s.cats[id
   await page.evaluate(() => { __qa.give({ box: 0 }); __qa.clearFeel(); }); const bagB = (await st(page)).bag; await tapCard(page, 'boxhouse'); const fNo = await waitFeel(page, 'nope', 1000); const bagA = (await st(page)).bag;
   check('E6', '"하나 빼기"와 놓인 카드 탭은 빼서 재료로 돌려주고, 재료가 모자란 카드는 흔들리며 아무것도 쓰지 않는다', feelOK(fRm) && s6.pads[3].sides.length === 0 && !s6.pads[3].top && feelOK(fNo, 'shake') && JSON.stringify(bagA) === JSON.stringify(bagB), `${fdesc(fRm)} / ${fdesc(fNo)}`);
   // E7 a drag that starts on a card walks and never presses it; so does one from the sheet's empty part (B-15)
-  const cd = (await ui(page)).cards.find(c => c.id === 'step'); const p8 = (await st(page)).p, n8 = (await st(page)).pads[3].pil;
+  await showTab(page, 'step'); const cd = (await ui(page)).cards.find(c => c.id === 'step'); const p8 = (await st(page)).p, n8 = (await st(page)).pads[3].pil;
   await H.drag(page, cd.cx, cd.cy, cd.cx, cd.cy - 90, 6, 16, true); await sleep(500); await H.touch(page, 'touchEnd'); await sleep(200); const p9 = (await st(page)).p, n9 = (await st(page)).pads[3].pil;
   await page.evaluate(() => { const p = __qa.st.pads[3]; __qa.setPos(p.x - 0.1, p.z - 0.6); }); await sleep(900);
   const info = await page.evaluate(() => { const r = document.getElementById('padInfo').getBoundingClientRect(); return { x: r.right - 10, y: r.top - 4 }; });
@@ -124,17 +129,16 @@ const noHide = () => { const s = __qa.st; for (const id in s.cats) if (s.cats[id
   await H.tap(page, 195, 500); await sleep(300); const after = await st(page);
   check('E12', '저장 후 새로고침: "이어서 하기", 고양이·일꾼·마음이 그대로', /이어서/.test(rec) && after.housed === before.housed && after.workers[0] === before.workers[0] && after.heart.bangul.play, `고양이 ${before.housed}→${after.housed}, 일꾼 ${after.workers[0]}`);
 
-  // E13 360x640, everything found: ≥4 cards fully visible, the "more" button shows the rest, text ≥13px, the hideout above the sheet
+  // E13 360x640, everything found: each slot tab shows all its cards (no "more"), text ≥13px, the hideout above the sheet
   await page.setViewportSize({ width: 360, height: 640 }); AY = 500; await sleep(400);
   await page.evaluate(() => { __qa.reset(3, 'rich', { noTips: true }); __qa.quiet(); const s = __qa.st; for (const id in s.cats) if (s.cats[id].st === 'hide') s.cats[id].st = 'later'; const p = s.pads[1]; __qa.setPos(p.x + 0.65, p.z - 0.45); }); await sleep(1200);
   await tapCard(page, 'boxhouse'); await sleep(400); await tapCard(page, 'step'); await sleep(900);
   const vis = async () => page.evaluate(() => { const r = document.getElementById('cards').getBoundingClientRect(); return [...document.querySelectorAll('#cards .card')].filter(c => { const b = c.getBoundingClientRect(); return b.top >= r.top - 1 && b.bottom <= r.bottom + 1; }).map(c => c.dataset.id); });
-  await page.evaluate(() => { document.getElementById('cards').scrollTop = 0; }); await sleep(200);
-  const v1 = await vis(), more = (await ui(page)).more; let v2 = [];
-  if (more) { await H.tap(page, more.cx, more.cy); await sleep(300); v2 = await vis(); }
-  const minFont = await page.evaluate(() => Math.min(...[...document.querySelectorAll('#cards .card b, #cards .card .cs span, #cards .card .tr span, #goal, .tag')].map(e => parseFloat(getComputedStyle(e).fontSize))));
-  const u13 = await ui(page), ps = await page.evaluate(() => __qa.padScreen(1)); await shot(page, '09-cards-360');
-  check('E13', '360x640: 카드 4장 이상이 온전히 보이고 "더 보기"로 나머지, 글자 13px 이상, 아지트는 시트 위에 보인다', v1.length >= 4 && new Set(v1.concat(v2)).size >= 8 && minFont >= 13 && ps.base[1] < u13.sheetRect.y && u13.sheetRect.h <= 640 * 0.5 + 1, `처음 ${v1.length}장, 합 ${new Set(v1.concat(v2)).size}장, 글자 ${minFont}px, 바닥 y ${ps.base[1]} < 시트 ${Math.round(u13.sheetRect.y)}`);
+  const per = []; let allIn = true, anyMore = false, total = 0;
+  for (const t of ['base', 'pillar', 'top', 'side']) { const tb = (await ui(page)).tabs.find(x => x.id === t); if (!tb) { allIn = false; continue; } await H.tap(page, tb.cx, tb.cy); await sleep(300); const u = await ui(page), ids = u.cards.map(c => c.id).filter(i => i && i !== 'rm'), v = await vis(); total += ids.length; per.push(`${t} ${ids.filter(i => v.includes(i)).length}/${ids.length}`); if (ids.some(i => !v.includes(i))) allIn = false; if (u.more) anyMore = true; if (t === 'side') await shot(page, '09-cards-360'); }
+  const minFont = await page.evaluate(() => Math.min(...[...document.querySelectorAll('#cards .card b, #cards .card .cs span, #cards .card .tr span, #goal, .tag, .tab')].map(e => parseFloat(getComputedStyle(e).fontSize))));
+  const u13 = await ui(page), ps = await page.evaluate(() => __qa.padScreen(1));
+  check('E13', '360x640: 칸 탭마다 그 칸의 카드가 모두 온전히 보인다("더 보기" 없음), 글자 13px 이상, 아지트는 시트 위에 보인다', allIn && !anyMore && total >= 11 && minFont >= 13 && ps.base[1] < u13.sheetRect.y && u13.sheetRect.h <= 640 * 0.5 + 1, `${per.join(', ')}, 글자 ${minFont}px, 바닥 y ${ps.base[1]} < 시트 ${Math.round(u13.sheetRect.y)}`);
   await page.setViewportSize({ width: 390, height: 844 }); AY = 640; await sleep(400);
 
   // E14 landscape

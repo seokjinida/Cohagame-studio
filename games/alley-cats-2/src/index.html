@@ -53,8 +53,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #hud .row{display:flex;align-items:center;gap:6px}
 #areaPan{flex:1;background:var(--glass);border:var(--gline);box-shadow:var(--gshadow);color:#fff;border-radius:14px;padding:4px 10px 5px;font-size:13px;min-width:0}
 #areaPan .top{display:flex;justify-content:space-between;align-items:center;gap:6px;white-space:nowrap}
-#areaName{font-size:15px;color:#FFE1B8}
-#catN{font-size:13px;color:#FFD9A0}
+#areaName{font-size:15px;color:#FFE1B8;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#catN{font-size:13px;color:#FFD9A0;flex:none;display:inline-flex;align-items:center;gap:1px;font-weight:800}#catN .ic{width:15px;height:15px}
 #paws{display:flex;gap:2px;margin-top:3px;flex-wrap:wrap}
 #paws i{width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.18)}
 #paws i.on{background:#FFB36B;box-shadow:0 0 6px rgba(255,180,100,.7)}
@@ -64,13 +64,14 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .ibtn svg{width:24px;height:24px}
 .ibtn.off .on-ic{display:none}.ibtn:not(.off) .off-ic{display:none}
 #wkBtn{pointer-events:auto;height:42px;border-radius:14px;background:var(--glass);border:var(--gline);box-shadow:var(--gshadow);display:flex;align-items:center;gap:2px;padding:0 6px 0 5px;color:#fff;font-size:13px;flex:none}
-#wkBtn .sl{width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.12);border:1.5px dashed rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;position:relative}
+#wkBtn .sl{width:24px;height:24px;flex:none;border-radius:50%;background:rgba(255,255,255,.12);border:1.5px dashed rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;position:relative}
 #wkBtn .sl.lock{border-style:solid;border-color:rgba(255,255,255,.12);background:rgba(0,0,0,.2)}
 #wkBtn .sl.lock:after{content:'';width:8px;height:8px;border-radius:2px;background:rgba(255,255,255,.3)}
 #wkBtn .sl .face{width:24px;height:24px;border-radius:50%}
 #wkBtn .sl.on{border:1.5px solid #FFD38A}
 #wkBtn .sl.free{border-color:#9FE39A;animation:pulse 1.2s ease-in-out infinite}
 #wkBtn.hidden2{display:none}
+@media (max-width:400px){#wkBtn{gap:1px;padding:0 4px}#wkBtn>.ic{width:18px;height:18px}#wkBtn .sl,#wkBtn .sl .face{width:22px;height:22px}#hud .row{gap:5px}#areaPan{padding:4px 8px 5px}}
 #bag{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap;min-height:24px}
 .chip{display:flex;align-items:center;gap:1px;background:linear-gradient(#FFFBF2,#F1E3CA);border-radius:11px;padding:1px 7px 1px 3px;font-size:13px;color:#3A2A1C;border:1.5px solid #C49A66;box-shadow:0 2px 0 rgba(90,58,34,.35)}
 .chip .ic{width:20px;height:20px}
@@ -117,7 +118,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #flash{position:absolute;inset:0;background:#FFF6D8;opacity:0;pointer-events:none;z-index:9;transition:opacity .6s}
 /* work sheet */
 #sheet{touch-action:none;position:absolute;left:0;right:0;bottom:0;z-index:10;background:linear-gradient(#FFF8EC,#F2E3C8);border-radius:22px 22px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.3);padding:9px 10px calc(var(--sab) + 10px);transform:translateY(0);transition:transform .22s cubic-bezier(.2,.9,.3,1);max-height:46%;display:flex;flex-direction:column}
-@media (max-height:700px){#sheet{max-height:50%;padding-top:6px}#sheet .card{min-height:54px;padding:2px 4px 2px}#padInfo{min-height:28px;margin:2px 0 3px;padding:1px 6px 1px 3px}#padInfo .face{width:24px;height:24px}#sheetFt{margin-top:3px}#sheetFt .card{min-height:36px;padding:2px 8px}#cards{gap:4px}.sec{margin:0 0 -3px 2px}.card .tr{margin-top:0}#sheet .card.pc{display:flex;flex-wrap:wrap;align-items:center;gap:1px 3px;min-height:0}#sheet .card.pc b{width:100%}#sheet .card.pc .ti{display:none}#sheet .card.pc .tr{margin:0}.sec{font-size:13px;line-height:15px}}
+@media (max-height:700px){#sheet{max-height:50%;padding-top:6px}#sheet .card{min-height:54px;padding:2px 4px 2px}#padInfo{min-height:28px;margin:2px 0 3px;padding:1px 6px 1px 3px}#padInfo .face{width:24px;height:24px}#sheetFt{margin-top:3px}#sheetFt .card{min-height:36px;padding:2px 8px}#cards{gap:4px}.sec{margin:0 0 -3px 2px}.card .tr{margin-top:0}#sheet .card.pc{display:flex;flex-wrap:wrap;align-items:center;gap:1px 3px;min-height:0}#sheet .card.pc b{width:100%}#sheet .card.pc .tr{margin:0}.sec{font-size:13px;line-height:15px}}
 #sheet.off{transform:translateY(105%)}
 #sheet .hd{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:26px}
 #sheet h3{margin:0;font-size:17px;color:#7A3A20;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -137,9 +138,24 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #padInfo.good{border-color:var(--heart);background:#FFF0F3}
 #cardsWrap{position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
 #cards{touch-action:none;display:grid;grid-template-columns:1fr 1fr 1fr;grid-auto-rows:min-content;gap:6px;overflow:auto;padding:2px 2px 4px;min-height:0;flex:1 1 auto;overscroll-behavior:contain}
-#cards.two{grid-template-columns:1fr 1fr}
-#more{position:absolute;right:4px;bottom:2px;display:none;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#fff;background:#B07C44;border-radius:12px;padding:5px 10px;box-shadow:0 2px 0 #7A5230}
+#cards.two{grid-template-columns:1fr 1fr}#cards.four{grid-template-columns:repeat(4,1fr)}#cards.scroll{touch-action:pan-y}
+#more{flex:none;margin:3px 2px 0;display:none;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#fff;background:#B07C44;border-radius:12px;padding:5px 10px;box-shadow:0 2px 0 #7A5230}
 #more.on{display:flex}
+#tabs{display:none;flex:none;gap:4px;margin:0 0 5px}
+#tabs.on{display:flex}
+.tab{flex:1;min-width:0;height:34px;border-radius:11px;border:2px solid #E2CFAE;background:#FBF1E0;color:#8A5A30;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:3px;padding:0 2px;position:relative;white-space:nowrap}
+.tab .tv{font-size:13px;font-weight:700;color:#5A3A1A;display:inline-flex;align-items:center}
+.tab .tv .ic{width:17px;height:17px}
+.tab.sel{background:#fff;border-color:#B07C44;color:#7A3A20;box-shadow:0 2px 0 #B07C44}
+.tab.hot{border-color:var(--heart)}
+.tab i{font-style:normal;color:var(--heart);font-size:13px}
+.slotRow{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.card.slot{min-height:46px;display:flex;align-items:center;justify-content:center;gap:3px;padding:2px 3px}
+.card.slot b{display:inline;font-size:13px}
+.card.slot .em{font-size:13px;color:#8A7A60}
+.card.slot .face{width:22px;height:22px}
+.card.slot .ic{width:17px;height:17px}
+.card.wk{min-height:50px}.card.wk .cs{flex-wrap:nowrap;gap:3px}.card.wk .hearts{margin-left:auto;font-size:13px}.card.wk .bd{margin:0 0 0 auto}
 #sheetFt{flex:none;margin-top:5px}
 #sheetFt .card{width:100%;min-height:46px;display:flex;align-items:center;gap:8px;padding:4px 10px}
 #sheetFt .hint{font-size:13px;color:#7A5A3A;text-align:center;padding:4px 0}
@@ -171,9 +187,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .card.wide{grid-column:1/-1;display:flex;align-items:center;gap:8px;min-height:52px;padding:5px 10px}
 .card.wide b{font-size:15px}
 .card.big{min-height:60px;font-size:15px}
-.card.pc .bd{position:absolute;right:3px;top:3px;margin:0;line-height:18px;padding:0 4px;box-shadow:0 0 0 2px #fff}
-.card.pc .bd.heart{top:auto;bottom:3px}
-.card.pc b{padding-right:2px}
+
 .card.pet{background:linear-gradient(#FFF4F7,#FFE1EA);border-color:#F49AB4;box-shadow:0 3px 0 #D86A8A}
 .card.pet.down{background:linear-gradient(#FFE1EA,#FFC8D8)}
 .card.rm{background:#F8F1E6}
@@ -258,6 +272,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
   <div id="sheet" class="off">
     <div class="hd"><h3 id="padName">아지트 자리</h3><div id="padTags"></div></div>
     <div id="padInfo"></div>
+    <div id="tabs"></div>
     <div id="cardsWrap"><div id="cards"></div><div id="more"></div></div>
     <div id="sheetFt"></div>
   </div>
@@ -1895,10 +1910,14 @@ function paintGeo(geo, L, part, shift) {
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); return geo;
 }
-const CATMAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 });
-CATMAT.onBeforeCompile = sh => {   // warm rim light: the dusk backlight on fur
-  sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n{ float rim = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.6); gl_FragColor.rgb += vec3(1.0, 0.74, 0.5) * rim * 0.42; }');
-};
+// fur material, one per cat (same shader program): warm rim light (the dusk backlight on fur) + a dithered fade for cats right in front of the camera
+const FADE_GLSL = 'if (uFade < 0.999) { float n = fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453); if (n > uFade) discard; }';
+function catFurBeforeCompile(sh) {
+  sh.uniforms.uFade = this.userData.fade;
+  sh.fragmentShader = 'uniform float uFade;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + FADE_GLSL)
+    .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n{ float rim = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.6); gl_FragColor.rgb += vec3(1.0, 0.74, 0.5) * rim * 0.42; }');
+}
+function catFur() { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 }); m.userData.fade = { value: 1 }; m.onBeforeCompile = catFurBeforeCompile; return m; }
 const EYEMAT = {}; const eyeMat = c => EYEMAT[c] || (EYEMAT[c] = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.35, roughness: 0.08 }));
 const BLACKGLOSS = new THREE.MeshStandardMaterial({ color: '#100C10', roughness: 0.08 });
 const WHITE = new THREE.MeshBasicMaterial({ color: '#ffffff' });
@@ -1906,7 +1925,7 @@ const PINK = new THREE.MeshStandardMaterial({ color: '#F48A9A', roughness: 0.5 }
 const BLUSH = new THREE.MeshBasicMaterial({ color: '#FF8AA0', transparent: true, opacity: 0.35, depthWrite: false });
 const WHISK = new THREE.LineBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.7 });
 function catModel(id) {
-  const L = LOOK[id], root = new THREE.Group(), s = L.size;
+  const L = LOOK[id], root = new THREE.Group(), s = L.size, CATMAT = catFur();
   const body = new THREE.Group(); root.add(body);
   const bw = L.chubby ? 0.25 : L.slim ? 0.165 : 0.195;
   const bg = paintGeo(new THREE.SphereGeometry(1, 22, 16).scale(bw, 0.205, 0.27), L, 'body');
@@ -1952,7 +1971,8 @@ function catModel(id) {
   if (L.boss) { const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.08, 5), new THREE.MeshStandardMaterial({ color: '#F4C84A', metalness: 0.7, roughness: 0.25, emissive: '#6A4A10', emissiveIntensity: 0.4 })); crown.position.set(0, hr * 0.97, 0); head.add(crown); }
   const shadow = blob(0.34); root.add(shadow);
   root.scale.setScalar(s * 1.85);
-  root.userData = { id, body, head, tail: tailSegs, legs, ears, eyes, shadow, blink: 1 + Math.random() * 3, blinkT: 0, walkPh: 0, idle: { mode: 'sit', until: 0 }, earT: [0, 0], ph: Math.random() * 9, pose: { by: 0, bp: 0, br: 0, hy: 0, hp: 0, hyaw: 0, leg: 0, fl: 0, fr: 0, tw: 0, eye: 1 } };
+  const extras = []; root.traverse(o => { if ((o.isMesh || o.isLineSegments) && o.material !== CATMAT && o !== shadow && o.visible) extras.push(o); });
+  root.userData = { fur: CATMAT, extras, nearOp: 1, id, body, head, tail: tailSegs, legs, ears, eyes, shadow, blink: 1 + Math.random() * 3, blinkT: 0, walkPh: 0, idle: { mode: 'sit', until: 0 }, earT: [0, 0], ph: Math.random() * 9, pose: { by: 0, bp: 0, br: 0, hy: 0, hp: 0, hyaw: 0, leg: 0, fl: 0, fr: 0, tw: 0, eye: 1 } };
   return root;
 }
 const catObjs = {};
@@ -1998,6 +2018,7 @@ function catPos(id) {
   if (c.st === 'home' && c.pad != null) { const po = padObjs[c.pad]; return { x: st.pads[c.pad].x, y: po.top || 0, z: st.pads[c.pad].z, home: true }; }
   return { x: c.x, y: 0, z: c.z };
 }
+const NEAR_CAT = [6.4, 8.2], _nv = new THREE.Vector3();   // camera distance: hidden below 6.4 m, dithered up to 8.2 m
 function animCats(dt, t) {
   for (const id in catObjs) {
     const m = catObjs[id], u = m.userData, c = st.cats[id], C0 = C.cats[id];
@@ -2007,6 +2028,13 @@ function animCats(dt, t) {
     if (p.home) { u.hopY = lerp(u.hopY == null ? 0 : u.hopY, p.y, Math.min(1, dt * 7)); m.position.set(p.x, u.hopY, p.z); }
     else { u.hopY = 0; m.position.set(p.x, 0, p.z); }
     u.shadow.visible = !p.home || p.y < 0.05;
+    // a cat right in front of the camera (screen edge, very close) fades out with a dither instead of filling the screen, unless it is the one in focus
+    const focusCat = (st.play && st.play.cat === id) || petCat === id || (sheetMode === 'cat' && sheetKey === id) || (sheetMode === 'pad' && st.pads[sheetKey] && st.pads[sheetKey].cat === id) || (arriveCam > 0 && c.pad === arrivePad);
+    _nv.set(m.position.x, m.position.y + 0.45 * LOOK[id].size, m.position.z); const cd = _nv.distanceTo(camera.position);
+    const want = focusCat ? 1 : clamp((cd - NEAR_CAT[0]) / (NEAR_CAT[1] - NEAR_CAT[0]), 0, 1);
+    u.nearOp = lerp(u.nearOp, want, Math.min(1, dt * 6)); if (Math.abs(u.nearOp - want) < 0.02) u.nearOp = want;
+    u.fur.userData.fade.value = u.nearOp; u.nearHid = u.nearOp < 0.03; if (u.nearHid) { m.visible = false; continue; }
+    for (const o of u.extras) o.visible = u.nearOp > 0.6;
     const sp = hyp(m.position.x - prevX, m.position.z - prevZ) / Math.max(1e-3, dt);
     const moving = (c.st === 'come' && !c.shy) || c.st === 'guide' || c.st === 'back';
     const playing = st.play && st.play.cat === id, petting = petCat === id;
@@ -2187,7 +2215,7 @@ function stepText(g, s) {
 function updateHUD() {
   const n = S.housed(st), bossHome = st.cats.boss.st === 'home';
   const hk = n + '|' + st.area + '|' + bossHome;
-  if (lastHUD.h !== hk) { lastHUD.h = hk; $('catN').textContent = `고양이 ${n + (bossHome ? 1 : 0)}/${NCAT}`; [...$('paws').children].forEach((el, i) => el.classList.toggle('on', i < n || (i === C.catOrder.length && bossHome))); }
+  if (lastHUD.h !== hk) { lastHUD.h = hk; $('catN').innerHTML = `${icHTML('paw')}${n + (bossHome ? 1 : 0)}/${NCAT}`; $('catN').setAttribute('aria-label', `고양이 ${n + (bossHome ? 1 : 0)}/${NCAT}`); [...$('paws').children].forEach((el, i) => el.classList.toggle('on', i < n || (i === C.catOrder.length && bossHome))); }
   const an = C.areas[S.areaOf(st.p.z)].name; if (lastHUD.an !== an) { lastHUD.an = an; $('areaName').textContent = an; }
   const wk = st.slots + '|' + st.workers.join(',') + '|' + S.freeWorker(st);
   if (lastHUD.wk !== wk) { lastHUD.wk = wk; wkBtn.classList.toggle('hidden2', st.slots === 0);
@@ -2212,7 +2240,19 @@ function updateHUD() {
   }
 }
 let tipT = 0;
-function tip(text, sec) { tipEl.textContent = text; tipEl.classList.remove('hidden'); tipEl.style.opacity = 1; tipT = sec || 3; }
+// the tip never covers a wish bubble, the new-friend card, the banner or toasts: it moves to the first free height
+function placeTip() {
+  const fr = frame.getBoundingClientRect(), H = frame.clientHeight, cur = tipEl.getBoundingClientRect();
+  const obs = []; for (const e of wui.querySelectorAll('.wl')) if (e.style.display !== 'none' && e.firstChild && /wish/.test(e.firstChild.className)) obs.push(e.firstChild.getBoundingClientRect());
+  for (const e of [cardEl, bannerEl]) if (!e.classList.contains('hidden')) obs.push(e.getBoundingClientRect()); for (const e of toastsEl.children) obs.push(e.getBoundingClientRect());
+  const hits = top => obs.filter(r => r.left < cur.right && cur.left < r.right && r.top < top + cur.height + fr.top && fr.top + top < r.bottom).length;
+  const now = cur.top - fr.top; if (!hits(now)) return;
+  const low = (sheetMode != null ? H - sheetEl.offsetHeight : bottom.getBoundingClientRect().top - fr.top) - cur.height - 10;
+  const cands = [hudBottom + 8, H * 0.18, H * 0.3, H * 0.42, low].filter(y => y >= hudBottom && y <= low);
+  let best = now, bn = hits(now); for (const y of cands) { const n = hits(y); if (n < bn) { bn = n; best = y; } }
+  tipEl.style.top = Math.round(best) + 'px';
+}
+function tip(text, sec) { tipEl.style.top = ''; tipEl.textContent = text; tipEl.classList.remove('hidden'); tipEl.style.opacity = 1; tipT = sec || 3; }
 const bigQ = [];
 function queueBig(kind, html, sec) { bigQ.push({ kind, html, sec, at: clock }); if (bigQ.length > 3) { const bi = bigQ.findIndex(m => m.kind === 'banner'); bigQ.splice(bi >= 0 ? bi : 0, 1); } pumpBig(); }
 function pumpBig() { while (bigQ.length && clock - bigQ[0].at > 4) bigQ.shift(); if (cardT > 0 || bannerT > 0 || !bigQ.length) return; const m = bigQ.shift(); if (m.kind === 'card') showCardNow(m.html, m.sec); else bannerNow(m.html, m.sec); }
@@ -2227,17 +2267,18 @@ let shownTips = Object.assign({}, save.data.tips || {});
 function tipOnce(key, text, sec) { if (shownTips[key]) return; shownTips[key] = 1; save.data.tips = shownTips; tip(text, sec); }
 
 // ======================= sheet: pad / home / spot / hiding cat / workers =======================
-let sheetMode = null, sheetKey = null, sheetAt = 0, selSlot = 0;
-const cardsEl = $('cards'), ftEl = $('sheetFt'), moreEl = $('more'), padInfoEl = $('padInfo');
+let sheetMode = null, sheetKey = null, sheetAt = 0, selSlot = 0, padTab = null;   // padTab: slot tab the player picked (null = follow the build)
+const cardsEl = $('cards'), ftEl = $('sheetFt'), moreEl = $('more'), padInfoEl = $('padInfo'), tabsEl = $('tabs');
 cardsEl.addEventListener('scroll', () => moreHint(), { passive: true });
-function openSheet(mode, key) { const same = sheetMode === mode && sheetKey === key; sheetMode = mode; sheetKey = key; if (!same) { sheetAt = performance.now(); cardsEl.scrollTop = 0; } sheetEl.classList.remove('off'); bottom.classList.add('hidden'); renderSheet(); fxNote('sheet'); }
+function openSheet(mode, key) { const same = sheetMode === mode && sheetKey === key; sheetMode = mode; sheetKey = key; if (!same) { sheetAt = performance.now(); cardsEl.scrollTop = 0; padTab = null; } sheetEl.classList.remove('off'); bottom.classList.add('hidden'); renderSheet(); fxNote('sheet'); }
 function closeSheet() { if (sheetMode == null) return; sheetMode = null; sheetKey = null; sheetEl.classList.add('off'); if (started && !st.play) bottom.classList.remove('hidden'); stopPet(); }
 const sec = (ic, t) => `<div class="sec">${ic ? icHTML(ic) : ''}${t}</div>`;
 const costHTML = (need, lack) => Object.keys(need).map(k => `<span class="${lack[k] ? 'lack' : ''}">${icHTML(k)}${need[k]}</span>`).join('');
 const heartsHTML = n => `<span class="hearts">${[0, 1, 2, 3, 4].map(i => `<i class="${i < n ? 'on' : ''}">♥</i>`).join('')}</span>`;
+let tabSel = null;
 function renderSheet() {
   if (sheetMode == null) return;
-  let title = '', tags = '', info = '', infoCls = '', ch = '', ft = '', two = false;
+  let title = '', tags = '', info = '', infoCls = '', ch = '', ft = '', two = false, tabsHTML = '';
   if (sheetMode === 'pad') {
     const pad = st.pads[sheetKey], P = C.pads[sheetKey], inf = S.info(pad);
     title = P.name + (pad.grand ? '' : ' 아지트');
@@ -2254,9 +2295,18 @@ function renderSheet() {
     }
     if (S.padOpen(st, pad)) {
       const g = S.goal(st), gHere = g && g.pad === pad.i && S.hintOn(st, g.cat);
-      for (const slot of C.slotOrder) {
+      const isHot = f => gHere && (g.plan.places.includes(f) || (S.slotState(pad, f) === 'same' && g.plan.takes.includes(f)));
+      const kn = C.slotOrder.filter(sl => C.furnOrder.some(f => C.furn[f].slot === sl && S.known(st, f)));
+      // one tab per slot: the player picks a slot, only its cards show (no scrolling for the upper slots)
+      let tab = padTab && kn.includes(padTab) ? padTab : null;
+      if (!tab) { const hf = C.furnOrder.find(f => S.known(st, f) && isHot(f)); tab = hf ? C.furn[hf].slot : !pad.base ? 'base' : (kn.find(sl => sl !== 'base' && C.furnOrder.some(f => C.furn[f].slot === sl && S.known(st, f) && S.slotState(pad, f) === 'ok' && S.hasFor(st, f))) || kn.find(sl => sl !== 'base') || 'base'); }
+      tabSel = tab;
+      if (kn.length > 1) tabsHTML = kn.map(sl => { const on = sl === 'base' ? pad.base : sl === 'pillar' ? pad.pil : sl === 'top' ? pad.top : pad.sides.length; const st0 = sl === 'base' || sl === 'top' ? (on ? icHTML(on) : '') : sl === 'pillar' ? `${pad.pil}/${C.maxPil}` : on ? `${on}` : '';
+        const hot = C.furnOrder.some(f => C.furn[f].slot === sl && S.known(st, f) && isHot(f));
+        return `<button class="tab${sl === tab ? ' sel' : ''}${hot ? ' hot' : ''}" data-id="tab:${sl}" data-tab="${sl}">${C.slotName[sl]}${st0 ? `<span class="tv">${st0}</span>` : ''}${hot ? '<i>♥</i>' : ''}</button>`; }).join('');
+      for (const slot of [tab]) {
         const fs = C.furnOrder.filter(f => C.furn[f].slot === slot && S.known(st, f)); if (!fs.length) continue;
-        ch += sec(null, C.slotName[slot] + (slot === 'pillar' ? ` · ${pad.pil}/${C.maxPil}단 (높이)` : slot === 'side' ? ' · 둘레에 놓아요' : slot === 'base' ? ' · 하나만' : ' · 하나만'));
+        if (kn.length <= 1) ch += sec(null, C.slotName[slot] + ' · 하나만');
         for (const f of fs) {
           const F = C.furn[f], ss = S.slotState(pad, f), lack = S.lacks(st, f), has = S.hasFor(st, f);
           const can = ss === 'same' || (ss === 'ok' && has);
@@ -2267,7 +2317,7 @@ function renderSheet() {
           else if (ss === 'full') bd = `<span class="bd need">가득</span>`;
           else if ((slot === 'base' && pad.base) || (slot === 'top' && pad.top)) bd = `<span class="bd swap">바꾸기</span>`;
           else if (f === 'step' && pad.base && pad.pil + 1 > C.furn[pad.base].stab) bd = `<span class="bd wob">${icHTML('wob')}</span>`;
-          const hot = gHere && (g.plan.places.includes(f) || (ss === 'same' && g.plan.takes.includes(f)));
+          const hot = isHot(f);
           if (hot && ss !== 'same') bd = `<span class="bd heart">♥ ${faceHTML(g.cat)}</span>`;
           ch += `<button class="card pc${can ? ' can' : ' dim'}${hot ? ' hot' : ''}${ss === 'same' ? ' on' : ''}" data-id="${f}"><b>${F.name}</b><span class="cs"><span class="ti">${icHTML(f)}</span>${costHTML(F.need, ss === 'same' ? {} : lack)}</span><span class="tr">${tr}</span>${bd}</button>`;
         }
@@ -2295,26 +2345,28 @@ function renderSheet() {
     ch += `<div class="card wide"><span class="ti">${icHTML(Cc.boss ? 'paw' : 'boxhouse')}</span><div><b>${W.place ? josa(C.places[W.place].name, '에', '에') + ' ' : ''}아지트를 지어 주면 와요</b><span class="tr"><span>${Cc.pers}</span></span></div></div>`;
   } else if (sheetMode === 'work') {
     title = '일꾼'; tags = `<button class="card" data-id="close" style="min-height:0;padding:2px 10px;font-size:13px">닫기 ✕</button>`;
-    info = `${icHTML('work')}<div>맡긴 고양이가 물건을 가방에 물어 와요. 쓰다듬을수록 빨라져요.</div>`; two = true;
-    ch += sec(null, '일꾼 칸 · 눌러서 고르기');
+    info = `${icHTML('work')}<div>맡긴 고양이가 물건을 물어 와요</div>`; two = true;
+    let row = '';
     for (let i = 0; i < 4; i++) {
-      if (i >= st.slots) { ch += `<div class="card dim"><b>${icHTML('lock')} ${i + 1}번 칸</b><span class="tr"><span>${SLOTWHY(C.slotsAt[i])}면 열려요</span></span></div>`; continue; }
+      if (i >= st.slots) { row += `<div class="card slot dim"><b>${i + 1}번</b>${icHTML('lock')}</div>`; continue; }
       const w = st.workers[i];
-      ch += `<button class="card${i === selSlot ? ' sel' : ''}" data-id="slot${i}"><b>${i + 1}번 칸</b>${w ? `<span class="cs">${faceHTML(w, 22)} ${CN(w)} ${icHTML(C.cats[w].work.item)}</span>` : '<span class="tr"><span>비어 있어요</span></span>'}</button>`;
+      row += `<button class="card slot${i === selSlot ? ' sel' : ''}" data-id="slot${i}"><b>${i + 1}번</b>${w ? `${faceHTML(w, 22)}${icHTML(C.cats[w].work.item)}` : '<span class="em">빈 칸</span>'}</button>`;
     }
+    ch += `<div class="slotRow">${row}</div>`;
+    if (st.slots < 4) ch += `<div class="sec">${icHTML('lock')}${st.slots + 1}번 칸: ${SLOTWHY(C.slotsAt[st.slots])}면 열려요</div>`;
     const pool = C.catOrder.filter(id => S.homeOf(st, id) != null);
-    ch += sec(null, '이사 온 고양이 · 눌러서 맡기기');
+    ch += sec(null, '고양이를 눌러서 맡기기');
     if (!pool.length) ch += '<div class="sec">아직 없어요</div>';
     for (const id of pool) {
       const Wk = C.cats[id].work, slot = S.workerSlot(st, id);
       if (!Wk) { ch += `<div class="card dim"><b>${faceHTML(id, 20)} ${CN(id)}</b><span class="tr"><span>일 안 해요</span></span></div>`; continue; }
-      ch += `<button class="card can${slot >= 0 ? ' on' : ''}" data-id="cat:${id}"><b>${faceHTML(id, 20)} ${CN(id)}</b><span class="cs">${icHTML(Wk.item)}${Math.round(S.workEvery(st, id))}초마다</span>${slot >= 0 ? `<span class="bd on">${slot + 1}번 칸 · 일하는 중</span>` : heartsHTML(st.aff[id])}</button>`;
+      ch += `<button class="card can wk${slot >= 0 ? ' on' : ''}" data-id="cat:${id}"><b>${faceHTML(id, 20)} ${CN(id)}</b><span class="cs">${icHTML(Wk.item)}${Math.round(S.workEvery(st, id))}초${slot >= 0 ? `<span class="bd on">${slot + 1}번 칸</span>` : heartsHTML(st.aff[id])}</span></button>`;
     }
-    ft = st.workers[selSlot] && selSlot < st.slots ? `<button class="card rm can" data-id="free"><b>${selSlot + 1}번 칸 비우기 (${CN(st.workers[selSlot])} 쉬기)</b></button>` : '<div class="hint">칸을 고르고 고양이를 누르면 바꿔요</div>';
+    ft = st.workers[selSlot] && selSlot < st.slots ? `<button class="card rm can" data-id="free"><b>${selSlot + 1}번 칸 비우기 (${CN(st.workers[selSlot])} 쉬기)</b></button>` : '<div class="hint">쓰다듬을수록 일이 빨라져요</div>';
   }
   $('padName').textContent = title; $('padTags').innerHTML = tags;
   padInfoEl.className = infoCls; padInfoEl.innerHTML = info;
-  cardsEl.classList.toggle('two', two);
+  cardsEl.classList.toggle('two', two); cardsEl.classList.toggle('four', sheetMode === 'pad' && (ch.match(/class="card pc/g) || []).length === 4); cardsEl.classList.toggle('scroll', sheetMode === 'work'); tabsEl.innerHTML = tabsHTML; tabsEl.classList.toggle('on', !!tabsHTML);
   const keep = cardsEl.scrollTop; cardsEl.innerHTML = ch; cardsEl.scrollTop = keep; ftEl.innerHTML = ft; moreHint();
 }
 function renderHome(pad) {
@@ -2326,7 +2378,7 @@ function renderHome(pad) {
   else if (slot >= 0) ch += `<button class="card wide can on" data-id="rest"><span class="ti">${icHTML(Wk.item)}</span><div><b>일하는 중 · ${slot + 1}번 칸</b><span class="tr"><span>${Math.round(S.workEvery(st, id))}초마다 ${IN(Wk.item)} · 눌러서 쉬게 하기</span></span></div></button>`;
   else if (st.slots === 0) ch += `<div class="card wide dim"><span class="ti">${icHTML('lock')}</span><div><b>일꾼 칸이 아직 없어요</b><span class="tr"><span>${SLOTWHY(C.slotsAt[0])}면 열려요</span></span></div></div>`;
   else ch += `<button class="card wide can" data-id="job"><span class="ti">${icHTML(Wk.item)}</span><div><b>일꾼 맡기기</b><span class="tr"><span>${Math.round(S.workEvery(st, id))}초마다 ${IN(Wk.item)}${st.workers.slice(0, st.slots).every(Boolean) ? ' · 칸이 차서 바꿔요' : ''}</span></span></div></button>`;
-  cardsEl.classList.add('two'); const keep = cardsEl.scrollTop; cardsEl.innerHTML = ch; cardsEl.scrollTop = keep; ftEl.innerHTML = ''; moreHint();
+  cardsEl.classList.add('two'); tabsEl.innerHTML = ''; tabsEl.classList.remove('on'); const keep = cardsEl.scrollTop; cardsEl.innerHTML = ch; cardsEl.scrollTop = keep; ftEl.innerHTML = ''; moreHint();
 }
 function moreHint() {
   const left = cardsEl.scrollHeight - cardsEl.clientHeight - cardsEl.scrollTop;
@@ -2350,6 +2402,7 @@ frame.addEventListener('pointerdown', e => {
   if (e.target.closest('.screen')) return;
   if (st.play) { if (e.target.closest('button')) return; const [x, y] = fxy(e); PL.id = e.pointerId; PL.x = PL.lx = x; PL.y = PL.ly = y; try { frame.setPointerCapture(e.pointerId); } catch (er) {} audioInit(); playPoke(0.04); return; }
   if (!e.target.closest('#sheet') && e.target.closest('button')) return;
+  if (sheetMode === 'work' && e.target.closest('#cards') && cardsEl.scrollHeight > cardsEl.clientHeight + 4) return;   // the worker list scrolls with the finger
   if (J.id != null && J.id !== e.pointerId) return;
   const [x, y] = fxy(e), pt = performance.now();
   J.id = e.pointerId; J.ox = J.x = x; J.oy = J.y = y;
@@ -2408,8 +2461,9 @@ function petTick(dt) {
   purrT -= dt; if (purrT <= 0) { purr(1.0); purrT = 0.95; vib(12); }
   if (r === 'heart' || r === 'max') handleEvents();
 }
-onTap(sheetEl, '.card, #more', (b, pt, ts, held) => {
+onTap(sheetEl, '.card, #more, .tab', (b, pt, ts, held) => {
   if (sheetMode == null) return;
+  if (b.dataset.tab) { feelStart('tab', pt, ts); padTab = b.dataset.tab; cardsEl.scrollTop = 0; sfx('click'); vib(6); fxNote('tab'); renderSheet(); return; }
   if (b === moreEl) { cardsEl.scrollTop = moreEl.dataset.dir === 'up' ? 0 : cardsEl.scrollHeight; sfx('click'); vib(6); moreHint(); return; }
   const id = b.dataset.id; if (!id) return;
   const bad = r => { feelStart('nope', pt, ts); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); sfx('nope'); vib(30); fxNote('shake'); if (r === 'lack') for (const sp of b.querySelectorAll('.cs .lack')) { sp.style.transition = 'none'; sp.style.background = '#FFD0C8'; setTimeout(() => { sp.style.transition = 'background .4s'; sp.style.background = ''; }, 60); } st.events.length = 0; };
@@ -2628,6 +2682,7 @@ function loop(now) {
   if (sheetMode != null && Math.floor(clock * 4) !== Math.floor((clock - real) * 4)) renderSheet();
   animate(real * Math.min(timeScale, 3), clock);
   if (started) updateHUD();
+  if (tipT > 0) placeTip();
   if (tipT > 0) { tipT -= real; if (tipT <= 0) { tipEl.style.opacity = 0; setTimeout(() => { if (tipT <= 0) tipEl.classList.add('hidden'); }, 300); } }
   if (cardT > 0) { cardT -= real; if (cardT <= 0) cardEl.classList.add('hidden'); }
   if (heldToasts.length && cardT <= 0 && !bigQ.some(m => m.kind === 'card')) { const h = heldToasts.splice(0).filter(m => clock - m[2] < 8); for (const m of h) toast(m[0], m[1]); }
@@ -2697,7 +2752,7 @@ window.__qa = {
     goal: goalEl.textContent, goalHint: !!goalEl.querySelector('.hint'), bag: bagEl.textContent, area: $('areaName').textContent, catN: $('catN').textContent, arrow: !arrowEl.classList.contains('hidden') ? arrowKind : null, card: !cardEl.classList.contains('hidden') ? cardEl.textContent : null, banner: !bannerEl.classList.contains('hidden') ? bannerEl.textContent : null, tip: !tipEl.classList.contains('hidden') ? tipEl.textContent : null, toasts: [...toastsEl.children].map(e => e.textContent),
     joy: joyEl.classList.contains('on'), done: !$('done').classList.contains('hidden'), titleOn: !titleEl.classList.contains('hidden'), start: rect($('startBtn')), wkBtn: rect(wkBtn), wkVisible: !wkBtn.classList.contains('hidden2'), play: !playEl.classList.contains('hidden'), playMeter: $('playMeter').style.width, more: moreEl.classList.contains('on') ? rect(moreEl) : null, hud: rect(hud), bottom: rect(bottom), bottomVis: !bottom.classList.contains('hidden'),
     labels: [...wui.querySelectorAll('.wl')].filter(e => e.style.display !== 'none').map(e => e.firstChild && e.firstChild.className), parts: parts.length, flyers: flyers.length, pack: packPile.children.length, petOn, catVis: Object.fromEntries(Object.keys(catObjs).map(id => [id, catObjs[id].visible])),
-    padPieces: padObjs.map(po => Object.keys(po.m)), towerRot: padObjs.map(po => +po.tower.rotation.z.toFixed(3)), gate: gates.map(g => +g.open.toFixed(2)), faceKind: portraitOK ? 'png' : 'svg' }; },
+    padPieces: padObjs.map(po => Object.keys(po.m)), towerRot: padObjs.map(po => +po.tower.rotation.z.toFixed(3)), gate: gates.map(g => +g.open.toFixed(2)), faceKind: portraitOK ? 'png' : 'svg', tabs: [...tabsEl.querySelectorAll('.tab')].map(b => Object.assign({ id: b.dataset.tab, sel: b.classList.contains('sel') }, rect(b))), tab: tabsEl.classList.contains('on') ? tabSel : null }; },
   feel() { return feelLog.slice(); }, clearFeel() { feelLog.length = 0; },
   give(o) { for (const k in o) { st.bag[k] = o[k]; if (C.items[k]) st.found[k] = true; } lastHUD = {}; }, setPos(x, z) { st.p.x = x; st.p.z = z; },
   runBot(profile, seconds, seed) { botRun = { bot: S.makeBot(profile || 'smart', seed || 1), until: st.t + (seconds || 60) }; }, stopBot() { botRun = null; S.setStick(st, 0, 0); },
@@ -2707,6 +2762,7 @@ window.__qa = {
   padScreen(i) { const pd = st.pads[i], top = padObjs[i].top || 0, H = frame.clientHeight, W = frame.clientWidth, f = v => [+((v.x + 1) / 2 * W).toFixed(0), +((1 - v.y) / 2 * H).toFixed(0)]; camera.updateMatrixWorld(); return { base: f(_pa.set(pd.x, 0, pd.z).project(camera)), top: f(_pb.set(pd.x, top, pd.z).project(camera)), topH: top }; },
   pose(id, mode) { const u = catObjs[id].userData; u.idle = { mode, until: 1e9 }; },
   lineup(ids, z) { ids.forEach((id, i) => { const c = st.cats[id]; c.st = 'pose'; const row = Math.floor(i / 5); c.x = -2.7 + (i % 5) * 1.35 + (row % 2) * 0.65; c.z = z + row * 1.7; c.face = Math.PI; }); },
+  catCam() { camera.updateMatrixWorld(); return Object.keys(catObjs).filter(id => catObjs[id].visible || catObjs[id].userData.nearHid).map(id => { const m = catObjs[id], v = m.position.clone(); v.y += 0.5; const d = v.distanceTo(camera.position), sc = toScreen(v.x, v.y, v.z); return { id, d: +d.toFixed(2), x: Math.round(sc.x), y: Math.round(sc.y), vis: m.visible, op: m.userData.nearOp == null ? 1 : +m.userData.nearOp.toFixed(2) }; }); },
   save() { writeSave(); return JSON.parse(JSON.stringify(save.data)); },
 };
 window.__acProgress(0.95);

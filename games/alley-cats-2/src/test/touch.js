@@ -28,6 +28,8 @@ async function steer(page, x, z, r, ms = 20000) {
   await H.touch(page, 'touchEnd'); await sleep(150); return d;
 }
 async function tapCard(page, id) {
+  const slot = await page.evaluate(id => { const F = __qa.sim.CFG.furn[id]; return F ? F.slot : null; }, id);   // hideout sheet: pick the slot tab first
+  if (slot) { const u = await ui(page); if (u.tab && u.tab !== slot) { const t = u.tabs.find(x => x.id === slot); if (t) { await H.tap(page, t.cx, t.cy); await sleep(250); } } }
   if (await page.evaluate(id => { const b = document.querySelector(`#sheet [data-id="${id}"]`); if (b) b.scrollIntoView({ block: 'nearest' }); return !!b; }, id)) await sleep(150);
   const c = (await ui(page)).cards.find(c => c.id === id); if (!c) return false;
   await H.tap(page, c.cx, c.cy); await sleep(250); return true;
