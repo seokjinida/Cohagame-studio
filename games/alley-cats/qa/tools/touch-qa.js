@@ -14,6 +14,8 @@ const st = p => p.evaluate(() => __qa.state());
 async function ui(p) { let a = await p.evaluate(() => __qa.ui()); for (let i = 0; i < 20; i++) { await sleep(60); const b = await p.evaluate(() => __qa.ui()); if (Math.abs(b.sheetRect.y - a.sheetRect.y) < 0.5) return b; a = b; } return a; }
 // thumb steering: press at the anchor (lower middle, where a right thumb rests) and push toward the target's screen position
 async function steer(page, A, x, z, r = 0.45, ms = 20000) {
+  // a drag that starts on the open work sheet does not walk: put the thumb just above the sheet then (B-15)
+  const sh = await page.evaluate(() => { const u = __qa.ui(); return u.sheetOpen ? u.sheetRect.y : 1e9; }); if (A[1] > sh - 50) A = [A[0], sh - 70];
   await H.touch(page, 'touchStart', A[0], A[1]); const t0 = Date.now(); let q;
   while (Date.now() - t0 < ms) {
     q = await page.evaluate(([x, z]) => { const s = __qa.state(), a = __qa.screenOf(s.p.x, s.p.z), b = __qa.screenOf(x, z); return { d: Math.hypot(x - s.p.x, z - s.p.z), dx: b.x - a.x, dy: b.y - a.y }; }, [x, z]);
@@ -87,7 +89,7 @@ async function partFirst(browser, vp, tag) {
   const T0 = Date.now(); let lastShotCome = false, sheetShot = false;
   while (Date.now() - T0 < 300000) {
     const s = await st(page); const a = await audit(page); maxToasts = Math.max(maxToasts, a.toasts); a.overlaps.forEach(o => overl.add(o)); a.offscreen.forEach(o => offs.add(o));
-    if (s.housed >= 2) { await sleep(600); await shot(page, tag + '08-gate-open'); log(tag + 'gate', { area: s.area, ui: (await ui(page)).catN, t: Math.round(s.t) }); break; }
+    if (s.area >= 1) { await sleep(600); await shot(page, tag + '08-gate-open'); log(tag + 'gate', { area: s.area, ui: (await ui(page)).catN, t: Math.round(s.t) }); break; }
     if (s.housed >= 1 && !arrived) { arrived = true; await shot(page, tag + '07-first-cat-arrival'); log(tag + 'firstCat', { t: Math.round(s.t), card: (await ui(page)).card }); await sleep(1200); await shot(page, tag + '07b-cat-on-stack'); }
     const coming = s.pads.findIndex(p => p.coming);
     if (coming >= 0) {
@@ -99,7 +101,7 @@ async function partFirst(browser, vp, tag) {
     const g = s.goal; if (!g) { await sleep(300); continue; }
     const P = await padXY(page, g.pad);
     if (g.remove || (g.next && !Object.keys(g.miss).length)) {
-      if (s.atPad !== g.pad) await steer(page, A, P.x - Math.sign(P.x) * 0.3, P.z - 0.3, 0.45);
+      if (s.atPad !== g.pad) await steer(page, A, P.x - Math.sign(P.x) * 0.3, P.z - 0.3, 1.0);
       await sleep(400);
       const u = await ui(page);
       if (!sheetShot && u.sheetOpen) { sheetShot = true; await shot(page, tag + '04-first-sheet'); log(tag + 'sheet', await cardsAudit(page)); log(tag + 'fonts-sheet', await fontAudit(page)); log(tag + 'stack-before', await stackVisible(page, g.pad)); }
@@ -130,7 +132,7 @@ async function partSmall(browser) {   // 360x640: sheet with many cards, stack v
   await H.tap(page, 180, 400); await sleep(300);
   await page.evaluate(() => __qa.reset(3, 'rich', { noTips: true })); await sleep(300);
   const A = [180, 470];
-  const P = await padXY(page, 0); await steer(page, A, P.x - Math.sign(P.x) * 0.3, P.z - 0.3, 0.45); await sleep(500);
+  const P = await padXY(page, 0); await steer(page, A, P.x - Math.sign(P.x) * 0.3, P.z - 0.3, 1.0); await sleep(500);
   await shot(page, 's360-01-sheet-rich'); log('s360-sheet', await cardsAudit(page)); log('s360-fonts', await fontAudit(page));
   // stack 4 pieces with taps and check that the top stays visible above the sheet
   for (const f of ['step', 'boxhouse', 'cushion', 'hammock']) { const c = (await ui(page)).cards.find(c => c.id === f); if (c) { await H.tap(page, c.cx, c.cy); await sleep(700); } }
@@ -144,7 +146,7 @@ async function partSmall(browser) {   // 360x640: sheet with many cards, stack v
   // 390x844 same rich sheet for comparison
   const b = await H.open({ browser, dpr: 2 }); const p2 = b.page;
   await H.tap(p2, 195, 500); await sleep(300); await p2.evaluate(() => __qa.reset(3, 'rich', { noTips: true })); await sleep(300);
-  const P2 = await padXY(p2, 0); await steer(p2, [195, 610], P2.x - Math.sign(P2.x) * 0.3, P2.z - 0.3, 0.45); await sleep(500);
+  const P2 = await padXY(p2, 0); await steer(p2, [195, 610], P2.x - Math.sign(P2.x) * 0.3, P2.z - 0.3, 1.0); await sleep(500);
   for (const f of ['step', 'boxhouse', 'cushion', 'hammock']) { const c = (await ui(p2)).cards.find(c => c.id === f); if (c) { await H.tap(p2, c.cx, c.cy); await sleep(700); } }
   await sleep(800); await shot(p2, '390-stack4-rich-sheet'); log('390-sheet-rich', await cardsAudit(p2)); log('390-stack4', await stackVisible(p2, 0));
   await b.context.close();
@@ -154,7 +156,7 @@ async function partWobble(browser) {
   const { page } = await H.open({ browser, dpr: 2 });
   await H.tap(page, 195, 500); await sleep(300);
   await page.evaluate(() => { __qa.reset(5, null, { noTips: false }); __qa.give({ yarn: 2, cap: 4, blanket: 4, box: 2 }); }); await sleep(300);
-  const P = await padXY(page, 2); await steer(page, [195, 610], P.x - Math.sign(P.x) * 0.3, P.z - 0.3, 0.45); await sleep(500);
+  const P = await padXY(page, 2); await steer(page, [195, 610], P.x - Math.sign(P.x) * 0.3, P.z - 0.3, 1.0); await sleep(500);
   let c = (await ui(page)).cards.find(c => c.id === 'toy'); await H.tap(page, c.cx, c.cy); await sleep(1200);
   c = (await ui(page)).cards.find(c => c.id === 'cushion'); log('wobble-card', c.text);
   await H.tap(page, c.cx, c.cy); await sleep(120); await shot(page, 'w01-wobble-120ms'); await sleep(300); await shot(page, 'w02-wobble-420ms'); await sleep(1500); await shot(page, 'w03-wobble-settled');
@@ -185,7 +187,7 @@ async function partSave(browser) {
   const { page } = await H.open({ browser });
   await H.tap(page, 195, 500); await sleep(300);
   await page.evaluate(() => { __qa.reset(2, null, { noTips: true }); __qa.give({ box: 2 }); }); await sleep(200);
-  let P = await padXY(page, 0); await steer(page, [195, 610], P.x - Math.sign(P.x) * 0.3, P.z - 0.3, 0.45); await sleep(400);
+  let P = await padXY(page, 0); await steer(page, [195, 610], P.x - Math.sign(P.x) * 0.3, P.z - 0.3, 1.0); await sleep(400);
   let c = (await ui(page)).cards.find(c => c.id === 'boxhouse'); await H.tap(page, c.cx, c.cy); await sleep(150);
   const before = await st(page);
   // (b) reload right after the tap
