@@ -96,7 +96,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #joy.go .kn{background:#FFE9A8;border-color:#fff}
 #flash{position:absolute;inset:0;background:#FFF6D8;opacity:0;pointer-events:none;z-index:9;transition:opacity .6s}
 /* work sheet */
-#sheet{position:absolute;left:0;right:0;bottom:0;z-index:10;background:linear-gradient(#FFF8EC,#F2E3C8);border-radius:22px 22px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.3);padding:9px 10px calc(var(--sab) + 10px);transform:translateY(0);transition:transform .22s cubic-bezier(.2,.9,.3,1);max-height:46%;display:flex;flex-direction:column}
+#sheet{touch-action:none;position:absolute;left:0;right:0;bottom:0;z-index:10;background:linear-gradient(#FFF8EC,#F2E3C8);border-radius:22px 22px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.3);padding:9px 10px calc(var(--sab) + 10px);transform:translateY(0);transition:transform .22s cubic-bezier(.2,.9,.3,1);max-height:46%;display:flex;flex-direction:column}
 #sheet.off{transform:translateY(105%)}
 #sheet .hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #sheet h3{margin:0;font-size:17px;color:#7A3A20;white-space:nowrap}
@@ -104,16 +104,26 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #padTags .ic{width:17px;height:17px}
 #padTags span{display:inline-flex;align-items:center}
 #padTags .wob{color:#C0502A}
-#padInfo{margin:5px 0 6px;font-size:13px;background:#fff;border:2px solid #E9C58E;border-radius:12px;padding:4px 8px;display:flex;align-items:center;gap:6px;line-height:1.3;min-height:38px}
-#padInfo .face{width:30px;height:30px;flex:none}
+#padInfo{margin:4px 0 5px;font-size:13px;background:#fff;border:2px solid #E9C58E;border-radius:12px;padding:4px 8px;display:flex;align-items:center;gap:6px;line-height:1.25;min-height:32px}
+#padInfo .face{width:26px;height:26px;flex:none}
 #padInfo.bad{border-color:#E58A6A;background:#FFF1EA}
 #padInfo.good{border-color:var(--heart);background:#FFF0F3}
 #cardsWrap{position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
-#cards{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:min-content;gap:7px;overflow:auto;padding:2px 2px 4px;min-height:0;flex:1 1 auto;overscroll-behavior:contain}
-#more{position:absolute;left:0;right:0;bottom:0;height:34px;display:none;align-items:flex-end;justify-content:center;pointer-events:none;background:linear-gradient(rgba(242,227,200,0),#F2E3C8 70%);font-size:13px;font-weight:700;color:#8A5A2A;padding-bottom:2px}
+#cards{touch-action:none;display:grid;grid-template-columns:1fr 1fr 1fr;grid-auto-rows:min-content;gap:7px;overflow:auto;padding:2px 2px 4px;min-height:0;flex:1 1 auto;overscroll-behavior:contain}
+#more{position:absolute;right:4px;bottom:2px;display:none;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#fff;background:#B07C44;border-radius:12px;padding:5px 10px;box-shadow:0 2px 0 #7A5230}
+#cards .card{padding:3px 5px 4px;min-height:68px}
+@media (max-height:700px){#sheet{max-height:50%}}
+#cards .card b{font-size:13px;white-space:nowrap;letter-spacing:-.3px}
+#cards .card .ti{position:static;width:24px;height:24px;border-radius:7px;margin-right:2px}
+#cards .card .ti .ic{width:22px;height:22px}
+#cards .card .cs{align-items:center;gap:2px;margin-top:1px}
+#cards .card .tr{gap:2px 3px;margin-top:2px}
+#cards .card .tr span{padding:0 3px 0 0;letter-spacing:-.3px}
+#cards .card .tr .ic{width:17px;height:17px}
+#cards .card .bd{font-size:13px;padding:0 4px 0 1px}
 #more.on{display:flex}
 #sheetFt{flex:none;margin-top:5px}
-#sheetFt .card{width:100%;min-height:50px;display:flex;align-items:center;gap:8px;padding:4px 10px 4px 52px}
+#sheetFt .card{width:100%;min-height:46px;display:flex;align-items:center;gap:8px;padding:4px 10px 4px 52px}
 #sheetFt .card .ti{top:5px}
 #sheetFt .card b{display:inline;font-size:15px}
 #sheetFt .card .cs{margin:0}
@@ -1183,7 +1193,7 @@ const wood = '#A8774A', dwood = '#7A5232';
   addS(box(0.3, 2.5, z1 - z0), '#E8ECEF', x - 0.1, 1.25, zc);
   const glass = new THREE.MeshStandardMaterial({ color: '#FFF4D0', emissive: '#FFE8B0', emissiveIntensity: 0.9 }); glass.userData.noCast = true;
   addS(box(0.05, 1.6, 2.4), glass, x + 0.08, 1.05, zc - 1.4); addS(box(0.05, 1.6, 2.0), glass, x + 0.08, 1.05, zc + 1.6);
-  addS(box(0.08, 0.35, z1 - z0), signMat('편의점', '#2E8A5A', '#FFFFFF', 512, 64), x + 0.12, 2.45, zc, 0, Math.PI / 2, 0);
+  addS(box(0.08, 0.35, z1 - z0), signMat('편의점', '#2E8A5A', '#FFFFFF', 512, 64), x + 0.12, 2.45, zc);   // along the wall (it used to be turned across the alley)
   addS(box(0.1, 0.08, z1 - z0), '#E85A3A', x + 0.14, 2.2, zc);
   // plastic table and chairs
   addS(cyl(0.38, 0.38, 0.04, 16), '#3AA86A', -4.85, 0.72, 7.4); addS(cyl(0.05, 0.05, 0.7, 6), '#2A8A5A', -4.85, 0.36, 7.4);
@@ -1583,13 +1593,14 @@ const bigQ = [];
 function queueBig(kind, html, sec) { bigQ.push({ kind, html, sec, at: clock }); if (bigQ.length > 3) bigQ.splice(bigQ.findIndex(m => m.kind === 'banner') >= 0 ? bigQ.findIndex(m => m.kind === 'banner') : 0, 1); pumpBig(); }
 function pumpBig() { while (bigQ.length && clock - bigQ[0].at > 4) bigQ.shift();   // stale news is dropped
   if (cardT > 0 || bannerT > 0 || !bigQ.length) return; const m = bigQ.shift(); if (m.kind === 'card') showCardNow(m.html, m.sec); else bannerNow(m.html, m.sec); }
-function clearBig() { bigQ.length = 0; cardT = 0; bannerT = 0; cardEl.classList.add('hidden'); bannerEl.classList.add('hidden'); toastsEl.innerHTML = ''; tipT = 0; tipEl.classList.add('hidden'); }
+function clearBig() { bigQ.length = 0; heldToasts.length = 0; cardT = 0; bannerT = 0; cardEl.classList.add('hidden'); bannerEl.classList.add('hidden'); toastsEl.innerHTML = ''; tipT = 0; tipEl.classList.add('hidden'); }
 const showCard = (html, sec) => queueBig('card', html, sec), banner = (html, sec) => queueBig('banner', html, sec);
 let cardT = 0;
 function showCardNow(html, sec) { cardEl.innerHTML = html; cardEl.classList.remove('hidden'); cardEl.style.animation = 'none'; void cardEl.offsetWidth; cardEl.style.animation = ''; cardT = sec || 2.2; }
 let bannerT = 0;
 function bannerNow(html, sec) { bannerEl.innerHTML = html; bannerEl.classList.remove('hidden'); bannerEl.style.opacity = 1; bannerT = sec || 2; }
-function toast(html, ms) { while (toastsEl.children.length >= 3) toastsEl.firstChild.remove(); const el = GM.toast(toastsEl, '', { ms: ms || 1600 }); if (el) { el.innerHTML = html; [...toastsEl.children].forEach((c, i) => c.style.top = (i * 40) + 'px'); } return el; }
+const heldToasts = [];   // toasts wait while a "new friend" card is up or queued, so they never cover it
+function toast(html, ms) { if (cardT > 0 || bigQ.some(m => m.kind === 'card')) { heldToasts.push([html, ms, clock]); return null; } while (toastsEl.children.length >= 3) toastsEl.firstChild.remove(); const el = GM.toast(toastsEl, '', { ms: ms || 1600 }); if (el) { el.innerHTML = html; [...toastsEl.children].forEach((c, i) => c.style.top = (i * 40) + 'px'); } return el; }
 
 // ======================= work sheet (standing on a pad) =======================
 let sheetPad = null, sheetAt = 0;
@@ -1625,13 +1636,13 @@ function renderSheet() {
       const F = C.furn[f], can = S.hasFor(st, f) && pad.stack.length < S.maxOf(pad), lack = S.lacks(st, f), h = S.hint(st, pad, f);
       const cs = Object.keys(F.need).map(k => `<span class="${lack[k] ? 'lack' : ''}">${icHTML(k)}${F.need[k]}</span>`).join('');
       let tr = ''; for (const k of C.tagOrder) if (F.tags[k]) tr += `<span>${icHTML(TAGIC[k])}+${F.tags[k]}</span>`;
-      tr += `<span class="h">${icHTML('h')}${F.h}m</span>`;
+      tr += `<span class="h">${icHTML('h')}${F.h}</span>`;   // the height icon already says metres
       const blocks = h.blocks;   // hint() already drops anything that would contradict the goal line
       let bd = '';
       if (h.wobbly) bd = `<span class="bd wob">${icHTML('wob')}흔들</span>`;
       else if (hintOn && h.comes) bd = `<span class="bd heart">♥ ${faceHTML(h.comes)}${CN(h.comes)}</span>`;
       else if (hintOn && blocks.length) bd = `<span class="bd block">✕ ${faceHTML(blocks[0])}${CN(blocks[0])}</span>`;
-      rows.push([can ? 0 : 1, `<button class="card${can ? ' can' : ' dim'}${can && hintOn && h.comes ? ' hot' : ''}" data-id="${f}"><span class="ti">${icHTML(f)}</span><b>${F.name}</b><span class="cs">${cs}</span><span class="tr">${tr}</span>${bd}</button>`]);
+      rows.push([can ? 0 : 1, `<button class="card${can ? ' can' : ' dim'}${can && hintOn && h.comes ? ' hot' : ''}" data-id="${f}"><b>${F.name}</b><span class="cs"><span class="ti">${icHTML(f)}</span>${cs}</span><span class="tr">${tr}</span>${bd}</button>`]);
     }
     ch = rows.map(r => r[1]).join('');   // fixed order: a card never jumps away after a tap
     if (pad.stack.length >= S.maxOf(pad)) ch = `<div style="grid-column:1/3;font-size:13px;color:#8A4A2A;text-align:center">더 못 쌓아요 · 맨 위를 내려 보세요</div>` + ch;
@@ -1643,7 +1654,10 @@ function renderSheet() {
 function moreHint() {
   const left = cardsEl.scrollHeight - cardsEl.clientHeight - cardsEl.scrollTop;
   let n = 0; if (left > 6) { const r = cardsEl.getBoundingClientRect(); for (const c of cardsEl.querySelectorAll('.card')) if (c.getBoundingClientRect().bottom > r.bottom + 4) n++; }
-  moreEl.classList.toggle('on', left > 6); if (left > 6) moreEl.textContent = n ? `▼ 아래로 밀면 카드 ${n}장 더` : '▼ 아래로 더 있어요';
+  // dragging in the sheet walks, so the list scrolls with this button (tap in place)
+  const up = left <= 6 && cardsEl.scrollTop > 6;
+  moreEl.classList.toggle('on', left > 6 || up); moreEl.dataset.dir = up ? 'up' : 'down';
+  if (left > 6) moreEl.textContent = n ? `▼ 카드 ${n}장 더` : '▼ 더 보기'; else if (up) moreEl.textContent = '▲ 위로';
 }
 
 // ======================= input: one thumb =======================
@@ -1655,17 +1669,24 @@ function joyDraw() { joyEl.style.transform = `translate(${J.ox.toFixed(0)}px,${J
 const fxy = e => { const r = frame.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 frame.addEventListener('pointerdown', e => {
   if (!started || st.complete) return;
-  if (e.target.closest('button, #sheet, .screen')) return;   // a press that starts on a card or button never moves the player
+  if (e.target.closest('.screen') || (!e.target.closest('#sheet') && e.target.closest('button'))) return;   // HUD buttons and screens are not the stick
   if (J.id != null && J.id !== e.pointerId) return;
   const [x, y] = fxy(e), pt = performance.now();
   J.id = e.pointerId; J.ox = J.x = x; J.oy = J.y = y;
-  feelStart('stick', pt, e.timeStamp); joyDraw(); joyEl.classList.add('on'); fxNote('joy');
-  audioInit(); try { frame.setPointerCapture(e.pointerId); } catch (err) {}
-  sfx('tick'); vib(6); S.setStick(st, 0, 0, pt);
+  // anywhere in the work sheet (cards included) the press waits: a tap in place is the card's, a drag past DRAG px is the stick
+  J.pending = !!e.target.closest('#sheet'); J.ts = e.timeStamp;
+  if (J.pending) { audioInit(); return; }
+  joyStart(pt, e.timeStamp);
 });
+function joyStart(pt, ts) {
+  feelStart('stick', pt, ts); joyDraw(); joyEl.classList.add('on'); fxNote('joy');
+  audioInit(); try { frame.setPointerCapture(J.id); } catch (err) {}
+  sfx('tick'); vib(6); S.setStick(st, 0, 0, pt);
+}
 frame.addEventListener('pointermove', e => {
   if (e.pointerId !== J.id) return;
   const [x, y] = fxy(e); J.x = x; J.y = y;
+  if (J.pending) { if (hyp(x - J.ox, y - J.oy) < DRAG) return; J.pending = false; cancelPress(); joyStart(performance.now(), e.timeStamp); }
   let dx = x - J.ox, dy = y - J.oy; const d = hyp(dx, dy);
   if (d > JR) { J.ox = x - dx / d * JR; J.oy = y - dy / d * JR; dx = x - J.ox; dy = y - J.oy; }
   joyEl.classList.add('on'); joyDraw();
@@ -1675,26 +1696,28 @@ frame.addEventListener('pointermove', e => {
   else if (was && st.stick.m === 0) joyEl.classList.remove('go');
 });
 let lastUpTs = -1e9, lastUpT = -1e9;
-function joyEnd(e) { if (e.pointerId !== J.id) return; J.id = null; lastUpTs = e.timeStamp; lastUpT = performance.now(); S.setStick(st, 0, 0, lastUpT); if (started && live && !st.complete && !rotMQ.matches) { S.step(st, 0); handleEvents(); } joyEl.classList.remove('on', 'go'); S.setStick(st, 0, 0, performance.now()); }
-frame.addEventListener('pointerup', joyEnd); frame.addEventListener('pointercancel', joyEnd);
-const press = { el: null, key: null, id: null, x: 0, y: 0 };
+function joyEnd(e) { if (e.pointerId !== J.id) return; J.id = null; if (J.pending) { J.pending = false; return; } lastUpTs = e.timeStamp; lastUpT = performance.now(); S.setStick(st, 0, 0, lastUpT); if (started && live && !st.complete && !rotMQ.matches) { S.step(st, 0); handleEvents(); } joyEl.classList.remove('on', 'go'); S.setStick(st, 0, 0, performance.now()); }
+frame.addEventListener('pointerup', joyEnd, true); frame.addEventListener('pointercancel', joyEnd, true);
+const press = { el: null, key: null, id: null, x: 0, y: 0 }, DRAG = 12;   // a press that moves DRAG px is a drag: it walks and never presses a card
+function cancelPress() { if (press.el) press.el.classList.remove('down'); press.el = null; }
 function onTap(root, sel, fn) {
   root.addEventListener('pointerdown', e => {
-    const b = sel ? e.target.closest(sel) : root; if (!b) return; e.stopPropagation(); audioInit();
+    const b = sel ? e.target.closest(sel) : root; if (!b) return; audioInit();   // not stopped: the frame may turn it into a drag
     press.el = b; press.key = b.dataset && b.dataset.id ? 'card:' + b.dataset.id : b; press.id = e.pointerId; press.x = e.clientX; press.y = e.clientY; b.classList.add('down');
     press.t = performance.now();
   });
   root.addEventListener('pointerup', e => {
     const b = sel ? e.target.closest(sel) : root, key = b && b.dataset && b.dataset.id ? 'card:' + b.dataset.id : b;
-    const ok = b && press.el && press.key === key && press.id === e.pointerId && hyp(e.clientX - press.x, e.clientY - press.y) < 24 && press.t > sheetAt;
+    const ok = b && press.el && press.key === key && press.id === e.pointerId && hyp(e.clientX - press.x, e.clientY - press.y) < DRAG && press.t > sheetAt;
     if (press.el) press.el.classList.remove('down'); press.el = null; if (ok) { e.stopPropagation(); fn(b, performance.now(), e.timeStamp); }
   });
   root.addEventListener('click', e => e.stopPropagation());
 }
-document.addEventListener('pointermove', e => { if (press.el && e.pointerId === press.id && hyp(e.clientX - press.x, e.clientY - press.y) >= 24) { press.el.classList.remove('down'); press.el = null; } }, true);
+document.addEventListener('pointermove', e => { if (press.el && e.pointerId === press.id && hyp(e.clientX - press.x, e.clientY - press.y) >= DRAG) cancelPress(); }, true);
 document.addEventListener('pointercancel', () => { if (press.el) press.el.classList.remove('down'); press.el = null; }, true);
-onTap(sheetEl, '.card', (b, pt, ts) => {
+onTap(sheetEl, '.card, #more', (b, pt, ts) => {
   if (sheetPad == null) return;
+  if (b === moreEl) { cardsEl.scrollTop = moreEl.dataset.dir === 'up' ? 0 : cardsEl.scrollHeight; sfx('click'); vib(6); moreHint(); return; }
   const id = b.dataset.id;
   if (id === 'rm') { feelStart('remove', pt, ts); if (S.removeTop(st, sheetPad, pt)) { handleEvents(); renderSheet(); } else { sfx('nope'); } return; }
   const r = S.craft(st, sheetPad, id, pt);
@@ -1877,6 +1900,7 @@ function loop(now) {
   if (started) updateHUD();
   if (tipT > 0) { tipT -= real; if (tipT <= 0) { tipEl.style.opacity = 0; setTimeout(() => { if (tipT <= 0) tipEl.classList.add('hidden'); }, 300); } }
   if (cardT > 0) { cardT -= real; if (cardT <= 0) cardEl.classList.add('hidden'); }
+  if (heldToasts.length && cardT <= 0 && !bigQ.some(m => m.kind === 'card')) { const h = heldToasts.splice(0).filter(m => clock - m[2] < 8); for (const m of h) toast(m[0], m[1]); }
   if (bannerT > 0) { bannerT -= real; if (bannerT <= 0.4) bannerEl.style.opacity = Math.max(0, bannerT / 0.4); if (bannerT <= 0) bannerEl.classList.add('hidden'); }
   pumpBig();
   const t0 = performance.now(); renderer.render(scene, camera); frameMs = performance.now() - t0;

@@ -87,10 +87,16 @@ async function tapCard(page, id) { if (await page.evaluate(id => { const b = doc
   await page.evaluate(() => { __qa.give({ box: 0 }); __qa.clearFeel(); }); const bagB = (await st(page)).bag;
   await tapCard(page, 'boxhouse'); const fNo = await waitFeel(page, 'cantCraft', 1000); const bagA = (await st(page)).bag;
   check('E8', '재료가 부족한 카드 탭 → 100ms 안에 흔들림과 "툭" 소리, 아무것도 쓰지 않는다', feelOK(fNo, 'shake') && JSON.stringify(bagA) === JSON.stringify(bagB), fdesc(fNo));
-  // a drag that starts on a card does not walk; a joystick drag that ends on a card does not press it
-  const cd = (await ui(page)).cards[0]; const p8 = (await st(page)).p; const n8 = (await st(page)).pads[0].stack.length;
-  await H.drag(page, cd.cx, cd.cy, cd.cx + 60, cd.cy - 120, 6, 16); await sleep(300); const p9 = (await st(page)).p;
-  check('E9', '카드에서 시작한 끌기는 걷지도, 카드를 누르지도 않는다', Math.hypot(p9.x - p8.x, p9.z - p8.z) < 0.05 && (await st(page)).pads[0].stack.length === n8, `이동 ${Math.hypot(p9.x - p8.x, p9.z - p8.z).toFixed(3)}m`);
+  // B-15: a drag that starts on a card walks (past 12 px) and never presses the card; so does one from the sheet's empty part
+  await page.evaluate(() => { const p = __qa.st.pads[0]; __qa.setPos(p.x - 0.75, p.z - 0.3); }); await sleep(600);   // beside the stack (it is solid)
+  const cd = (await ui(page)).cards.find(c => c.id !== 'rm'); const p8 = (await st(page)).p; const n8 = (await st(page)).pads[0].stack.length;
+  await H.drag(page, cd.cx, cd.cy, cd.cx, cd.cy - 90, 6, 16, true); await sleep(500); await H.touch(page, 'touchEnd'); await sleep(200); const p9 = (await st(page)).p, n9 = (await st(page)).pads[0].stack.length;
+  await page.evaluate(() => { const p = __qa.st.pads[0]; __qa.setPos(p.x - 0.75, p.z - 0.3); }); await sleep(900);
+  const sr = (await ui(page)).sheetRect, info = await page.evaluate(() => { const r = document.getElementById('padInfo').getBoundingClientRect(); return { x: r.right - 10, y: r.top - 4 }; });
+  const p10 = (await st(page)).p; await H.drag(page, info.x, info.y, info.x - 20, info.y - 90, 6, 16, true); const joy = (await ui(page)).joy; await sleep(500); await H.touch(page, 'touchEnd'); await sleep(200); const p11 = (await st(page)).p;
+  const d9 = Math.hypot(p9.x - p8.x, p9.z - p8.z), d11 = Math.hypot(p11.x - p10.x, p11.z - p10.z);
+  check('E9', '카드에서 시작한 끌기(12px 넘게)는 걷고 카드는 눌리지 않는다. 시트 빈 곳에서 시작한 끌기도 조이스틱이 된다', d9 > 0.4 && n9 === n8 && d11 > 0.4 && joy, `카드에서 ${d9.toFixed(2)}m(쌓인 수 ${n8}→${n9}), 시트 빈 곳에서 ${d11.toFixed(2)}m, 받침 ${joy}, 시트 위 끝 ${Math.round(sr.y)}`);
+  await page.evaluate(() => { const p = __qa.st.pads[0]; __qa.setPos(p.x - 0.75, p.z - 0.3); }); await sleep(900);
 
   // E10 the cat comes when the player steps away (two cushions on the spot = granny)
   await page.evaluate(() => { __qa.give({ blanket: 4 }); }); await tapCard(page, 'rm'); await sleep(200); await tapCard(page, 'cushion'); await sleep(300);
@@ -122,6 +128,18 @@ async function tapCard(page, id) { if (await page.evaluate(id => { const b = doc
   check('E17', '물건을 다 찾아도 "맨 위 내리기"가 스크롤 없이 화면 안에 있고, 카드가 넘치면 "더 있어요" 표시, 쌓은 탑(바닥~꼭대기)이 시트 위에 보인다',
     !!rm17 && rm17.y >= u17.sheetRect.y && rm17.y + rm17.h <= 844 && (!more17.scroll || more17.hint) && ps17.base[1] < u17.sheetRect.y && ps17.top[1] > 90,
     `내리기 y ${rm17 && Math.round(rm17.y)}~${rm17 && Math.round(rm17.y + rm17.h)}, 시트 위 끝 ${Math.round(u17.sheetRect.y)}, 탑 바닥 y ${ps17.base[1]}·꼭대기 y ${ps17.top[1]} (${ps17.topH.toFixed(2)}m), 스크롤 ${more17.scroll}/표시 ${more17.hint}`);
+
+  // E18 (B-13) 360x640, everything found: at least 4 cards fully visible; the "more" button (tap) shows the rest
+  await page.setViewportSize({ width: 360, height: 640 }); await sleep(400);
+  await page.evaluate(() => { __qa.reset(3, 'rich', { noTips: true }); __qa.quiet(); const s = __qa.st; for (const id in s.cats) if (s.cats[id].st === 'hide') s.cats[id].st = 'later'; const p = s.pads[1]; __qa.setPos(p.x + 0.75, p.z - 0.3); }); await sleep(1200);
+  await tapCard(page, 'boxhouse'); await sleep(900);
+  const vis = async () => page.evaluate(() => { const r = document.getElementById('cards').getBoundingClientRect(); return [...document.querySelectorAll('#cards .card')].filter(c => { const b = c.getBoundingClientRect(); return b.top >= r.top - 1 && b.bottom <= r.bottom + 1; }).map(c => c.dataset.id); });
+  const v1 = await vis(), more = await page.evaluate(() => { const m = document.getElementById('more'); const r = m.getBoundingClientRect(); return m.classList.contains('on') ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null; });
+  let v2 = []; if (more) { await H.tap(page, more.x, more.y); await sleep(300); v2 = await vis(); }
+  const minFont = await page.evaluate(() => Math.min(...[...document.querySelectorAll('#cards .card b, #cards .card .cs span, #cards .card .tr span')].map(e => parseFloat(getComputedStyle(e).fontSize))));
+  await shot(page, '11-cards-360'); const all = new Set(v1.concat(v2));
+  check('E18', '360x640에서 물건을 다 찾아도 카드 4장 이상이 온전히 보이고, "더 보기" 탭으로 나머지가 보인다(글자 13px 이상)', v1.length >= 4 && all.size >= 8 && minFont >= 13, `처음 ${v1.length}장, 더 보기 뒤 합 ${all.size}장, 최소 글자 ${minFont}px`);
+  await page.setViewportSize({ width: 390, height: 844 }); await sleep(400);
 
   // E12 landscape: rotate overlay and the clock stops
   const t0 = (await st(page)).t; await page.setViewportSize({ width: 844, height: 390 }); await sleep(800);
