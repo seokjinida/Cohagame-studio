@@ -117,7 +117,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #flash{position:absolute;inset:0;background:#FFF6D8;opacity:0;pointer-events:none;z-index:9;transition:opacity .6s}
 /* work sheet */
 #sheet{touch-action:none;position:absolute;left:0;right:0;bottom:0;z-index:10;background:linear-gradient(#FFF8EC,#F2E3C8);border-radius:22px 22px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.3);padding:9px 10px calc(var(--sab) + 10px);transform:translateY(0);transition:transform .22s cubic-bezier(.2,.9,.3,1);max-height:46%;display:flex;flex-direction:column}
-@media (max-height:700px){#sheet{max-height:50%}}
+@media (max-height:700px){#sheet{max-height:50%;padding-top:6px}#sheet .card{min-height:54px;padding:2px 4px 2px}#padInfo{min-height:28px;margin:2px 0 3px;padding:1px 6px 1px 3px}#padInfo .face{width:24px;height:24px}#sheetFt{margin-top:3px}#sheetFt .card{min-height:36px;padding:2px 8px}#cards{gap:4px}.sec{margin:0 0 -3px 2px}.card .tr{margin-top:0}#sheet .card.pc{display:flex;flex-wrap:wrap;align-items:center;gap:1px 3px;min-height:0}#sheet .card.pc b{width:100%}#sheet .card.pc .ti{display:none}#sheet .card.pc .tr{margin:0}.sec{font-size:13px;line-height:15px}}
 #sheet.off{transform:translateY(105%)}
 #sheet .hd{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:26px}
 #sheet h3{margin:0;font-size:17px;color:#7A3A20;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -171,6 +171,9 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .card.wide{grid-column:1/-1;display:flex;align-items:center;gap:8px;min-height:52px;padding:5px 10px}
 .card.wide b{font-size:15px}
 .card.big{min-height:60px;font-size:15px}
+.card.pc .bd{position:absolute;right:3px;top:3px;margin:0;line-height:18px;padding:0 4px;box-shadow:0 0 0 2px #fff}
+.card.pc .bd.heart{top:auto;bottom:3px}
+.card.pc b{padding-right:2px}
 .card.pet{background:linear-gradient(#FFF4F7,#FFE1EA);border-color:#F49AB4;box-shadow:0 3px 0 #D86A8A}
 .card.pet.down{background:linear-gradient(#FFE1EA,#FFC8D8)}
 .card.rm{background:#F8F1E6}
@@ -2259,14 +2262,14 @@ function renderSheet() {
           const can = ss === 'same' || (ss === 'ok' && has);
           let tr = ''; for (const k of C.tagOrder) if (F.tags[k]) tr += `<span>${icHTML(TAGIC[k])}+${F.tags[k]}</span>`; if (F.h) tr += `<span class="h">${icHTML('h')}${F.h}</span>`;
           let bd = '';
-          if (ss === 'same') bd = `<span class="bd on">놓임 · 빼기</span>`;
+          if (ss === 'same') bd = `<span class="bd on">✓ 빼기</span>`;
           else if (ss === 'nobase') bd = `<span class="bd need">바닥 먼저</span>`;
           else if (ss === 'full') bd = `<span class="bd need">가득</span>`;
           else if ((slot === 'base' && pad.base) || (slot === 'top' && pad.top)) bd = `<span class="bd swap">바꾸기</span>`;
-          else if (f === 'step' && pad.base && pad.pil + 1 > C.furn[pad.base].stab) bd = `<span class="bd wob">${icHTML('wob')}흔들</span>`;
+          else if (f === 'step' && pad.base && pad.pil + 1 > C.furn[pad.base].stab) bd = `<span class="bd wob">${icHTML('wob')}</span>`;
           const hot = gHere && (g.plan.places.includes(f) || (ss === 'same' && g.plan.takes.includes(f)));
           if (hot && ss !== 'same') bd = `<span class="bd heart">♥ ${faceHTML(g.cat)}</span>`;
-          ch += `<button class="card${can ? ' can' : ' dim'}${hot ? ' hot' : ''}${ss === 'same' ? ' on' : ''}" data-id="${f}"><b>${F.name}</b><span class="cs"><span class="ti">${icHTML(f)}</span>${costHTML(F.need, ss === 'same' ? {} : lack)}</span><span class="tr">${tr}</span>${bd}</button>`;
+          ch += `<button class="card pc${can ? ' can' : ' dim'}${hot ? ' hot' : ''}${ss === 'same' ? ' on' : ''}" data-id="${f}"><b>${F.name}</b><span class="cs"><span class="ti">${icHTML(f)}</span>${costHTML(F.need, ss === 'same' ? {} : lack)}</span><span class="tr">${tr}</span>${bd}</button>`;
         }
       }
       if (pad.base) { const last = pad.sides.length ? pad.sides[pad.sides.length - 1] : pad.top ? pad.top : pad.pil ? 'step' : pad.base; ft = `<button class="card rm can" data-id="rm" data-f="${last}"><span class="ti">${icHTML('down')}</span><b>하나 빼기</b><span class="cs">${icHTML(last)}${FN(last)} → 재료로</span></button>`; }
