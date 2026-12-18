@@ -27,7 +27,7 @@ async function steer(page, x, z, r = 0.4, ms = 15000) {
   }
   await H.touch(page, 'touchEnd'); await sleep(120); return d;
 }
-async function tapCard(page, id) { const c = (await ui(page)).cards.find(c => c.id === id); if (!c) return null; await H.tap(page, c.cx, c.cy); await sleep(150); return c; }
+async function tapCard(page, id) { if (await page.evaluate(id => { const b = document.querySelector(`#sheet [data-id="${id}"]`); if (b) b.scrollIntoView({ block: 'nearest' }); return !!b; }, id)) await sleep(120); const c = (await ui(page)).cards.find(c => c.id === id); if (!c) return null; await H.tap(page, c.cx, c.cy); await sleep(150); return c; }
 
 (async () => {
   const meta = fs.readFileSync(path.resolve(__dirname, '../../../_common/meta.js'), 'utf8');
@@ -113,6 +113,15 @@ async function tapCard(page, id) { const c = (await ui(page)).cards.find(c => c.
   await H.tap(page, 195, 500); await sleep(300); const back16 = await page.evaluate(() => __qa.state().pads[2].coming);
   await page.evaluate(() => __qa.setPos(0, 0.6)); const a16 = await until(page, () => __qa.state().pads[2].cat, 20000);
   check('E16', '고양이가 오는 중에 새로고침해도, 시작하면 다시 오고 비켜 주면 이사 온다', !!c16 && back16 === c16 && a16 === c16, `오던 고양이 ${c16}, 새로고침 뒤 ${back16}, 도착 ${a16}`);
+
+  // E17 (B-01, B-02) with everything found: "맨 위 내리기" is always on screen without scrolling, and the stack stands above the sheet
+  await page.evaluate(() => { __qa.reset(3, 'rich', { noTips: true }); __qa.quiet(); const s = __qa.st; for (const id in s.cats) if (s.cats[id].st === 'hide') s.cats[id].st = 'later'; const p = s.pads[1]; __qa.setPos(p.x + 0.3, p.z - 0.2); }); await sleep(1200);   // nobody comes: the sheet stays full
+  for (const f of ['boxhouse', 'cushion', 'step']) { await tapCard(page, f); await sleep(500); }
+  await sleep(1200); const u17 = await ui(page), rm17 = u17.cards.find(c => c.id === 'rm'), ps17 = await page.evaluate(() => __qa.padScreen(1)); await shot(page, '10-sheet-stack');
+  const more17 = await page.evaluate(() => { const c = document.getElementById('cards'); return { scroll: c.scrollHeight > c.clientHeight + 4, hint: document.getElementById('more').classList.contains('on') }; });
+  check('E17', '물건을 다 찾아도 "맨 위 내리기"가 스크롤 없이 화면 안에 있고, 카드가 넘치면 "더 있어요" 표시, 쌓은 탑(바닥~꼭대기)이 시트 위에 보인다',
+    !!rm17 && rm17.y >= u17.sheetRect.y && rm17.y + rm17.h <= 844 && (!more17.scroll || more17.hint) && ps17.base[1] < u17.sheetRect.y && ps17.top[1] > 90,
+    `내리기 y ${rm17 && Math.round(rm17.y)}~${rm17 && Math.round(rm17.y + rm17.h)}, 시트 위 끝 ${Math.round(u17.sheetRect.y)}, 탑 바닥 y ${ps17.base[1]}·꼭대기 y ${ps17.top[1]} (${ps17.topH.toFixed(2)}m), 스크롤 ${more17.scroll}/표시 ${more17.hint}`);
 
   // E12 landscape: rotate overlay and the clock stops
   const t0 = (await st(page)).t; await page.setViewportSize({ width: 844, height: 390 }); await sleep(800);

@@ -25,18 +25,18 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .ic{display:inline-block;width:22px;height:22px;background:center/contain no-repeat;vertical-align:middle;flex:none}
 #wui{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
 .wl{position:absolute;left:0;top:0;white-space:nowrap;will-change:transform}
-.wish{transform-origin:50% 100%;display:flex;align-items:center;gap:2px;background:rgba(255,251,244,.95);border-radius:14px;padding:3px 7px 3px 4px;font-size:12px;color:var(--ink);box-shadow:0 2px 0 rgba(60,40,20,.3);border:2px solid #E9C58E;position:relative}
+.wish{transform-origin:50% 100%;display:flex;align-items:center;gap:2px;background:rgba(255,251,244,.95);border-radius:14px;padding:3px 7px 3px 4px;font-size:13px;color:var(--ink);box-shadow:0 2px 0 rgba(60,40,20,.3);border:2px solid #E9C58E;position:relative}
 .wish:after{content:'';position:absolute;left:50%;bottom:-7px;margin-left:-6px;border-left:6px solid transparent;border-right:6px solid transparent;border-top:7px solid #E9C58E}
-.wish .ic{width:20px;height:20px}.wish .face{width:26px;height:26px;margin-right:1px}
-.wish b{font-size:11px;color:#8A5A2A;margin:0 1px 0 -1px}
+.wish .ic{width:22px;height:22px}.wish .face{width:26px;height:26px;margin-right:1px}
+.wish b{font-size:13px;color:#8A5A2A;margin:0 1px 0 -1px}
 .wish.goal{border-color:var(--gold);box-shadow:0 0 0 2px rgba(244,183,64,.5),0 2px 0 rgba(60,40,20,.3)}
 .wish.shy{background:rgba(60,48,80,.85);color:#fff;border-color:rgba(255,255,255,.5);font-size:15px;padding:2px 9px}
 .wish.shy:after{border-top-color:rgba(255,255,255,.5)}
-.tag{display:flex;align-items:center;gap:1px;background:rgba(40,30,50,.62);border-radius:9px;padding:1px 5px;font-size:10px;color:#fff;transform-origin:50% 100%}
-.tag .ic{width:15px;height:15px}.tag i{font-style:normal;color:#FFE3B5;margin-right:2px}
+.tag{display:flex;align-items:center;gap:1px;background:rgba(40,30,50,.62);border-radius:9px;padding:1px 6px;font-size:13px;color:#fff;transform-origin:50% 100%}
+.tag .ic{width:18px;height:18px}.tag i{font-style:normal;color:#FFE3B5;margin-right:2px}
 .tag.wob{background:rgba(170,70,40,.8)}
 .tag.home{background:rgba(255,250,240,.9);color:var(--ink);border:1.5px solid #E9C58E}
-.tag.gate{background:#2F5FA8;font-size:12px;padding:3px 8px;border:1.5px solid #9CC0F0;gap:3px}.tag.gate .ic{width:17px;height:17px}
+.tag.gate{background:#2F5FA8;font-size:13px;padding:3px 8px;border:1.5px solid #9CC0F0;gap:3px}.tag.gate .ic{width:17px;height:17px}
 .pop{font-size:16px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.45),0 0 6px rgba(0,0,0,.3);display:flex;align-items:center;gap:3px}
 .pop .ic{width:24px;height:24px}
 .pop.big{font-size:22px;color:#FFF0C8;-webkit-text-stroke:1px #6b3410;text-shadow:0 3px 0 #8a4a1c,0 4px 8px rgba(0,0,0,.35)}
@@ -67,7 +67,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #goal{background:var(--glass);border:var(--gline);box-shadow:var(--gshadow);color:#fff;border-radius:14px;padding:6px 10px;font-size:13px;line-height:1.3;display:flex;align-items:center;gap:7px;min-height:48px}
 #goal .face{width:36px;height:36px;flex:none}
 #goal .gt{min-width:0}
-#goal .gt small{display:flex;align-items:center;flex-wrap:wrap;gap:2px;color:#d6cce6;font-size:12px}
+#goal .gt small{display:flex;align-items:center;flex-wrap:wrap;gap:2px;color:#d6cce6;font-size:13px}
 #goal .need{display:inline-flex;align-items:center;gap:1px;margin-right:3px;color:#FFE3B5}
 #goal .need .ic{width:17px;height:17px}
 #goal .need.ok{color:#9FE39A}
@@ -77,10 +77,10 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .gm-toast .ic{width:22px;height:22px}
 .gm-toast.out{opacity:0}
 @keyframes tin{from{transform:translateX(-50%) translateY(-10px) scale(.8);opacity:0}}
-#card{position:absolute;left:50%;top:calc(var(--sat) + 24%);transform:translateX(-50%);z-index:8;pointer-events:none;background:linear-gradient(#FFFDF6,#F4E7D0);border:3px solid var(--gold);border-radius:20px;padding:10px 16px 12px;text-align:center;box-shadow:0 6px 0 rgba(120,80,30,.35),0 10px 26px rgba(0,0,0,.3);min-width:230px;animation:cin .35s cubic-bezier(.2,1.6,.5,1)}
+#card{position:absolute;left:50%;top:calc(var(--sat) + 104px);transform:translateX(-50%);z-index:8;pointer-events:none;background:linear-gradient(#FFFDF6,#F4E7D0);border:3px solid var(--gold);border-radius:20px;padding:10px 16px 12px;text-align:center;box-shadow:0 6px 0 rgba(120,80,30,.35),0 10px 26px rgba(0,0,0,.3);min-width:230px;animation:cin .35s cubic-bezier(.2,1.6,.5,1)}
 #card .k{font-size:13px;color:#C0602A;letter-spacing:2px}
-#card .face{width:84px;height:84px;margin:2px auto}
-#card .n{font-size:26px}
+#card .face{width:60px;height:60px;margin:0 auto}
+#card .n{font-size:24px}
 #card .s{font-size:13px;color:#6A5A48;margin-top:2px;line-height:1.35}
 @keyframes cin{from{transform:translateX(-50%) scale(.4);opacity:0}}
 #banner{position:absolute;left:0;right:0;top:calc(var(--sat) + 36%);text-align:center;z-index:8;pointer-events:none;color:#fff;font-size:27px;padding:0 14px;line-height:1.25;word-break:keep-all;text-shadow:0 3px 0 #7A3A20,0 6px 18px rgba(0,0,0,.4);transition:opacity .4s}
@@ -96,11 +96,11 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #joy.go .kn{background:#FFE9A8;border-color:#fff}
 #flash{position:absolute;inset:0;background:#FFF6D8;opacity:0;pointer-events:none;z-index:9;transition:opacity .6s}
 /* work sheet */
-#sheet{position:absolute;left:0;right:0;bottom:0;z-index:10;background:linear-gradient(#FFF8EC,#F2E3C8);border-radius:22px 22px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.3);padding:9px 10px calc(var(--sab) + 10px);transform:translateY(0);transition:transform .22s cubic-bezier(.2,.9,.3,1);max-height:47%;display:flex;flex-direction:column}
+#sheet{position:absolute;left:0;right:0;bottom:0;z-index:10;background:linear-gradient(#FFF8EC,#F2E3C8);border-radius:22px 22px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.3);padding:9px 10px calc(var(--sab) + 10px);transform:translateY(0);transition:transform .22s cubic-bezier(.2,.9,.3,1);max-height:46%;display:flex;flex-direction:column}
 #sheet.off{transform:translateY(105%)}
 #sheet .hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #sheet h3{margin:0;font-size:17px;color:#7A3A20;white-space:nowrap}
-#padTags{display:flex;align-items:center;gap:3px;font-size:12px;color:#6A5A48;flex-wrap:wrap;justify-content:flex-end}
+#padTags{display:flex;align-items:center;gap:3px;font-size:13px;color:#6A5A48;flex-wrap:wrap;justify-content:flex-end}
 #padTags .ic{width:17px;height:17px}
 #padTags span{display:inline-flex;align-items:center}
 #padTags .wob{color:#C0502A}
@@ -108,17 +108,31 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #padInfo .face{width:30px;height:30px;flex:none}
 #padInfo.bad{border-color:#E58A6A;background:#FFF1EA}
 #padInfo.good{border-color:var(--heart);background:#FFF0F3}
-#cards{display:grid;grid-template-columns:1fr 1fr;gap:7px;overflow:auto;padding:2px 2px 4px}
+#cardsWrap{position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+#cards{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:min-content;gap:7px;overflow:auto;padding:2px 2px 4px;min-height:0;flex:1 1 auto;overscroll-behavior:contain}
+#more{position:absolute;left:0;right:0;bottom:0;height:34px;display:none;align-items:flex-end;justify-content:center;pointer-events:none;background:linear-gradient(rgba(242,227,200,0),#F2E3C8 70%);font-size:13px;font-weight:700;color:#8A5A2A;padding-bottom:2px}
+#more.on{display:flex}
+#sheetFt{flex:none;margin-top:5px}
+#sheetFt .card{width:100%;min-height:50px;display:flex;align-items:center;gap:8px;padding:4px 10px 4px 52px}
+#sheetFt .card .ti{top:5px}
+#sheetFt .card b{display:inline;font-size:15px}
+#sheetFt .card .cs{margin:0}
+#sheetFt .hint{font-size:13px;color:#7A5A3A;text-align:center;padding:4px 0}
 .card{position:relative;text-align:left;background:#fff;border:2px solid #E2CFAE;border-radius:14px;padding:5px 6px 5px 46px;min-height:68px;font-size:13px;line-height:1.2;box-shadow:0 3px 0 #D8C2A0;color:var(--ink)}
 .card .ti{position:absolute;left:5px;top:7px;width:38px;height:38px;border-radius:10px;background:#F6EAD4;display:flex;align-items:center;justify-content:center}
 .card .ti .ic{width:34px;height:34px}
 .card b{font-size:14px;display:block}
 .card .cs{display:flex;flex-wrap:wrap;gap:3px;margin-top:2px}
-.card .cs span{display:inline-flex;align-items:center;gap:0;font-size:12px}
+.card .cs span{display:inline-flex;align-items:center;gap:0;font-size:13px}
 .card .cs span.lack{color:var(--danger)}
-.card .cs .ic{width:17px;height:17px}
-.card .bd{display:inline-flex;align-items:center;gap:2px;margin-top:2px;font-size:11px;border-radius:8px;padding:0 5px 0 2px;line-height:18px}
-.card .bd .face{width:17px;height:17px}
+.card .cs .ic{width:18px;height:18px}
+.card .tr{display:flex;flex-wrap:wrap;gap:2px 6px;margin-top:3px}
+.card .tr span{display:inline-flex;align-items:center;font-size:13px;font-weight:800;color:#5A3A1A;background:#F3E6CF;border-radius:7px;padding:0 4px 0 1px;line-height:20px}
+.card .tr .ic{width:19px;height:19px}
+.card .tr span.h{background:#E6EEF6;color:#2F4F78}
+.card .bd{display:inline-flex;align-items:center;gap:2px;margin-top:3px;font-size:13px;font-weight:700;border-radius:8px;padding:0 6px 0 2px;line-height:22px}
+.card .bd .face{width:21px;height:21px}
+.card .bd .ic{width:19px;height:19px}
 .card .bd.heart{background:#FFE1E8;color:#C2264E}
 .card .bd.help{background:#FFF1DC;color:#9A5A10}
 .card .bd.block{background:#EEE6F2;color:#6A4A80}
@@ -133,7 +147,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .card.down{transform:translateY(3px);box-shadow:0 0 0 #D8C2A0}
 @keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 @keyframes cflash{30%{background:#FFF3B0;transform:scale(1.05)}}
-#sheet .hint{font-size:11px;color:#8A6A4A;text-align:center;margin-top:4px}
+#sheet .hint{font-size:13px;color:#7A5A3A;text-align:center;padding:4px 0}
 .btn{flex:1;background:linear-gradient(#FFD38A,#F49C4A);color:#3A2410;border-radius:16px;padding:10px 12px;font-size:18px;min-height:52px;box-shadow:0 4px 0 #A8622A,0 6px 12px rgba(0,0,0,.2);border:1px solid rgba(255,255,255,.5)}
 .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #A8622A}
 @keyframes pulse{50%{transform:scale(1.06)}}
@@ -193,8 +207,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
   <div id="sheet" class="off">
     <div class="hd"><h3 id="padName">아지트 자리</h3><div id="padTags"></div></div>
     <div id="padInfo"></div>
-    <div id="cards"></div>
-    <div class="hint">카드를 누르면 만들어서 맨 위에 쌓아요 · 걸어 나가면 닫혀요</div>
+    <div id="cardsWrap"><div id="cards"></div><div id="more"></div></div>
+    <div id="sheetFt"></div>
   </div>
   <div id="title" class="screen hidden">
     <div class="emb face" id="titleFace"></div>
@@ -388,7 +402,7 @@ const CFG = {
   furnOrder: ['boxhouse', 'cushion', 'step', 'hammock', 'planter', 'scratcher', 'toy', 'bowl'],
   tagOrder: ['box', 'warm', 'play', 'green', 'food'],
   tagName: { box: '박스', warm: '따뜻함', play: '놀이', green: '풀', food: '먹이', h: '높이' },
-  wideTol: 0.12, wobbly: 0.2, maxStack: 5, maxGrand: 14,
+  wideTol: 0.12, wobbly: 0.2, maxStack: 5, maxGrand: 14, stackR: 0.78,
   wob: { k: 40, c: 4, base: 0.05, per: 1.6, max: 0.35 },
   pads: [
     { id: 'P1', name: '자판기 앞', x: 3.52, z: 1.8 }, { id: 'P2', name: '편의점 앞', x: -3.52, z: 5.4 }, { id: 'P3', name: '평상 옆', x: 3.52, z: 6.2 },
@@ -606,6 +620,15 @@ function step(st, dt) {
     p.x = clamp(p.x + st.stick.x * v * dt, CFG.x0, CFG.x1); p.z = clamp(p.z + st.stick.z * v * dt, CFG.z0, zMax(st));
     p.face = Math.atan2(st.stick.x, st.stick.z);
   }
+  // a stack is solid: walking into it slides around it; standing still inside one steps out to its edge (toward the alley)
+  for (const pad of st.pads) {
+    if (!pad.stack.length) continue;
+    const dx = p.x - pad.x, dz = p.z - pad.z, d = hyp(dx, dz), R0 = CFG.stackR;
+    if (d >= R0) continue;
+    const nx = d > 1e-3 ? dx / d : (pad.x > 0 ? -1 : 1), nz = d > 1e-3 ? dz / d : 0;
+    const to = st.stick.m > 0 ? R0 : Math.min(R0, d + 2.0 * dt);
+    p.x = clamp(pad.x + nx * to, CFG.x0, CFG.x1); p.z = clamp(pad.z + nz * to, CFG.z0, zMax(st));
+  }
   // pick up
   for (let i = st.items.length - 1; i >= 0; i--) {
     const it = st.items[i]; if (areaOf(it.z) > st.area) continue;
@@ -779,7 +802,7 @@ function pilotStep(st, pl) {
   pl.sx = Math.sin(ang) * m; pl.sz = Math.cos(ang) * m; setStick(st, pl.sx, pl.sz);
   return 'moving';
 }
-function padTarget(pad) { return { x: pad.x + (pad.x > 0 ? -0.35 : pad.x < 0 ? 0.35 : 0), z: pad.z - 0.3, r: 0.5, ok: CFG.padR - 0.2, pad: pad.i }; }
+function padTarget(pad) { return { x: pad.x + (pad.x > 0 ? -0.65 : pad.x < 0 ? 0.65 : 0), z: pad.z - 0.45, r: 0.45, ok: CFG.padR - 0.2, pad: pad.i }; }
 function itemTarget(it) { return { x: it.x, z: it.z, item: it.id, r: 0.3 }; }
 function reachable(st, it) { return areaOf(it.z) <= st.area; }
 function nearest(st, arr) { let b = null, bd = 1e9; for (const o of arr) { const d = hyp(o.x - st.p.x, o.z - st.p.z); if (d < bd) { bd = d; b = o; } } return b; }
@@ -1386,7 +1409,7 @@ function catModel(id) {
   }
   for (const sx of [-1, 1]) { const bl = new THREE.Mesh(new THREE.CircleGeometry(0.035, 12), BLUSH); bl.position.set(sx * hr * 0.62, -hr * 0.3, hr * 0.86); bl.rotation.y = sx * 0.5; head.add(bl); }
   if (L.boss) { const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.08, 5), new THREE.MeshStandardMaterial({ color: '#F4C84A', metalness: 0.6, roughness: 0.3 })); crown.position.set(0, hr * 0.95, 0); head.add(crown); }
-  root.scale.setScalar(s * 1.6);
+  root.scale.setScalar(s * 1.85);
   root.userData = { id, body, head, tail: tailSegs, legs, ears, eyes, blink: 1 + Math.random() * 3, walkPh: 0, hop: 0, prev: null };
   return root;
 }
@@ -1492,15 +1515,15 @@ function updateLabels(t) {
     const c = st.cats[id], d = hyp(c.x - st.p.x, c.z - st.p.z);
     if (c.st === 'hide' && C.cats[id].area <= st.area && d < 11) {
       const el = label('wish' + id, 'wish' + (g && g.cat === id ? ' goal' : ''), faceHTML(id) + needIcons(C.cats[id].need));
-      placeLabel(el, c.x, 1.45 * LOOK[id].size, c.z);
+      placeLabel(el, c.x, 1.7 * LOOK[id].size, c.z);
     }
-    if (c.st === 'come' && c.shy) { const el = label('shy' + id, 'wish shy', '…'); placeLabel(el, c.x, 1.3 * LOOK[id].size, c.z); }
+    if (c.st === 'come' && c.shy) { const el = label('shy' + id, 'wish shy', '…'); placeLabel(el, c.x, 1.5 * LOOK[id].size, c.z); }
     if (c.st === 'guide' && c.giftT && st.t < c.giftT + 2) { const el = label('meow' + id, 'wish', '야옹! ' + icHTML('paw')); placeLabel(el, c.x, 1.2, c.z); }
   }
   for (const po of padObjs) {
     const pad = st.pads[po.pad.i], d = hyp(pad.x - st.p.x, pad.z - st.p.z);
     if (pad.area > st.area || d > 12) continue;
-    if (pad.cat) { const el = label('pad' + pad.i, 'tag home', faceHTML(pad.cat).replace('class="face"', 'class="face" style="width:16px;height:16px"') + josa(CN(pad.cat), '의 집', '의 집')); placeLabel(el, pad.x, (po.top || 0) + 1.35 * LOOK[pad.cat].size, pad.z); continue; }
+    if (pad.cat) { const el = label('pad' + pad.i, 'tag home', faceHTML(pad.cat).replace('class="face"', 'class="face" style="width:16px;height:16px"') + josa(CN(pad.cat), '의 집', '의 집')); placeLabel(el, pad.x, (po.top || 0) + 1.55 * LOOK[pad.cat].size, pad.z); continue; }
     if (!pad.stack.length && !pad.grand) continue;
     const inf = S.info(pad.stack); let html = `<i>${inf.h.toFixed(1)}m</i>`;
     for (const k of C.tagOrder) if (inf.tags[k]) html += icHTML(TAGIC[k]) + inf.tags[k];
@@ -1560,7 +1583,8 @@ function toast(html, ms) { while (toastsEl.children.length >= 3) toastsEl.firstC
 
 // ======================= work sheet (standing on a pad) =======================
 let sheetPad = null, sheetAt = 0;
-const cardsEl = $('cards');
+const cardsEl = $('cards'), ftEl = $('sheetFt'), moreEl = $('more'), hintPads = new Set();
+cardsEl.addEventListener('scroll', () => moreHint(), { passive: true });
 function openSheet(pi) { sheetPad = pi; sheetAt = performance.now(); sheetEl.classList.remove('off'); bottom.classList.add('hidden'); renderSheet(); fxNote('sheet'); }
 function closeSheet() { if (sheetPad == null) return; sheetPad = null; sheetEl.classList.add('off'); bottom.classList.remove('hidden'); }
 function renderSheet() {
@@ -1581,23 +1605,35 @@ function renderSheet() {
     else { const g = S.goal(st); html = g && !C.cats[g.cat].boss ? `${faceHTML(g.cat)}<div>${josa(CN(g.cat), '이는', '는')} ${needIcons(C.cats[g.cat].need)} 를 좋아해요.</div>` : '<div>무엇을 쌓느냐에 따라 오는 고양이가 달라요.</div>'; }
   }
   info.innerHTML = html;
-  let ch = '';
+  let ch = '', ft = '';
   if (S.padOpen(st, pad)) {
+    // the choice is the player's: cards show what each piece adds; who it brings is only hinted for the first cat or after a failed try here
+    const g0 = S.goal(st), gHere = g0 && g0.pad === pad.i, hintOn = S.housed(st) === 0 || hintPads.has(pad.i);
+    const rows = [];
     for (const f of C.furnOrder) {
       if (!S.known(st, f)) continue;
       const F = C.furn[f], can = S.hasFor(st, f) && pad.stack.length < S.maxOf(pad), lack = S.lacks(st, f), h = S.hint(st, pad, f);
       const cs = Object.keys(F.need).map(k => `<span class="${lack[k] ? 'lack' : ''}">${icHTML(k)}${F.need[k]}</span>`).join('');
+      let tr = ''; for (const k of C.tagOrder) if (F.tags[k]) tr += `<span>${icHTML(TAGIC[k])}+${F.tags[k]}</span>`;
+      tr += `<span class="h">${icHTML('h')}${F.h}m</span>`;
+      const blocks = h.blocks.filter(id => !(gHere && (f === g0.next || id !== g0.cat)));   // never contradict the goal line
       let bd = '';
-      if (h.comes) bd = `<span class="bd heart">♥ ${faceHTML(h.comes)}${CN(h.comes)}</span>`;
-      else if (h.blocks.length) bd = `<span class="bd block">✕ ${faceHTML(h.blocks[0])}${CN(h.blocks[0])}</span>`;
-      else if (h.wobbly) bd = `<span class="bd wob">${icHTML('wob')}흔들</span>`;
-      else if (h.helps.length) bd = `<span class="bd help">♡ ${faceHTML(h.helps[0])}${CN(h.helps[0])}</span>`;
-      ch += `<button class="card${can ? ' can' : ' dim'}${can && h.comes ? ' hot' : ''}" data-id="${f}"><span class="ti">${icHTML(f)}</span><b>${F.name}</b><span class="cs">${cs}</span>${bd}</button>`;
+      if (h.wobbly) bd = `<span class="bd wob">${icHTML('wob')}흔들</span>`;
+      else if (hintOn && h.comes) bd = `<span class="bd heart">♥ ${faceHTML(h.comes)}${CN(h.comes)}</span>`;
+      else if (hintOn && blocks.length) bd = `<span class="bd block">✕ ${faceHTML(blocks[0])}${CN(blocks[0])}</span>`;
+      rows.push([can ? 0 : 1, `<button class="card${can ? ' can' : ' dim'}${can && hintOn && h.comes ? ' hot' : ''}" data-id="${f}"><span class="ti">${icHTML(f)}</span><b>${F.name}</b><span class="cs">${cs}</span><span class="tr">${tr}</span>${bd}</button>`]);
     }
-    if (pad.stack.length) { const top = pad.stack[pad.stack.length - 1].f; ch += `<button class="card rm can" data-id="rm"><span class="ti">${icHTML('down')}</span><b>맨 위 내리기</b><span class="cs">${icHTML(top)}${FN(top)} → 재료로</span></button>`; }
+    ch = rows.map(r => r[1]).join('');   // fixed order: a card never jumps away after a tap
     if (pad.stack.length >= S.maxOf(pad)) ch = `<div style="grid-column:1/3;font-size:13px;color:#8A4A2A;text-align:center">더 못 쌓아요 · 맨 위를 내려 보세요</div>` + ch;
+    if (pad.stack.length) { const top = pad.stack[pad.stack.length - 1].f; ft = `<button class="card rm can" data-id="rm"><span class="ti">${icHTML('down')}</span><b>맨 위 내리기</b><span class="cs">${icHTML(top)}${FN(top)} → 재료로</span></button>`; }
+    else ft = '<div class="hint">카드를 누르면 만들어서 맨 위에 쌓아요</div>';
   }
-  cardsEl.innerHTML = ch;
+  const keep = cardsEl.scrollTop; cardsEl.innerHTML = ch; cardsEl.scrollTop = keep; ftEl.innerHTML = ft; moreHint();
+}
+function moreHint() {
+  const left = cardsEl.scrollHeight - cardsEl.clientHeight - cardsEl.scrollTop;
+  let n = 0; if (left > 6) { const r = cardsEl.getBoundingClientRect(); for (const c of cardsEl.querySelectorAll('.card')) if (c.getBoundingClientRect().bottom > r.bottom + 4) n++; }
+  moreEl.classList.toggle('on', left > 6); if (left > 6) moreEl.textContent = n ? `▼ 아래로 밀면 카드 ${n}장 더` : '▼ 아래로 더 있어요';
 }
 
 // ======================= input: one thumb =======================
@@ -1647,7 +1683,7 @@ function onTap(root, sel, fn) {
 }
 document.addEventListener('pointermove', e => { if (press.el && e.pointerId === press.id && hyp(e.clientX - press.x, e.clientY - press.y) >= 24) { press.el.classList.remove('down'); press.el = null; } }, true);
 document.addEventListener('pointercancel', () => { if (press.el) press.el.classList.remove('down'); press.el = null; }, true);
-onTap(cardsEl, '.card', (b, pt, ts) => {
+onTap(sheetEl, '.card', (b, pt, ts) => {
   if (sheetPad == null) return;
   const id = b.dataset.id;
   if (id === 'rm') { feelStart('remove', pt, ts); if (S.removeTop(st, sheetPad, pt)) { handleEvents(); renderSheet(); } else { sfx('nope'); } return; }
@@ -1657,7 +1693,7 @@ onTap(cardsEl, '.card', (b, pt, ts) => {
     if (r === 'lack') for (const sp of b.querySelectorAll('.cs .lack')) { sp.style.transition = 'none'; sp.style.background = '#FFD0C8'; setTimeout(() => { sp.style.transition = 'background .4s'; sp.style.background = ''; }, 60); }
     st.events.length = 0; return;
   }
-  feelStart('craft', pt, ts); handleEvents(); renderSheet(); const nb = cardsEl.querySelector(`[data-id="${id}"]`); if (nb) nb.classList.add('flash');
+  feelStart('craft', pt, ts); handleEvents(); renderSheet(); const nb = sheetEl.querySelector(`[data-id="${id}"]`); if (nb) nb.classList.add('flash');
 });
 
 // ======================= game events → feedback =======================
@@ -1687,11 +1723,12 @@ function handleEvents() {
         fxNote('drop'); sfx('whoosh'); vib([12, 20, 30]);
         const pad = st.pads[e.pad], po = padObjs[e.pad];
         setTimeout(() => { sfx('thump', C.furn[e.f].w); burst('#E8D8C0', pad.x, (po.top || 0) - C.furn[e.f].h + 0.05, pad.z, 10, 1.4, 1.2, 1.4); if (e.kick > 0.12) sfx('creak'); shake = Math.max(shake, 0.05 + e.kick * 0.25); }, 260);
+        if (S.putOff(st, pad).length) hintPads.add(e.pad);   // a cat now dislikes this stack: hints switch on here
         if (e.newWobbly) { floatText(`${icHTML('wob')} 흔들흔들!`, pad.x, (po.top || 0) + 1.2, pad.z, 'msg', 1.6); tipOnce('wob', '아래보다 넓은 걸 얹으면 흔들흔들해요. 무너지진 않지만 싫어하는 고양이도 있어요!', 4); }
         saveNow = true; break;
       }
       case 'newFurn': { toast(`${icHTML(e.f)} 처음 만든 가구 <b>${FN(e.f)}</b>`, 1800); break; }
-      case 'remove': { fxNote('remove'); sfx('remove'); vib(15); const pad = st.pads[e.pad]; floatText(`${icHTML(e.f)} → 재료`, pad.x, (padObjs[e.pad].top || 0) + 0.8, pad.z, 'msg', 1.0); saveNow = true; break; }
+      case 'remove': { hintPads.add(e.pad); fxNote('remove'); sfx('remove'); vib(15); const pad = st.pads[e.pad]; floatText(`${icHTML(e.f)} → 재료`, pad.x, (padObjs[e.pad].top || 0) + 0.8, pad.z, 'msg', 1.0); saveNow = true; break; }
       case 'padEnter': { const nw = performance.now(); feelStart('padStop', nw - lastUpT < 400 ? lastUpT : nw, nw - lastUpT < 400 ? lastUpTs : null); openSheet(e.pad); sfx('click'); vib(6); break; }
       case 'padLeave': closeSheet(); break;
       case 'come': {
@@ -1705,6 +1742,7 @@ function handleEvents() {
         fxNote('arrive');
         save.data.album = save.data.album || {}; save.data.album[e.cat] = true;
         if (e.cat !== 'boss') {
+          arriveCam = 2.8; arrivePad = e.pad;   // frame the pad so the cat on top is the reward, the card sits above it
           sfx('friend'); meow(LOOK[e.cat].pitch, 0.25); vib([20, 40, 20]);
           showCard(`<div class="k">새 친구</div>${faceHTML(e.cat)}<div class="n">${CN(e.cat)}</div><div class="s">${C.cats[e.cat].kind}<br>좋아하는 것: ${C.cats[e.cat].like}</div>`, 2.4);
           const pad = st.pads[e.pad]; burst('#FF8AA0', pad.x, (padObjs[e.pad].top || 0) + 0.6, pad.z, 14, 1.2, 1.1, 2.4);
@@ -1727,9 +1765,8 @@ function handleEvents() {
       case 'gift': { sfx('gift'); floatText(`${icHTML(e.kind)}`, e.x, 0.9, e.z, 'big', 1.0); break; }
       case 'wish': {
         const c = st.cats[e.cat], f = faceHTML(e.cat).replace('class="face"', 'class="face" style="width:22px;height:22px"');
-        meow(LOOK[e.cat].pitch * 1.2, 0.05, 0.28); sfx('gift'); fxNote('wish');
-        floatText('♡', c.x, 1.5 * LOOK[e.cat].size, c.z, 'heart', 1.2);
-        toast(e.k ? `${f} ${CN(e.cat)}: ${icHTML(TAGIC[e.k])} 마음에 들어요!` : `${f} ${josa(CN(e.cat), '이가', '가')} 힐끗 봐요 ♡`, 1800);
+        meow(LOOK[e.cat].pitch * 1.2, 0.05, 0.28); fxNote('wish');
+        floatText(e.k ? `♡${icHTML(TAGIC[e.k])}` : '♡', c.x, 1.7 * LOOK[e.cat].size, c.z, 'heart', 1.4);
         saveNow = true; break;
       }
       case 'gmet': { sfx('newItem'); toast(`${faceHTML('boss').replace('class="face"', 'class="face" style="width:22px;height:22px"')} 대장 조건 ${icHTML(TAGIC[e.k])} 채웠어요`, 2000); saveNow = true; break; }
@@ -1743,6 +1780,23 @@ function handleEvents() {
 
 // ======================= frame loop =======================
 const camPos = new THREE.Vector3(0, 10, -8), camLook = new THREE.Vector3(0, 0, 4);
+let arriveCam = 0, arrivePad = null, camZoom = 1, viewOff = 0; const _pa = new THREE.Vector3(), _pb = new THREE.Vector3();
+// keep the framed pad's base just above the sheet (or under the arrival card) and its top (plus room for a drop) below the HUD
+function frameFocus(pi, dt) {
+  const W = frame.clientWidth, H = frame.clientHeight; let want = 0;
+  if (pi != null) {
+    camera.clearViewOffset(); camera.updateMatrixWorld();
+    const pd = st.pads[pi], top = padObjs[pi].top || 0;
+    _pa.set(pd.x, 0, pd.z).project(camera); _pb.set(pd.x, top + 1.7, pd.z).project(camera);
+    const baseY = (1 - _pa.y) / 2 * H, topY = (1 - _pb.y) / 2 * H;
+    const sheetTop = sheetPad != null ? H - sheetEl.offsetHeight : H, topLim = hud.getBoundingClientRect().bottom - frame.getBoundingClientRect().top + 8;
+    const floor = Math.min(sheetTop - 22, arriveCam > 0 ? H * 0.66 : H);
+    want = baseY - floor;
+    if (topY - want < topLim) camZoom = Math.min(2.2, camZoom + dt * 1.2); else if (topY - want > topLim + 60 && camZoom > 1) camZoom = Math.max(1, camZoom - dt * 0.6);
+  } else { camZoom = lerp(camZoom, 1, Math.min(1, dt * 2)); want = H * 0.09; }   // walking: the player sits a bit above the resting thumb
+  viewOff = lerp(viewOff, clamp(want, 0, H * 0.4), Math.min(1, dt * 6));   // only ever lift the scene
+  if (Math.abs(viewOff) > 0.5) camera.setViewOffset(W, H, 0, viewOff, W, H); else camera.clearViewOffset();
+}
 let stepT = 0, stepN = 0, camOverride = null, timeScale = 1, live = true, botRun = null, lastT = performance.now(), clock = 0, fps = 60, fpsAcc = 0, fpsN = 0, frameMs = 0, endT = -1;
 function resize() { const w = frame.clientWidth, h = frame.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w / h < 0.6 ? 52 : 44; camera.updateProjectionMatrix(); }
 window.addEventListener('resize', resize); resize();
@@ -1762,16 +1816,18 @@ function animate(dt, t) {
   syncPack();
   for (let i = 0; i < gates.length; i++) { const G = gates[i], open = st.area > i ? 1 : 0; G.open = lerp(G.open, open, Math.min(1, dt * 2)); G.lock.visible = G.open < 0.05; G.doors[0].rotation.y = -G.open * 1.5; G.doors[1].rotation.y = G.open * 1.5; }
   syncItems(dt, t); syncStacks(dt, t); animCats(dt, t);
-  // camera: behind and above, looking up the alley; when the work sheet is up, keep the pad in the upper half
-  let fx = p.x, fz = p.z;
-  if (sheetPad != null) { const pd = st.pads[sheetPad]; fx = lerp(p.x, pd.x, 0.5); fz = lerp(p.z, pd.z, 0.5) - 1.2; }
-  let ch = 10.5, cb = 8.2;
-  let ly = 0.4;
-  if (endT >= 0) { const g = st.pads.find(x => x.grand), top = padObjs[g.i].top || 0; fx = g.x; fz = g.z; ch = 2.5 + top * 0.75; cb = 5 + top * 1.25; ly = top * 0.6; }
-  const cx = clamp(fx * 0.6, -2.4, 2.4), cz = fz;
-  _v.set(cx, ch, cz - cb); camPos.lerp(_v, Math.min(1, dt * 4)); _s.set(cx, ly, cz + (endT >= 0 ? 0 : 4.2)); camLook.lerp(_s, Math.min(1, dt * 4));
+  // camera: behind and above, looking up the alley. Building (sheet up) or a cat moving in: frame that pad and
+  // shift the view so the stack sits in the free space above the sheet / below the card
+  let fx = p.x, fz = p.z, ch = 9.6, cb = 7.6, ly = 0.4, ahead = 4.2, focus = null;
+  if (arriveCam > 0 && arrivePad != null) { arriveCam -= dt; focus = arrivePad; }
+  else if (sheetPad != null) focus = sheetPad;
+  if (focus != null && endT < 0) { const pd = st.pads[focus], top = padObjs[focus].top || 0; fx = lerp(p.x, pd.x, 0.8); fz = pd.z; ch = (6.6 + top * 0.8) * camZoom; cb = (6.4 + top * 0.5) * camZoom; ly = top * 0.4; ahead = 1.2; }
+  if (endT >= 0) { const g = st.pads.find(x => x.grand), top = padObjs[g.i].top || 0; fx = g.x; fz = g.z; ch = 2.5 + top * 0.75; cb = 5 + top * 1.25; ly = top * 0.6; ahead = 0; }
+  const cx = clamp(fx * (focus != null ? 0.75 : 0.6), -2.8, 2.8), cz = fz;
+  _v.set(cx, ch, cz - cb); camPos.lerp(_v, Math.min(1, dt * 4)); _s.set(cx, ly, cz + ahead); camLook.lerp(_s, Math.min(1, dt * 4));
   if (camOverride) { camPos.set(camOverride[0], camOverride[1], camOverride[2]); camLook.set(camOverride[3], camOverride[4], camOverride[5]); }
   shake = Math.max(0, shake - dt * 0.5); camera.position.copy(camPos).add(_v.set((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake, 0)); camera.lookAt(camLook);
+  frameFocus(focus != null && endT < 0 && !camOverride ? focus : null, dt);
   sun.position.set(camLook.x - 8, 14, camLook.z - 6); sun.target.position.set(camLook.x, 0, camLook.z);
   updateParts(dt); updateFlyers(dt); updateFloats(dt); updateLabels(t); updateArrow();
   if (endT >= 0) { endT += dt; if (endT > 4.5 && $('done').classList.contains('hidden')) showDone(); }
@@ -1830,7 +1886,7 @@ function newGame(seed, preset) {
   st = S.create(seed); if (preset) applyPreset(preset);
   for (const [id, m] of itemMeshes) { world.remove(m); } itemMeshes.clear();
   for (const po of padObjs) { po.sig = null; while (po.pieces.length) po.stackG.remove(po.pieces.pop()); }
-  endT = -1; lastHUD = {}; closeSheet(); packN = -1; clearBig();
+  endT = -1; lastHUD = {}; closeSheet(); packN = -1; clearBig(); hintPads.clear(); arriveCam = 0; camZoom = 1;
   camPos.set(st.p.x, 10.5, st.p.z - 8.2); camLook.set(st.p.x, 0, st.p.z + 4);
 }
 function applyPreset(p) {
@@ -1870,7 +1926,7 @@ window.__qa = {
     pads: st.pads.map(p => ({ id: p.id, stack: p.stack.map(x => x.f), cat: p.cat, coming: p.coming, wob: +p.wob.a.toFixed(4), wobV: +p.wob.v.toFixed(4), info: S.info(p.stack) })), goal: S.goal(st), stats: JSON.parse(JSON.stringify(st.stats)), fps: Math.round(fps), frameMs: +frameMs.toFixed(1), calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; },
   items() { return st.items.map(it => { const sc = toScreen(it.x, 0.2, it.z); return { id: it.id, kind: it.kind, x: it.x, z: it.z, sx: sc.x, sy: sc.y, on: sc.ok && sc.x > 0 && sc.x < frame.clientWidth && sc.y > 0 && sc.y < frame.clientHeight }; }); },
   screenOf(x, z, y) { return toScreen(x, y || 0, z); },
-  ui() { return { started, sheet: sheetPad, sheetRect: rect(sheetEl), sheetOpen: !sheetEl.classList.contains('off'), cards: [...cardsEl.querySelectorAll('.card')].map(b => Object.assign({ id: b.dataset.id, can: b.classList.contains('can'), hot: b.classList.contains('hot'), text: b.textContent }, rect(b))), padInfo: $('padInfo').textContent, padTags: $('padTags').textContent,
+  ui() { return { started, sheet: sheetPad, sheetRect: rect(sheetEl), sheetOpen: !sheetEl.classList.contains('off'), cards: [...sheetEl.querySelectorAll('.card')].map(b => Object.assign({ id: b.dataset.id, can: b.classList.contains('can'), hot: b.classList.contains('hot'), text: b.textContent }, rect(b))), padInfo: $('padInfo').textContent, padTags: $('padTags').textContent,
     goal: goalEl.textContent, bag: bagEl.textContent, area: $('areaName').textContent, catN: $('catN').textContent, arrow: !arrowEl.classList.contains('hidden') ? arrowKind : null, card: !cardEl.classList.contains('hidden') ? cardEl.textContent : null, banner: !bannerEl.classList.contains('hidden') ? bannerEl.textContent : null, tip: !tipEl.classList.contains('hidden') ? tipEl.textContent : null, toasts: [...toastsEl.children].map(e => e.textContent),
     joy: joyEl.classList.contains('on'), joyPos: rect(joyEl.querySelector('.bs')), knob: rect(knobEl), done: !$('done').classList.contains('hidden'), title: !titleEl.classList.contains('hidden'), start: rect($('startBtn')), labels: [...wui.querySelectorAll('.wl')].filter(e => e.style.display !== 'none').map(e => e.firstChild && e.firstChild.className),
     parts: parts.length, flyers: flyers.length, pack: packPile.children.length, catVis: Object.fromEntries(Object.keys(catObjs).map(id => [id, catObjs[id].visible])), stackY: padObjs.map(po => po.pieces.map(m => +m.position.y.toFixed(2))), stackRot: padObjs.map(po => po.pieces.map(m => +m.rotation.z.toFixed(3))), gate: gates.map(g => +g.open.toFixed(2)) }; },
@@ -1878,7 +1934,8 @@ window.__qa = {
   give(o) { for (const k in o) { st.bag[k] = o[k]; st.found[k] = true; } lastHUD = {}; }, setPos(x, z) { st.p.x = x; st.p.z = z; },
   runBot(profile, seconds, seed) { botRun = { bot: S.makeBot(profile || 'smart', seed || 1), until: st.t + (seconds || 60) }; }, stopBot() { botRun = null; S.setStick(st, 0, 0); },
   quiet() { clearBig(); },
-  cam(a) { camOverride = a || null; },
+  cam(a) { camOverride = a || null; }, camInfo() { return { viewOff, camZoom, arriveCam, y: camPos.y }; },
+  padScreen(i) { const pd = st.pads[i], top = padObjs[i].top || 0, H = frame.clientHeight, W = frame.clientWidth, f = v => [+((v.x + 1) / 2 * W).toFixed(0), +((1 - v.y) / 2 * H).toFixed(0)]; camera.updateMatrixWorld(); return { base: f(_pa.set(pd.x, 0, pd.z).project(camera)), top: f(_pb.set(pd.x, top, pd.z).project(camera)), topH: top }; },
   quality(o) { if (o.shadows != null) { renderer.shadowMap.enabled = o.shadows; scene.traverse(m => { if (m.material) m.material.needsUpdate = true; }); } if (o.dpr) renderer.setPixelRatio(o.dpr); if (o.aa != null) {} return { shadows: renderer.shadowMap.enabled, dpr: renderer.getPixelRatio() }; },
   lineup(ids, z) { ids.forEach((id, i) => { const c = st.cats[id]; c.st = 'pose'; c.x = (Math.floor(i / 3) ? -1.1 : -1.4) + (i % 3) * (Math.floor(i / 3) ? 1.1 : 1.4); c.z = z + Math.floor(i / 3) * 1.6; c.face = Math.PI; c.giftT = 1e9; c.tx = c.x; c.tz = c.z; }); },
   save() { writeSave(); return JSON.parse(JSON.stringify(save.data)); }, sheetOf() { return sheetPad; },
