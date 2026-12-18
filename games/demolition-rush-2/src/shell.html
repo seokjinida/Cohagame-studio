@@ -1,0 +1,71 @@
+<!doctype html><html lang="ko"><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>철거왕 Ⅱ · 붉은 부두</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+:root{--gold:#ffb436;--ink:#101624;--panel:#141925}
+body{margin:0;overflow:hidden;background:#070c15;color:#fff9e9;font:700 17px system-ui,sans-serif;letter-spacing:-.4px}
+main{position:absolute;left:50%;top:50%;width:960px;height:480px;transform-origin:center;overflow:hidden;isolation:isolate;background:#252738}
+[hidden]{display:none!important}
+canvas,.layer{position:absolute;inset:0;width:100%;height:100%}
+button{background:#212a39;color:inherit;cursor:pointer;font:inherit;border:1px solid #ffffff35;border-radius:6px;min-height:48px;padding:0 17px;box-shadow:0 3px 0 #080e18}
+button:active{translate:0 2px}
+button:disabled{opacity:.42}
+.primary{font-weight:950;color:#1b1920;background:linear-gradient(105deg,#ffca53,#ff9c21);border-color:#ffce74;box-shadow:0 4px #a64414,0 7px 20px #0006}
+#home{background:linear-gradient(90deg,#0b101ff5,#101623df 24%,#14192a77 43%,transparent 66%),linear-gradient(0deg,#101424aa,transparent 30%);padding:59px 0 0 63px}
+small,.label{font:800 13px monospace;letter-spacing:2.8px;color:var(--gold)}
+#home small:before,.stripe{content:'';display:inline-block;width:50px;height:12px;transform:skewX(-23deg);background:repeating-linear-gradient(90deg,var(--gold) 0 6px,transparent 6px 10px);margin-right:15px}
+h1{font:1000 88px/1.13 system-ui;letter-spacing:-8px;margin:19px 0 3px;transform:skewX(-7deg);text-shadow:0 6px #6c5b4c}
+h1 b{color:var(--gold);font:1000 101px/.9 Impact,system-ui;letter-spacing:-8px;margin-left:14px;text-shadow:0 6px #933711}
+#home h2{font-size:25px;letter-spacing:12px;color:#ffbd5b;margin:10px 0 14px}
+#home p{color:#e4e5ed;margin:0 0 27px;font-size:17px;line-height:1.55}
+#start{width:222px;height:60px;font-size:22px;display:flex;align-items:center;justify-content:space-between}
+.row{display:flex;align-items:center;gap:10px}
+#home .row button+button{height:60px}
+#hud{pointer-events:none}#hud button{pointer-events:auto}
+header,footer{position:absolute;display:flex;align-items:center;gap:10px;left:0;right:0;padding:0 20px;background:#101622f5}
+header{height:63px;border-bottom:1px solid #ffffff2e;top:0}
+footer{bottom:0;height:68px;border-top:1px solid #ffffff30}
+#stage{width:203px;font-size:19px;white-space:nowrap}
+#stage b{font:900 20px monospace;color:var(--gold);padding-right:10px}
+#core{color:#ffd660}#core,#score{white-space:nowrap}
+#meter{height:8px;background:#495064;width:128px;position:relative;transform:skewX(-12deg)}
+#meter i{display:block;height:100%;background:var(--gold)}
+#meter b{position:absolute;top:-3px;height:14px;width:3px;background:white}
+#shots{font-size:20px;margin-left:auto;white-space:nowrap}
+.icon{height:48px;width:50px;padding:0;font-size:24px}
+footer button{display:flex;align-items:center;justify-content:center;gap:9px;position:relative;min-width:132px;padding:0 10px}
+footer button.on{color:#ffcd66;border:2px solid #ffb339;background:#433524}
+footer button em{font:800 14px monospace;color:#fcd073}
+footer button i{display:inline-block;width:23px;height:23px;background:radial-gradient(circle at 28% 23%,#fff,#99a9bc 22%,#303b4a 56%,#0b111b);border-radius:50%;box-shadow:inset 0 0 0 1px #bbb}
+#drill i{border-radius:0;clip-path:polygon(0 0,100% 50%,0 100%);background:repeating-linear-gradient(65deg,#63929e 0 4px,#bbf6ff 4px 7px)}
+#blast i{background:radial-gradient(circle at 30% 30%,#ffe598,#f25530 35%,#701819 72%);border:2px solid #f98750}
+#tip{flex:1;text-align:center;white-space:pre-line;font-size:16px;color:#e5e5ec}
+#power{width:85px;color:#ffce72;text-align:right;font:900 18px monospace;white-space:pre-line}
+#prompt{position:absolute;top:78px;left:24px;padding:9px 14px;border-left:4px solid var(--gold);background:#111928df;font-size:16px;max-width:335px;line-height:1.5}
+#modal,#select{display:grid;place-items:center;background:#080c18b0}
+.sheet{background:linear-gradient(145deg,#273041,#101624);padding:28px 34px;text-align:center;box-shadow:0 28px 60px #0009;border-top:4px solid var(--gold);border-radius:9px;min-width:395px}
+.sheet h2{font-size:32px;line-height:1.15;margin:13px 0}
+.sheet p{white-space:pre-line;color:#d6dce4;font-size:17px;line-height:1.55;margin:13px auto 21px}
+.sheet .row{justify-content:center}
+#stars{font-size:38px;line-height:1.2;color:var(--gold);letter-spacing:6px}
+#grid{display:grid;grid-template-columns:repeat(6,91px);gap:10px;margin:20px 0}
+#grid button{height:78px;padding:0;font-size:21px}
+#grid span{display:block;color:var(--gold);font-size:14px}
+#next{min-width:163px}
+#load{background:#141925;display:grid;place-items:center}
+</style></head>
+<body><main id="app">
+<canvas id="field" width="960" height="480" aria-label="철거 현장. 왼쪽 아래로 당겼다 놓아 발사"></canvas>
+<section id="home" class="layer">
+<small>DEMOLITION RUSH &nbsp; / &nbsp; 02</small>
+<h1>철거왕<b>II</b></h1><h2>붉은 부두</h2>
+<p>무너뜨릴 곳은 직접 고른다.<br>발전기를 부수고 목표 파괴율을 달성하세요.</p>
+<div class="row"><button class="primary" id="start">철거 시작 <span>➜</span></button><button id="choose">현장 선택</button></div>
+</section>
+<section id="hud" class="layer" hidden>
+<header><div id="stage"></div><div id="core"></div><div id="meter"><i id="bar"></i><b id="mark"></b></div><div id="score"></div><div id="shots"></div><button class="icon" id="sound" aria-label="소리">♫</button><button class="icon" id="retry" aria-label="다시 시작">↻</button><button class="icon" id="menu" aria-label="현장 선택">☰</button></header>
+<div id="prompt"></div>
+<footer><button id="iron"><i></i>철구</button><button id="drill"><i></i>관통탄<em>1</em></button><button id="blast"><i></i>폭발탄<em>1</em></button><div id="tip"></div><div id="power"></div></footer>
+</section>
+<section class="layer" id="modal" hidden><div class="sheet"><small id="tag"></small><h2 id="headline"></h2><div id="stars"></div><p id="detail"></p><div class="row"><button id="again">재도전</button><button id="next" class="primary">다음 현장</button></div></div></section>
+<section class="layer" id="select" hidden><div class="sheet"><small>RED PORT &nbsp; / &nbsp; SITE MAP</small><h2>현장 선택</h2><div id="grid"></div><div class="row"><button id="back">돌아가기</button><button id="title">타이틀</button></div></div></section>
+<div class="layer" id="load">부두를 준비하고 있습니다…</div></main>
