@@ -125,7 +125,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #mbox{position:relative}
 #mcue{position:absolute;left:3px;right:3px;height:46px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px;font-size:14px;font-weight:800;color:#8A4A1A;background:linear-gradient(180deg,rgba(245,224,186,0),#F5E0BA 70%);pointer-events:none;opacity:0;transition:opacity .15s;z-index:2}
 #mcue.on{opacity:1}
-@media (max-height:700px){#mhead{padding:8px 12px 4px;font-size:18px}#mhead small{font-size:13px}.sec{margin:5px 0 3px}.row{padding:4px 6px;margin:3px 0}.tr{width:54px;min-height:62px}.tr .ic{width:28px;height:28px}.good{min-height:52px;padding:4px 8px;margin:4px 0}.good .ic{width:34px;height:34px}.good .btn{min-height:44px}#mfoot{padding-top:6px}}
+@media (max-height:700px){.trims .tr{width:46px;min-height:54px;padding:2px 0}.trims .tr .ic{width:24px;height:24px}#trimRow{gap:5px}.goods .gd{min-height:0;padding:3px 2px 5px}.goods .gd .ic{width:28px;height:28px}.goods .gd small{min-height:0;font-size:11px}#mhead{padding:8px 12px 4px;font-size:18px}#mhead small{font-size:13px}.sec{margin:5px 0 3px}.row{padding:4px 6px;margin:3px 0}.tr{width:54px;min-height:62px}.tr .ic{width:28px;height:28px}.good{min-height:52px;padding:4px 8px;margin:4px 0}.good .ic{width:34px;height:34px}.good .btn{min-height:44px}#mfoot{padding-top:6px}}
 #mhead{padding:12px 14px 6px;font-size:20px;text-align:center}
 #mhead small{display:block;font-size:14px;color:#8A5A2A;font-weight:700;margin-top:2px}
 #mbody{padding:4px 12px 8px;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;flex:1;min-height:0}
@@ -145,13 +145,22 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .row .h{color:var(--heart);font-size:14px;white-space:nowrap}
 .row.lock{opacity:.5}
 .row.made{border-color:#9AD39A}
+.goods{display:flex;gap:6px}
+.gd{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;background:#fff;border:2px solid #E09A3A;border-radius:14px;padding:5px 3px 6px;box-shadow:0 3px 0 #C8A06A;font-family:inherit;color:#5A3418;min-height:96px}
+.gd .ic{width:36px;height:36px}
+.gd b{font-size:14px}
+.gd small{font-size:12px;color:#8A5A2A;font-weight:700;line-height:1.2;text-align:center;min-height:28px}
+.gd .pr{display:inline-flex;align-items:center;gap:2px;background:var(--gold);color:#5A2A08;border-radius:10px;padding:2px 8px;font-weight:900;font-size:14px}
+.gd:disabled{opacity:.5}.gd.done{opacity:.6;filter:grayscale(.6)}
+.gd:active{transform:translateY(2px);box-shadow:0 1px 0 #C8A06A}
+#addRow{display:inline-flex;gap:6px;flex-wrap:wrap}#addRow .ad{display:inline-flex;align-items:center;font-size:13px;font-weight:800;color:#2A6A22;background:#E6F6E4;border:1.5px solid #9AD39A;border-radius:10px;padding:0 6px 0 2px}#addRow .ic{width:24px;height:24px}
 .good{display:flex;align-items:center;gap:8px;background:#fff;border:2px solid #EBCF9E;border-radius:14px;padding:6px 8px;margin:5px 0;min-height:60px}
 .good .ic{width:42px;height:42px}
 .good .t{flex:1;font-size:15px;line-height:1.25}
 .good .t small{display:block;font-size:13px;color:#8A5A2A;font-weight:700}
 .good .btn{min-height:46px;padding:0 12px;font-size:15px;flex:none}
 .good.done{opacity:.55}
-#trimRow,.trimRow{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#trimRow{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .tr{display:flex;flex-direction:column;align-items:center;width:60px;min-height:76px;border-radius:12px;background:#fff;border:2px solid #EBCF9E;font-size:13px;padding:3px 0;justify-content:center}
 .tr .ic{width:32px;height:32px}
 .tr.use{border-color:#9AD39A}
@@ -1217,7 +1226,7 @@ function layout() {
   L.trayH = 50; L.trayY = L.spinY - 8 - L.trayH;
   const minCust = Ht < 700 ? 150 : 190;
   L.bp = 7;
-  L.cs = Math.floor(Math.min((Wd - 24 - 2 * L.bp) / C.W, (L.trayY - 6 - L.hudB - minCust - 2 * L.bp - 12) / C.H));
+  L.cs = Math.max(8, Math.floor(Math.min((Wd - 24 - 2 * L.bp) / C.W, (L.trayY - 6 - L.hudB - minCust - 2 * L.bp - 12) / C.H)));
   L.bw = L.cs * C.W + 2 * L.bp; L.bh = L.cs * C.H + 2 * L.bp;
   L.bx = Math.round((Wd - L.bw) / 2); L.by = Math.round(L.trayY - 6 - L.bh);
   L.counterY = L.by - 12; L.custTop = L.hudB + 2; L.custH = L.counterY - L.custTop;
@@ -1632,13 +1641,12 @@ function openResult() {
 }
 function openShop() {
   const ne = st.eve + 1, E = C.eve[ne];
-  const add = E.add, addHTML = Object.keys(add).map(k => `<div class="tr use">${icHTML(k)}+${add[k]}</div>`).join('');
-  const need = {}; const nd = r => { for (const x of R[r].in) { if (R[x]) nd(x); else need[x] = 1; } }; for (const r in E.menu) nd(r);
+  const add = E.add, addHTML = Object.keys(add).map(k => `<span class="ad">${icHTML(k)}+${add[k]}</span>`).join('');
   modal(`장보기<small>내일은 ${['첫째', '둘째', '셋째', '넷째', '다섯째', '마지막'][ne]} 밤 '${E.n}' · ${E.guest} · 목표 ♥${E.target}</small>`,
     `<div class="sec">내일 메뉴</div>${menuRows(ne, true)}
-     ${addHTML ? `<div class="sec">들여온 재료</div><div id="addRow" class="trimRow">${addHTML}</div>` : ''}
+     ${addHTML ? `<div class="sec">들여온 재료 <span id="addRow">${addHTML}</span></div>` : ''}
      <div class="sec">바구니 정리 <small id="trimN">무료 ${st.trims}번 · 누르면 1개만 남겨요</small></div><div id="trimRow" class="trims">${st.ings.map(k => `<button class="tr" data-trim="${k}">${icHTML(k)}<span>${st.pool[k]}</span></button>`).join('')}</div>
-     <div class="sec">가게 물건 <small>엽전 ${st.coins}</small></div>${st.shopOffers.map((o, i) => { const U = C.util[o.id]; let d = U.d; if (o.id === 'fire') d = `${R[o.r].n} ♥ 두 배`; if (U.charges) d += ` (${U.charges}번)`; if (o.id === 'remove') d = '바구니 정리 한 번 더'; return `<div class="good" data-good="${i}">${icHTML(o.id)}<span class="t">${U.n}<small>${d}</small></span><button class="btn gold" data-buy="${i}">${icHTML('coin', '', 'width:18px;height:18px')}${o.cost}</button></div>`; }).join('')}`,
+     <div class="sec">가게 물건 <small>엽전 ${st.coins}</small></div><div class="goods">${st.shopOffers.map((o, i) => { const U = C.util[o.id]; let d = U.d; if (o.id === 'fire') d = `${R[o.r].n} ♥ 두 배`; if (U.charges) d += ` (${U.charges}번)`; if (o.id === 'remove') d = '정리 한 번 더'; return `<button class="gd" data-buy="${i}">${icHTML(o.id)}<b>${U.n}</b><small>${d}</small><span class="pr">${icHTML('coin', '', 'width:16px;height:16px')}${o.cost}</span></button>`; }).join('')}</div>`,
     `<button class="btn gold" data-act="start">장사 시작</button>`);
   modal.kind = 'shop'; refreshShop();
   setTimeout(() => coach('shop', '오늘 안 쓰는 재료는 <b>정리</b>해 두면 필요한 재료가 더 자주 나와요', { x: Wd / 2, y: 120 }, 'up'), 300);
@@ -1647,8 +1655,9 @@ function refreshShop() {
   if (modal.kind !== 'shop') return;
   for (const b of document.querySelectorAll('[data-trim]')) { const k = b.dataset.trim; b.querySelector('span:last-child').textContent = st.pool[k]; b.disabled = !(st.trims > 0) || st.pool[k] < 2; b.classList.toggle('trimmed', st.pool[k] < 2); }
   const tn = $('trimN'); if (tn) tn.textContent = `무료 ${st.trims}번 · 누르면 1개만 남겨요`;
-  for (const b of document.querySelectorAll('[data-buy]')) { const i = +b.dataset.buy, o = st.shopOffers[i]; b.disabled = !!st.bought[i] || st.coins < o.cost; b.closest('.good').classList.toggle('done', !!st.bought[i]); if (st.bought[i]) b.innerHTML = '샀어요'; }
+  for (const b of document.querySelectorAll('[data-buy]')) { const i = +b.dataset.buy, o = st.shopOffers[i]; b.disabled = !!st.bought[i] || st.coins < o.cost; b.classList.toggle('done', !!st.bought[i]); if (st.bought[i]) b.querySelector('.pr').textContent = '샀어요'; }
   const sec = [...document.querySelectorAll('.sec small')].find(s => /^엽전/.test(s.textContent)); if (sec) sec.textContent = `엽전 ${st.coins}`;
+  requestAnimationFrame(updCue);
 }
 function openEnd() {
   const won = st.phase === 'won', stars = won ? st.lamps : 0;
