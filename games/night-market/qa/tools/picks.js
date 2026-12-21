@@ -5,22 +5,23 @@ const HM = require(T + 'human.js'), S = HM.S, C = S.CFG;
 const N = +(process.argv[2] || 120);
 const med = a => { a = a.slice().sort((x, y) => x - y); return a.length % 2 ? a[a.length >> 1] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2; };
 const res = {};
-for (const pk of ['smart', 'novice', 'random']) {
+const POL = { smart: { pick: 'smart', swap: 'smart' }, novice: {}, random: { pick: 'random' }, randomSwap: { swap: 'random' }, randomBoth: { pick: 'random', swap: 'random' } };
+for (const pk of Object.keys(POL)) {
   const rows = []; for (let s = 1; s <= N; s++) {
-    const eveRep = {}; let lastEve = -1;
-    const r = HM.runHuman(s, { pick: pk, dbg: (st, t, evs) => { for (const e of evs) if (e.type === 'eveEnd') eveRep[st.eve] = { h: st.heart, target: C.eve[st.eve].target, pass: e.pass }; } });
-    r.eveRep = eveRep; rows.push(r);
+    const eveRep = {}; let pocha = 0, r6 = false;
+    const r = HM.runHuman(s, Object.assign({ dbg: (st, t, evs) => { if (st.eve === 5) r6 = true; for (const e of evs) { if (e.type === 'eveEnd') eveRep[st.eve] = { h: st.heart, target: C.eve[st.eve].target, pass: e.pass }; if (e.type === 'cook' && e.r === 'pocha') pocha++; } } }, POL[pk]));
+    r.eveRep = eveRep; r.pocha = pocha; r.r6 = r6; rows.push(r);
   }
   res[pk] = rows;
   const passBy = C.eve.map((_, i) => rows.filter(r => r.eveRep[i]).length ? `${rows.filter(r => r.eveRep[i] && r.eveRep[i].pass).length}/${rows.filter(r => r.eveRep[i]).length}` : '-');
   const margin = C.eve.map((E, i) => { const xs = rows.filter(r => r.eveRep[i]).map(r => r.eveRep[i].h - E.target); return xs.length ? med(xs) : '-'; });
-  console.log(`picks=${pk}: won ${rows.filter(r => r.won).length}/${N}, at 5 min: ♥ median ${med(rows.map(r => r.at5.rep))}, evening reached median ${med(rows.map(r => r.at5.eve)) + 1}, cleared ${med(rows.map(r => r.at5.cleared))}`);
+  console.log(`policy=${pk}: won ${rows.filter(r => r.won).length}/${N}, at 5 min: ♥ median ${med(rows.map(r => r.at5.rep))}, evening reached median ${med(rows.map(r => r.at5.eve)) + 1}, cleared ${med(rows.map(r => r.at5.cleared))}`);
   console.log(`   evening pass (reached): ${passBy.join(' ')}   median ♥ - target: ${margin.join(' ')}`);
+  console.log(`   포차 한상 made in ${rows.filter(r => r.pocha).length}/${rows.filter(r => r.r6).length} runs that reached evening 6 (total ${rows.reduce((a, r) => a + r.pocha, 0)})`);
 }
 // paired: at 5 min novice vs random picks, same seed
 const d5 = res.novice.map((r, i) => r.at5.rep - res.random[i].at5.rep);
 console.log(`paired ♥ at 5 min novice - random picks: median ${med(d5)}, novice ahead in ${d5.filter(x => x > 0).length}/${N}, tie ${d5.filter(x => x === 0).length}, behind ${d5.filter(x => x < 0).length}`);
-const e1 = i => res.novice.filter(r => r.eveRep[i] && r.eveRep[i].pass).length, e2 = i => res.random.filter(r => r.eveRep[i] && r.eveRep[i].pass).length;
 // game bots
 for (const k of ['smart', 'random']) { let w = 0; for (let s = 1; s <= N; s++) { const r = S.runBot(k, s); if (r.won || r.phase === 'won') w++; } console.log(`game bot ${k}: won ${w}/${N}`); }
 // baseline: never pick (always skip), never trim or buy, no tools
