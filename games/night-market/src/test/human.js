@@ -42,14 +42,15 @@ function runHuman(seed, opt) {
   opt = opt || {};
   const st = S.create(seed); if (opt.noFail) st.noFail = true; const R = S.rng(seed * 7919 + 5), rr = (a, b) => a + R() * (b - a), bot = S.makeBot('smart', seed);
   const pickKind = opt.pick || process.env.PICK || 'novice';
-  let t = 6, picks = 0, firstServe = null, firstCook = null;
+  let t = 6, picks = 0, firstServe = null, firstCook = null, rep = 0, at5 = null;
   const log = [], marks = [];
   const mark = (what) => { marks.push(t); log.push(Math.round(t) + ' ' + what); };
   const handle = () => {
     let anyServe = false;
     for (const e of st.events) {
       if (e.type === 'cook') { if (firstCook == null) firstCook = t; if (e.first) mark('recipe ' + e.r); }
-      if (e.type === 'serve') { anyServe = true; if (firstServe == null) firstServe = t; }
+      if (e.type === 'serve') { anyServe = true; rep += e.h; if (firstServe == null) firstServe = t; }
+      if (e.type === 'leave') rep -= e.h;
       if (e.type === 'stock') { for (const k of e.ing) mark('type ' + k); }
       if (e.type === 'tier' && e.tier > 1) mark('tier ' + e.tier);
       if ((e.type === 'pick' || e.type === 'buy') && e.first && e.o.k === 'util') mark('type ' + e.o.id);
@@ -119,11 +120,11 @@ function runHuman(seed, opt) {
       }
       S.leaveShop(st); t += handle();
     } else break;
-    if (opt.at5 && t >= 300 && opt.at5.v == null) opt.at5.v = { eve: st.eve, heart: st.log.servedN - st.log.leftN, served: st.log.servedN, left: st.log.leftN, cleared: st.log.eve.filter(e => e.pass).length };
+    if (t >= 300 && !at5) at5 = { eve: st.eve, rep, served: st.log.servedN, left: st.log.leftN, cleared: st.log.eve.filter(e => e.pass).length };
   }
   const won = st.phase === 'won';
   const cleared = st.log.eve.filter(e => e.pass).length;
-  return { seed, won, cleared, phase: st.phase, min: +(t / 60).toFixed(2), firstServe, firstCook, log, served: st.log.servedN, left: st.log.leftN, fail: st.result && !st.result.pass ? st.result : null, eves: st.log.eve.map(e => e.heart + '/' + e.target).join(' ') };
+  return { seed, won, cleared, at5: at5 || { eve: st.eve, rep, served: st.log.servedN, left: st.log.leftN, cleared }, lamps: st.lamps, phase: st.phase, min: +(t / 60).toFixed(2), firstServe, firstCook, log, served: st.log.servedN, left: st.log.leftN, fail: st.result && !st.result.pass ? st.result : null, eves: st.log.eve.map(e => e.heart + '/' + e.target).join(' ') };
 }
 function gapOf(r) {   // strict gap: largest time without a meaningful step, each step kind counted once per moment
   const m = [6]; for (const l of r.log) m.push(+l.split(' ')[0]); m.push(r.min * 60); m.sort((a, b) => a - b);
