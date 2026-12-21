@@ -53,6 +53,9 @@ async function phone(browser, W, Hh) {
   const f = await lastFeel(page, 'spin');
   check(`F1-${tag}`, '돌리기 터치 반응 100ms 안 (눌림, 소리, 진동, 다음 프레임)', feelOK(f) && f.fx.includes('button') && f.snd.includes('spin'), fdesc(f));
   await sleep(450); await shot(page, `e2e-${tag}-04-spinning`);
+  await idle(page); u = await ui(page); const h1 = await page.evaluate(() => __qa.hint());
+  const av1 = (await page.evaluate(() => __qa.hintAt())).avail;
+  check(`T3b-${tag}`, '첫 판 바꾸기 안내: 쓸모 있는 바꾸기가 있으면 반짝이는 두 칸(이웃)과 함께, 없으면 바꾸는 법만', h1 ? !!u.coach && u.coach.includes('반짝이는') && (Math.abs(h1.a - h1.b) === 5 || Math.abs(h1.a - h1.b) === 1) : !av1 && !!u.coach && u.coach.includes('두 칸'), h1 ? `cells ${h1.a},${h1.b}: "${u.coach}"` : `no useful swap on this board: "${u.coach}"`);
   s = await play(page, { done: x => x.served > 0 && Object.keys(x.made).length > 0, max: 8 });
   const firstSec = (Date.now() - t0) / 1000;
   check(`T4-${tag}`, '첫 요리 + 첫 손님 받기 (터치만으로, 60초 안)', s.served > 0 && Object.keys(s.made).length > 0 && firstSec < 60, `${firstSec.toFixed(1)} s, made ${Object.keys(s.made)}, ♥ ${s.heart}`);
@@ -108,6 +111,18 @@ async function phone(browser, W, Hh) {
   await tapEl(page, '#bBook3'); await sleep(250); u = await ui(page);
   check(`U7-${tag}`, '고르는 중에도 시트의 레시피 버튼으로 수첩을 본다', u.modal === 'book');
   await sleep(300); await tapEl(page, '#modal [data-act="close"]'); await sleep(150);
+  // idle hint: about 6 s in the swap phase without a touch pulses one useful swap, once per spin
+  await page.evaluate(() => __qa.reset(5, 'tools', { noTips: true })); await idle(page); await sleep(400);
+  for (let k = 0; k < 3 && (await st(page)).phase !== 'tool'; k++) { await tapEl(page, '#bSpin'); await idle(page); }
+  const hA = await page.evaluate(() => [__qa.hint(), __qa.hintAt().idle]);
+  await page.evaluate(() => __qa.speed(4)); const hB = await until(page, () => __qa.hint(), 4000); const tB = await page.evaluate(() => __qa.hintAt().idle);
+  await page.evaluate(() => __qa.speed(1));
+  check(`U8-${tag}`, '바꾸기 단계에서 약 6초 동안 손대지 않으면 쓸모 있는 바꾸기 하나가 반짝임 (처음엔 없음)', !hA[0] && !!hB && tB >= 6, hB ? `idle ${tB.toFixed(1)} s, cells ${hB.a},${hB.b}, order ${hB.order}` : 'no hint ' + JSON.stringify(await page.evaluate(() => [__qa.hintAt(), __qa.state().phase])));
+  if (hB) {
+    s = await st(page); const bb = s.board; await tapCell(page, hB.a); const keep = await page.evaluate(() => !!__qa.hint()); await tapCell(page, hB.b); await idle(page); s = await st(page);
+    await page.evaluate(() => __qa.speed(4)); await sleep(2200); const again = await page.evaluate(() => __qa.hint()); await page.evaluate(() => __qa.speed(1));
+    check(`U9-${tag}`, '반짝이는 두 칸을 누르면 바뀌고, 같은 판에는 다시 뜨지 않음', keep && s.board[hB.a] === bb[hB.b] && s.board[hB.b] === bb[hB.a] && !again && s.phase === 'tool', `phase ${s.phase}, again ${!!again}`);
+  }
   // ---- result → shop: clean-up, buy, start the next evening ----
   await page.evaluate(() => __qa.reset(9, 'result', { noTips: true })); await sleep(300);
   u = await ui(page); s = await st(page);
