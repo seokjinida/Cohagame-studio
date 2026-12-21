@@ -130,6 +130,9 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .row .formula .ic{width:30px;height:30px}
 .row .tag{font-size:12px;color:#fff;background:var(--red);border-radius:8px;padding:1px 6px}
 .row .tag.gold{background:#D98A1E}
+.row .grow b{white-space:nowrap}
+.row .tag{white-space:nowrap}
+@media (max-width:380px){.row{gap:4px;padding:6px 6px}.row .formula .ic{width:25px;height:25px}.row .formula{font-size:13px}.row .formula .eq{margin:0 1px}}
 .row .h{color:var(--heart);font-size:14px;white-space:nowrap}
 .row.lock{opacity:.5}
 .row.made{border-color:#9AD39A}
@@ -139,7 +142,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .good .t small{display:block;font-size:13px;color:#8A5A2A;font-weight:700}
 .good .btn{min-height:46px;padding:0 12px;font-size:15px;flex:none}
 .good.done{opacity:.55}
-#trimRow{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#trimRow,.trimRow{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .tr{display:flex;flex-direction:column;align-items:center;width:60px;min-height:76px;border-radius:12px;background:#fff;border:2px solid #EBCF9E;font-size:13px;padding:3px 0;justify-content:center}
 .tr .ic{width:32px;height:32px}
 .tr.use{border-color:#9AD39A}
@@ -1551,7 +1554,7 @@ function doPick(i, arg, el) {
 $('bSkip').addEventListener('pointerdown', () => { if (st.phase !== 'pick') return; feelStart('skip', performance.now()); feelFx('skip'); if (S.skip(st)) { st.events.length = 0; coinsV = st.coins; snd('coin'); persist(); closeSheet(); updHud(); updCtrl(); } });
 
 // ======================= modal screens =======================
-function modal(head, body, foot) { $('mhead').innerHTML = head; $('mbody').innerHTML = body; $('mfoot').innerHTML = foot; $('mbody').scrollTop = 0; $('modal').classList.add('on'); modal.kind = null; }
+function modal(head, body, foot) { $('mhead').innerHTML = head; $('mbody').innerHTML = body; $('mfoot').innerHTML = foot; $('mbody').scrollTop = 0; $('modal').classList.add('on'); modal.kind = null; modal.t0 = performance.now(); }
 function closeModal() { $('modal').classList.remove('on'); modal.kind = null; }
 function formula(r) { return `<span class="formula">${R[r].in.map(x => icHTML(x)).join('<span>+</span>')}<span class="eq">→</span>${icHTML(r)}</span>`; }
 function menuRows(e, fresh) { const M = C.eve[e].menu; return Object.keys(M).map(r => `<div class="row">${formula(r)}<span class="grow"><b>${R[r].n}</b></span>${fresh && C.eve[e].rec.includes(r) ? '<span class="tag">새 메뉴</span>' : ''}<span class="h">♥${R[r].h}</span></div>`).join(''); }
@@ -1582,7 +1585,7 @@ function openShop() {
   const need = {}; const nd = r => { for (const x of R[r].in) { if (R[x]) nd(x); else need[x] = 1; } }; for (const r in E.menu) nd(r);
   modal(`장보기<small>내일은 ${['첫째', '둘째', '셋째', '넷째', '다섯째', '마지막'][ne]} 밤 '${E.n}' · ${E.guest} · 목표 ♥${E.target}</small>`,
     `<div class="sec">내일 메뉴</div>${menuRows(ne, true)}
-     ${addHTML ? `<div class="sec">들여온 재료</div><div id="trimRow">${addHTML}</div>` : ''}
+     ${addHTML ? `<div class="sec">들여온 재료</div><div id="addRow" class="trimRow">${addHTML}</div>` : ''}
      <div class="sec">바구니 정리 <small id="trimN">무료 ${st.trims}번 · 누르면 1개만 남겨요</small></div><div id="trimRow" class="trims">${st.ings.map(k => `<button class="tr" data-trim="${k}">${icHTML(k)}<span>${st.pool[k]}</span></button>`).join('')}</div>
      <div class="sec">가게 물건 <small>엽전 ${st.coins}</small></div>${st.shopOffers.map((o, i) => { const U = C.util[o.id]; let d = U.d; if (o.id === 'fire') d = `${R[o.r].n} ♥ 두 배`; if (U.charges) d += ` (${U.charges}번)`; if (o.id === 'remove') d = '바구니 정리 한 번 더'; return `<div class="good" data-good="${i}">${icHTML(o.id)}<span class="t">${U.n}<small>${d}</small></span><button class="btn gold" data-buy="${i}">${icHTML('coin', '', 'width:18px;height:18px')}${o.cost}</button></div>`; }).join('')}`,
     `<button class="btn gold" data-act="start">장사 시작</button>`);
@@ -1623,6 +1626,7 @@ function openBasket() {
 }
 $('modal').addEventListener('click', ev => {
   const t = ev.target.closest('[data-act],[data-buy],[data-trim]'); if (!t) return;
+  if (performance.now() - (modal.t0 || 0) < 350) return;   // the click that follows the touch which opened this card
   feelStart('modal', performance.now()); feelFx('btn'); snd('tap'); vib(8);
   if (t.dataset.trim) { if (S.trim(st, t.dataset.trim)) { snd('swap'); st.events.length = 0; persist(); coachDone('shop'); refreshShop(); updHud(); } return; }
   if (t.dataset.buy != null) { const i = +t.dataset.buy, o = st.shopOffers[i]; if (S.buy(st, i, null)) { snd('buy'); st.events.length = 0; persist(); coinsV = st.coins; refreshShop(); updHud(); GM.toast(frame, `${C.util[o.id].n}을(를) 샀어요`, { ms: 1200 }); } else snd('bad'); return; }
@@ -1751,6 +1755,8 @@ window.__qa = {
       coach: $('coach').classList.contains('hidden') ? null : $('coach').textContent, coachRect: rectOf($('coach')), tip: $('tip').classList.contains('hidden') ? null : $('tip').textContent, banner: $('banner').classList.contains('on') ? $('banner').textContent : null, vwarm: vwarm.slice(), hearts, coinsV };
   },
   reset(seed, pre, opt) { opt = opt || {}; noTips = !!opt.noTips; closeModal(); closeSheet(); $('title').classList.add('hidden'); coachDone(); if (pre) { st = preset(pre, seed); persist(); syncVisual(); updHud(); updCtrl(); bgDirty = true; if (st.phase === 'shop') openShop(); else if (st.phase === 'result') openResult(); else if (st.phase === 'pick') openPick(); else if (st.phase === 'won' || st.phase === 'over') { recordEnd(); openEnd(); } } else newRun(seed); },
+  reopen() { if (st.phase === 'pick') openPick(); },
+  sync() { persist(); syncVisual(); updHud(); updCtrl(); bgDirty = true; },
   speed(k) { TS = k; }, feel() { return feelLog.slice(); }, clearFeel() { feelLog.length = 0; }, save() { return JSON.parse(JSON.stringify(save.data)); }, layout() { layout(); return Object.assign({}, L); }, idle() { return !busy && !Q.length && !qCur; },
 };
 
