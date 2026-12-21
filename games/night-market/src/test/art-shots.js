@@ -1,6 +1,6 @@
 // Art shots for games/night-market/art/shots/ (390x844, JPEG):
 //  title, first evening card, reels spinning, cooking + serving moment, tool preview, pick sheet, shop, result, end,
-//  the six evening themes (stall, sky, weather, guests), and a sheet of every code-drawn sprite.
+//  the six evening themes (stall, sky, weather, guests), the tier-4 포차 한상 moment, and a sheet of every code-drawn sprite.
 // Usage: LIBS=/path/to/node_modules node test/art-shots.js [outDir]
 const fs = require('fs'), path = require('path');
 const H = require('./harness');
@@ -31,6 +31,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     }, e);
     await sleep(900); await shot(`11-evening-${e + 1}`);
   }
+  // the top tier: a kept 계란 떡볶이 + 어묵 + 파 next to it → 어묵탕 → 포차 한상 for the regular
+  await page.evaluate(() => { __qa.reset(5, 'late', { noTips: true }); const s = __qa.st, ings = ['tteok', 'sauce', 'kkochi', 'banjuk', 'pat', 'honey', 'egg'];
+    s.board = Array.from({ length: 20 }, (_, i) => ings[(i * 3) % ings.length]); s.board[7] = 'eggbokki'; s.board[8] = 'eomuk'; s.board[9] = 'pa';
+    s.seats = [{ id: 901, look: 2, order: 'pocha', pat: 5, max: 6 }, { id: 902, look: 4, order: 'eomuktang', pat: 3, max: 4 }, { id: 903, look: 6, order: 'eggbokki', pat: 2, max: 4 }, null]; s.phase = 'tool'; s.swaps = 1; __qa.sync(); });
+  await sleep(700); await shot('13-pocha-before');
+  await tap('#bSpin'); await sleep(560); await shot('14-pocha-cook'); await sleep(450); await shot('15-pocha-serve');
+  await idle();
   // sprite sheet
   const spr = await page.evaluate(() => __qa.sprites());
   await page.setContent(`<body style="margin:0;background:#2a1a12;font:bold 13px sans-serif;color:#f6e2be;display:flex;flex-wrap:wrap;width:390px">${Object.entries(spr).map(([k, u]) => `<div style="width:97px;text-align:center;padding:4px 0"><img src="${u}" width="80" height="80"><div>${k}</div></div>`).join('')}</body>`);

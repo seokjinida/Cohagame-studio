@@ -78,27 +78,36 @@ async function phone(browser, W, Hh) {
   check(`S1-${tag}`, '새로 고침 후 처음 화면에 "이어서 하기"', await page.evaluate(() => !document.getElementById('bContinue').classList.contains('hidden')));
   await tapEl(page, '#bContinue'); await sleep(300); s = await st(page);
   check(`S2-${tag}`, '이어서 하기: 같은 판, 같은 상태로 돌아옴', JSON.stringify([s.phase, s.eve, s.heart, s.coins, s.spinNo, s.pool]) === before, before);
-  // ---- tools: tongs swap two neighbours, re-roll one column ----
+  // ---- every spin: the free swap (tap two neighbouring cells), then tongs; re-roll one column; cook ----
   await page.evaluate(() => __qa.reset(5, 'tools', { noTips: true })); await idle(page);
   await tapEl(page, '#bSpin'); await idle(page); s = await st(page); u = await ui(page);
-  check(`U1-${tag}`, '도구가 있으면 돌린 뒤 멈춤: 버튼이 "요리!"로, 집게·다시 담기 버튼', s.phase === 'tool' && u.spinLabel.includes('요리') && u.tools.length === 2, u.spinLabel);
+  check(`U1-${tag}`, '돌린 뒤 멈춤: 버튼이 "요리!", 바꾸기 횟수(무료 1 + 집게 2)와 다시 담기 버튼', s.phase === 'tool' && u.spinLabel.includes('요리') && u.tools.length === 2 && s.swaps === 1, `${u.spinLabel}, swaps ${s.swaps} tongs ${s.tools.tongs}`);
   await shot(page, `e2e-${tag}-06-tool`);
-  let b0 = s.board; await tapEl(page, '.tool[data-t="tongs"]');
-  let pair = null; for (let i = 0; i < 20 && !pair; i++) for (const j of [i + 1, i + 5]) if (j < 20 && (j !== i + 1 || i % 5 < 4) && b0[i] !== b0[j]) { pair = [i, j]; break; }
+  const pairOf = b0 => { for (let i = 0; i < 20; i++) for (const j of [i + 1, i + 5]) if (j < 20 && (j !== i + 1 || i % 5 < 4) && b0[i] !== b0[j]) return [i, j]; return null; };
+  let b0 = s.board, pair = pairOf(b0);
   await tapCell(page, pair[0]); await tapCell(page, pair[1]); await idle(page); s = await st(page);
-  check(`U2-${tag}`, '집게: 이웃한 두 칸을 눌러 바꿈 (횟수 -1)', s.board[pair[0]] === b0[pair[1]] && s.board[pair[1]] === b0[pair[0]] && s.tools.tongs === 1, `cells ${pair}`);
+  check(`U2-${tag}`, '이웃한 두 칸을 차례로 누르면 자리가 바뀜 (무료 바꾸기 먼저, 집게는 그대로)', s.board[pair[0]] === b0[pair[1]] && s.board[pair[1]] === b0[pair[0]] && s.swaps === 0 && s.tools.tongs === 2, `cells ${pair}`);
+  b0 = s.board; pair = pairOf(b0); await tapCell(page, pair[0]); await tapCell(page, pair[1]); await idle(page); s = await st(page);
+  check(`U2b-${tag}`, '무료 바꾸기 다음은 집게 횟수를 씀', s.board[pair[0]] === b0[pair[1]] && s.tools.tongs === 1);
   await tapEl(page, '.tool[data-t="respin"]'); await tapCell(page, 2); await idle(page); const s2 = await st(page);
-  check(`U3-${tag}`, '다시 담기: 한 줄만 새로 돌림 (횟수 -1)', s2.tools.respin === 1 && s2.board.every((x, i) => i % 5 === 2 || x === s.board[i]));
+  check(`U3-${tag}`, '다시 담기: 버튼을 누르고 줄을 누르면 그 줄만 새로 돌림 (횟수 -1)', s2.tools.respin === 1 && s2.board.every((x, i) => i % 5 === 2 || x === s.board[i]));
   await tapEl(page, '#bSpin'); await idle(page); s = await st(page);
   check(`U4-${tag}`, '"요리!"를 누르면 요리하고 손님에게 냄', s.phase === 'pick' || s.phase === 'result', s.phase);
-  // ---- remove card: choose the card, then the ingredient in the basket row ----
-  await page.evaluate(() => __qa.reset(5, 'pick', { noTips: true })); await idle(page);
-  await page.evaluate(() => { __qa.st.offers[2] = { k: 'util', id: 'remove' }; __qa.sync(); __qa.reopen(); });   // a remove card on the sheet
-  await until(page, () => __qa.ui().sheet, 3000); await sleep(250);
-  s = await st(page); const rk = Object.keys(s.pool).sort((a, b) => s.pool[b] - s.pool[a])[0], tot = Object.values(s.pool).reduce((a, b) => a + b, 0), rn = Math.min(3, s.pool[rk], tot - 6);
-  await tapEl(page, '#cards .card[data-i="2"]'); await sleep(150);
-  await tapEl(page, `#basket .bk[data-ing="${rk}"]`); await sleep(200); const s3 = await st(page);
-  check(`U5-${tag}`, '재료 빼기: 카드를 누르고 바구니 줄에서 재료를 누르면 -3 (바구니 최소 6개)', rn > 0 && s3.pool[rk] === s.pool[rk] - rn && s3.phase === 'ready', `${rk} ${s.pool[rk]}→${s3.pool[rk]}`);
+  // no tools: the free swap cooks right away
+  await page.evaluate(() => __qa.reset(4, 'pick', { noTips: true })); await idle(page); await until(page, () => __qa.ui().sheet, 3000); await sleep(300);
+  await tapEl(page, '#cards .card[data-i="0"]'); await sleep(150); await tapEl(page, '#bSpin'); await idle(page); s = await st(page);
+  pair = pairOf(s.board); const sp0 = s.spinNo; await tapCell(page, pair[0]); await tapCell(page, pair[1]); await idle(page); s = await st(page);
+  check(`U5-${tag}`, '도구가 없으면 한 번 바꾸자마자 요리가 된다', s.spinNo === sp0 && (s.phase === 'pick' || s.phase === 'result'), s.phase);
+  // a dish set card
+  await page.evaluate(() => __qa.reset(5, 'pick', { noTips: true })); await idle(page); await until(page, () => __qa.ui().sheet, 3000); await sleep(300);
+  s = await st(page); const si = s.offers.findIndex(o => o.k === 'set'), so = s.offers[si];
+  await tapEl(page, `#cards .card[data-i="${si}"]`); await sleep(200); const s3 = await st(page);
+  check(`U6-${tag}`, '세트 카드: 그 요리의 재료가 한꺼번에 바구니로', si >= 0 && Object.keys(so.add).every(k => s3.pool[k] === s.pool[k] + so.add[k]) && s3.phase === 'ready', so ? `${so.r} ${JSON.stringify(so.add)}` : 'no set');
+  // the recipe book can be opened from the pick sheet
+  await page.evaluate(() => __qa.reset(5, 'pick', { noTips: true })); await idle(page); await until(page, () => __qa.ui().sheet, 3000); await sleep(300);
+  await tapEl(page, '#bBook3'); await sleep(250); u = await ui(page);
+  check(`U7-${tag}`, '고르는 중에도 시트의 레시피 버튼으로 수첩을 본다', u.modal === 'book');
+  await sleep(300); await tapEl(page, '#modal [data-act="close"]'); await sleep(150);
   // ---- result → shop: clean-up, buy, start the next evening ----
   await page.evaluate(() => __qa.reset(9, 'result', { noTips: true })); await sleep(300);
   u = await ui(page); s = await st(page);
@@ -162,7 +171,8 @@ async function phone(browser, W, Hh) {
   // the boot guard shows an error screen instead of a blank page when the script fails
   const bad = fs.readFileSync(path.resolve(__dirname, '..', 'index.html'), 'utf8').replace('buildSprites();\ndocument', 'buildSprites(); undefinedFn();\ndocument');
   const o = await H.open({ browser, html: bad, noWait: true }); await sleep(800);
-  check('N2', '스크립트 오류 시 빈 화면 대신 오류 안내와 다시 불러오기', await o.page.evaluate(() => !document.getElementById('err').classList.contains('hidden')));
+  const errInfo = await o.page.evaluate(() => ({ on: !document.getElementById('err').classList.contains('hidden'), text: document.getElementById('err').innerText, open: document.getElementById('errMore').open }));
+  check('N2', '스크립트 오류 시 빈 화면 대신 쉬운 안내와 다시 불러오기 (개발 메시지는 "자세히" 안에 접힘)', errInfo.on && !/TypeError|undefined|is not/.test(errInfo.text) && !errInfo.open, errInfo.text.replace(/\s+/g, ' ').slice(0, 80));
   await o.context.close();
   await browser.close();
   console.log(fails ? `${fails} FAILED` : 'ALL PASS'); process.exit(fails ? 1 : 0);

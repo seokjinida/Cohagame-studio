@@ -17,7 +17,7 @@ let fails = 0; const check = (ok, name, d) => { if (!ok) fails++; console.log(`$
   // the bot that decides, running on a copy of the live state inside the page
   const decide = (what) => page.evaluate(([w, seed]) => { const S = __qa.sim, bot = window.__bot || (window.__bot = S.makeBot('smart', seed)); const st = JSON.parse(JSON.stringify(__qa.st)); return bot[w](st); }, [what, SEED]);
   await page.evaluate(() => __qa.speed(4));
-  const t0 = Date.now(); let actions = 0, unsaved = 0, guard = 0;
+  const t0 = Date.now(); let actions = 0, unsaved = 0, guard = 0, swaps = 0;
   await tapEl('#bNew'); await sleep(200);
   await page.evaluate(seed => { /* fixed seed for a reproducible run: replace the random new run by the seeded one */ __qa.reset(seed); }, SEED); await sleep(200);
   await tapEl('#modal [data-act="open"]'); actions++;
@@ -27,7 +27,7 @@ let fails = 0; const check = (ok, name, d) => { if (!ok) fails++; console.log(`$
     if (s.phase === 'ready') { await tapEl('#bSpin'); actions++; }
     else if (s.phase === 'tool') {
       const a = await decide('tool');
-      if (a && a.t === 'swap') { await tapEl('.tool[data-t="tongs"]'); await tapCell(a.a); await tapCell(a.b); }
+      if (a && a.t === 'swap') { await tapCell(a.a); await tapCell(a.b); swaps++; }
       else if (a && a.t === 'respin') { await tapEl('.tool[data-t="respin"]'); await tapCell(a.col); }
       else await tapEl('#bSpin');
       actions++;
@@ -35,7 +35,7 @@ let fails = 0; const check = (ok, name, d) => { if (!ok) fails++; console.log(`$
       for (let i = 0; i < 80 && !(await page.evaluate(() => __qa.ui().sheet)); i++) await sleep(25);
       const p = await decide('pick');
       if (!p) await tapEl('#bSkip');
-      else { await tapEl(`#cards .card[data-i="${p[0]}"]`); if (s.offers[p[0]].id === 'remove') { await sleep(100); await tapEl(`#basket .bk[data-ing="${p[1]}"]`); } }
+      else { await tapEl(`#cards .card[data-i="${p[0]}"]`); if (s.offers[p[0]] && s.offers[p[0]].id === 'remove') { await sleep(100); await tapEl(`#basket .bk[data-ing="${p[1]}"]`); } }
       actions++;
     } else if (s.phase === 'result') {
       for (let i = 0; i < 80 && (await page.evaluate(() => __qa.ui().modal)) !== 'result'; i++) await sleep(25);
@@ -53,7 +53,7 @@ let fails = 0; const check = (ok, name, d) => { if (!ok) fails++; console.log(`$
   const s = await page.evaluate(() => __qa.state()), u = await page.evaluate(() => __qa.ui());
   if (OUT) await page.screenshot({ path: path.join(OUT, 'touch-end.png') });
   const feel = (await page.evaluate(() => __qa.feel())).filter(f => f.frame), slow = feel.filter(f => f.lat >= 100);
-  console.log(`seed ${SEED}: ${s.phase}, evenings ${s.result ? s.result.eve + 1 : '?'}, lamps ${s.lamps}, served ${s.served}, left ${s.left}, ${actions} touch actions in ${((Date.now() - t0) / 1000).toFixed(0)} s (animations x4)`);
+  console.log(`seed ${SEED}: ${s.phase}, evenings ${s.result ? s.result.eve + 1 : '?'}, lamps ${s.lamps}, served ${s.served}, left ${s.left}, ${actions} touch actions (${swaps} swaps) in ${((Date.now() - t0) / 1000).toFixed(0)} s (animations x4)`);
   check(s.phase === 'won' || s.phase === 'over', 'the run reaches its end by touch alone', s.phase);
   check(u.modal === 'end', 'end screen shown');
   check(unsaved === 0, 'every action saved (saved run equals live state)', `${unsaved} mismatches`);

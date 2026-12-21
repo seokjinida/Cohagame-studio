@@ -17,7 +17,7 @@ const inside = (a, W, H, m = 0) => a.x >= -m && a.y >= -m && a.x + a.w <= W + m 
     const settle = async () => { await page.evaluate(() => __qa.speed(8)); await page.waitForFunction(() => __qa.idle(), null, { timeout: 20000 }); await page.waitForTimeout(350); await page.evaluate(() => __qa.speed(1)); };
     await snap('title');
     // ---- play screen with every control on (tools, warm tray, a full row of customers) ----
-    await page.evaluate(() => { __qa.reset(5, 'late', { noTips: true }); const s = __qa.st; s.tools.tongs = 2; s.tools.respin = 2; s.warmer = 1; s.warm = ['eomuktang', 'tteokbokki', 'eggbokki', 'eomukbar']; s.stool = 1;
+    await page.evaluate(() => { __qa.reset(5, 'late', { noTips: true }); const s = __qa.st; s.tools.tongs = 2; s.tools.respin = 2; s.warmer = 1; s.board[3] = 'eggbokki'; s.board[11] = 'eomuktang'; s.stool = 1;
       const R = __qa.sim.CFG.rec, menu = Object.keys(__qa.sim.CFG.eve[s.eve].menu); while (s.seats.length < 5) s.seats.push(null);
       s.seats = s.seats.map((c, i) => c || { id: 800 + i, look: i, order: menu[i % menu.length], pat: 2, max: 4 }); __qa.sync(); });
     await settle();
@@ -50,6 +50,8 @@ const inside = (a, W, H, m = 0) => a.x >= -m && a.y >= -m && a.x + a.w <= W + m 
     out(u.cards.every((a, i) => u.cards.every((b, j) => i >= j || !ov(a, b))) && u.cards.every(c => !ov(c, u.skip)), `${tag} cards do not overlap`);
     const bubP = u.seats.filter(Boolean).map(s => ({ x: s.bx - 34, y: s.by, w: 68, h: 40 }));
     out(bubP.every(b => !ov(b, u.sheetRect)), `${tag} customers' orders stay visible above the sheet`);
+    const bk = await page.evaluate(() => { const b = document.getElementById('bBook3').getBoundingClientRect(), e = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return { ok: !!e && document.getElementById('bBook3').contains(e), h: b.height }; });
+    out(bk.ok && bk.h >= 40, `${tag} recipe book reachable while the pick sheet is open`);
     await snap('pick');
     // ---- modals: result, shop, end, book, basket ----
     for (const [pre, name] of [['result', 'result'], ['shop', 'shop'], ['end', 'end']]) {
@@ -59,6 +61,8 @@ const inside = (a, W, H, m = 0) => a.x >= -m && a.y >= -m && a.x + a.w <= W + m 
       if (name === 'shop') {   // the card scrolls; every good and clean-up button can be scrolled into view and is not covered by the start button
         const reach = await page.evaluate(() => [...document.querySelectorAll('#modal [data-buy],#modal [data-trim]')].map(b => { b.scrollIntoView({ block: 'nearest' }); const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { h: r.height, ok: !!e && b.contains(e) || e === b }; }));
         out(reach.length > 0 && reach.every(x => x.ok && x.h >= 36), `${tag} shop goods and clean-up buttons reachable by scrolling, not covered`, reach.map(x => (x.ok ? '' : 'X') + Math.round(x.h)).join(' '));
+        const cue = await page.evaluate(() => { const b = document.getElementById('mbody'); b.scrollTop = 0; b.dispatchEvent(new Event('scroll')); return { over: b.scrollHeight > b.clientHeight + 12, on: document.getElementById('mcue').classList.contains('on') }; });
+        out(!cue.over || cue.on, `${tag} shop: when the card scrolls, a "more below" cue shows`, JSON.stringify(cue));
         const rows = await page.evaluate(() => [...document.querySelectorAll('#modal .row')].map(r => r.getBoundingClientRect().height));
         out(rows.every(h => h <= 60), `${tag} menu rows on one line`, rows.map(Math.round).join(' '));
       }
