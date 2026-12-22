@@ -769,7 +769,7 @@ function makeCrashFX(THREE,scene){
 </script>
 <script type="module">
 const el=id=>document.getElementById(id);
-function fail(){el('loading').hidden=false;el('loading').innerHTML='<div>3D 화면을 열 수 없어요.<br>인터넷 연결과 브라우저의 WebGL 설정을 확인하세요.<br><br><button onclick="location.reload()">다시 시도</button></div>'}
+function fail(){const overlay=el('loading');document.body.append(overlay);overlay.style.cssText='position:fixed;padding:24px;line-height:1.7;background:#0b1020';overlay.hidden=false;el('loading').innerHTML='<div>3D 화면을 열 수 없어요.<br>인터넷 연결과 브라우저의 WebGL 설정을 확인하세요.<br><br><button onclick="location.reload()">다시 시도</button><br><a style="color:#58edff" href="../qa/evidence.html">주행 화면 보기</a></div>'}
 const timer=setTimeout(fail,18000)
 try{
  const T=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js');
