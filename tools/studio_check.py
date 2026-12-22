@@ -57,7 +57,7 @@ if len(sys.argv) > 1:
     else:
         root = Path("games") / key
         for name in ("design.md", "src/README.md", "art/STYLE.md", "art/ASSETS.md",
-                     "qa/tests.md", "qa/bugs.md"):
+                     "qa/tests.md", "qa/bugs.md", "qa/ux.md"):
             read(root / name)
         if not any(p.is_file() for p in (root / "ui").rglob("*")):
             errors.append(f"UI 자료 누락: {root}/ui/")
