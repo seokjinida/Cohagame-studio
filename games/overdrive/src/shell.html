@@ -1,0 +1,78 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>오버드라이브 · 코하 게임 스튜디오</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+:root{--orange:#ff5b1e;--blue:#58edff;--dark:#0b1020}
+body{background:#080a12;margin:0;color:white;font:750 16px system-ui,sans-serif;letter-spacing:-.6px;overflow:hidden;-webkit-text-size-adjust:100%}
+#view{position:fixed;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow:hidden;contain:strict}
+main{width:390px;height:780px;overflow:hidden;transform-origin:0 0;position:absolute;visibility:hidden;background:linear-gradient(#502959,#ffc772 42%,#171527 55%)}
+[hidden]{display:none!important}
+.screen,canvas,.fill{position:absolute;inset:0;width:100%;height:100%}
+button{border:none;border-radius:10px;background:#ffffff16;color:white;min-height:46px;padding:0 16px;font:inherit;letter-spacing:inherit;cursor:pointer}
+button:active{filter:brightness(1.3);scale:.97}
+button:disabled{opacity:.33}
+.cta{position:relative;background:linear-gradient(102deg,#ff7829,#f9470e);border:1px solid #ffae66;box-shadow:0 5px #a32c11,0 9px 30px #0005;display:flex;align-items:center;justify-content:space-between;padding:0 22px;height:64px;font-weight:950;font-size:21px;flex:1;white-space:nowrap}
+.cta:after{content:'❯❯';letter-spacing:-3px;font-size:22px;transform:skew(-9deg)}
+.row{display:flex;align-items:center;gap:10px}
+#home{background:linear-gradient(#0b0c21ce,transparent 36%,transparent 65%,#090c19f7 92%);text-align:center}
+.brand{position:absolute;top:7%;width:100%;filter:drop-shadow(0 5px 0 #401c34);transform:rotate(-5deg) skew(-12deg)}
+h1{font:1000 54px/.99 system-ui;letter-spacing:-4px;margin:7px 0 12px;-webkit-text-stroke:1.5px white}
+.brand b{display:block;font:1000 15px/1.2 Arial,sans-serif;letter-spacing:5px;color:#ffbf77}
+.stripe{height:6px;width:80%;margin:auto;background:linear-gradient(90deg,transparent,#ff6421 30% 74%,transparent 74% 76%,#ff6421 76% 82%,transparent 82% 84%,#ff6421 84% 87%,transparent 87% 89%,#ff6421 89% 91%,transparent 91%)}
+.bottom{position:absolute;bottom:4%;left:21px;right:21px}
+#mapBtn{height:64px;background:#25293c;border:1px solid #ffffff30}
+#home p{font-size:17px;line-height:1.5;margin:0 0 16px;text-shadow:0 2px 4px #050515}
+.orange{color:#ff9960}
+#chip{position:absolute;left:22px;bottom:25%;font-style:italic;text-align:left;text-shadow:0 2px 5px black}
+.label{font:bold 12px/1.35 monospace;letter-spacing:1.9px;color:#ffb36d}
+#chip strong{display:block;font-size:23px}
+#hud{background:linear-gradient(#0a0c1de8,transparent 24%,transparent 75%,#080c19ea);pointer-events:none;text-shadow:0 2px 5px #0009}
+#hud button{pointer-events:auto}
+.top{position:absolute;left:18px;right:18px;top:17px}
+.between{justify-content:space-between}
+#pause{width:46px;padding:0;background:#0e1127b8;font-size:20px}
+#track{height:6px;overflow:hidden;background:#ffffff40;border-radius:5px;margin:10px 0 8px}
+#track i,#gauge i,#clock{display:block;height:100%;background:var(--orange)}
+#hp{font-size:18px;letter-spacing:2px;color:#ff8050}
+#stage{font-size:17px}
+#count{font:bold italic 30px Arial}
+#count small{font:800 16px system-ui;color:#ffdbb6}
+#dist{font:italic bold 15px Arial}
+#combo{position:absolute;top:19%;width:100%;text-align:center;transform:skew(-10deg);font:1000 16px Arial;letter-spacing:1px;filter:drop-shadow(0 2px 2px #161a3288)}
+#combo strong{font:1000 44px Arial;letter-spacing:-2px;color:#fff}
+#clock{width:100px;height:4px;margin:auto;transform-origin:left;background:#ffe46b}
+#msg{position:absolute;width:100%;bottom:17%;text-align:center;font-weight:950;font-size:18px;text-shadow:0 2px 6px #000,0 0 12px #000}
+#msg span{padding:7px 15px;background:#080e25bc;border-radius:9px}
+#gauge{background:#293044;border:2px solid #747a8c;height:17px;transform:skew(-14deg);margin-top:8px;position:relative}
+#gauge i{background:linear-gradient(90deg,#259dff,#6af6ff)}
+#gauge:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 9.3%,#0a1028aa 9.3% 10%)}
+#boost{font:900 italic 18px Arial;color:var(--blue)}
+#speed{font:bold italic 23px Arial}
+#panel,#map,#loading{background:#070b1dcc;display:grid;place-items:center}
+.box{width:350px;border-top:4px solid var(--orange);padding:26px 20px;background:linear-gradient(145deg,#242840,#101525);border-radius:14px;text-align:center;box-shadow:0 12px 38px #0006}
+h2{font-size:32px;line-height:1.2;letter-spacing:-1.3px;margin:11px 0}
+.box p{font-size:16px;white-space:pre-line;color:#d7ddee;line-height:1.6}
+#stars{font-size:37px;color:#ffc458;letter-spacing:5px}
+#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:20px 0}
+#grid button{height:76px;font:900 21px Arial}
+#grid small{display:block;color:#ffc66e;margin-top:6px;font-size:14px}
+#homeBtn,#retry{height:64px}
+#sound{position:absolute;right:16px;top:12px;width:46px;padding:0;background:#070b1d66}
+#options{margin-top:15px}
+#loading{z-index:10;text-align:center}
+#flash{pointer-events:none}
+</style>
+<body><div id="view"><main id="game">
+<canvas id="road" aria-label="도로 위에서 좌우로 드래그해 운전"></canvas>
+<canvas id="flash"></canvas>
+<section class="screen" id="home"><div class="brand"><b>OVERDRIVE</b><h1>오버드라이브</h1><div class="stripe"></div></div>
+<button id="sound" aria-label="효과음">♫</button>
+<div id="chip"><div class="label" id="site"></div><strong id="place"></strong></div>
+<div class="bottom"><p>앞차는 <b class="orange">박살!</b> 트럭은 피하세요.<br>부스터가 켜지면 트럭도 부술 수 있어요.</p><div class="row"><button id="start" class="cta">질주 시작</button><button id="mapBtn">구간 선택</button></div></div></section>
+<section class="screen" id="hud" hidden><div class="top"><div class="row between"><div><div id="stage"></div><span id="count"></span></div><button id="pause" aria-label="일시 정지">Ⅱ</button></div>
+<div id="track"><i></i></div><div class="row between"><span id="hp"></span><span id="dist"></span></div></div>
+<div id="combo" hidden><strong></strong> COMBO<div style="width:100px;margin:auto"><i id="clock"></i></div></div>
+<div id="msg"></div><div class="bottom"><div class="row between"><div id="boost"></div><div id="speed"></div></div><div id="gauge"><i></i></div></div></section>
+<section id="panel" class="screen" hidden><div class="box"><div class="label" id="sub"></div><h2 id="headline"></h2><div id="stars"></div><p id="info"></p><div class="row"><button id="retry">재시도</button><button class="cta" id="next">다음 구간</button></div><button id="options">차고로</button></div></section>
+<section id="map" class="screen" hidden><div class="box"><div class="label">ROUTE SELECT</div><h2>구간 선택</h2><div id="grid"></div><button id="back">돌아가기</button></div></section>
+<div class="screen" id="loading"><div>도로를 준비하고 있어요…</div></div>
+</main></div>
