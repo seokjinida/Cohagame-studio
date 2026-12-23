@@ -119,13 +119,6 @@ function runHuman(seed, opt) {
     } else if (ph === 'shop') {
       t += rr(6, 11);   // reads tomorrow's menu (new dishes with their recipes) and the goods
       if (C.eve[st.eve + 1] && C.eve[st.eve + 1].rec.length && R() < 0.45) t += rr(4, 8);   // checks the recipe book
-      for (let k = 0; k < 2; k++) {   // basket clean-up: drops an ingredient tomorrow's menu does not use (it reads the menu preview)
-        if (R() > 0.75 || !(st.trims > 0) || pickKind === 'skip') break;
-        const need = needed(st), ks = st.ings.filter(x => st.pool[x] > 0), un = ks.filter(x => !need[x]);
-        const un2 = un.filter(x => st.pool[x] > 1), un3 = un2.length ? un2 : un; const k2 = un3.length && R() < 0.8 ? un3.sort((a, b) => st.pool[b] - st.pool[a])[0] : ks[Math.floor(R() * ks.length)];
-        if (pickKind === 'smart') { const a = bot.trim(st); if (a) S.trim(st, a); } else if (pickKind === 'random') { if (R() < 0.5) S.trim(st, ks[Math.floor(R() * ks.length)]); } else S.trim(st, k2);
-        dec.shop++; t += rr(1, 2) + handle();
-      }
       for (let k = 0; k < 2; k++) {
         const aff = st.shopOffers.map((o, i) => i).filter(i => !st.bought[i] && st.coins >= st.shopOffers[i].cost);
         if (!aff.length || R() > 0.6 || pickKind === 'skip') break;
