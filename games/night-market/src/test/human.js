@@ -4,6 +4,7 @@
 //  - Title 6 s. First evening card (only the goal) 3–6 s. Reads the first-evening tips 1–2 s (spins 1–2) and the tip that names
 //    each later evening's new rule 1.5–3 s. Between evenings the market card shows tomorrow (new rule, menu): reads it 6–11 s,
 //    opens the recipe book when new dishes come (45%) for 4–8 s; now and then (6% of picks) checks the book again 3–5 s.
+//  - When the goal is met with spins left, a card offers to close early: reads it 1.5–3 s, closes with probability 0.5 (closeP).
 //  - Spin: reaction 0.6–1.4 s before the tap, then the reels play out (CFG.anim, the same timings as the screen).
 //  - The first spin of the run only cooks. After every later spin (the free swap): looks at the board and the dotted preview
 //    1.0–2.2 s. On the second spin the tip and two pulsing cells show the swap: reads 1.5–3 s and does it. Otherwise notices the
@@ -17,7 +18,8 @@
 //    card. 5% of the time it skips.
 //  - Result card 3–5 s. Shop (before evenings 5 and 6): two free basket clean-ups (75% each, an ingredient tomorrow's menu does not use 80%), buys an
 //    affordable item with 60% (at most 2).
-// Policies for comparisons: opt.pick 'random' (random card), opt.swap 'random' (a random neighbouring swap every spin),
+// Policies for comparisons: opt.pick 'random' (random card), 'skip' (skips every card, no shop), opt.swap 'random' (a random
+// neighbouring swap every spin), 'none' (never swaps: spin and cook only),
 // 'smart' (the game's smart bot). Everything else (timing, shop habits) stays the novice's.
 // Strict meaningful steps (gaps.js): serve (customers served, once per cook), recipe (a recipe first made), type (a new
 // ingredient or tool type acquired; the 4 starting ingredients do not count), clear (an evening cleared), tier (a new tier).
@@ -37,7 +39,7 @@ function runHuman(seed, opt) {
   const st = S.create(seed); if (opt.noFail) st.noFail = true; const R = S.rng(seed * 7919 + 5), rr = (a, b) => a + R() * (b - a), bot = S.makeBot('smart', seed);
   const pickKind = opt.pick || process.env.PICK || 'novice', swapKind = opt.swap || process.env.SWAP || 'novice', rbot = S.makeBot('random', seed);
   const dec = { look: 0, swap: 0, changed: 0, respin: 0, pick: 0, shop: 0 };
-  let t = 6, picks = 0, firstServe = null, firstCook = null, rep = 0, at5 = null;
+  let closed = -1, t = 6, picks = 0, firstServe = null, firstCook = null, rep = 0, at5 = null;
   const log = [], marks = [];
   const mark = (what) => { marks.push(t); log.push(Math.round(t) + ' ' + what); };
   const handle = () => {
@@ -62,6 +64,10 @@ function runHuman(seed, opt) {
       t += rr(3, 6);   // the first evening's card: only the goal (later evenings start from the market card, which shows tomorrow)
       S.begin(st); t += handle();
     } else if (ph === 'ready') {
+      if (S.canClose(st) && closed !== st.eve) {   // the goal is met: a card offers to close early
+        closed = st.eve; t += rr(1.5, 3);
+        if (R() < (opt.closeP != null ? opt.closeP : pickKind === 'novice' ? 0.5 : 0)) { S.close(st); t += handle(); continue; }
+      }
       if (S.eveSpin(st) === 0 && st.eve > 0) t += rr(1.5, 3);   // reads the tip that names tonight's new rule
       if (st.eve === 0 && S.eveSpin(st) < 2) t += rr(1, 2);   // reads the first-evening tip
       t += rr(0.6, 1.4); S.spin(st); t += handle();
@@ -71,7 +77,8 @@ function runHuman(seed, opt) {
       t += rr(1.0, 2.2) + (tut ? rr(1.5, 3) : 0); dec.look++;
       for (let k = 0; k < 4; k++) {
         let a = null;
-        if (swapKind === 'random') { if (st.swaps > 0) a = rbot.tool(st); }
+        if (swapKind === 'none') a = null;
+        else if (swapKind === 'random') { if (st.swaps > 0) a = rbot.tool(st); }
         else if (swapKind === 'smart') a = bot.tool(st);
         else { a = bot.tool(st); if (a && a.t === 'swap' && !(st.swaps > 0) && R() > 0.6) a = null; }   // spends tongs less readily than the free swap
         if (!a) break;
@@ -88,7 +95,8 @@ function runHuman(seed, opt) {
       if (R() < 0.06) t += rr(3, 5);
       const q = Math.min(opt.qMax || 0.85, (opt.q0 || 0.65) + 0.05 * st.eve);
       let ch = null;
-      if (pickKind === 'smart') { ch = bot.pick(st); }
+      if (pickKind === 'skip') ch = null;
+      else if (pickKind === 'smart') { ch = bot.pick(st); }
       else if (pickKind === 'random') ch = [Math.floor(R() * st.offers.length), null];
       else if (R() < 0.05) ch = null;
       else if (R() < q) {   // a card for what the customers on screen want (or tonight's menu)
@@ -112,7 +120,7 @@ function runHuman(seed, opt) {
       t += rr(6, 11);   // reads tomorrow's menu (new dishes with their recipes) and the goods
       if (C.eve[st.eve + 1] && C.eve[st.eve + 1].rec.length && R() < 0.45) t += rr(4, 8);   // checks the recipe book
       for (let k = 0; k < 2; k++) {   // basket clean-up: drops an ingredient tomorrow's menu does not use (it reads the menu preview)
-        if (R() > 0.75 || !(st.trims > 0)) break;
+        if (R() > 0.75 || !(st.trims > 0) || pickKind === 'skip') break;
         const need = needed(st), ks = st.ings.filter(x => st.pool[x] > 0), un = ks.filter(x => !need[x]);
         const un2 = un.filter(x => st.pool[x] > 1), un3 = un2.length ? un2 : un; const k2 = un3.length && R() < 0.8 ? un3.sort((a, b) => st.pool[b] - st.pool[a])[0] : ks[Math.floor(R() * ks.length)];
         if (pickKind === 'smart') { const a = bot.trim(st); if (a) S.trim(st, a); } else if (pickKind === 'random') { if (R() < 0.5) S.trim(st, ks[Math.floor(R() * ks.length)]); } else S.trim(st, k2);
@@ -120,13 +128,14 @@ function runHuman(seed, opt) {
       }
       for (let k = 0; k < 2; k++) {
         const aff = st.shopOffers.map((o, i) => i).filter(i => !st.bought[i] && st.coins >= st.shopOffers[i].cost);
-        if (!aff.length || R() > 0.6) break;
+        if (!aff.length || R() > 0.6 || pickKind === 'skip') break;
         const i = aff[Math.floor(R() * aff.length)], o = st.shopOffers[i]; let arg = null;
         if (o.id === 'remove') { const need = needed(st), ks = st.ings.filter(k => st.pool[k] > 0 && !need[k]); arg = ks.length ? ks[Math.floor(R() * ks.length)] : st.ings[0]; }
         S.buy(st, i, arg); dec.shop++; t += rr(1, 2) + handle();
       }
       S.leaveShop(st); t += handle();
     } else break;
+    if (opt.untilEve != null && st.eve > opt.untilEve) break;   // tuning: stop after this evening
     if (t >= 300 && !at5) at5 = { eve: st.eve, rep, served: st.log.servedN, left: st.log.leftN, cleared: st.log.eve.filter(e => e.pass).length };
   }
   const won = st.phase === 'won';

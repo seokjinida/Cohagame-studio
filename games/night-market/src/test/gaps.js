@@ -31,7 +31,7 @@ if (!process.env.NO_BOTS) {
   const seeds = all.map(r => r.seed);
   const pass = rows => C.eve.map((_, i) => { const r = rows.filter(x => x.eveLog.some(e => e.eve === i)); return r.length ? `${r.filter(x => x.eveLog.find(e => e.eve === i).pass).length}/${r.length}` : '-'; }).join(' ');
   const t4 = rows => { const r6 = rows.filter(r => r.eveLog.length >= 6); return `${r6.filter(r => r.made.pocha).length}/${r6.length}`; };
-  const pol = { 'novice': all, 'random picks': seeds.map(s => runHuman(s, { pick: 'random' })), 'random swaps': seeds.map(s => runHuman(s, { swap: 'random' })), 'smart picks+swaps': seeds.map(s => runHuman(s, { pick: 'smart', swap: 'smart' })) };
+  const pol = { 'novice': all, 'spin+cook only': seeds.map(s => runHuman(s, { pick: 'skip', swap: 'none' })), 'random picks': seeds.map(s => runHuman(s, { pick: 'random' })), 'random swaps': seeds.map(s => runHuman(s, { swap: 'random' })), 'smart picks+swaps': seeds.map(s => runHuman(s, { pick: 'smart', swap: 'smart' })) };
   console.log(`policy (same human timing, ${seeds.length} seeds) | won | evening pass (reached) | tier-4 made (runs reaching evening 6) | ♥ at 5 min`);
   for (const k in pol) console.log(`  ${k.padEnd(18)} | ${pol[k].filter(r => r.won).length} | ${pass(pol[k])} | ${t4(pol[k])} | ${med(pol[k].map(r => r.at5.rep))}`);
   const sm = seeds.filter(s => S.runBot('smart', s).phase === 'won').length, rd = seeds.filter(s => S.runBot('random', s).phase === 'won').length;

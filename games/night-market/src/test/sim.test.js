@@ -45,12 +45,12 @@ check('M0', 'GameMeta 블록이 _common/meta.js와 바이트 단위로 같음', 
   const sv = evs(st, 'serve'); const noOrder = S.plan(board(cells), un, {}).steps.map(s => s.r).join();
   check('R3', '손님이 주문한 요리는 다음 단계로 넘기지 않는다 (떡볶이 주문 → 떡볶이로 내줌)', sv.length === 1 && sv[0].r === 'tteokbokki' && noOrder === 'tteokbokki,eggbokki', `주문 없을 때 ${noOrder}`);
 }
-{ // R4 serve: ordered dish → reputation h and coins p; leftovers tonight's menu uses stay warm on the griddle (cap 2), others sell for half, raw ingredients clear
-  const st = stall(1, ['tteokbar', null, null], { [at(0, 0)]: 'tteok', [at(1, 0)]: 'kkochi', [at(0, 3)]: 'banjuk', [at(1, 3)]: 'pat', [at(3, 3)]: 'tteok', [at(4, 3)]: 'kkochi', [at(2, 1)]: 'egg' });
+{ // R4 serve: ordered dish → reputation h and coins p; only tonight's dishes (the recipe strip) cook; leftovers stay warm on the griddle up to 2, the rest are sold for half; raw ingredients clear
+  const st = stall(1, ['tteokbar', null, null], { [at(0, 0)]: 'tteok', [at(1, 0)]: 'kkochi', [at(0, 3)]: 'banjuk', [at(1, 3)]: 'pat', [at(3, 3)]: 'tteok', [at(4, 3)]: 'kkochi', [at(3, 0)]: 'eomuk', [at(4, 0)]: 'kkochi', [at(0, 2)]: 'tteok', [at(1, 2)]: 'kkochi', [at(2, 1)]: 'egg' });
   const h0 = st.heart, c0 = st.coins; S.cook(st);
-  const sv = evs(st, 'serve'), kp = evs(st, 'keep'), sl = evs(st, 'sell'), left = st.board.filter(Boolean);
-  check('R4', '주문한 요리를 내면 ♥와 동전, 남은 요리는 오늘 메뉴에 쓰이면 철판에 남고(2개까지), 아니면 반값, 재료는 치움', sv.length === 1 && sv[0].r === 'tteokbar' && st.heart - h0 === R.tteokbar.h && kp.length === 1 && kp[0].r === 'tteokbar' && sl.length === 1 && sl[0].r === 'bungeo' && left.join() === 'tteokbar' && st.coins - c0 === R.tteokbar.p + Math.ceil(R.bungeo.p / 2) && kp[0].novel && sl[0].novel,
-    `serve ${sv.map(e => e.r)}, keep ${kp.map(e => e.r)}, sell ${sl.map(e => e.r)}, left ${left}`);
+  const sv = evs(st, 'serve'), kp = evs(st, 'keep'), sl = evs(st, 'sell'), left = st.board.filter(Boolean), cooked = evs(st, 'cook').map(e => e.r);
+  check('R4', '오늘 메뉴(위 메뉴판)의 요리만 된다. 주문한 요리를 내면 ♥와 엽전, 남은 요리는 2개까지 철판에 남고 넘치면 반값에 팔림(보이는 이유와 함께), 재료는 치움', sv.length === 1 && sv[0].r === 'tteokbar' && st.heart - h0 === R.tteokbar.h && !cooked.includes('bungeo') && kp.length === 2 && sl.length === 1 && sl[0].why === 'cap' && sl[0].novel && left.length === 2 && st.coins - c0 === R.tteokbar.p + Math.ceil(R[sl[0].r].p / 2) && kp[0].novel,
+    `cooked ${cooked}, serve ${sv.map(e => e.r)}, keep ${kp.map(e => e.r)}, sell ${sl.map(e => e.r + '/' + e.why)}, left ${left}`);
   // a kept dish does not spin: it stays on its cell and serves the next customer who orders it
   const cell = st.board.indexOf('tteokbar'); st.seats = [{ id: 1, look: 0, order: 'tteokbar', pat: 3, max: 3 }, null, null]; st.phase = 'ready'; st.events.length = 0;
   S.spin(st); const stay = st.board[cell] === 'tteokbar' && st.events.find(e => e.type === 'spin').keep.includes(cell); S.cook(st);
@@ -118,11 +118,22 @@ check('M0', 'GameMeta 블록이 _common/meta.js와 바이트 단위로 같음', 
   const ck = evs(st, 'cook').map(e => e.r).join(), sv = evs(st, 'serve');
   check('R16', '4단계: 철판에 남긴 계란 떡볶이 옆에서 어묵탕이 되면 포차 한상, 단골에게 ♥5', ck === 'eomuktang,pocha' && sv.length === 1 && sv[0].r === 'pocha' && sv[0].h === R.pocha.h, `${ck}; ${sv.map(e => e.r)}`);
 }
+{ // R18 the goal met with spins left: the player may close early; the evening ends as passed, the waiting guests leave without a loss
+  const st = stall(1, ['tteokbar', 'eomukbar', null], {}); st.phase = 'ready'; st.events.length = 0;
+  const before = S.canClose(st); st.heart = C.eve[1].target; const can = S.canClose(st), lamps = st.lamps, left = st.spinsLeft, ok = S.close(st);
+  check('R18', '목표를 채우면 남은 판을 두고 일찍 마칠 수 있다 (통과, 기다리던 손님은 감점 없이 감)', !before && can && ok && st.phase === 'result' && st.result.pass && st.result.closed === left && st.lamps === lamps && st.heart === C.eve[1].target && !evs(st, 'leave').length, `closed ${st.result.closed}`);
+}
+{ // R19 cards and goods serve tonight: set cards and 센 불 only for dishes that cook tonight (the recipe strip)
+  let bad = 0, n = 0;
+  for (let seed = 1; seed <= 40; seed++) for (const e of [1, 2, 3, 4, 5]) { const st = stall(e, null, null, seed); st.phase = 'ready'; st.events.length = 0; S.spin(st, { auto: true }); const ck = S.cookable(st), menu = C.eve[e].menu;
+    for (const o of st.offers) { n++; if (o.k === 'set' && !ck.includes(o.r)) bad++; if (o.id === 'fire' && !menu[o.r]) bad++; } }
+  check('R19', '세트 카드와 센 불은 오늘 되는 요리(위 메뉴판)만 나온다', bad === 0 && n > 100, `${bad} of ${n} cards off tonight's menu`);
+}
 // ---------------- between evenings ----------------
 { // R12 between evenings: the night halves every ingredient (rounded up), tomorrow's ingredients and recipes come in; the shop (goods for coins, two free clean-ups) opens before evening 5
   const st = S.create(6); S.begin(st); st.pool.eomuk = 7; st.pool.pat = 4;
   st.phase = 'result'; st.result = { out: false, last: false, pass: true }; S.next(st);
-  const halved = st.pool.eomuk === 4 && st.pool.pat === 2, stocked = st.pool.tteok === 4 && st.unlocked.includes('tteokbokki') && evs(st, 'stock').some(e => e.ing.includes('tteok')) && evs(st, 'tier').some(e => e.tier === 2);
+  const halved = st.pool.eomuk === 4 && st.pool.pat === 2, stocked = st.pool.tteok === C.eve[1].add.tteok && st.unlocked.includes('tteokbokki') && evs(st, 'stock').some(e => e.ing.includes('tteok')) && evs(st, 'tier').some(e => e.tier === 2);
   const noShop = st.shopOffers.length === 0 && !S.trim(st, 'tteok'); const left = S.leaveShop(st) && st.phase === 'ready' && st.eve === 1;
   const s4 = stall(3, [], {}); s4.phase = 'result'; s4.result = { out: false, last: false, pass: true }; S.next(s4);
   const big = s4.ings.slice().sort((x, y) => s4.pool[y] - s4.pool[x]); const t1 = S.trim(s4, big[0]), t2 = S.trim(s4, big[1]), t3 = S.trim(s4, big[2]);
@@ -163,7 +174,7 @@ const hs = seeds.map(s => runHuman(s)), hr = seeds.map(s => runHuman(s, { pick: 
 }
 { // P3 novice can lose, wins about half to three quarters; losses have a reason (the evening and what was missing)
   const w = hs.filter(r => r.won).length / hs.length, reasons = hs.filter(r => !r.won).every(r => r.fail && r.fail.heart < r.fail.target);
-  check('P3', '초보 승률 50–75%, 진 판은 모두 목표 ♥ 부족(어느 저녁, 몇 ♥ 모자람)으로 설명됨', w >= 0.5 && w <= 0.75 && reasons, `novice win ${(w * 100).toFixed(0)}%`);
+  check('P3', '초보 승률 60–75%, 진 판은 모두 목표 ♥ 부족(어느 저녁, 몇 ♥ 모자람)으로 설명됨', w >= 0.6 && w <= 0.75 && reasons, `novice win ${(w * 100).toFixed(0)}%`);
 }
 const passBy = rows => C.eve.map((_, i) => { const r = rows.filter(x => x.eveLog.some(e => e.eve === i)); return r.length ? r.filter(x => x.eveLog.find(e => e.eve === i).pass).length / r.length : 0; });
 { // P4 random picks lose more, and are behind in the first five minutes and in every evening after the first
@@ -179,6 +190,11 @@ const passBy = rows => C.eve.map((_, i) => { const r = rows.filter(x => x.eveLog
 { // P6 the top tier is reached: most novice runs that reach the last evening make 포차 한상
   const r6 = hs.filter(r => r.eveLog.length >= 6), p4 = r6.filter(r => r.made.pocha).length;
   check('P6', '마지막 밤까지 간 초보 판의 절반 넘게 4단계 포차 한상을 만든다', p4 > r6.length * 0.5, `${p4}/${r6.length}`);
+}
+{ // P7 the first evenings teach: spinning and cooking only (no swap, every pick skipped) usually fails evening 2, the novice usually passes it
+  const hc = seeds.map(s => runHuman(s, { pick: 'skip', swap: 'none', untilEve: 1, noFail: true })), e2 = rows => rows.filter(r => (r.eveLog.find(e => e.eve === 1) || {}).pass).length / rows.length;
+  const pc = e2(hc), pn = e2(hs);
+  check('P7', '돌리기·요리만 하는 플레이(바꾸기 없음, 고르기 모두 넘김)는 둘째 밤을 대개 못 넘기고, 초보는 대개 넘긴다', pc < 0.5 && pn >= 0.82 && pn <= 0.92, `evening 2 pass: careless ${Math.round(pc * 100)}%, novice ${Math.round(pn * 100)}%`);
 }
 if (jsonOut) fs.writeFileSync(jsonOut, JSON.stringify(results, null, 1));
 console.log(fails ? `${fails} FAILED` : 'ALL PASS'); process.exit(fails ? 1 : 0);

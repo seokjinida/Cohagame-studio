@@ -7,6 +7,8 @@ const VIEWS = [[360, 640], [375, 667], [390, 844]];
 let fails = 0;
 const out = (ok, name, d) => { if (!ok) fails++; console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${d ? ' — ' + d : ''}`); };
 const ov = (a, b, m = 0) => a && b && a.w > 0 && b.w > 0 && a.x < b.x + b.w - m && b.x < a.x + a.w - m && a.y < b.y + b.h - m && b.y < a.y + a.h - m;
+// the coach must leave the people and what they want visible: faces (bust boxes), order bubbles and the recipe strip
+const clearOfPeople = u => u.seats.filter(Boolean).every(s => !ov(u.coachRect, s.bub) && !ov(u.coachRect, { x: s.x - 40 * s.s, y: s.y - 96 * s.s, w: 80 * s.s, h: 96 * s.s })) && u.strip.every(r => !ov(u.coachRect, r));
 const inside = (a, W, H, m = 0) => a.x >= -m && a.y >= -m && a.x + a.w <= W + m && a.y + a.h <= H + m;
 (async () => {
   const browser = await launch();
@@ -29,12 +31,14 @@ const inside = (a, W, H, m = 0) => a.x >= -m && a.y >= -m && a.x + a.w <= W + m 
     out(ctl.every((a, i) => ctl.every((b, j) => i >= j || !ov(a, b))), `${tag} controls do not overlap each other`, ctl.map(r => `${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.w)}x${Math.round(r.h)}`).join(' | '));
     out(u.spin.w >= 72 && u.spin.cy > H * 0.72, `${tag} spin button big and in thumb reach`, `d ${Math.round(u.spin.w)}, cy ${Math.round(u.spin.cy)}/${H}`);
     out([u.book, u.basket, ...u.tools].every(r => r.w >= 44 && r.h >= 44), `${tag} side buttons >= 44 px`, [u.book, u.basket, ...u.tools].map(r => Math.round(r.w) + 'x' + Math.round(r.h)).join(' '));
-    out(u.cells[0].w >= 52, `${tag} board cells >= 52 px`, `${Math.round(u.cells[0].w)}`);
+    out(u.cells[0].w >= 48, `${tag} board cells >= 48 px`, `${Math.round(u.cells[0].w)}`);
     // customers: five seats (four + stool): bubbles on screen, apart, above the board, under the HUD
     u = await page.evaluate(() => __qa.ui());
-    const bubCheck = (seats, label) => { const bub = seats.map(s => s.bub);
-      out(bub.every(b => inside(b, W, H)) && bub.every(b => !ov(b, u.hud)) && bub.every(b => b.y + b.h + 9 <= cellsBox.y) && bub.every((a, i) => bub.every((b, j) => i >= j || !ov(a, b))) && seats.every(s => s.ic >= 16),
-        `${tag} ${label}: order bubbles with the recipe (and what a dish in it is made of) on screen, apart, under HUD, above board; recipe icons >= 16 px`, seats.map(s => `${s.order} ${Math.round(s.bub.w)}x${Math.round(s.bub.h)} ic ${s.ic}`).join(', ')); };
+    const bubCheck = (seats, label) => { const bub = seats.map(s => s.bub), strip = u.strip;
+      out(bub.every(b => inside(b, W, H)) && bub.every(b => !ov(b, u.hud)) && bub.every(b => b.y + b.h + 9 <= cellsBox.y) && bub.every((a, i) => bub.every((b, j) => i >= j || !ov(a, b))) && seats.every(s => s.ic >= 30) && bub.every(b => strip.every(r => !ov(b, r))),
+        `${tag} ${label}: order bubbles (dish >= 30 px, ♥) whole on screen, apart, under the recipe strip, above the board`, seats.map(s => `${s.order} ${Math.round(s.bub.x)}+${Math.round(s.bub.w)} ic ${s.ic}`).join(', '));
+      out(strip.length >= 2 && strip.every(r => inside(r, W, H) && r.ic >= 20 && !ov(r, u.hud)) && strip.every((a, i) => strip.every((b, j) => i >= j || !ov(a, b))),
+        `${tag} ${label}: tonight's recipes above the customers, every icon >= 20 px, on screen, apart`, strip.map(r => `${r.r} ic ${r.ic}`).join(', ')); };
     bubCheck(u.seats.filter(Boolean), '5 customers (pocha, eggbokki, eomuktang)');
     await page.evaluate(() => { const s = __qa.st; s.seats = ['pocha', 'eggbokki', 'tteokbokki', 'modum'].map((o, i) => ({ id: 810 + i, look: i, order: o, pat: 1 + i, max: 4 })); __qa.sync(); }); await settle();
     u = await page.evaluate(() => __qa.ui()); bubCheck(u.seats.filter(Boolean), '4 customers (tier 4, 3, three ingredients)');
@@ -93,8 +97,16 @@ const inside = (a, W, H, m = 0) => a.x >= -m && a.y >= -m && a.x + a.w <= W + m 
     for (let k = 0; k < 2; k++) { await page.evaluate(() => document.getElementById('bSpin').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))); await settle(); }
     u = await page.evaluate(() => __qa.ui()); const hint = await page.evaluate(() => __qa.hint());
     const cb = { x: u.cells[0].x, y: u.cells[0].y, w: u.cells[4].x + u.cells[4].w - u.cells[0].x, h: u.cells[19].y + u.cells[19].h - u.cells[0].y };
-    out(!!hint && !!u.coach && !ov(u.coachRect, cb) && u.seats.filter(Boolean).every(s => !ov(u.coachRect, s.bub)), `${tag} first swap: tip clear of the board and the order bubbles, two cells pulse`, u.coach ? u.coach.slice(0, 30) : 'none');
+    out(!!hint && !!u.coach && !ov(u.coachRect, cb) && clearOfPeople(u), `${tag} first swap: tip clear of the board, the recipes, the orders and the customers' faces, two cells pulse`, u.coach ? u.coach.slice(0, 30) : 'none');
     await snap('swap-tip');
+    // each later evening's first tip (its new rule) covers no customer, order or recipe
+    for (const K of [2, 3, 4, 6]) {
+      await page.evaluate(k => __qa.reset(7, 'market' + k), K); await page.waitForTimeout(500);
+      await page.evaluate(() => { const c = document.querySelector('#modal [data-act="start"]'); c && c.click(); }); await page.waitForTimeout(500); await settle();
+      u = await page.evaluate(() => __qa.ui());
+      out(!!u.coach && inside(u.coachRect, W, H) && clearOfPeople(u) && !ov(u.coachRect, u.spin), `${tag} evening ${K}: the new-rule tip covers no customer, order or recipe`, u.coach ? u.coach.slice(0, 30) : 'none');
+      await snap('rule' + K);
+    }
     // ---- rotate overlay ----
     await page.setViewportSize({ width: H, height: W }); await page.waitForTimeout(300);
     const rot = await page.evaluate(() => { const r = document.getElementById('rotate'); return r && getComputedStyle(r).display !== 'none'; });

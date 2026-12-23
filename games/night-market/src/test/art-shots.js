@@ -1,7 +1,8 @@
 // Art shots for games/night-market/art/shots/ (390x844, JPEG), the screens a first-time player meets, in order:
 //  title, first evening card, evening 1 spins 1-3 (the first cook and serve with captions, the first swap with its pulsing
 //  cells, the first pick), each later evening's market card (its one new rule) and its first moment, the shop, a result,
-//  the end, the 포차 한상 moment, and a sheet of every code-drawn sprite.
+//  the end, the 포차 한상 moment, a sheet of every code-drawn sprite, the goal card, leftovers being sold, and evenings 2-6
+//  with the most customers they can have, in the swap phase, at 390x844 and 360x640.
 // Usage: LIBS=/path/to/node_modules node test/art-shots.js [outDir]
 const fs = require('fs'), path = require('path');
 const H = require('./harness');
@@ -36,6 +37,27 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await sleep(700); await shot('21-pocha-before');
   await tap('#bSpin'); await sleep(1200); await shot('22-pocha-cook'); await sleep(1600); await shot('23-pocha-serve');
   await idle();
+  // the goal met with spins left, and leftovers sold (two stay warm, the rest leave the board)
+  await page.evaluate(() => { __qa.reset(5, 'tools', { noTips: true }); __qa.st.heart = __qa.sim.CFG.eve[__qa.st.eve].target; __qa.sync(); });
+  await tap('#bSpin'); await idle(); await tap('#bSpin'); await idle();
+  for (let i = 0; i < 80 && !(await page.evaluate(() => __qa.ui().sheet)); i++) await sleep(25); await sleep(300); await tap('#bSkip'); await sleep(700); await shot('25-goal-card');
+  await page.evaluate(() => { __qa.reset(5, 'tools', { noTips: true }); const s = __qa.st; s.seen = { keep: 1 }; s.phase = 'tool'; s.swaps = 0; s.tools.tongs = 0; s.tools.respin = 0;
+    s.board = new Array(20).fill(null); for (const [a, b] of [[0, 1], [3, 4], [10, 11], [13, 14]]) { s.board[a] = 'tteok'; s.board[b] = 'kkochi'; }
+    s.seats = [{ id: 801, look: 1, order: 'yangnyeom', pat: 3, max: 4 }, null, null, null]; __qa.sync(); });
+  await sleep(300); await tap('#bSpin');
+  for (let i = 0; i < 300 && !(await page.evaluate(() => __qa.pops().some(t => t.startsWith('팔았어요')))); i++) await sleep(20);
+  await sleep(120); await shot('26-leftover-sold'); await idle();
+  // every later evening with the most customers it can have (a stool from evening 5), in the swap phase, on the big and the small phone
+  for (const [W, Hh] of [[390, 844], [360, 640]]) {
+    await page.setViewportSize({ width: W, height: Hh }); await sleep(300);
+    for (const K of [2, 3, 4, 5, 6]) {
+      await page.evaluate(k => { __qa.reset(7, 'market' + k, { noTips: true }); if (k >= 5) __qa.st.stool = 1; }, K); await sleep(500);
+      await page.evaluate(() => document.querySelector('#modal [data-act="start"]').click()); await idle();
+      await page.evaluate(() => { const s = __qa.st; s.phase = 'ready'; __qa.sim.spin(s); s.events.length = 0; __qa.sync(); }); await sleep(1900);
+      await shot(`${27 + (W === 360 ? 5 : 0) + K - 2}-e${K}-full-${W}`);
+    }
+  }
+  await page.setViewportSize({ width: 390, height: 844 }); await sleep(200);
   // sprite sheet
   const spr = await page.evaluate(() => __qa.sprites());
   await page.setContent(`<body style="margin:0;background:#2a1a12;font:bold 13px sans-serif;color:#f6e2be;display:flex;flex-wrap:wrap;width:390px">${Object.entries(spr).map(([k, u]) => `<div style="width:97px;text-align:center;padding:4px 0"><img src="${u}" width="80" height="80"><div>${k}</div></div>`).join('')}</body>`);

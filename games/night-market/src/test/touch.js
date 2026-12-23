@@ -17,13 +17,14 @@ let fails = 0; const check = (ok, name, d) => { if (!ok) fails++; console.log(`$
   // the bot that decides, running on a copy of the live state inside the page
   const decide = (what) => page.evaluate(([w, seed]) => { const S = __qa.sim, bot = window.__bot || (window.__bot = S.makeBot('smart', seed)); const st = JSON.parse(JSON.stringify(__qa.st)); return bot[w](st); }, [what, SEED]);
   await page.evaluate(() => __qa.speed(4));
-  const t0 = Date.now(); let actions = 0, unsaved = 0, guard = 0, swaps = 0;
+  const t0 = Date.now(); let actions = 0, unsaved = 0, guard = 0, swaps = 0, closeN = 0;
   await tapEl('#bNew'); await sleep(200);
   await page.evaluate(seed => { /* fixed seed for a reproducible run: replace the random new run by the seeded one */ __qa.reset(seed); }, SEED); await sleep(200);
   await tapEl('#modal [data-act="open"]'); actions++;
   while (guard++ < 400) {
     await idle(); const s = await page.evaluate(() => __qa.state());
     if (s.phase === 'won' || s.phase === 'over') break;
+    if ((await page.evaluate(() => __qa.ui().modal)) === 'goal') { await tapEl(closeN++ % 2 ? '#modal [data-act="closeEve"]' : '#modal [data-act="more"]'); actions++; await idle(); if (!(await saved())) unsaved++; continue; }
     if (s.phase === 'ready') { await tapEl('#bSpin'); actions++; }
     else if (s.phase === 'tool') {
       const a = await decide('tool');
@@ -44,7 +45,7 @@ let fails = 0; const check = (ok, name, d) => { if (!ok) fails++; console.log(`$
     } else if (s.phase === 'shop') {
       const k = await decide('trim');
       if (k && s.pool[k] > 1 && (await page.evaluate(() => __qa.st.trims)) > 0) await tapEl(`#modal [data-trim="${k}"]`);
-      else { const b = await decide('shop'); if (b) await tapEl(`#modal [data-buy="${b[0]}"]`); else await tapEl('#modal [data-act="start"]'); if (b) { const still = await page.evaluate(i => !!__qa.st.bought[i], b[0]); if (!still) await tapEl('#modal [data-act="start"]'); } }
+      else { const b = await decide('shop'); if (b) { await tapEl(`#modal [data-buy="${b[0]}"]`); await tapEl(`#modal [data-buy="${b[0]}"]`); } else await tapEl('#modal [data-act="start"]'); if (b) { const still = await page.evaluate(i => !!__qa.st.bought[i], b[0]); if (!still) await tapEl('#modal [data-act="start"]'); } }
       actions++;
     } else if (s.phase === 'intro') { await tapEl('#modal [data-act="open"]'); actions++; }
     await idle();
