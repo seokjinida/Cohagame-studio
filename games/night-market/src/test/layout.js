@@ -9,6 +9,16 @@ const out = (ok, name, d) => { if (!ok) fails++; console.log(`${ok ? 'PASS' : 'F
 const ov = (a, b, m = 0) => a && b && a.w > 0 && b.w > 0 && a.x < b.x + b.w - m && b.x < a.x + a.w - m && a.y < b.y + b.h - m && b.y < a.y + a.h - m;
 // the coach must leave the people and what they want visible: faces (bust boxes), order bubbles and the recipe strip
 const clearOfPeople = u => u.seats.filter(Boolean).every(s => !ov(u.coachRect, s.bub) && !ov(u.coachRect, { x: s.x - 40 * s.s, y: s.y - 96 * s.s, w: 80 * s.s, h: 96 * s.s })) && u.strip.every(r => !ov(u.coachRect, r));
+// every coach tip: on screen, and clear of every control (cells, spin, book, basket, tool buttons), the HUD and the people; the button it
+// explains (target) is visible, uncovered and pulses
+const controls = u => [...u.cells, u.spin, u.book, u.basket, u.hud, ...u.tools];
+const coachOK = (u, W, H, target, cues) => {
+  if (!u.coach) return { ok: false, why: 'no tip' };
+  const hit = controls(u).filter(r => ov(u.coachRect, r, 0.5));
+  const t = target && u.tools.find(b => b.id === target) || (target === 'bSpin' ? u.spin : null);
+  const ok = inside(u.coachRect, W, H) && !hit.length && clearOfPeople(u) && (!target || (!!t && cues.includes(target === 'bSpin' ? 'bSpin' : target === 'respin' ? 'tRespin' : 'tTongs')));
+  return { ok, why: `"${u.coach.slice(0, 26)}" ${hit.length ? 'covers ' + hit.length + ' controls' : ''} cues ${cues}` };
+};
 const inside = (a, W, H, m = 0) => a.x >= -m && a.y >= -m && a.x + a.w <= W + m && a.y + a.h <= H + m;
 (async () => {
   const browser = await launch();
@@ -64,13 +74,13 @@ const inside = (a, W, H, m = 0) => a.x >= -m && a.y >= -m && a.x + a.w <= W + m 
     out(bk.ok && bk.h >= 40, `${tag} recipe book reachable while the pick sheet is open`);
     await snap('pick');
     // ---- modals: result, shop, end, book, basket ----
-    for (const [pre, name] of [['result', 'result'], ['shop', 'market'], ['market5', 'shop'], ['end', 'end']]) {
+    for (const [pre, name] of [['result', 'result'], ['shop', 'market'], ['market5', 'market5'], ['market6', 'shop'], ['end', 'end']]) {
       await page.evaluate(p => __qa.reset(9, p, { noTips: true }), pre); await settle();
       u = await page.evaluate(() => __qa.ui());
       out(u.modal && inside(u.mboxRect, W, H) && u.acts.length > 0 && u.acts.filter(a => a.act).every(a => inside(a, W, H) && a.h >= 40), `${tag} ${name} card fits, buttons on screen and >= 40 px`, `${Math.round(u.mboxRect.h)} px tall, ${u.acts.length} buttons`);
-      if (name === 'shop') {   // the card scrolls; every good and clean-up button can be scrolled into view and is not covered by the start button
-        const reach = await page.evaluate(() => [...document.querySelectorAll('#modal [data-buy],#modal [data-trim]')].map(b => { b.scrollIntoView({ block: 'nearest' }); const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { h: r.height, ok: !!e && b.contains(e) || e === b }; }));
-        out(reach.length > 0 && reach.every(x => x.ok && x.h >= 36), `${tag} shop goods and clean-up buttons reachable by scrolling, not covered`, reach.map(x => (x.ok ? '' : 'X') + Math.round(x.h)).join(' '));
+      if (name === 'shop') {   // the card scrolls; every good can be scrolled into view and is not covered by the start button
+        const reach = await page.evaluate(() => [...document.querySelectorAll('#modal [data-buy]')].map(b => { b.scrollIntoView({ block: 'nearest' }); const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { h: r.height, ok: !!e && b.contains(e) || e === b }; }));
+        out(reach.length > 0 && reach.every(x => x.ok && x.h >= 36), `${tag} shop goods reachable by scrolling, not covered`, reach.map(x => (x.ok ? '' : 'X') + Math.round(x.h)).join(' '));
         const cue = await page.evaluate(() => { const b = document.getElementById('mbody'); b.scrollTop = 0; b.dispatchEvent(new Event('scroll')); return { over: b.scrollHeight > b.clientHeight + 12, on: document.getElementById('mcue').classList.contains('on') }; });
         out(!cue.over || cue.on, `${tag} shop: when the card scrolls, a "more below" cue shows`, JSON.stringify(cue));
         const rows = await page.evaluate(() => [...document.querySelectorAll('#modal .row')].map(r => r.getBoundingClientRect().height));
@@ -87,24 +97,46 @@ const inside = (a, W, H, m = 0) => a.x >= -m && a.y >= -m && a.x + a.w <= W + m 
       await page.evaluate(() => { const c = document.querySelector('#modal [data-act]'); c && c.click(); }); await page.waitForTimeout(200);
     }
     // ---- coach tip on the first spin ----
-    await page.evaluate(() => { __qa.reset(1); }); await page.waitForTimeout(400);
+    await page.evaluate(() => { __qa.reset(1); __qa.tips({ spin: 0, again: 0, swap: 0 }); }); await page.waitForTimeout(400);
     u = await page.evaluate(() => __qa.ui());
-    if (u.modal) { await page.evaluate(() => { const c = document.querySelector('#modal [data-act]'); c && c.click(); }); await page.waitForTimeout(400); u = await page.evaluate(() => __qa.ui()); }
-    out(!u.coach || (inside(u.coachRect, W, H) && !ov(u.coachRect, u.spin) && !ov(u.coachRect, u.hud)), `${tag} coach tip on screen, clear of spin button and HUD`, u.coach ? u.coach.slice(0, 30) : 'none');
-    out(!u.coinsShown, `${tag} no coins on the HUD before the shop opens`);
+    if (u.modal) { await page.evaluate(() => { const c = document.querySelector('#modal [data-act]'); c && c.click(); }); await page.waitForTimeout(400); }
+    await settle(); u = await page.evaluate(() => __qa.ui());
+    let cc = coachOK(u, W, H, 'bSpin', await page.evaluate(() => __qa.cues()));
+    out(cc.ok, `${tag} spin tip: on screen, covers no cell, button, HUD, recipe or customer; the spin button pulses`, cc.why);
+    out(!u.coinsShown, `${tag} no coins on the HUD before evening 5`);
     await snap('coach');
+    await page.evaluate(() => document.getElementById('bSpin').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))); await settle();
+    u = await page.evaluate(() => __qa.ui()); cc = coachOK(u, W, H, 'bSpin', await page.evaluate(() => __qa.cues()));
+    out(cc.ok, `${tag} "again" tip: same`, cc.why);
     // the first swap (spin 2): the tip names the pulsing cells and covers neither the orders nor the board
-    for (let k = 0; k < 2; k++) { await page.evaluate(() => document.getElementById('bSpin').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))); await settle(); }
+    await page.evaluate(() => document.getElementById('bSpin').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))); await settle();
     u = await page.evaluate(() => __qa.ui()); const hint = await page.evaluate(() => __qa.hint());
-    const cb = { x: u.cells[0].x, y: u.cells[0].y, w: u.cells[4].x + u.cells[4].w - u.cells[0].x, h: u.cells[19].y + u.cells[19].h - u.cells[0].y };
-    out(!!hint && !!u.coach && !ov(u.coachRect, cb) && clearOfPeople(u), `${tag} first swap: tip clear of the board, the recipes, the orders and the customers' faces, two cells pulse`, u.coach ? u.coach.slice(0, 30) : 'none');
+    cc = coachOK(u, W, H, null, []);
+    out(!!hint && cc.ok, `${tag} first swap: tip covers no cell, button, recipe, order or face; two cells pulse`, cc.why);
     await snap('swap-tip');
+    // the tongs and 다시 tips: clear of every control, their own button pulses; tapping that button closes the tip
+    const tapAt = async (i) => page.evaluate(i => { const u = __qa.ui(), c = u.cells[i], f = document.getElementById('frame').getBoundingClientRect(); document.getElementById('cv').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: f.left + c.cx, clientY: f.top + c.cy })); }, i);
+    await page.evaluate(() => { __qa.reset(5, 'tools'); __qa.tips({ swap: 1, tongs: 0, respin: 1 }); }); await settle();
+    await page.evaluate(() => document.getElementById('bSpin').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))); await settle();
+    { const b = (await page.evaluate(() => __qa.state())).board; let pr = null; for (let i = 0; i < 20 && !pr; i++) for (const j of [i + 1, i + 5]) if (!pr && j < 20 && (j !== i + 1 || i % 5 < 4) && b[i] !== b[j]) pr = [i, j]; await tapAt(pr[0]); await tapAt(pr[1]); await settle(); }
+    u = await page.evaluate(() => __qa.ui()); cc = coachOK(u, W, H, 'tongs', await page.evaluate(() => __qa.cues()));
+    out(cc.ok, `${tag} tongs tip: covers no control or person, the 바꾸기 button pulses`, cc.why); await snap('tongs-tip');
+    await page.evaluate(() => { __qa.reset(5, 'tools'); __qa.tips({ swap: 1, tongs: 1, respin: 0 }); }); await settle();
+    await page.evaluate(() => document.getElementById('bSpin').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))); await settle();
+    u = await page.evaluate(() => __qa.ui()); cc = coachOK(u, W, H, 'respin', await page.evaluate(() => __qa.cues()));
+    out(cc.ok, `${tag} 다시 tip: covers no control or person, the 다시 button pulses`, cc.why); await snap('respin-tip');
+    await page.evaluate(() => document.getElementById('tRespin').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))); await page.waitForTimeout(150);
+    u = await page.evaluate(() => __qa.ui()); out(!u.coach, `${tag} 다시 tip closes when 다시 is tapped`, u.coach || '');
+    // the first pick: the tip sits above the sheet, clear of the cards, the orders and the faces
+    await page.evaluate(() => { __qa.reset(3, 'pick'); __qa.tips({ pick: 0 }); __qa.reopen(); }); await page.waitForTimeout(700);
+    u = await page.evaluate(() => __qa.ui());
+    out(!!u.coach && inside(u.coachRect, W, H) && !ov(u.coachRect, u.sheetRect) && clearOfPeople(u), `${tag} pick tip: above the sheet, clear of the orders, faces and recipes`, u.coach ? u.coach.slice(0, 26) : 'none');
     // each later evening's first tip (its new rule) covers no customer, order or recipe
-    for (const K of [2, 3, 4, 6]) {
+    for (const K of [2, 3, 4, 5, 6]) {
       await page.evaluate(k => __qa.reset(7, 'market' + k), K); await page.waitForTimeout(500);
       await page.evaluate(() => { const c = document.querySelector('#modal [data-act="start"]'); c && c.click(); }); await page.waitForTimeout(500); await settle();
-      u = await page.evaluate(() => __qa.ui());
-      out(!!u.coach && inside(u.coachRect, W, H) && clearOfPeople(u) && !ov(u.coachRect, u.spin), `${tag} evening ${K}: the new-rule tip covers no customer, order or recipe`, u.coach ? u.coach.slice(0, 30) : 'none');
+      u = await page.evaluate(() => __qa.ui()); cc = coachOK(u, W, H, null, []);
+      out(cc.ok, `${tag} evening ${K}: the new-rule tip covers no control, customer, order or recipe`, cc.why);
       await snap('rule' + K);
     }
     // ---- rotate overlay ----

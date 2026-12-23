@@ -2,7 +2,7 @@
 // animations, slow play — checking that whenever input is open (no animation, no card, the board waiting for a spin or a
 // swap) every occupied cell is drawn with the sim's ingredient or dish, at full size, full opacity and in its own cell.
 // It reads what the last frame actually drew (__qa.drawn()), not the tween state. A cell tapped in the last 0.12 s is drawn
-// 10% bigger on purpose (touch feedback); that is the only allowed difference.
+// 10% bigger on purpose (touch feedback), and a cell that refused a swap shakes sideways for 0.35 s; those are the only allowed differences.
 // Usage: LIBS=... node test/visual.js [profiles=fast,during,slow]
 const H = require('./harness');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -32,7 +32,7 @@ let fails = 0; const check = (ok, name, d) => { if (!ok) fails++; console.log(`$
         for (let i = 0; i < 20; i++) { const s = st.board[i], x = d[i];
           if (!s) { if (x) out.push(`${i}: drawn ${x.s} on an empty cell`); continue; }
           if (!x) { out.push(`${i}: ${s} not drawn`); continue; }
-          if (x.s !== s || Math.abs(x.size - x.full * (x.tapped ? 1.1 : 1)) > 0.5 || x.a < 0.999 || Math.abs(x.x - x.cx) > 1 || Math.abs(x.y - x.cy) > 1) out.push(`${i}: sim ${s}, drawn ${x.s} size ${x.size.toFixed(1)}/${x.full.toFixed(1)} alpha ${x.a.toFixed(2)} at ${(x.x - x.cx).toFixed(1)},${(x.y - x.cy).toFixed(1)}`);
+          if (x.s !== s || (!x.tapped && (Math.abs(x.size - x.full) > 0.5 || Math.abs(x.x - x.cx) > 1)) || (x.tapped && Math.abs(x.size - x.full) > 0.5 && Math.abs(x.size - x.full * 1.1) > 0.5) || x.a < 0.999 || Math.abs(x.y - x.cy) > 1) out.push(`${i}: sim ${s}, drawn ${x.s} size ${x.size.toFixed(1)}/${x.full.toFixed(1)} alpha ${x.a.toFixed(2)} at ${(x.x - x.cx).toFixed(1)},${(x.y - x.cy).toFixed(1)}`);
         }
         return { out, phase: st.phase, eve: st.eve, spin: st.spinNo };
       });

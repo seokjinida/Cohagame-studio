@@ -22,7 +22,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await idle(); await sleep(300); await tap('#bSpin'); await idle(); await sleep(400); await shot('06-e1-spin2-swap');
   const h = await page.evaluate(() => __qa.hint()); const cells = (await page.evaluate(() => __qa.ui())).cells;
   for (const i of [h.a, h.b]) { await H.tap(page, cells[i].cx, cells[i].cy, 30); await sleep(150); }
-  await sleep(900); await shot('07-e1-spin2-cook');
+  await sleep(400); await tap('#bSpin'); await sleep(900); await shot('07-e1-spin2-cook');
   await idle(); await sleep(300); await tap('#bSpin'); await idle(); await tap('#bSpin'); await idle(); await sleep(600); await shot('08-e1-spin3-pick');
   for (const K of [2, 3, 4, 5, 6]) {   // each later evening: the market card naming its one new rule, then its first moment
     await page.evaluate(k => __qa.reset(7, 'market' + k), K); await sleep(700); await shot(`${String(5 + K * 2).padStart(2, '0')}-e${K}-market`);
@@ -39,8 +39,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await idle();
   // the goal met with spins left, and leftovers sold (two stay warm, the rest leave the board)
   await page.evaluate(() => { __qa.reset(5, 'tools', { noTips: true }); __qa.st.heart = __qa.sim.CFG.eve[__qa.st.eve].target; __qa.sync(); });
-  await tap('#bSpin'); await idle(); await tap('#bSpin'); await idle();
-  for (let i = 0; i < 80 && !(await page.evaluate(() => __qa.ui().sheet)); i++) await sleep(25); await sleep(300); await tap('#bSkip'); await sleep(700); await shot('25-goal-card');
+  await idle(); await sleep(300); await tap('#bSpin'); await idle(); await sleep(300); await tap('#bSpin'); await idle();
+  for (let i = 0; i < 80 && !(await page.evaluate(() => __qa.ui().sheet)); i++) await sleep(25); await sleep(300); await tap('#bSkip');
+  for (let i = 0; i < 80 && (await page.evaluate(() => __qa.ui().modal)) !== 'goal'; i++) await sleep(25); await sleep(500); await shot('25-goal-card');
   await page.evaluate(() => { __qa.reset(5, 'tools', { noTips: true }); const s = __qa.st; s.seen = { keep: 1 }; s.phase = 'tool'; s.swaps = 0; s.tools.tongs = 0; s.tools.respin = 0;
     s.board = new Array(20).fill(null); for (const [a, b] of [[0, 1], [3, 4], [10, 11], [13, 14]]) { s.board[a] = 'tteok'; s.board[b] = 'kkochi'; }
     s.seats = [{ id: 801, look: 1, order: 'yangnyeom', pat: 3, max: 4 }, null, null, null]; __qa.sync(); });
