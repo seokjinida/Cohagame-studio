@@ -9,9 +9,9 @@ function init(T){
 const game=el('game'),road=el('road'),ctx=el('flash').getContext('2d');
 const renderer=new T.WebGLRenderer({canvas:road,antialias:true,alpha:false,powerPreference:'high-performance'});
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(60,.5,.1,260);
-const hero=makeVehicle(T,'player'),fx=makeCrashFX(T,scene);
+let hero=makeVehicle(T,'player'),fx=makeCrashFX(T,scene);
 scene.add(hero);
-const save=GameMeta.createSave({key:'koha-overdrive-v1',version:1,defaults:{stars:[],stage:1,sound:true}});save.load();const d=save.data;
+const save=GameMeta.createSave({key:'koha-overdrive-v1',version:1,defaults:{stars:[],stage:1,sound:true,vehicle:0,finish:0,record:0,meters:0,clears:[],personal:[],career:0}});save.load();const d=save.data;
 const sum=()=>d.stars.reduce((n,s)=>n+(s||0),0),lv=()=>[2,5,9,14].filter(n=>sum()>=n).length;
 const names=['선셋 브리지','오렌지 램프','서부 순환로','노을 분기점','코발트 만','해상 직선로','바람의 다리','클라우드 시티','네온 진입로','심야 특송','자정의 관문','라스트 스퍼트'];
 const pad=n=>('0'+n).slice(-2),cap=(n,l,h)=>Math.max(l,Math.min(h,n));
@@ -21,6 +21,39 @@ for(let side of [-1,1]){
  const plume=new T.Mesh(new T.ConeGeometry(.148,1,10),new T.MeshBasicMaterial({color:0x42faff,transparent:true,opacity:.86,blending:T.AdditiveBlending,depthWrite:false}));
  plume.rotation.x=Math.PI/2;plume.position.set(.61*side,.45,2.45);hero.add(plume);flames.push(plume)
 }
+
+const models=[hero],cars=[
+ ['아펙스 GT','균형 잡힌 기본형',0],
+ ['랠리 RS','콤보 유지 시간 +0.55초',2],
+ ['볼트 EV','전지 충전량 +20%p',4],
+ ['타이탄 V8','시작 · 최대 내구도 +1',5]
+];
+const finishes=[['기본',0],['체리 레드',7],['울트라 바이올렛',10],['챔피언 골드',12]];
+let preview=0,finish=d.finish;
+el('paint').onclick=()=>{finish=(finish+1)%finishes.length;selectCar(preview)};
+function selectCar(i){
+ preview=(i+cars.length)%cars.length;
+ const key=preview+4*finish;
+ if(!models[key])models[key]=makeVehicle(T,'player',preview,finish);
+ el('paint').textContent='도색  ·  '+finishes[finish][0]+'   ›';
+ scene.remove(hero);hero=models[key];scene.add(hero);hero.visible=true;
+ for(const f of flames)hero.add(f);
+ const [name,perk,n]=cars[preview],open=!n||d.clears[n];
+ el('carIndex').textContent='GARAGE  /  0'+(preview+1)+' / 04';
+ el('model').textContent=name;el('perk').textContent=perk;
+ el('unlock').textContent=open?'누적 파괴 '+d.career+'대  ·  무한 최고 '+d.record.toLocaleString()+'점':'신규 '+pad(n)+' 구간 통과 시 획득 · '+mission(n).label;
+ const needed=finishes[finish][1],locked=needed&&!d.clears[needed];
+ if(locked)el('unlock').textContent=pad(needed)+' 구간에서 도색 해금';
+ el('equip').disabled=!!(!open||locked);el('equip').textContent=(!open||locked)?'잠김':preview===d.vehicle&&finish===d.finish?'선택 완료':'이 차량으로 변경'
+}
+el('garageBtn').onclick=()=>{screen('garage');selectCar(d.vehicle)};
+el('prevCar').onclick=()=>selectCar(preview-1);
+el('nextCar').onclick=()=>selectCar(preview+1);
+el('equip').onclick=()=>{d.vehicle=preview;d.finish=finish;save.save();home()};
+el('garageBack').onclick=home;
+el('infinite').onclick=()=>launch(0);
+const objective=n=>mission(n).label+' '+mission(n).goal;
+const tip=n=>n===2?'콤보가 끊기기 전에 다음 차를 노리세요':mission(n).hint;
 function resize(){
  const rect=el('view').getBoundingClientRect(),w=Math.min(rect.width,visualViewport?.width||rect.width),h=Math.min(rect.height,visualViewport?.height||rect.height);
  if(w<=0||h<=0)return;
@@ -73,38 +106,52 @@ function sync(list){
  }
 }
 function screen(id){
- mode=id;for(let key of ['home','map','hud','panel'])el(key).hidden=key!==id;drag=null;pressed={};
+ mode=id;for(let key of ['home','map','hud','panel','garage'])el(key).hidden=key!==id;drag=null;pressed={};
  if(gain)gain.gain.value=0
 }
 function environment(){
- let ns=Math.floor((stage-1)/4);
- if(ns!==skin){if(route)route.dispose();route=makeRoute(T,scene,stage);skin=ns}
+ let ns=Math.floor(((stage||9)-1)/4);
+ if(ns!==skin){if(route)route.dispose();route=makeRoute(T,scene,stage||9);skin=ns}
  sync([]);fx.clear();hero.visible=true;hero.rotation.set(0,0,0);flames.forEach(f=>f.visible=false);
  hit=shake=red=boostHit=freeze=slow=film=tilt=0;prevBoost=false
 }
+function firstOpen(){for(let n=1;n<=d.stage;n++)if(!d.clears[n])return n;return d.stage}
 function home(){
- stage=d.stage;environment();screen('home');
- el('site').textContent='ROUTE '+pad(stage)+'  /  12    ✦ '+sum();el('place').textContent=names[stage-1];
- el('start').firstChild.nodeValue=sum()?'이어서 질주':'질주 시작';el('sound').textContent=d.sound?'♫':'×'
+ stage=firstOpen();finish=d.finish;selectCar(d.vehicle);environment();screen('home');
+ el('site').textContent='ROUTE '+pad(stage)+' / 12   ★ '+sum()+'  ·  '+cars[d.vehicle][0];el('place').textContent=names[stage-1]+' · '+objective(stage);
+ el('hint').textContent=tip(stage);
+ el('garageBtn').textContent='차고  '+cars.filter(c=>!c[2]||d.clears[c[2]]).length+'/4';
+ el('infinite').textContent='∞ 무한 질주'+(d.record?' · '+d.record.toLocaleString():'');
+ el('start').firstChild.nodeValue=d.clears.some(Boolean)?'이어서 질주':'질주 시작';el('sound').textContent=d.sound?'♫':'×'
 }
 function map(){
  screen('map');el('grid').replaceChildren();
- for(let i=1;i<=12;i++){let b=document.createElement('button');b.disabled=i>d.stage;b.innerHTML=pad(i)+'<small>'+(b.disabled?'잠김':'★'.repeat(d.stars[i-1]||0)+'☆'.repeat(3-(d.stars[i-1]||0)))+'</small>';b.onclick=()=>launch(i);el('grid').append(b)}
+ for(let i=1;i<=12;i++){let b=document.createElement('button');b.disabled=i>d.stage;b.innerHTML=pad(i)+'<em>'+objective(i)+'</em><small>'+(b.disabled?'잠김':'★'.repeat(d.stars[i-1]||0)+'☆'.repeat(3-(d.stars[i-1]||0)))+'</small>';b.onclick=()=>launch(i);el('grid').append(b)}
 }
 function launch(n){
- audio();stage=n;environment();r=newRun(n,lv(),1);steer=r.x;screen('hud');
- el('stage').textContent=pad(n)+'  '+names[n-1];message(n===1?'↔ 좌우로 밀어 앞차를 들이받으세요':'승용차 '+r.goal+'대 파괴 후 완주',2.25);
+ audio();stage=n;environment();r=newRun(n,lv(),n===1?1:1+Math.floor(Math.random()*999999),d.vehicle);steer=r.x;screen('hud');
+ el('stage').textContent=n?pad(n)+'  '+names[n-1]:'∞ 무한 질주  ·  최고 '+d.record.toLocaleString();
+ message(tip(n),3.2);
  tone(310,850,.25,.11);hud()
 }
 function message(txt,duration){feedback=txt;flashTime=duration;el('msg').innerHTML='<span>'+txt+'</span>'}
 function showResult(){
- const win=r.status==='win',before=lv();
- if(win){d.stars[stage-1]=Math.max(d.stars[stage-1]||0,r.stars);d.stage=Math.min(12,Math.max(d.stage,stage+1));save.save()}
+ const win=r.status==='win',before=lv(),fresh=win&&!d.clears[stage],reward=cars.find(c=>c[2]===stage)||finishes.find(c=>c[1]===stage);
+ const record=r.score>d.record;
+ d.career+=r.kills;
+ if(!stage){d.record=Math.max(r.score,d.record);d.meters=Math.max(d.meters,Math.floor(r.distance))}
+ if(win){d.clears[stage]=true;d.stars[stage-1]=Math.max(d.stars[stage-1]||0,r.stars);d.stage=Math.min(12,Math.max(d.stage,stage+1))}
+ d.personal[stage]=Math.max(d.personal[stage]||0,r.score);save.save();
  screen('panel');
- el('sub').textContent='ROUTE '+pad(stage)+'   /   '+names[stage-1];el('headline').textContent=win?(stage===12?'전 구간 완주!':'구간 통과'):r.reason==='hp'?'차량 파손':'파괴 목표 미달';
+ el('sub').textContent=stage?'ROUTE '+pad(stage)+'   /   '+names[stage-1]:'ENDLESS  /  '+Math.floor(r.distance)+' m';
+ el('headline').textContent=!stage?(record?'최고 기록!':'질주 종료'):win?(stage===12?'전 구간 완주!':'구간 통과'):r.reason==='hp'?'차량 파손':'목표 미달';
  el('stars').textContent=win?'★'.repeat(r.stars)+'☆'.repeat(3-r.stars):'';
- const progress=lv()>before?'부스터 강화! 지속 시간 '+(3+.4*lv()).toFixed(1)+'초':lv()<4?'다음 강화까지 별 '+([2,5,9,14][lv()]-sum())+'개':'부스터 최고 단계';
- el('info').textContent='파괴 '+r.kills+' / '+r.goal+'대  ·  최고 '+r.best+'콤보\n'+(win?progress+'\n★★ '+Math.ceil(r.goal*1.25)+'대    ★★★ 추가 8콤보':r.reason==='hp'?'주황 트럭은 부스트 중에만 들이받으세요.':'파란 전지를 모아 트럭까지 부숴 보세요.');
+ const bonus=lv()>before?'부스터 강화 '+r.boostMax.toFixed(1)+' → '+(3+.4*lv()).toFixed(1)+'초\n':'';
+ const nextCar=cars.find(c=>c[2]&&!d.clears[c[2]]);
+ const nextPaint=finishes.find(c=>c[1]&&!d.clears[c[1]]);
+ const gift=fresh&&reward?'차고에 '+reward[0]+' 입고!':nextCar?pad(nextCar[2])+' 통과 → '+nextCar[0]:nextPaint?pad(nextPaint[1])+' 통과 → '+nextPaint[0]:'차량 · 도색 수집 완료';
+ const stats=r.score.toLocaleString()+'점 · 파괴 '+r.kills+'대 · 최고 '+r.best+'콤보';
+ el('info').textContent=stage?mission(stage).label+' '+r.progress+' / '+r.goal+'\n'+stats+'\n'+bonus+gift+'\n'+(win?(stage<12?'다음  '+objective(stage+1):'무한 질주에서 기록에 도전하세요'):tip(stage)):stats+'\n최고 '+d.record.toLocaleString()+'점 · 최장 '+d.meters+' m\n'+gift;
  el('retry').hidden=!win;el('next').textContent=win?(stage<12?'다음 구간':'구간 선택'):'재도전';
  el('next').onclick=()=>win?(stage<12?launch(stage+1):map()):launch(stage);
  if(win)[350,440,554,700].forEach((a,i)=>tone(a,a,.32,.12,false,.085*i));else tone(170,45,.65,.17)
@@ -112,10 +159,10 @@ function showResult(){
 function pause(){
  if(mode!=='hud'||r.status!=='run')return;
  screen('panel');el('sub').textContent='PAUSE';el('stars').textContent='';el('headline').textContent='일시 정지';
- el('info').textContent='승용차를 부수고 트럭은 피하세요.\n파란 전지는 부스트, 초록 십자는 수리입니다.';
+ el('info').textContent=tip(stage)+'\n'+(stage?'★★ 목표 '+Math.ceil(r.goal*1.25)+' · ★★★ 추가 8콤보':'트럭은 부스트 중에만 파괴할 수 있어요');
  el('retry').hidden=false;el('next').textContent='계속 달리기';el('next').onclick=()=>{audio();screen('hud')}
 }
-el('start').onclick=()=>launch(d.stage);el('mapBtn').onclick=map;el('back').onclick=el('options').onclick=home;el('retry').onclick=()=>launch(stage);el('pause').onclick=pause;
+el('start').onclick=()=>launch(firstOpen());el('mapBtn').onclick=map;el('back').onclick=el('options').onclick=home;el('retry').onclick=()=>launch(stage);el('pause').onclick=pause;
 el('sound').onclick=()=>{d.sound=!d.sound;save.save();el('sound').textContent=d.sound?'♫':'×';audio();tone(440,650,.2,.1)};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 road.onpointerdown=e=>{if(mode!=='hud'||!e.isPrimary)return;drag={id:e.pointerId,x:e.clientX};road.setPointerCapture(e.pointerId)};
@@ -124,10 +171,11 @@ road.onpointercancel=road.onlostpointercapture=()=>drag=null;
 window.onkeydown=e=>{pressed[e.key]=true;if(e.key==='Escape')pause()};window.onkeyup=e=>pressed[e.key]=false;
 function hud(){
  function txt(id,s){if(el(id).textContent!==s)el(id).textContent=s}
- txt('hp','♥'.repeat(r.hp)+'♡'.repeat(3-r.hp));txt('dist',Math.ceil(r.length-r.distance)+' m');
- if(el('count').dataset.value!=r.kills+':'+stage){el('count').dataset.value=r.kills+':'+stage;el('count').innerHTML=r.kills+' <small>/ '+r.goal+'대 파괴</small>'}
- el('track').firstElementChild.style.width=100*r.distance/r.length+'%';
- el('combo').hidden=r.combo<2;el('combo').firstElementChild.textContent=r.combo+'×';el('clock').style.transform='scaleX('+r.comboTime/r.comboMax+')';
+ txt('hp','♥'.repeat(r.hp)+'♡'.repeat(r.maxHp-r.hp));txt('dist',(stage?Math.ceil(r.length-r.distance):Math.floor(r.distance))+' m');
+ const v=r.progress;
+ if(el('count').dataset.value!=v+':'+stage){el('count').dataset.value=v+':'+stage;el('count').classList.toggle('done',!!stage&&v>=r.goal);el('count').innerHTML=stage?v+' <small>/ '+r.goal+' '+mission(stage).label+(v>=r.goal?' ✓ 완주하세요':'')+'</small>':r.score.toLocaleString()+' <small>점</small>'}
+ el('track').firstElementChild.style.width=(stage?100*r.distance/r.length:100*(r.distance%1000)/1000)+'%';
+ el('combo').hidden=r.combo<2;el('combo').firstElementChild.nextSibling.nodeValue=' COMBO  ·  점수 ×'+Math.min(10,1+Math.floor(r.combo/5));el('combo').firstElementChild.textContent=r.combo;el('clock').style.transform='scaleX('+r.comboTime/r.comboMax+')';
  txt('boost',r.boost>0?'BOOST  '+r.boost.toFixed(1)+'s':'BOOST LV.'+(1+lv())+'   '+Math.floor(r.charge)+'%');
  el('gauge').firstElementChild.style.width=(r.boost?100*r.boost/r.boostMax:r.charge)+'%';txt('speed',Math.round(r.speed*3.6)+' km/h');
  el('msg').hidden=flashTime<=0
@@ -139,9 +187,10 @@ function reaction(e){
  const hurt=e.kind==='hurt';shake=hurt?.19:.09;freeze=hurt?.075:.038;hit=.75;red=hurt?1:0;
  tone(hurt?115:160,42,.35,.28);tone(4400,105,.32,.27,true);tone(7200,800,.14,.13,true,.05);
  if(hurt){message('트럭 충돌   −1 ♥',1.15);navigator.vibrate?.(38)}
- else{tone(390+32*Math.min(14,e.combo),680+44*Math.min(14,e.combo),.105,.07);navigator.vibrate?.(12)}
+ else{if(e.color===0x9922ff||e.color===0xffcc00){message(e.color===0x9922ff?'장갑차 격파!':'황금차 격파!',.8);tone(800,1600,.3,.12);shake=.17}
+ tone(390+32*Math.min(14,e.combo),680+44*Math.min(14,e.combo),.105,.07);navigator.vibrate?.(12)}
  }else if(e.kind==='boost'){
- boostHit=1;message('부스트! 트럭도 돌파하세요',1.65);tone(160,1100,.62,.1);tone(240,4200,.9,.12,true)
+ boostHit=1;message(mission(stage).type==='boss'?'부스트! 보라색 장갑차를 노리세요':'부스트! 트럭도 돌파하세요',1.35);tone(160,1100,.62,.1);tone(240,4200,.9,.12,true)
  }else{tone(520,1200,.23,.1);message(e.kind==='repair'?'차체 수리 +1':'부스트 충전',.75)}
 }
 function run(dt){
@@ -178,9 +227,12 @@ function draw(dt){
 }
 function frame(now){
  const dt=Math.max(.001,Math.min(.065,(now-clock)/1000));clock=now;
- if(mode==='home'||mode==='hud'){
+ if(mode==='home'||mode==='garage'||mode==='hud'){
  time+=dt;
- if(mode==='home'){
+ if(mode==='garage'){
+ hero.position.set(0,0,0);hero.rotation.set(0,time*.42,0);
+ cam.position.set(0,3.5,12);cam.lookAt(0,.45,0);cam.fov=53;cam.updateProjectionMatrix();route(0,time)
+ }else if(mode==='home'){
  hero.position.set(-1.5,0,0);hero.rotation.y=-.05;cam.position.set(.9+Math.sin(time*.35)*.28,2.25,6.65);
  cam.lookAt(-1.5,1.82,0);cam.fov=51;cam.updateProjectionMatrix();route(time*5,time)
  }else run(dt);

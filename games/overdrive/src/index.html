@@ -60,14 +60,35 @@ h2{font-size:32px;line-height:1.2;letter-spacing:-1.3px;margin:11px 0}
 #options{margin-top:15px}
 #loading{z-index:10;text-align:center}
 #flash{pointer-events:none}
+
+#home{background:linear-gradient(#090d22ba,transparent 35%,transparent 51%,#080b1cf7 78%)}
+#home .brand{top:8%}#home .bottom{bottom:3%}
+#chip{position:static;font-style:normal;margin:0 0 12px}
+#chip strong{font-size:23px;margin:4px 0}
+#hint{font-size:15px;color:#d8e4ef}
+#extras{margin-top:14px}#extras button{flex:1;padding:0 6px;border:1px solid #ffffff26;font-size:15px}
+#garage{background:linear-gradient(#080f23ed,transparent 39%,transparent 54%,#090e20fa 72%);text-align:center}
+#garage h2{font-style:italic;font-size:34px}#garage .label{margin-top:7%}
+#garage .row button{font-size:24px}#garage #equip{font-size:17px}
+#perk{color:#6be4ff}#unlock{margin:10px 0 16px;font-size:15px}
+#paint{background:#10172ce0;border:1px solid #ffffff47;font-size:14px;min-height:38px}#garageBack{margin-top:14px}#grid button{padding:0 3px;font-size:16px;height:68px}
+#grid em{font:700 13px system-ui;display:block}
+#grid button:disabled{opacity:.55}
+#info{font-size:15px}#msg{font-size:16px}
+#msg span{display:inline-block;max-width:350px}
+#count.done{color:#73ffd3}
 </style>
 <body><div id="view"><main id="game">
 <canvas id="road" aria-label="도로 위에서 좌우로 드래그해 운전"></canvas>
 <canvas id="flash"></canvas>
 <section class="screen" id="home"><div class="brand"><b>OVERDRIVE</b><h1>오버드라이브</h1><div class="stripe"></div></div>
 <button id="sound" aria-label="효과음">♫</button>
-<div id="chip"><div class="label" id="site"></div><strong id="place"></strong></div>
-<div class="bottom"><p>앞차는 <b class="orange">박살!</b> 트럭은 피하세요.<br>부스터가 켜지면 트럭도 부술 수 있어요.</p><div class="row"><button id="start" class="cta">질주 시작</button><button id="mapBtn">구간 선택</button></div></div></section>
+<div class="bottom">
+<div id="chip"><div class="label" id="site"></div><strong id="place"></strong><div id="hint"></div></div>
+<div class="row"><button id="start" class="cta">질주 시작</button><button id="mapBtn">구간 선택</button></div>
+<div id="extras" class="row"><button id="garageBtn">차고</button><button id="infinite">무한 질주</button></div></div></section>
+<section class="screen" id="garage" hidden><div class="label" id="carIndex"></div><h2 id="model"></h2><div id="perk"></div>
+<div class="bottom"><button id="paint"></button><div id="unlock"></div><div class="row"><button id="prevCar" aria-label="이전 차량">‹</button><button class="cta" id="equip"></button><button id="nextCar" aria-label="다음 차량">›</button></div><button id="garageBack">돌아가기</button></div></section>
 <section class="screen" id="hud" hidden><div class="top"><div class="row between"><div><div id="stage"></div><span id="count"></span></div><button id="pause" aria-label="일시 정지">Ⅱ</button></div>
 <div id="track"><i></i></div><div class="row between"><span id="hp"></span><span id="dist"></span></div></div>
 <div id="combo" hidden><strong></strong> COMBO<div style="width:100px;margin:auto"><i id="clock"></i></div></div>
@@ -195,41 +216,79 @@ h2{font-size:32px;line-height:1.2;letter-spacing:-1.3px;margin:11px 0}
 </script>
 <script>
 // Units: metres and seconds. All collision and generation ticks are fixed at 120 Hz.
-function newRun(stage,upgrade=0,seed=1) {
+function mission(stage){
+  const type=['endless','smash','combo','gold','truck','boss','combo','gold','truck','smash','boss','combo','boss'][stage]
+  const goal=[0,15,8,5,4,2,13,7,8,39,4,15,5][stage]
+  const [label,hint]={
+    endless:['점수','콤보를 이어 점수를 높이세요'],
+    smash:['차량 파괴','좌우로 밀어 승용차를 부수고 트럭은 피하세요'],
+    combo:['최고 콤보','게이지가 줄기 전에 연속 파괴하세요'],
+    gold:['황금차','다른 차보다 황금차를 먼저 노리세요'],
+    truck:['트럭 파괴','부스트 중 주황 트럭을 들이받으세요'],
+    boss:['장갑차','전지 3개를 따라가 보라색 장갑차를 부수세요']
+  }[type]
+  return {type,goal,label,hint}
+}
+function newRun(stage,upgrade=0,seed=1,vehicle=0) {
   const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v))
-  stage=clamp(stage|0,1,12)
+  stage=clamp(stage|0,0,12)
+  const task=mission(stage),maxHp=vehicle===3?4:3
+  let level=stage||1
   upgrade=clamp(upgrade|0,0,4)
   const lanes=[-4.5,-1.5,1.5,4.5], paints=[0x9ee036,0x29a8ff,0x7666ef,0xac69ff,0x31dda1]
   const cfg={
     length:[1760,1800,1840,1880,1900,1940,1980,2020,2050,2080,2110,2130],
-    goal:[15,19,22,25,28,30,32,34,36,39,42,45],
     truckChance:[.14,.22,.3,.33,.37,.39,.43,.46,.47,.49,.5,.54],
-    normal:34+.7*(stage-1), traffic:8, boosted:55, tick:1/120, horizon:205,
+    normal:34+.7*(level-1), traffic:8, boosted:55, tick:1/120, horizon:205,
     steer:15, turn:14, recovery:1.5, repairEvery:12
   }
   let state=(seed|0)^Math.imul(stage,0x9E3779B9)
   const rand=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296)
   const pick=list=>list[Math.floor(rand()*list.length)]
-  const r={stage,upgrade,x:-1.5,speed:cfg.normal,distance:0,length:cfg.length[stage-1],
-    goal:cfg.goal[stage-1],hp:3,combo:0,comboTime:0,comboMax:2.7,best:0,kills:0,
+  const r={stage,upgrade,x:-1.5,speed:cfg.normal,distance:0,length:stage?cfg.length[stage-1]:Infinity,
+    goal:task.goal,hp:maxHp,maxHp,score:0,trucks:0,boss:0,gold:0,cells:0,
+    get progress(){return r[{smash:'kills',combo:'best',gold:'gold',truck:'trucks',boss:'boss',endless:'score'}[task.type]]},
+    combo:0,comboTime:0,comboMax:vehicle===1?3.25:2.7,best:0,kills:0,
     charge:0,boost:0,boostMax:3+.4*upgrade,invuln:0,time:0,objects:[],events:[],
     status:'run',reason:'',stars:0,step}
-  let row=0,id=0,nextZ=25,lane=1,direction=1,acc=0
+  let row=0,id=0,nextZ=25,lane=1,direction=1,acc=0,convoy=1
   function schedule(){
     while(nextZ<=cfg.horizon && nextZ<r.length-r.distance+4){
       const used=new Set()
-      function put(kind,l,to=l){
+      function put(kind,l,to=l,paint){
         if(l==null||used.has(l)||used.has(to))return
         used.add(l);used.add(to)
-        const color=kind==='car'?pick(paints):kind==='truck'?0xe4402e:kind==='cell'?0x35ecff:0x65ff86
+        const color=paint??(kind==='car'?pick(paints):kind==='truck'?0xe4402e:kind==='cell'?0x35ecff:0x65ff86)
         r.objects.push({id:++id,kind,color,x:lanes[l],z:nextZ,from:lanes[l],to:lanes[to]})
       }
       const free=()=>[0,1,2,3].filter(l=>!used.has(l))
-      if(stage===1&&row<5){
+      const beat=(row-3)%9
+      const hunt=task.type==='boss'||(!stage&&level>=4&&Math.floor((row-3)/9)%4===3)
+      const gilded=task.type==='gold'||(!stage&&level>=2)
+      if(level===1&&row<5){
         put(['car','car','cell','car','truck'][row],1)
       }else if(row<3){
         lane=row===2?2:1
         put('car',lane)
+      }else if(hunt&&beat<4){
+        // Three batteries mark the incoming convoy lane. An alternate line stays safe.
+        if(beat===0)convoy=pick(free().filter(l=>l!==convoy&&(stage!==5||l!==1)))
+        if(beat<3){
+          put('cell',convoy)
+          put('car',(convoy+2)%4)
+        }else{
+          const from=level>=10&&row%2?convoy+(convoy<2?1:-1):convoy
+          put('truck',from,convoy,0x9922ff)
+          if(level>=10)put('truck',pick(free()))
+          lane=pick(free());put('car',lane)
+        }
+      }else if(gilded&&row%4===0){
+        // A decoy and the target split. Later gold cars change lanes.
+        lane=pick(free().filter(l=>l!==lane))
+        const from=level>=7&&row%8?lane+(lane<2?1:-1):lane
+        put('car',from,lane,0xffcc00)
+        put('car',pick(free()))
+        if(level>=7&&row%8===0)put('truck',pick(free()))
       }else if(row%5===4){
         // Alternate two-lane checkpoints. A driver can weave through or smash them on boost.
         const [a,b]=[[0,2],[0,1],[2,3],[1,3]][Math.floor(row/5)%4]
@@ -237,26 +296,27 @@ function newRun(stage,upgrade=0,seed=1) {
         lane=pick(free());put('car',lane)
       }else{
         const phase=(row-3)%12
-        if(stage===1)lane=pick([0,1,2,3].filter(l=>Math.abs(l-lane)<=2))
-        else if(stage===2||stage===5||stage===9||stage===12){
+        if(level===1)lane=pick([0,1,2,3].filter(l=>Math.abs(l-lane)<=2))
+        else if(level===2||level===5||level===9||level===12){
           if(lane+direction<0||lane+direction>3)direction*=-1
           if(phase%3!==2)lane+=direction
-        }else if(stage===3||stage===7||stage===10){
+        }else if(level===3||level===7||level===10){
           if(phase%3===0)lane=3-lane
           else lane=clamp(lane+(rand()<.5?-1:1),0,3)
         }else lane=pick([0,1,2,3].filter(l=>Math.abs(l-lane)<=2))
-        const change=stage>=4 && (phase===3||phase===9||stage>=8&&phase===6)
-        if(stage<=4&&row%5!==1&&lane===1)lane=pick([0,2,3])
+        const change=level>=4 && (phase===3||phase===9||level>=8&&phase===6)
+        if(level<=4&&row%5!==1&&lane===1)lane=pick([0,2,3])
         const from=change?pick([lane-1,lane+1].filter(l=>l>=0&&l<4)):lane
         put('car',from,lane)
-        const barrier=(stage>=5&&phase===5)||(stage>=7&&phase===10)||(stage>=11&&phase===1)
-        if(barrier||rand()<cfg.truckChance[stage-1])put('truck',pick(free()))
+        const barrier=(level>=5&&phase===5)||(level>=7&&phase===10)||(level>=11&&phase===1)
+        if(stage===11&&phase<5)put('car',pick(free()))
+        else if(barrier||rand()<cfg.truckChance[level-1])put('truck',pick(free()))
         if(barrier)put('truck',pick(free()))
-        if(row%cfg.repairEvery===10)put('repair',pick(stage<=4?free().filter(l=>l!==1):free()))
-        else if((stage>=5&&phase===3)||(stage>=7&&phase===8)||row%5===3)put('cell',pick(free()))
-        else if(!barrier&&rand()<.2)put('car',pick(stage<=4?free().filter(l=>l!==1):free()))
+        if(row%cfg.repairEvery===10)put('repair',pick(level<=4?free().filter(l=>l!==1):free()))
+        else if((task.type==='truck'&&row%5===2)||(level>=5&&phase===3)||(level>=7&&phase===8)||row%5===3)put('cell',pick(free()))
+        else if(!barrier&&rand()<.2)put('car',pick(level<=4?free().filter(l=>l!==1):free()))
       }
-      nextZ+=row<3?25:((stage>=6&&row%6<3)?18:24)+rand()*6
+      nextZ+=row<3?25:((level>=6&&row%6<3)?Math.max(18,28-level):24)+rand()*6
       row++
     }
   }
@@ -272,23 +332,34 @@ function newRun(stage,upgrade=0,seed=1) {
   }
   function collide(o){
     if(o.kind==='repair'){
-      r.hp=Math.min(3,r.hp+1);emit('repair',o)
+      r.hp=Math.min(maxHp,r.hp+1);emit('repair',o)
     }else if(o.kind==='cell'){
-      emit('cell',o)
+      r.cells++;emit('cell',o)
       if(r.boost>0)r.boost=Math.min(r.boostMax,r.boost+.65)
-      else charge(40,o)
+      else charge(vehicle===2?60:40,o)
     }else if(o.kind==='truck'&&r.boost<=0){
       if(r.invuln<=0){
         r.hp--;r.speed=30;r.invuln=cfg.recovery;r.combo=r.comboTime=0;emit('hurt',o)
       }
     }else{
-      r.kills++;r.combo++;r.comboTime=r.comboMax;r.best=Math.max(r.best,r.combo);emit('smash',o)
+      r.kills++;r.combo++;r.comboTime=r.comboMax;r.best=Math.max(r.best,r.combo)
+      if(o.kind==='truck')r.trucks++
+      if(o.color===0xffcc00)r.gold++
+      if(o.color===0x9922ff)r.boss++
+      const value=o.color===0x9922ff?750:o.color===0xffcc00?500:o.kind==='truck'?300:100
+      r.score+=value*(1+Math.min(9,Math.floor(r.combo/5)))
+      emit('smash',o)
       if(r.boost<=0)charge(r.combo>=3?25:20,o)
     }
   }
   function tick(x){
     const dt=cfg.tick
     r.time+=dt
+    if(!stage){
+      level=Math.min(12,1+Math.floor(r.distance/650))
+      cfg.normal=34+Math.min(14,r.distance/650)
+      cfg.boosted=55+Math.min(6,r.distance/1500)
+    }
     r.boost=Math.max(0,r.boost-dt);r.invuln=Math.max(0,r.invuln-dt)
     r.comboTime=Math.max(0,r.comboTime-dt)
     if(!r.comboTime)r.combo=0
@@ -319,9 +390,9 @@ function newRun(stage,upgrade=0,seed=1) {
       if(o.z<=0)o.passed=true
     }
     if(!r.hp||r.distance>=r.length){
-      r.reason=!r.hp?'hp':r.kills<r.goal?'goal':'finish'
+      r.reason=!r.hp?'hp':r.progress<r.goal?'goal':'finish'
       r.status=r.reason==='finish'?'win':'lose'
-      if(r.status==='win')r.stars=1+(r.kills>=Math.ceil(r.goal*1.25)?1+Number(r.best>=8):0)
+      if(r.status==='win')r.stars=1+(r.progress>=Math.ceil(r.goal*1.25)?1+Number(r.best>=8):0)
       emit('end')
     }else schedule()
   }
@@ -334,7 +405,7 @@ function newRun(stage,upgrade=0,seed=1) {
   schedule()
   return r
 }
-if(typeof module!=='undefined'&&module.exports)module.exports={newRun}
+if(typeof module!=='undefined'&&module.exports)module.exports={newRun,mission}
 
 </script>
 <script>
@@ -503,15 +574,18 @@ function makeRoute(THREE,scene,stage=1){
 </script>
 <script>
 // Local +Z is the tail. Each prototype has three draw calls and shared buffers.
-function makeVehicle(THREE,kind,color=0x168bb3){
+function makeVehicle(THREE,kind,color=0x168bb3,finish=0){
   const T=THREE,hero=kind==='player',truck=kind==='truck';
   const cache=makeVehicle.cache||(makeVehicle.cache=new Map());
-  const key=kind==='car'?kind+color:kind;
+  const variant=hero&&[1,2,3].includes(color)?color:0;
+  const rally=variant===1,ev=variant===2,tank=variant===3;
+  const boss=truck&&color===0x9922ff,gold=kind==='car'&&color===0xffcc00;
+  const key=kind+':'+(hero?variant+'-'+finish:truck?Number(boss):color);
   if(cache.has(key))return cache.get(key).clone();
   const car=new T.Group(), P=[[],[]],C=[[],[]];
   car.name=kind;
   const ink=0x0b1120,rubber=0x111420,edge=0x354254,metal=0xa1afbf,glass=0x183249,shine=0x4d7d96,
-        orange=0xff6324,paint=hero?0xfff8e5:truck?0xe85c16:color,red=0xff1d2e;
+        orange=hero?[0xff6324,0xffea27,0x44faff,0xff3f25][variant]:boss?0xd390ff:0xff6324,paint=hero?[null,0xff244d,0x9043ff,0xffb512][finish]||[0xfff8e5,0x1655e8,0x03b9bb,0x494959][variant]:truck?(boss?0x9922ff:0xe85c16):color,red=0xff1d2e;
   const tint=(col,s)=>new T.Color(col).multiplyScalar(s);
   function tri(a,b,d,col,lit=0){
     const q=new T.Color(col);
@@ -561,12 +635,12 @@ function makeVehicle(THREE,kind,color=0x168bb3){
     box(0,2.76,-2.32,2.32,.21,1.26,orange);
     box(0,2.035,.93,2.44,2.27,5.08,0x302f36);
     for(const s of [-1,1]){
-      box(s*1.223,2.04,.94,.036,2.16,5.05,0xd8591c);
-      for(let j=0;j<17;j++)box(1.238*s,2.04,-1.46+j*.298,.025,2.05,.074,0x983313);
-      for(let y of [.955,3.13])box(s*1.224,y,.95,.051,.089,5.08,0xffb34e);
-      box(.60*s,2.03,3.477,1.16,2.13,.058,0xdb5119);
-      box(.61*s,2.03,3.521,1.024,1.96,.038,0xf37a27);
-      for(let j=0;j<5;j++)box(s*.61,1.23+j*.4,3.547,1.05,.036,.024,0xb53d11);
+      box(s*1.223,2.04,.94,.036,2.16,5.05,boss?0x541784:0xd8591c);
+      for(let j=0;j<17;j++)box(1.238*s,2.04,-1.46+j*.298,.025,2.05,.074,boss?0x250e46:0x983313);
+      for(let y of [.955,3.13])box(s*1.224,y,.95,.051,.089,5.08,boss?0xda8aff:0xffb34e);
+      box(.60*s,2.03,3.477,1.16,2.13,.058,boss?0x411968:0xdb5119);
+      box(.61*s,2.03,3.521,1.024,1.96,.038,boss?0x9922ff:0xf37a27);
+      for(let j=0;j<5;j++)box(s*.61,1.23+j*.4,3.547,1.05,.036,.024,boss?0x5a16a8:0xb53d11);
       for(let x of [.12,1.09])box(s*x,2.03,3.56,.043,2.07,.06,metal);
       for(let y of [1.1,2.98])box(s*.22,y,3.59,.29,.062,.044,ink);
       for(let y of [1.32,1.9,2.48]){
@@ -579,14 +653,26 @@ function makeVehicle(THREE,kind,color=0x168bb3){
     }
     box(0,.39,3.36,2.43,.13,.22,metal);
     for(let j=-3;j<=3;j++)box(j*.34,.39,3.48,.182,.11,.03,0xe3401e);
+    if(boss){
+      // Reinforced transport with overlapping roof plates and corner beacons.
+      for(let j=0;j<6;j++)box(0,3.21,-1.19+j*.84,2.17,.1,.71,j%2?edge:ink);
+      for(const a of [-1,1]){
+        box(1.12*a,3.28,.92,.19,.22,5.03,ink);
+        box(1.12*a,3.406,.92,.085,.037,4.95,0xef70ff,1);
+        box(.88*a,3.41,3.22,.51,.21,.37,0xff159b,1);
+        box(a,1.99,3.61,.23,2.18,.11,ink);
+        box(a,1.99,3.67,.1,1.85,.025,0xff5cff,1);
+      }
+      box(0,.92,3.59,2.38,.21,.21,ink);
+    }
   }else{
-    const w=hero?1.011:.903,f=hero?2.19:1.97,base=hero?.892:.96;
+    const w=hero?1.011:.903,f=hero?2.19:1.97,base=hero?(tank?1.04:rally?.98:ev?.82:.892):.96;
     const dark=tint(paint,.55);
     box(0,.305,0,w*1.91,.26,f*1.97,ink);
     shell([[-f,w*.86,.211,.54,w*.68],[-f+.26,w*.985,.178,.688,w*.82],[-1.25,w,.2,base-.06,w*.84],[-.4,w*.96,.21,base,w*.86],[.65,w*.95,.21,base+.021,w*.86],[1.39,w,.18,base+.055,w*.85],[f-.18,w,.23,base,w*.83],[f,w*.94,.25,base-.026,w*.84]],
        (i,j)=>j===0&&i>0?ink:j===1||j===7?dark:paint);
-    const h=hero?1.265:1.445;
-    const glassRoof=[[-1.23,.86*w,base-.08,base+.12,.79*w],[-.457,.799*w,base-.04,h-.014,.642*w],[.493,.804*w,base-.023,h,.644*w],[hero?1.50:1.272,.84*w,base-.05,base+.12,.76*w]];
+    const h=hero?(rally?1.51:tank?1.46:ev?1.16:1.265):1.445;
+    const glassRoof=[[-1.23,.86*w,base-.08,base+.12,.79*w],[-.457,.799*w,base-.04,h-.014,.642*w],[.493,.804*w,base-.023,h,.644*w],[hero?(rally?1.18:tank?1.12:1.50):1.272,.84*w,base-.05,base+.12,.76*w]];
     shell(glassRoof,(i,j)=>j===4&&i===2?ink:j===4?glass:j===5||j===3?shine:glass);
     box(0,h-.017,.02,1.26*w,.055,1,hero?ink:paint);
     for(const s of [-1,1]){
@@ -603,7 +689,7 @@ function makeVehicle(THREE,kind,color=0x168bb3){
       box(s*w*.578,.499,-f+.025,.413,.071,.095,0xf7faff,1);
       box(s*w*.67,.377,f-.034,.32,.043,.092,red,1);
     }
-    wheels(w+.048,hero?[-1.365,1.38]:[-1.216,1.213],hero?.394:.35,.325);
+    wheels(w+.048,hero?[-1.365,1.38]:[-1.216,1.213],hero?(tank?.44:rally?.414:.394):.35,.325);
     box(0,.56,f-.005,w*1.825,.44,.063,ink);
     box(0,.753,f+.019,w*1.76,.042,.016,red,1);
     box(0,.577,f+.034,.35,.117,.024,0xb7c3cc);
@@ -618,6 +704,50 @@ function makeVehicle(THREE,kind,color=0x168bb3){
     if(hero){
       box(0,.174,2.04,1.87,.08,.26,ink);
       for(let j=-3;j<=3;j++)box(j*.12,.294,2.138,.032,.202,.227,ink);
+      if(rally){
+        // Roof scoop, auxiliary lamps, high dual-plane gravel wing.
+        box(0,h+.069,.05,.66,.126,.53,paint);
+        box(0,h+.073,.325,.5,.065,.015,orange);
+        box(0,h+.03,-.44,1.24,.11,.12,ink);
+        for(let i=-2;i<=2;i++)box(i*.235,h+.061,-.51,.18,.088,.04,0xfff6da,1);
+        box(0,1.02,1.72,1.69,.09,.85,paint);
+        box(0,1.078,1.72,.56,.022,.81,orange);
+        box(0,1.468,1.92,2.01,.1,.32,orange);
+        box(0,1.365,1.96,1.94,.065,.24,ink);
+        for(const a of [-1,1]){
+          box(a*.86,1.278,1.91,.085,.6,.43,ink);
+          box(a*.57,1.24,1.88,.07,.42,.14,edge);
+          box(a*.92,.19,1.849,.238,.27,.065,orange);
+          box(a*.54,h+.02,0,.122,.03,.94,orange);
+          for(const z of [-1.36,1.38])box(a*.963,.84,z,.18,.15,.92,paint);
+        }
+      }else if(ev){
+        // Low, wingless coupe with a continuous luminous light bar.
+        box(0,.899,1.76,1.57,.051,.76,ink);
+        box(0,.927,2.09,1.9,.064,.146,paint);
+        box(0,.925,2.169,1.86,.044,.024,orange,1);
+        box(0,.346,2.195,.78,.052,.05,orange,1);
+        for(const a of [-1,1]){
+          box(a*.617,h+.014,0,.036,.029,.966,orange,1);
+          for(let j=0;j<4;j++)box(a*(.3+j*.055),.934,1.52+j*.126,.39,.028,.056,orange,1);
+          box(a*.986,.205,0,.064,.044,1.82,orange,1);
+        }
+      }else if(tank){
+        // Heavy fastback, louvered rear deck and armored fenders.
+        box(0,1.03,1.65,1.93,.144,.95,edge);
+        box(0,1.156,2.004,1.99,.15,.23,ink);
+        for(let j=0;j<5;j++)box(0,1.436-j*.073,.6+j*.158,1.44,.076,.111,ink);
+        for(const a of [-1,1]){
+          box(a*.236,h+.028,.014,.23,.042,.981,orange);
+          box(a*.236,1.11,1.603,.23,.03,.72,orange);
+          box(a*.236,1.238,2.004,.23,.02,.23,orange);
+          for(const z of [-1.37,1.38])box(a*.949,.874,z,.23,.211,1.075,ink);
+          box(a*.938,.547,2.164,.18,.56,.17,edge);
+          box(a*.905,.3,.01,.21,.26,1.73,metal);
+          box(a*.76,1.165,1.572,.29,.119,.53,ink);
+          for(let j=0;j<3;j++)box(a*.76,1.225,1.38+j*.17,.2,.03,.066,metal);
+        }
+      }else{
       box(0,.89,1.831,1.42,.068,.61,ink);
       for(let j=0;j<5;j++)box(0,.94,1.575+j*.108,1.12-j*.041,.044,.065,edge);
       for(const s of [-1,1]){
@@ -631,6 +761,28 @@ function makeVehicle(THREE,kind,color=0x168bb3){
       box(0,1.246,1.936,1.94,.074,.346,ink);
       box(0,1.26,2.118,1.935,.046,.027,orange);
       box(0,1.25,2.14,.41,.04,.019,red,1);
+    }
+  }
+  }
+  // Emissive road markers are batched with the lamps in local tail space.
+  if(gold||boss){
+    const y=boss?4.54:2.57,z=boss?3.45:1.78;
+    function patch(points,s,c,d){
+      const pts=points.map(([x,v])=>[x*s,y+v*s,z+d]);
+      if(pts.length===3)tri(...pts,c,1);else quad(...pts,c,1);
+    }
+    for(const [s,c,d] of [[1.18,ink,0],[1,boss?0xff7bff:0xffd71f,.018]]){
+      for(const a of [-1,1]){
+        if(boss){
+          patch([[0,-.41],[a*.82,-.41],[a*1.01,.55],[0,-.101]],s,c,d);
+          patch([[0,-.41],[a*.55,-.28],[0,.77]],s,c,d);
+        }else patch([[0,-.58],[a*.819,.04],[a*.819,.53],[0,-.05]],s,c,d);
+      }
+    }
+    if(boss)box(0,y-.64,z,1.59,.142,.061,0xffec78,1);
+    else{
+      box(0,1.47,0,.42,.04,.988,0xfffbad,1);
+      box(0,.892,1.968,1.48,.087,.048,0xffdf11,1);
     }
   }
   // Normalize only the body to the exact collision footprint.
@@ -779,9 +931,9 @@ function init(T){
 const game=el('game'),road=el('road'),ctx=el('flash').getContext('2d');
 const renderer=new T.WebGLRenderer({canvas:road,antialias:true,alpha:false,powerPreference:'high-performance'});
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(60,.5,.1,260);
-const hero=makeVehicle(T,'player'),fx=makeCrashFX(T,scene);
+let hero=makeVehicle(T,'player'),fx=makeCrashFX(T,scene);
 scene.add(hero);
-const save=GameMeta.createSave({key:'koha-overdrive-v1',version:1,defaults:{stars:[],stage:1,sound:true}});save.load();const d=save.data;
+const save=GameMeta.createSave({key:'koha-overdrive-v1',version:1,defaults:{stars:[],stage:1,sound:true,vehicle:0,finish:0,record:0,meters:0,clears:[],personal:[],career:0}});save.load();const d=save.data;
 const sum=()=>d.stars.reduce((n,s)=>n+(s||0),0),lv=()=>[2,5,9,14].filter(n=>sum()>=n).length;
 const names=['선셋 브리지','오렌지 램프','서부 순환로','노을 분기점','코발트 만','해상 직선로','바람의 다리','클라우드 시티','네온 진입로','심야 특송','자정의 관문','라스트 스퍼트'];
 const pad=n=>('0'+n).slice(-2),cap=(n,l,h)=>Math.max(l,Math.min(h,n));
@@ -791,6 +943,39 @@ for(let side of [-1,1]){
  const plume=new T.Mesh(new T.ConeGeometry(.148,1,10),new T.MeshBasicMaterial({color:0x42faff,transparent:true,opacity:.86,blending:T.AdditiveBlending,depthWrite:false}));
  plume.rotation.x=Math.PI/2;plume.position.set(.61*side,.45,2.45);hero.add(plume);flames.push(plume)
 }
+
+const models=[hero],cars=[
+ ['아펙스 GT','균형 잡힌 기본형',0],
+ ['랠리 RS','콤보 유지 시간 +0.55초',2],
+ ['볼트 EV','전지 충전량 +20%p',4],
+ ['타이탄 V8','시작 · 최대 내구도 +1',5]
+];
+const finishes=[['기본',0],['체리 레드',7],['울트라 바이올렛',10],['챔피언 골드',12]];
+let preview=0,finish=d.finish;
+el('paint').onclick=()=>{finish=(finish+1)%finishes.length;selectCar(preview)};
+function selectCar(i){
+ preview=(i+cars.length)%cars.length;
+ const key=preview+4*finish;
+ if(!models[key])models[key]=makeVehicle(T,'player',preview,finish);
+ el('paint').textContent='도색  ·  '+finishes[finish][0]+'   ›';
+ scene.remove(hero);hero=models[key];scene.add(hero);hero.visible=true;
+ for(const f of flames)hero.add(f);
+ const [name,perk,n]=cars[preview],open=!n||d.clears[n];
+ el('carIndex').textContent='GARAGE  /  0'+(preview+1)+' / 04';
+ el('model').textContent=name;el('perk').textContent=perk;
+ el('unlock').textContent=open?'누적 파괴 '+d.career+'대  ·  무한 최고 '+d.record.toLocaleString()+'점':'신규 '+pad(n)+' 구간 통과 시 획득 · '+mission(n).label;
+ const needed=finishes[finish][1],locked=needed&&!d.clears[needed];
+ if(locked)el('unlock').textContent=pad(needed)+' 구간에서 도색 해금';
+ el('equip').disabled=!!(!open||locked);el('equip').textContent=(!open||locked)?'잠김':preview===d.vehicle&&finish===d.finish?'선택 완료':'이 차량으로 변경'
+}
+el('garageBtn').onclick=()=>{screen('garage');selectCar(d.vehicle)};
+el('prevCar').onclick=()=>selectCar(preview-1);
+el('nextCar').onclick=()=>selectCar(preview+1);
+el('equip').onclick=()=>{d.vehicle=preview;d.finish=finish;save.save();home()};
+el('garageBack').onclick=home;
+el('infinite').onclick=()=>launch(0);
+const objective=n=>mission(n).label+' '+mission(n).goal;
+const tip=n=>n===2?'콤보가 끊기기 전에 다음 차를 노리세요':mission(n).hint;
 function resize(){
  const rect=el('view').getBoundingClientRect(),w=Math.min(rect.width,visualViewport?.width||rect.width),h=Math.min(rect.height,visualViewport?.height||rect.height);
  if(w<=0||h<=0)return;
@@ -843,38 +1028,52 @@ function sync(list){
  }
 }
 function screen(id){
- mode=id;for(let key of ['home','map','hud','panel'])el(key).hidden=key!==id;drag=null;pressed={};
+ mode=id;for(let key of ['home','map','hud','panel','garage'])el(key).hidden=key!==id;drag=null;pressed={};
  if(gain)gain.gain.value=0
 }
 function environment(){
- let ns=Math.floor((stage-1)/4);
- if(ns!==skin){if(route)route.dispose();route=makeRoute(T,scene,stage);skin=ns}
+ let ns=Math.floor(((stage||9)-1)/4);
+ if(ns!==skin){if(route)route.dispose();route=makeRoute(T,scene,stage||9);skin=ns}
  sync([]);fx.clear();hero.visible=true;hero.rotation.set(0,0,0);flames.forEach(f=>f.visible=false);
  hit=shake=red=boostHit=freeze=slow=film=tilt=0;prevBoost=false
 }
+function firstOpen(){for(let n=1;n<=d.stage;n++)if(!d.clears[n])return n;return d.stage}
 function home(){
- stage=d.stage;environment();screen('home');
- el('site').textContent='ROUTE '+pad(stage)+'  /  12    ✦ '+sum();el('place').textContent=names[stage-1];
- el('start').firstChild.nodeValue=sum()?'이어서 질주':'질주 시작';el('sound').textContent=d.sound?'♫':'×'
+ stage=firstOpen();finish=d.finish;selectCar(d.vehicle);environment();screen('home');
+ el('site').textContent='ROUTE '+pad(stage)+' / 12   ★ '+sum()+'  ·  '+cars[d.vehicle][0];el('place').textContent=names[stage-1]+' · '+objective(stage);
+ el('hint').textContent=tip(stage);
+ el('garageBtn').textContent='차고  '+cars.filter(c=>!c[2]||d.clears[c[2]]).length+'/4';
+ el('infinite').textContent='∞ 무한 질주'+(d.record?' · '+d.record.toLocaleString():'');
+ el('start').firstChild.nodeValue=d.clears.some(Boolean)?'이어서 질주':'질주 시작';el('sound').textContent=d.sound?'♫':'×'
 }
 function map(){
  screen('map');el('grid').replaceChildren();
- for(let i=1;i<=12;i++){let b=document.createElement('button');b.disabled=i>d.stage;b.innerHTML=pad(i)+'<small>'+(b.disabled?'잠김':'★'.repeat(d.stars[i-1]||0)+'☆'.repeat(3-(d.stars[i-1]||0)))+'</small>';b.onclick=()=>launch(i);el('grid').append(b)}
+ for(let i=1;i<=12;i++){let b=document.createElement('button');b.disabled=i>d.stage;b.innerHTML=pad(i)+'<em>'+objective(i)+'</em><small>'+(b.disabled?'잠김':'★'.repeat(d.stars[i-1]||0)+'☆'.repeat(3-(d.stars[i-1]||0)))+'</small>';b.onclick=()=>launch(i);el('grid').append(b)}
 }
 function launch(n){
- audio();stage=n;environment();r=newRun(n,lv(),1);steer=r.x;screen('hud');
- el('stage').textContent=pad(n)+'  '+names[n-1];message(n===1?'↔ 좌우로 밀어 앞차를 들이받으세요':'승용차 '+r.goal+'대 파괴 후 완주',2.25);
+ audio();stage=n;environment();r=newRun(n,lv(),n===1?1:1+Math.floor(Math.random()*999999),d.vehicle);steer=r.x;screen('hud');
+ el('stage').textContent=n?pad(n)+'  '+names[n-1]:'∞ 무한 질주  ·  최고 '+d.record.toLocaleString();
+ message(tip(n),3.2);
  tone(310,850,.25,.11);hud()
 }
 function message(txt,duration){feedback=txt;flashTime=duration;el('msg').innerHTML='<span>'+txt+'</span>'}
 function showResult(){
- const win=r.status==='win',before=lv();
- if(win){d.stars[stage-1]=Math.max(d.stars[stage-1]||0,r.stars);d.stage=Math.min(12,Math.max(d.stage,stage+1));save.save()}
+ const win=r.status==='win',before=lv(),fresh=win&&!d.clears[stage],reward=cars.find(c=>c[2]===stage)||finishes.find(c=>c[1]===stage);
+ const record=r.score>d.record;
+ d.career+=r.kills;
+ if(!stage){d.record=Math.max(r.score,d.record);d.meters=Math.max(d.meters,Math.floor(r.distance))}
+ if(win){d.clears[stage]=true;d.stars[stage-1]=Math.max(d.stars[stage-1]||0,r.stars);d.stage=Math.min(12,Math.max(d.stage,stage+1))}
+ d.personal[stage]=Math.max(d.personal[stage]||0,r.score);save.save();
  screen('panel');
- el('sub').textContent='ROUTE '+pad(stage)+'   /   '+names[stage-1];el('headline').textContent=win?(stage===12?'전 구간 완주!':'구간 통과'):r.reason==='hp'?'차량 파손':'파괴 목표 미달';
+ el('sub').textContent=stage?'ROUTE '+pad(stage)+'   /   '+names[stage-1]:'ENDLESS  /  '+Math.floor(r.distance)+' m';
+ el('headline').textContent=!stage?(record?'최고 기록!':'질주 종료'):win?(stage===12?'전 구간 완주!':'구간 통과'):r.reason==='hp'?'차량 파손':'목표 미달';
  el('stars').textContent=win?'★'.repeat(r.stars)+'☆'.repeat(3-r.stars):'';
- const progress=lv()>before?'부스터 강화! 지속 시간 '+(3+.4*lv()).toFixed(1)+'초':lv()<4?'다음 강화까지 별 '+([2,5,9,14][lv()]-sum())+'개':'부스터 최고 단계';
- el('info').textContent='파괴 '+r.kills+' / '+r.goal+'대  ·  최고 '+r.best+'콤보\n'+(win?progress+'\n★★ '+Math.ceil(r.goal*1.25)+'대    ★★★ 추가 8콤보':r.reason==='hp'?'주황 트럭은 부스트 중에만 들이받으세요.':'파란 전지를 모아 트럭까지 부숴 보세요.');
+ const bonus=lv()>before?'부스터 강화 '+r.boostMax.toFixed(1)+' → '+(3+.4*lv()).toFixed(1)+'초\n':'';
+ const nextCar=cars.find(c=>c[2]&&!d.clears[c[2]]);
+ const nextPaint=finishes.find(c=>c[1]&&!d.clears[c[1]]);
+ const gift=fresh&&reward?'차고에 '+reward[0]+' 입고!':nextCar?pad(nextCar[2])+' 통과 → '+nextCar[0]:nextPaint?pad(nextPaint[1])+' 통과 → '+nextPaint[0]:'차량 · 도색 수집 완료';
+ const stats=r.score.toLocaleString()+'점 · 파괴 '+r.kills+'대 · 최고 '+r.best+'콤보';
+ el('info').textContent=stage?mission(stage).label+' '+r.progress+' / '+r.goal+'\n'+stats+'\n'+bonus+gift+'\n'+(win?(stage<12?'다음  '+objective(stage+1):'무한 질주에서 기록에 도전하세요'):tip(stage)):stats+'\n최고 '+d.record.toLocaleString()+'점 · 최장 '+d.meters+' m\n'+gift;
  el('retry').hidden=!win;el('next').textContent=win?(stage<12?'다음 구간':'구간 선택'):'재도전';
  el('next').onclick=()=>win?(stage<12?launch(stage+1):map()):launch(stage);
  if(win)[350,440,554,700].forEach((a,i)=>tone(a,a,.32,.12,false,.085*i));else tone(170,45,.65,.17)
@@ -882,10 +1081,10 @@ function showResult(){
 function pause(){
  if(mode!=='hud'||r.status!=='run')return;
  screen('panel');el('sub').textContent='PAUSE';el('stars').textContent='';el('headline').textContent='일시 정지';
- el('info').textContent='승용차를 부수고 트럭은 피하세요.\n파란 전지는 부스트, 초록 십자는 수리입니다.';
+ el('info').textContent=tip(stage)+'\n'+(stage?'★★ 목표 '+Math.ceil(r.goal*1.25)+' · ★★★ 추가 8콤보':'트럭은 부스트 중에만 파괴할 수 있어요');
  el('retry').hidden=false;el('next').textContent='계속 달리기';el('next').onclick=()=>{audio();screen('hud')}
 }
-el('start').onclick=()=>launch(d.stage);el('mapBtn').onclick=map;el('back').onclick=el('options').onclick=home;el('retry').onclick=()=>launch(stage);el('pause').onclick=pause;
+el('start').onclick=()=>launch(firstOpen());el('mapBtn').onclick=map;el('back').onclick=el('options').onclick=home;el('retry').onclick=()=>launch(stage);el('pause').onclick=pause;
 el('sound').onclick=()=>{d.sound=!d.sound;save.save();el('sound').textContent=d.sound?'♫':'×';audio();tone(440,650,.2,.1)};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 road.onpointerdown=e=>{if(mode!=='hud'||!e.isPrimary)return;drag={id:e.pointerId,x:e.clientX};road.setPointerCapture(e.pointerId)};
@@ -894,10 +1093,11 @@ road.onpointercancel=road.onlostpointercapture=()=>drag=null;
 window.onkeydown=e=>{pressed[e.key]=true;if(e.key==='Escape')pause()};window.onkeyup=e=>pressed[e.key]=false;
 function hud(){
  function txt(id,s){if(el(id).textContent!==s)el(id).textContent=s}
- txt('hp','♥'.repeat(r.hp)+'♡'.repeat(3-r.hp));txt('dist',Math.ceil(r.length-r.distance)+' m');
- if(el('count').dataset.value!=r.kills+':'+stage){el('count').dataset.value=r.kills+':'+stage;el('count').innerHTML=r.kills+' <small>/ '+r.goal+'대 파괴</small>'}
- el('track').firstElementChild.style.width=100*r.distance/r.length+'%';
- el('combo').hidden=r.combo<2;el('combo').firstElementChild.textContent=r.combo+'×';el('clock').style.transform='scaleX('+r.comboTime/r.comboMax+')';
+ txt('hp','♥'.repeat(r.hp)+'♡'.repeat(r.maxHp-r.hp));txt('dist',(stage?Math.ceil(r.length-r.distance):Math.floor(r.distance))+' m');
+ const v=r.progress;
+ if(el('count').dataset.value!=v+':'+stage){el('count').dataset.value=v+':'+stage;el('count').classList.toggle('done',!!stage&&v>=r.goal);el('count').innerHTML=stage?v+' <small>/ '+r.goal+' '+mission(stage).label+(v>=r.goal?' ✓ 완주하세요':'')+'</small>':r.score.toLocaleString()+' <small>점</small>'}
+ el('track').firstElementChild.style.width=(stage?100*r.distance/r.length:100*(r.distance%1000)/1000)+'%';
+ el('combo').hidden=r.combo<2;el('combo').firstElementChild.nextSibling.nodeValue=' COMBO  ·  점수 ×'+Math.min(10,1+Math.floor(r.combo/5));el('combo').firstElementChild.textContent=r.combo;el('clock').style.transform='scaleX('+r.comboTime/r.comboMax+')';
  txt('boost',r.boost>0?'BOOST  '+r.boost.toFixed(1)+'s':'BOOST LV.'+(1+lv())+'   '+Math.floor(r.charge)+'%');
  el('gauge').firstElementChild.style.width=(r.boost?100*r.boost/r.boostMax:r.charge)+'%';txt('speed',Math.round(r.speed*3.6)+' km/h');
  el('msg').hidden=flashTime<=0
@@ -909,9 +1109,10 @@ function reaction(e){
  const hurt=e.kind==='hurt';shake=hurt?.19:.09;freeze=hurt?.075:.038;hit=.75;red=hurt?1:0;
  tone(hurt?115:160,42,.35,.28);tone(4400,105,.32,.27,true);tone(7200,800,.14,.13,true,.05);
  if(hurt){message('트럭 충돌   −1 ♥',1.15);navigator.vibrate?.(38)}
- else{tone(390+32*Math.min(14,e.combo),680+44*Math.min(14,e.combo),.105,.07);navigator.vibrate?.(12)}
+ else{if(e.color===0x9922ff||e.color===0xffcc00){message(e.color===0x9922ff?'장갑차 격파!':'황금차 격파!',.8);tone(800,1600,.3,.12);shake=.17}
+ tone(390+32*Math.min(14,e.combo),680+44*Math.min(14,e.combo),.105,.07);navigator.vibrate?.(12)}
  }else if(e.kind==='boost'){
- boostHit=1;message('부스트! 트럭도 돌파하세요',1.65);tone(160,1100,.62,.1);tone(240,4200,.9,.12,true)
+ boostHit=1;message(mission(stage).type==='boss'?'부스트! 보라색 장갑차를 노리세요':'부스트! 트럭도 돌파하세요',1.35);tone(160,1100,.62,.1);tone(240,4200,.9,.12,true)
  }else{tone(520,1200,.23,.1);message(e.kind==='repair'?'차체 수리 +1':'부스트 충전',.75)}
 }
 function run(dt){
@@ -948,9 +1149,12 @@ function draw(dt){
 }
 function frame(now){
  const dt=Math.max(.001,Math.min(.065,(now-clock)/1000));clock=now;
- if(mode==='home'||mode==='hud'){
+ if(mode==='home'||mode==='garage'||mode==='hud'){
  time+=dt;
- if(mode==='home'){
+ if(mode==='garage'){
+ hero.position.set(0,0,0);hero.rotation.set(0,time*.42,0);
+ cam.position.set(0,3.5,12);cam.lookAt(0,.45,0);cam.fov=53;cam.updateProjectionMatrix();route(0,time)
+ }else if(mode==='home'){
  hero.position.set(-1.5,0,0);hero.rotation.y=-.05;cam.position.set(.9+Math.sin(time*.35)*.28,2.25,6.65);
  cam.lookAt(-1.5,1.82,0);cam.fov=51;cam.updateProjectionMatrix();route(time*5,time)
  }else run(dt);

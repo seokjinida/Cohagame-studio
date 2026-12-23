@@ -60,14 +60,35 @@ h2{font-size:32px;line-height:1.2;letter-spacing:-1.3px;margin:11px 0}
 #options{margin-top:15px}
 #loading{z-index:10;text-align:center}
 #flash{pointer-events:none}
+
+#home{background:linear-gradient(#090d22ba,transparent 35%,transparent 51%,#080b1cf7 78%)}
+#home .brand{top:8%}#home .bottom{bottom:3%}
+#chip{position:static;font-style:normal;margin:0 0 12px}
+#chip strong{font-size:23px;margin:4px 0}
+#hint{font-size:15px;color:#d8e4ef}
+#extras{margin-top:14px}#extras button{flex:1;padding:0 6px;border:1px solid #ffffff26;font-size:15px}
+#garage{background:linear-gradient(#080f23ed,transparent 39%,transparent 54%,#090e20fa 72%);text-align:center}
+#garage h2{font-style:italic;font-size:34px}#garage .label{margin-top:7%}
+#garage .row button{font-size:24px}#garage #equip{font-size:17px}
+#perk{color:#6be4ff}#unlock{margin:10px 0 16px;font-size:15px}
+#paint{background:#10172ce0;border:1px solid #ffffff47;font-size:14px;min-height:38px}#garageBack{margin-top:14px}#grid button{padding:0 3px;font-size:16px;height:68px}
+#grid em{font:700 13px system-ui;display:block}
+#grid button:disabled{opacity:.55}
+#info{font-size:15px}#msg{font-size:16px}
+#msg span{display:inline-block;max-width:350px}
+#count.done{color:#73ffd3}
 </style>
 <body><div id="view"><main id="game">
 <canvas id="road" aria-label="도로 위에서 좌우로 드래그해 운전"></canvas>
 <canvas id="flash"></canvas>
 <section class="screen" id="home"><div class="brand"><b>OVERDRIVE</b><h1>오버드라이브</h1><div class="stripe"></div></div>
 <button id="sound" aria-label="효과음">♫</button>
-<div id="chip"><div class="label" id="site"></div><strong id="place"></strong></div>
-<div class="bottom"><p>앞차는 <b class="orange">박살!</b> 트럭은 피하세요.<br>부스터가 켜지면 트럭도 부술 수 있어요.</p><div class="row"><button id="start" class="cta">질주 시작</button><button id="mapBtn">구간 선택</button></div></div></section>
+<div class="bottom">
+<div id="chip"><div class="label" id="site"></div><strong id="place"></strong><div id="hint"></div></div>
+<div class="row"><button id="start" class="cta">질주 시작</button><button id="mapBtn">구간 선택</button></div>
+<div id="extras" class="row"><button id="garageBtn">차고</button><button id="infinite">무한 질주</button></div></div></section>
+<section class="screen" id="garage" hidden><div class="label" id="carIndex"></div><h2 id="model"></h2><div id="perk"></div>
+<div class="bottom"><button id="paint"></button><div id="unlock"></div><div class="row"><button id="prevCar" aria-label="이전 차량">‹</button><button class="cta" id="equip"></button><button id="nextCar" aria-label="다음 차량">›</button></div><button id="garageBack">돌아가기</button></div></section>
 <section class="screen" id="hud" hidden><div class="top"><div class="row between"><div><div id="stage"></div><span id="count"></span></div><button id="pause" aria-label="일시 정지">Ⅱ</button></div>
 <div id="track"><i></i></div><div class="row between"><span id="hp"></span><span id="dist"></span></div></div>
 <div id="combo" hidden><strong></strong> COMBO<div style="width:100px;margin:auto"><i id="clock"></i></div></div>
