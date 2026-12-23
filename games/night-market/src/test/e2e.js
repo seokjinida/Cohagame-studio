@@ -76,8 +76,12 @@ async function phone(browser, W, Hh) {
   await tapEl(page, '#bSpin'); await idle(page); s = await st(page);
   check(`T7-${tag}`, '반짝이는 두 칸을 누르면 바뀌고, 요리는 빛나는 "요리!"를 누를 때 (♥ 4)', waits && s.served === 4 && s.phase === 'ready', `waited ${waits}, served ${s.served}, ♥ ${s.heart}, ${s.phase}`);
   // ---- spin 3: then the pick opens ----
+  await page.evaluate(() => { window.__capSeen = []; window.__capAtOpen = null; const sh = document.getElementById('sheet');
+    const tick = () => { const p = __qa.pops().filter(t => t.includes('개까지')); p.forEach(t => { if (!__capSeen.includes(t)) __capSeen.push(t); }); if (sh.classList.contains('on') && __capAtOpen === null) __capAtOpen = p; else requestAnimationFrame(tick); }; tick(); });
   s = await play(page, { done: x => x.phase === 'pick', max: 3 });
-  await until(page, () => __qa.ui().sheet, 3000); await sleep(300); u = await ui(page);
+  await until(page, () => __qa.ui().sheet, 5000); await sleep(300); u = await ui(page);
+  const cap6 = await page.evaluate(() => ({ seen: __capSeen, atOpen: __capAtOpen }));
+  check(`P0-${tag}`, '첫 고르기: "남은 요리는 2개까지…" 자막이 다 보인 뒤에 고르기 시트가 열림 (시트·안내에 가리지 않음)', Array.isArray(cap6.atOpen) && cap6.atOpen.length === 0, JSON.stringify(cap6));
   const skipTxt = await page.evaluate(() => document.getElementById('bSkip').innerText.trim());
   check(`P1-${tag}`, '셋째 판 뒤 처음으로 재료 고르기 (카드 3장: 재료·재료·세트, 넘기기), 고르기 안내', u.sheet && u.cards.length === 3 && u.skip.w > 0 && s.offers.map(o => o.k).join() === 'ing,ing,set' && !!u.coach && u.coach.includes('바구니') && skipTxt === '넘기기', `spin ${s.spinNo}, ${s.offers.map(o => o.k)}, skip "${skipTxt}"`);
   await shot(page, `e2e-${tag}-06-pick`);
@@ -109,6 +113,11 @@ async function phone(browser, W, Hh) {
   const chip = await page.evaluate(() => __qa.undoChip()), first = pair;
   if (chip) await tapRect(page, { cx: chip.x, cy: chip.y }); await idle(page); s = await st(page);
   check(`U2u-${tag}`, '바꾼 두 칸 사이에 되돌리기 단추가 보이고, 누르면 무료로 원래대로 (바꾸기 횟수도 돌아옴, 단추는 사라짐)', !!chip && s.board.join() === b0.join() && s.swaps === 1 && s.tools.tongs === 2 && !(await page.evaluate(() => __qa.undoChip())), JSON.stringify(chip));
+  { // ↶ tapped straight after a swap, while the swap is still moving, still undoes it
+    const bq = (await st(page)).board.slice(), pq = pairOf(bq); await tapCell(page, pq[0]); await tapCell(page, pq[1]);
+    const ch = await page.evaluate(() => __qa.undoChip()), wasBusy = (await ui(page)).busy; if (ch) await tapRect(page, { cx: ch.x, cy: ch.y }); await idle(page); s = await st(page);
+    check(`U2q-${tag}`, '바꾸자마자(움직이는 중) 되돌리기를 눌러도 되돌아감', !!ch && wasBusy && s.board.join() === bq.join() && s.swaps === 1, `busy ${wasBusy}`);
+  }
   await tapCell(page, first[0]); await tapCell(page, first[1]); await idle(page); s = await st(page);
   b0 = s.board; pair = (() => { for (let i = 0; i < 20; i++) for (const j of [i + 1, i + 5]) if (j < 20 && (j !== i + 1 || i % 5 < 4) && b0[i] !== b0[j] && !(i === first[0] && j === first[1])) return [i, j]; })();
   await tapCell(page, pair[0]); await tapCell(page, pair[1]); await idle(page); s = await st(page);
@@ -228,6 +237,8 @@ async function phone(browser, W, Hh) {
   await tapEl(page, '#modal [data-buy="1"]'); await sleep(200);
   const g2 = await page.evaluate(() => ({ b: Object.keys(__qa.st.bought).join(), fire: !!__qa.st.fire.eggbokki, tongs: __qa.st.tools.tongs, h: [...document.querySelectorAll('#modal .row')].find(r => r.textContent.includes('계란 떡볶이')).querySelector('.h').textContent }));
   check(`R4a-${tag}`, '다른 물건을 누르면 고른 것이 바뀐다(먼저 고른 센 불은 꺼지고 메뉴 ♥도 돌아감)', g2.b === '1' && !g2.fire && g2.h === '♥3', JSON.stringify(g2));
+  { const pr = await page.evaluate(() => [...document.querySelectorAll('#modal .gd .pr')].map(e => ({ t: e.textContent.trim(), h: e.getBoundingClientRect().height, lh: parseFloat(getComputedStyle(e).fontSize) * 1.6 })));
+    check(`R4b-${tag}`, '고르지 않은 물건의 단추는 짧은 "바꾸기"이고 한 줄로 보임', pr.some(p => p.t === '바꾸기') && pr.every(p => p.h <= p.lh + 8), JSON.stringify(pr.map(p => p.t + ':' + Math.round(p.h)))); }
   // the menu of every market card is exactly the recipe strip of that evening; 센 불 shows the doubled ♥
   const menus = []; for (const K of [2, 3, 4, 5, 6]) { await page.evaluate(k => { __qa.reset(9, 'market' + k, { noTips: true }); }, K); await sleep(250); menus.push(await page.evaluate(k => { const card = [...document.querySelectorAll('#modal .row b')].map(b => b.textContent); return { k, card, strip: __qa.chain(k - 1) }; }, K)); }
   check(`M1-${tag}`, '밤 준비 카드의 메뉴 = 그 밤 장사 화면 위 메뉴판(필요한 요리 모두, 같은 순서. 여섯째 밤엔 떡볶이 포함)', menus.every(m => JSON.stringify(m.card) === JSON.stringify(m.strip)) && menus[4].card.includes('떡볶이'), menus.map(m => m.k + ':' + m.card.join('/')).join(' '));
@@ -258,6 +269,14 @@ async function phone(browser, W, Hh) {
     const wrong = d.filter(x => x && x.off === x.use);
     check(`D1-${tag}`, '오늘 메뉴가 못 쓰는 재료(셋째 밤의 반죽·팥)는 흐리게 덮이고, 메뉴판 요리에 드는 재료는 그대로(불투명도는 그대로라 알아볼 수 있음)', wrong.length === 0 && d.some(x => x && x.off) && d.every(x => !x || x.a === 1), `${wrong.length} wrong; off ${[...new Set(d.filter(x => x && x.off).map(x => x.s))]}`);
     await shot(page, `e2e-${tag}-10b-dim`);
+    { // tapping a washed-out tile while swaps are left: it is picked up for a swap and says why it is washed out
+      const di = d.findIndex(x => x && x.off); { const u0 = await ui(page); if (u0.mode === 'respin') await tapEl(page, '.tool[data-t="respin"]'); if (u0.sel >= 0) { await tapCell(page, u0.sel); await sleep(400); } }   // drop a re-roll mode or selection left over from the steps above
+      const pre9 = await page.evaluate(() => { const u = __qa.ui(); return JSON.stringify({ busy: u.busy, sel: u.sel, modal: u.modal, sheet: u.sheet, mode: u.mode, ph: __qa.st.phase, sl: __qa.sim.swapsLeft(__qa.st), coach: u.coach, tip: u.tip }); });
+      await tapCell(page, di); const u9 = await ui(page);
+      const nb = [di + 1, di - 1, di + 5, di - 5].find(j => j >= 0 && j < 20 && (Math.abs(j - di) === 5 || Math.floor(j / 5) === Math.floor(di / 5))), b9 = (await st(page)).board.slice();
+      await tapCell(page, nb); await idle(page); const b9b = (await st(page)).board;
+      check(`D2-${tag}`, '흐린 재료를 누르면 "오늘 메뉴에 안 써요"가 뜨고, 그 칸은 그대로 바꾸기에 쓸 수 있음', u9.sel === di && !!u9.tip && u9.tip.includes('오늘 메뉴에 안 써요') && b9b[di] === b9[nb] && b9b[nb] === b9[di], `sel ${u9.sel}, tip "${u9.tip}", cell ${di}->${nb}, before ${pre9}`);
+    }
     // a cook that makes nothing says so in one line
     await page.evaluate(() => { const s = __qa.st; s.board = 'banjuk pat banjuk pat banjuk pat banjuk pat banjuk pat banjuk pat banjuk pat banjuk pat banjuk pat banjuk pat'.split(' '); s.swaps = 0; __qa.sync(); }); await sleep(200);
     await tapEl(page, '#bSpin'); const say = await until(page, () => __qa.pops().find(t => t.includes('만든 요리가 없어요')), 4000); await idle(page);

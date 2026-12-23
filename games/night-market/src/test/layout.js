@@ -72,6 +72,12 @@ const inside = (a, W, H, m = 0) => a.x >= -m && a.y >= -m && a.x + a.w <= W + m 
     out(bubP.every(b => !ov(b, u.sheetRect)), `${tag} customers' orders stay visible above the sheet`);
     const bk = await page.evaluate(() => { const b = document.getElementById('bBook3').getBoundingClientRect(), e = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return { ok: !!e && document.getElementById('bBook3').contains(e), h: b.height }; });
     out(bk.ok && bk.h >= 40, `${tag} recipe book reachable while the pick sheet is open`);
+    // kept dishes: each one is either on a board cell the sheet leaves open, or named on the sheet's own row
+    const dishes = await page.evaluate(() => { const st = __qa.st, rs = Object.keys(__qa.sim.CFG.rec); const ix = [st.board.length - 1, st.board.length - 2, 0]; ix.forEach((i, k) => { st.board[i] = rs[k]; }); __qa.reopen(); return ix.map(i => ({ i, r: st.board[i] })); });
+    await settle(); u = await page.evaluate(() => __qa.ui());
+    const hid = dishes.filter(d => ov(u.cells[d.i], u.sheetRect));
+    out(dishes.every(d => !ov(u.cells[d.i], u.sheetRect) || (u.kept.includes(d.r) && inside(u.keptRow, W, H) && u.keptRow.h > 0)) && hid.length && inside(u.keptRow, W, H), `${tag} pick: every kept dish stays in view (board or the sheet's kept row)`, `${hid.length} under the sheet, row: ${u.kept.join(',')}`);
+    out(bubP.every(b => !ov(b, u.sheetRect)) && u.sheetRect.h <= H * 0.46 + 0.5, `${tag} pick with kept row: orders still above the sheet, sheet <= 46%`, `${Math.round(u.sheetRect.h)} px`);
     await snap('pick');
     // ---- modals: result, shop, end, book, basket ----
     for (const [pre, name] of [['result', 'result'], ['shop', 'market'], ['market5', 'market5'], ['market6', 'shop'], ['end', 'end']]) {
