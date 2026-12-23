@@ -34,38 +34,47 @@ async function play(page, opt) {   // spin → (cook) → pick card 0, all by to
 async function phone(browser, W, Hh) {
   const tag = `${W}x${Hh}`;
   const { page, errors, context } = await H.open({ browser, viewport: { width: W, height: Hh }, vibrateLog: true });
-  // ---- title → first evening card → open the stall ----
+  // ---- title → first evening card (only the goal) → open the stall ----
   let u = await ui(page);
   check(`T1-${tag}`, '처음 화면: 제목, 장사 시작 버튼', u.title && await page.evaluate(() => !document.getElementById('bNew').classList.contains('hidden')));
   await shot(page, `e2e-${tag}-01-title`);
   await tapEl(page, '#bNew'); await sleep(250);
   u = await ui(page);
-  check(`T2-${tag}`, '장사 시작 → 첫 밤 카드(오늘 메뉴와 조합식)', u.modal === 'intro' && await page.evaluate(() => document.querySelectorAll('#modal .row').length === 2));
+  const intro = await page.evaluate(() => ({ goal: !!document.querySelector('#modal .goal'), para: document.querySelectorAll('#modal .reason, #modal .row').length, text: document.getElementById('mbody').innerText.replace(/\s+/g, ' ').trim() }));
+  check(`T2-${tag}`, '첫 밤 카드: 규칙 설명 없이 목표 한 줄(♥ 5개)만', u.modal === 'intro' && intro.goal && intro.para === 0 && intro.text.length < 40, intro.text);
   await shot(page, `e2e-${tag}-02-intro`);
   const t0 = Date.now();
   await tapEl(page, '#modal [data-act="open"]'); await idle(page); await sleep(300);
   let s = await st(page); u = await ui(page);
-  check(`T3-${tag}`, '첫 밤 열림: 손님 2명이 주문 말풍선과 함께 앉고, 돌리기 안내가 뜬다', s.phase === 'ready' && s.seats.filter(Boolean).length === 2 && !!u.coach && u.spinLabel.includes('돌리기'), `coach "${u.coach}"`);
+  check(`T3-${tag}`, '첫 밤 열림: 손님 2명(말풍선에 요리와 재료), 돌리기 안내', s.phase === 'ready' && s.seats.filter(Boolean).length === 2 && !!u.coach && u.coach.includes('돌리기'), `coach "${u.coach}"`);
   await shot(page, `e2e-${tag}-03-open`);
-  // ---- first spin: feedback under 100 ms, reels stop, cooking, serving ----
+  // ---- spin 1: spin and cook only, slowly, with captions ----
   await page.evaluate(() => __qa.clearFeel());
   await tapEl(page, '#bSpin');
   const f = await lastFeel(page, 'spin');
   check(`F1-${tag}`, '돌리기 터치 반응 100ms 안 (눌림, 소리, 진동, 다음 프레임)', feelOK(f) && f.fx.includes('button') && f.snd.includes('spin'), fdesc(f));
   await sleep(450); await shot(page, `e2e-${tag}-04-spinning`);
-  await idle(page); u = await ui(page); const h1 = await page.evaluate(() => __qa.hint());
-  const av1 = (await page.evaluate(() => __qa.hintAt())).avail;
-  check(`T3b-${tag}`, '첫 판 바꾸기 안내: 쓸모 있는 바꾸기가 있으면 반짝이는 두 칸(이웃)과 함께, 없으면 바꾸는 법만', h1 ? !!u.coach && u.coach.includes('반짝이는') && (Math.abs(h1.a - h1.b) === 5 || Math.abs(h1.a - h1.b) === 1) : !av1 && !!u.coach && u.coach.includes('두 칸'), h1 ? `cells ${h1.a},${h1.b}: "${u.coach}"` : `no useful swap on this board: "${u.coach}"`);
-  s = await play(page, { done: x => x.served > 0 && Object.keys(x.made).length > 0, max: 8 });
+  const cap = await until(page, () => __qa.pops().find(t => t.includes('→')), 6000);
+  await shot(page, `e2e-${tag}-04b-cook-caption`);
+  const sawTool = await page.evaluate(() => __qa.state().phase === 'tool');
+  await idle(page); s = await st(page); u = await ui(page);
   const firstSec = (Date.now() - t0) / 1000;
-  check(`T4-${tag}`, '첫 요리 + 첫 손님 받기 (터치만으로, 60초 안)', s.served > 0 && Object.keys(s.made).length > 0 && firstSec < 60, `${firstSec.toFixed(1)} s, made ${Object.keys(s.made)}, ♥ ${s.heart}`);
+  check(`T4-${tag}`, '첫 판: 바꾸기 없이 바로 요리, "재료 + 재료 → 요리" 자막, 두 손님이 받아 ♥ 2 (60초 안)', !sawTool && !!cap && s.served === 2 && s.heart === 2 && firstSec < 60, `"${cap}", served ${s.served}, ♥ ${s.heart}, ${firstSec.toFixed(1)} s`);
+  check(`T5-${tag}`, '첫 판 뒤: 고르기 없이 다시 돌리기 안내', s.phase === 'ready' && !u.sheet && !!u.coach && u.coach.includes('돌리기'), `phase ${s.phase}, coach "${u.coach}"`);
   const fe = (await page.evaluate(() => __qa.feel())).filter(e => e.type === 'spin');
-  // ---- pick sheet ----
-  await idle(page); s = await st(page);
-  if (s.phase !== 'pick') s = await play(page, { done: x => x.phase === 'pick', max: 3 });
+  // ---- spin 2: the swap opens, the two cells to swap pulse ----
+  await tapEl(page, '#bSpin'); await idle(page); s = await st(page); u = await ui(page);
+  const h1 = await page.evaluate(() => __qa.hint());
+  check(`T6-${tag}`, '둘째 판: 바꾸기가 열리고, 바꿀 두 칸이 반짝이며 안내', s.phase === 'tool' && !!h1 && !!u.coach && u.coach.includes('반짝이는') && (Math.abs(h1.a - h1.b) === 5 || Math.abs(h1.a - h1.b) === 1), h1 ? `cells ${h1.a},${h1.b}: "${u.coach}"` : 'no hint');
+  await shot(page, `e2e-${tag}-05-swap`);
+  await tapCell(page, h1.a); await tapCell(page, h1.b); await idle(page); s = await st(page);
+  check(`T7-${tag}`, '반짝이는 두 칸을 누르면 바뀌고 바로 요리돼 손님에게 (♥ 4)', s.served === 4 && s.phase === 'ready', `served ${s.served}, ♥ ${s.heart}, ${s.phase}`);
+  // ---- spin 3: then the pick opens ----
+  s = await play(page, { done: x => x.phase === 'pick', max: 3 });
   await until(page, () => __qa.ui().sheet, 3000); await sleep(300); u = await ui(page);
-  check(`P1-${tag}`, '돌린 뒤 재료 하나 고르기 시트 (카드 3장, 넘기기)', u.sheet && u.cards.length === 3 && u.skip.w > 0);
-  await shot(page, `e2e-${tag}-05-pick`);
+  const skipTxt = await page.evaluate(() => document.getElementById('bSkip').innerText.trim());
+  check(`P1-${tag}`, '셋째 판 뒤 처음으로 재료 고르기 (카드 3장: 재료·재료·세트, 넘기기), 고르기 안내', u.sheet && u.cards.length === 3 && u.skip.w > 0 && s.offers.map(o => o.k).join() === 'ing,ing,set' && !!u.coach && u.coach.includes('바구니') && skipTxt === '넘기기', `spin ${s.spinNo}, ${s.offers.map(o => o.k)}, skip "${skipTxt}"`);
+  await shot(page, `e2e-${tag}-06-pick`);
   const pool0 = s.pool, off = s.offers[1];
   await page.evaluate(() => __qa.clearFeel());
   await tapEl(page, '#cards .card[data-i="1"]'); await sleep(250);
@@ -73,8 +82,8 @@ async function phone(browser, W, Hh) {
   check(`P2-${tag}`, '카드를 누르면 바구니에 +3, 시트가 닫힘 (반응 100ms 안)', s.phase === 'ready' && s.pool[off.id] === pool0[off.id] + 3 && feelOK(fp) && !(await ui(page)).sheet, `${off.id} ${pool0[off.id]}→${s.pool[off.id]}; ${fdesc(fp)}`);
   // skip
   s = await play(page, { done: x => x.phase === 'pick' || x.phase === 'result', max: 2 });
-  if (s.phase === 'pick') { await until(page, () => __qa.ui().sheet, 3000); const c0 = s.coins; await tapEl(page, '#bSkip'); await sleep(150); s = await st(page); check(`P3-${tag}`, '넘기기: 엽전 +2', s.phase === 'ready' && s.coins === c0 + 2, `${c0}→${s.coins}`); }
-  else check(`P3-${tag}`, '넘기기: 엽전 +2', false, 'no pick phase');
+  if (s.phase === 'pick') { await until(page, () => __qa.ui().sheet, 3000); const c0 = s.coins; await tapEl(page, '#bSkip'); await sleep(150); s = await st(page); check(`P3-${tag}`, '넘기기: 고르지 않고 다음 판', s.phase === 'ready' && s.coins >= c0, `${c0}→${s.coins}`); }
+  else check(`P3-${tag}`, '넘기기: 고르지 않고 다음 판', false, 'no pick phase');
   // ---- save / reload in the middle of the run ----
   s = await st(page); const before = JSON.stringify([s.phase, s.eve, s.heart, s.coins, s.spinNo, s.pool]);
   await page.reload(); await page.waitForFunction(() => window.__nmReady === true);
@@ -123,26 +132,29 @@ async function phone(browser, W, Hh) {
     await page.evaluate(() => __qa.speed(4)); await sleep(2200); const again = await page.evaluate(() => __qa.hint()); await page.evaluate(() => __qa.speed(1));
     check(`U9-${tag}`, '반짝이는 두 칸을 누르면 바뀌고, 같은 판에는 다시 뜨지 않음', keep && s.board[hB.a] === bb[hB.b] && s.board[hB.b] === bb[hB.a] && !again && s.phase === 'tool', `phase ${s.phase}, again ${!!again}`);
   }
-  // ---- result → shop: clean-up, buy, start the next evening ----
+  // ---- result → the market card for tomorrow (one new rule), later the shop: clean-up, buy, start ----
   await page.evaluate(() => __qa.reset(9, 'result', { noTips: true })); await sleep(300);
   u = await ui(page); s = await st(page);
   check(`R1-${tag}`, '밤 마감 카드: 평판/목표, 떠난 손님과 이유', u.modal === 'result' && /♥ \d+ \/ \d+/.test(await page.evaluate(() => document.getElementById('mbody').textContent)));
   await shot(page, `e2e-${tag}-07-result`);
   await tapEl(page, '#modal [data-act="next"]'); await sleep(300); u = await ui(page); s = await st(page);
-  check(`R2-${tag}`, '다음 → 장보기 (내일 메뉴, 들여온 재료, 바구니 정리, 가게 물건)', u.modal === 'shop' && s.phase === 'shop');
-  await shot(page, `e2e-${tag}-08-shop`);
+  const mk = await page.evaluate(() => ({ rule: (document.querySelector('#modal .newrule') || {}).innerText || '', trims: document.querySelectorAll('#modal [data-trim]').length, goods: document.querySelectorAll('#modal [data-buy]').length, coins: !document.getElementById('coins').classList.contains('hidden') }));
+  check(`R2-${tag}`, '다음 밤 준비: 새로 배울 것 하나(재료 세 개 요리), 내일 메뉴, 들여온 재료. 가게와 엽전은 아직 없음', u.modal === 'shop' && s.phase === 'shop' && /세 개/.test(mk.rule) && mk.trims === 0 && mk.goods === 0 && !mk.coins, mk.rule.replace(/\s+/g, ' '));
+  await shot(page, `e2e-${tag}-08-market`);
+  await page.evaluate(() => __qa.reset(9, 'market5', { noTips: true })); await sleep(400); s = await st(page);
   const tk = Object.keys(s.pool).find(k => s.pool[k] >= 3);
   await tapEl(page, `#modal [data-trim="${tk}"]`); await sleep(150); let s4 = await st(page);
-  check(`R3-${tag}`, '바구니 정리: 누르면 그 재료 1개만 남김', s4.pool[tk] === 1, `${tk} ${s.pool[tk]}→${s4.pool[tk]}`);
-  await page.evaluate(() => { __qa.st.coins = 99; }); await tapEl(page, '#modal [data-buy="0"]'); await sleep(150); s4 = await st(page);
-  check(`R4-${tag}`, '가게 물건 사기: 엽전이 줄고 "샀어요"', s4.coins < 99 && await page.evaluate(() => document.querySelector('#modal [data-buy="0"]').textContent.includes('샀어요')), `coins ${s4.coins}`);
+  check(`R3-${tag}`, '다섯째 밤 앞 장보기: 바구니 정리, 누르면 그 재료 1개만 남김', s4.pool[tk] === 1, `${tk} ${s.pool[tk]}→${s4.pool[tk]}`);
+  await shot(page, `e2e-${tag}-08b-shop`);
+  await page.evaluate(() => { __qa.st.coins = 999; }); await tapEl(page, '#modal [data-buy="0"]'); await sleep(150); s4 = await st(page);
+  check(`R4-${tag}`, '가게 물건 사기: 엽전이 줄고 "샀어요", 엽전이 위에 보임', s4.coins < 999 && await page.evaluate(() => document.querySelector('#modal [data-buy="0"]').textContent.includes('샀어요') && !document.getElementById('coins').classList.contains('hidden')), `coins ${s4.coins}`);
   const e0 = s4.eve; await tapEl(page, '#modal [data-act="start"]'); await idle(page); s4 = await st(page);
   check(`R5-${tag}`, '장사 시작 → 다음 밤, 손님이 앉음', s4.eve === e0 + 1 && s4.phase === 'ready' && s4.seats.some(Boolean), `eve ${s4.eve}`);
   await shot(page, `e2e-${tag}-09-next`);
   // ---- book, basket ----
   await tapEl(page, '#bBook'); await sleep(250); u = await ui(page);
   const nb = await page.evaluate(() => document.querySelectorAll('#modal .row').length);
-  check(`B1-${tag}`, '레시피 수첩: 12가지 (모르는 요리는 잠김)', u.modal === 'book' && nb === 12, `${nb} rows, modal ${u.modal}`);
+  check(`B1-${tag}`, '레시피 수첩: 11가지 (모르는 요리는 잠김)', u.modal === 'book' && nb === 11, `${nb} rows, modal ${u.modal}`);
   await shot(page, `e2e-${tag}-10-book`);
   await tapEl(page, '#modal [data-act="close"]'); await sleep(150);
   await tapEl(page, '#bBasket'); await sleep(250); u = await ui(page);
@@ -183,6 +195,14 @@ async function phone(browser, W, Hh) {
   await tapEl(page, '#bSpin'); await idle(page); const s = await st(page);
   check('N1', '저장소가 막혀도 실행되고 플레이 가능, 오류 없음', s.spinNo === 1 && errors.length === 0, errors.slice(0, 2).join(' | '));
   await context.close();
+  // a save from the previous rule order (run format v2): the run is dropped safely, the recipe book and records stay, a new run starts
+  { const old = JSON.stringify({ v: 1, sound: true, best: 4, bestStars: 0, runs: 3, wins: 0, book: { eomukbar: 1, tteokbokki: 1 }, tips: { swap: 1, cook: 1 }, run: { v: 2, phase: 'tool', eve: 2, board: new Array(20).fill('eomuk'), seats: [], pool: {} } });
+    const o = await H.open({ browser, init: `if (!sessionStorage.getItem('seeded')) { localStorage.setItem('night-market', ${JSON.stringify(old)}); sessionStorage.setItem('seeded', '1'); }` });
+    const t = await o.page.evaluate(() => ({ cont: !document.getElementById('bContinue').classList.contains('hidden'), meta: document.getElementById('tMeta').textContent, sv: __qa.save() }));
+    await tapEl(o.page, '#bNew'); await sleep(250); const m = (await ui(o.page)).modal;
+    await tapEl(o.page, '#modal [data-act="open"]'); await idle(o.page); const u2 = await ui(o.page);
+    check('N3', '이전 규칙의 저장(판 형식 v2): 이어서 하기 없이 새 판, 수첩·기록은 남고 첫 안내는 다시', !t.cont && t.sv.run === null && t.sv.book.tteokbokki === 1 && t.sv.best === 4 && m === 'intro' && !!u2.coach && o.errors.length === 0, `continue ${t.cont}, ${t.meta}, coach "${u2.coach}", errors ${o.errors.length}`);
+    await o.context.close(); }
   // the boot guard shows an error screen instead of a blank page when the script fails
   const bad = fs.readFileSync(path.resolve(__dirname, '..', 'index.html'), 'utf8').replace('buildSprites();\ndocument', 'buildSprites(); undefinedFn();\ndocument');
   const o = await H.open({ browser, html: bad, noWait: true }); await sleep(800);

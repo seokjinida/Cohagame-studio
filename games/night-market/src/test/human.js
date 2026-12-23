@@ -1,18 +1,21 @@
 // Human-like novice model (D-013 style) for night-market. Runs the game's own simulation (extracted from index.html) in Node.
 // Usage: node test/human.js [seeds=20] [outJson]      env FIRST=1 seed offset, VERBOSE=1, PICK=random|smart, SWAP=random|smart
 // What a first-time phone player sees and does:
-//  - Title 6 s. First evening card 5–9 s. Between evenings the shop shows tomorrow's menu: reads it 6–11 s, opens the recipe
-//    book when new dishes come (45%) for 4–8 s; now and then (6% of picks) checks the book again 3–5 s.
+//  - Title 6 s. First evening card (only the goal) 3–6 s. Reads the first-evening tips 1–2 s (spins 1–2) and the tip that names
+//    each later evening's new rule 1.5–3 s. Between evenings the market card shows tomorrow (new rule, menu): reads it 6–11 s,
+//    opens the recipe book when new dishes come (45%) for 4–8 s; now and then (6% of picks) checks the book again 3–5 s.
 //  - Spin: reaction 0.6–1.4 s before the tap, then the reels play out (CFG.anim, the same timings as the screen).
-//  - After every spin (the free swap): looks at the board and the dotted preview 1.0–2.2 s. Notices the swap that makes an
-//    order with probability 0.5 (+0.05 per evening, up to 0.75) and does it (1.2–2.0 s, two taps); with tongs left it spends
+//  - The first spin of the run only cooks. After every later spin (the free swap): looks at the board and the dotted preview
+//    1.0–2.2 s. On the second spin the tip and two pulsing cells show the swap: reads 1.5–3 s and does it. Otherwise notices the
+//    swap that makes an order with probability 0.5 (+0.05 per evening, up to 0.75) and does it (1.2–2.0 s, two taps); with tongs left it spends
 //    them less readily (40%); re-rolls a column when nothing ordered cooks (40%). Otherwise taps 요리. The cooking that
-//    follows plays out in at most CFG.anim.cookCap seconds (same cap as the screen).
+//    follows plays out in at most CFG.anim.cookCap seconds, or slowly with captions for the first three spins and anything new
+//    (S.animTime, the same timings as the screen).
 //  - Pick 1 of 3: thinks 5–9 s for the first 4 picks, then 2.5–6 s. With probability q (0.65 + 0.05 per evening, up to 0.85)
 //    picks with intent: the set of a dish a customer on screen orders (or is made into an order), else a set of tonight's
 //    menu, fire on an ordered / menu dish, an ingredient the orders need that it has few of, else a tool. Otherwise a random
 //    card. 5% of the time it skips.
-//  - Result card 3–5 s. Shop: two free basket clean-ups (75% each, an ingredient tomorrow's menu does not use 80%), buys an
+//  - Result card 3–5 s. Shop (before evenings 5 and 6): two free basket clean-ups (75% each, an ingredient tomorrow's menu does not use 80%), buys an
 //    affordable item with 60% (at most 2).
 // Policies for comparisons: opt.pick 'random' (random card), opt.swap 'random' (a random neighbouring swap every spin),
 // 'smart' (the game's smart bot). Everything else (timing, shop habits) stays the novice's.
@@ -21,23 +24,7 @@
 const { load } = require('./load-sim');
 const S = load(), C = S.CFG, fs = require('fs');
 const N = +(process.argv[2] || 20), OUT = process.argv[3], FIRST = +(process.env.FIRST || 1);
-function animOf(evs) {   // seconds the screen spends showing these events (the same timings and cap as the screen)
-  const A = C.anim; let t = 0, c = 0, first = false;
-  for (const e of evs) {
-    if (e.type === 'spin') t += A.spin + A.stopGap * (C.W - 1) + A.settle;
-    else if (e.type === 'respin') t += 0.6;
-    else if (e.type === 'swap') t += 0.22;
-    else if (e.type === 'cook') { c += A.cookStep; if (e.first) first = true; }
-    else if (e.type === 'serve') c += A.serve;
-    else if (e.type === 'leave') c += A.leave;
-    else if (e.type === 'arrive') c += A.arrive;
-    else if (e.type === 'sell') c += A.sell;
-    else if (e.type === 'keep') c += A.keep;
-    else if (e.type === 'eveEnd') t += 0.5;
-  }
-  if (first) c += A.first;
-  return t + Math.min(c, A.cookCap);
-}
+function animOf(evs) { return S.animTime(evs); }   // seconds the screen spends showing these events (the screen uses the same timings)
 function needed(st) {   // leaf ingredients of what the customers on screen order (+ tonight's popular dishes, weaker)
   const n = {}, menu = S.menuOf(st);
   const add = (r, w) => { for (const x of C.rec[r].in) { if (C.rec[x]) add(x, w); else n[x] = (n[x] || 0) + w; } };
@@ -72,13 +59,16 @@ function runHuman(seed, opt) {
   for (let g = 0; g < 3000; g++) {
     const ph = st.phase, E = C.eve[st.eve];
     if (ph === 'intro') {
-      t += rr(5, 9);   // the first evening's card (later evenings start from the shop, which shows tomorrow's menu)
+      t += rr(3, 6);   // the first evening's card: only the goal (later evenings start from the market card, which shows tomorrow)
       S.begin(st); t += handle();
     } else if (ph === 'ready') {
+      if (S.eveSpin(st) === 0 && st.eve > 0) t += rr(1.5, 3);   // reads the tip that names tonight's new rule
+      if (st.eve === 0 && S.eveSpin(st) < 2) t += rr(1, 2);   // reads the first-evening tip
       t += rr(0.6, 1.4); S.spin(st); t += handle();
     } else if (ph === 'tool') {   // looks at the board and the dotted preview, maybe swaps, then cooks
-      const pSee = Math.min(0.75, 0.5 + 0.05 * st.eve);
-      t += rr(1.0, 2.2); dec.look++;
+      const tut = st.eve === 0 && S.eveSpin(st) === 1;   // the first swap: a tip and two pulsing cells show it
+      const pSee = tut ? 1 : Math.min(0.75, 0.5 + 0.05 * st.eve);
+      t += rr(1.0, 2.2) + (tut ? rr(1.5, 3) : 0); dec.look++;
       for (let k = 0; k < 4; k++) {
         let a = null;
         if (swapKind === 'random') { if (st.swaps > 0) a = rbot.tool(st); }

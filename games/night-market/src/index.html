@@ -35,6 +35,9 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #hBarRow{display:flex;align-items:center;gap:6px;margin-top:3px}
 #hBar{flex:1;height:14px;border-radius:7px;background:rgba(255,255,255,.14);position:relative;overflow:visible}
 #hFill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:7px;background:linear-gradient(90deg,#FF7A8A,#FF4A62);box-shadow:0 0 8px rgba(255,90,110,.6);transition:width .25s}
+@keyframes hp{0%{filter:brightness(1)}40%{filter:brightness(1.8);transform:scaleY(1.5)}100%{filter:brightness(1)}}
+#hFill.pulse{animation:hp .5s}
+#hLbl{font-size:12px;color:#FFD9A8;flex:none}
 #hFill.done{background:linear-gradient(90deg,#FFD36A,#F6A93C);box-shadow:0 0 10px rgba(255,200,90,.8)}
 #hNum{font-size:15px;color:#fff;flex:none;min-width:64px;text-align:right}
 #hNum i{font-style:normal;color:var(--heart)}
@@ -68,7 +71,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .tool.on{background:linear-gradient(180deg,#FFE08A,#F6B73C);border-color:#B5741E;transform:translateY(2px);box-shadow:0 1px 0 #8A6236,0 0 0 3px rgba(255,220,120,.6)}
 .tool.dim{opacity:.4}
 @media (max-width:380px){.tool .tl{display:none}.tool{min-width:0}}
-#warmLbl{position:absolute;font-size:12px;color:#FFD9A8;pointer-events:none;text-shadow:0 1px 2px #000}
+#warmLbl{position:absolute;font-size:13px;line-height:1.2;color:#FFD9A8;pointer-events:none;text-shadow:0 1px 2px #000;overflow:hidden;max-height:34px}
 /* coach + tooltip */
 #coach{position:absolute;z-index:8;max-width:250px;background:var(--paper);border:2px solid var(--gold);border-radius:14px;padding:8px 12px;font-size:15px;line-height:1.35;box-shadow:0 6px 16px rgba(0,0,0,.45);pointer-events:none;transition:opacity .2s}
 #coach:after{content:'';position:absolute;left:var(--ax,50%);margin-left:-8px;border:8px solid transparent}
@@ -170,6 +173,14 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .big3 .ic.off{filter:grayscale(1) brightness(.5)}
 .stat{display:flex;justify-content:space-between;font-size:15px;padding:3px 4px;border-bottom:1px dashed #E2C89A}
 .reason{background:#FFE9E3;border:2px solid #F2B2A2;border-radius:12px;padding:6px 10px;font-size:14px;line-height:1.4;margin:6px 0;color:#7A2A1A}
+.goal{display:flex;align-items:center;gap:10px;justify-content:center;background:#FFF2D6;border:2px solid #F2C27A;border-radius:14px;padding:12px;margin:8px 0;font-size:17px;line-height:1.35;color:#5A3418}
+.goal b{color:#E2384A;font-size:19px}
+.newrule{background:#FFF2D6;border:2px solid #F2A51E;border-radius:14px;padding:8px 10px;margin:6px 0;display:flex;flex-direction:column;align-items:center;gap:4px;color:#5A3418}
+.newrule small{font-size:13px;font-weight:800;color:#C8641A}
+.newrule b{font-size:16px}
+.newrule .formula .ic{width:34px;height:34px}
+.tools3{display:flex;gap:10px;font-size:13px;font-weight:800}.tools3>span{display:flex;flex-direction:column;align-items:center}.tools3 .ic{width:32px;height:32px}
+.note{font-size:13px;color:#9A7A5A;margin:-2px 0 4px}
 .reason.ok{background:#E6F6E4;border-color:#A6D8A2;color:#2A5A22}
 /* title */
 #title{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:20px 18px calc(26px + var(--sab));text-align:center;color:#fff;background:linear-gradient(180deg,rgba(20,12,30,.1) 0%,rgba(20,12,30,.55) 35%,rgba(20,12,30,.85) 70%)}
@@ -204,7 +215,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
   <div id="hud">
     <div id="hMain" class="pan">
       <div id="hTop"><span id="eveName">첫째 밤 · 첫 장사</span><span id="spinsLeft">남은 판 <b>6</b></span></div>
-      <div id="hBarRow"><div id="hBar"><div id="hFill"></div></div><span id="hNum"><i>♥</i> 0/5</span></div>
+      <div id="hBarRow"><span id="hLbl">목표</span><div id="hBar"><div id="hFill"></div></div><span id="hNum"><i>♥</i> 0/5</span></div>
     </div>
     <div id="hSide" class="pan"><div id="lamps"></div><div id="coins"><span class="ic" data-i="coin"></span><span id="coinN">0</span></div></div>
   </div>
@@ -386,28 +397,33 @@ const CFG = {
     eggbread:  { n: '계란빵',     in: ['banjuk', 'egg'],          tier: 1, h: 1, p: 3 },
     eomuktang: { n: '어묵탕',     in: ['eomuk', 'pa'],            tier: 1, h: 1, p: 3 },
     yangnyeom: { n: '양념 떡꼬치', in: ['tteokbar', 'sauce'],      tier: 2, h: 2, p: 6 },
-    pajeon:    { n: '파전',       in: ['banjuk', 'pa', 'egg'],    tier: 2, h: 2, p: 6 },
     eggbokki:  { n: '계란 떡볶이', in: ['tteokbokki', 'egg'],      tier: 3, h: 3, p: 10 },
     hotteok:   { n: '호떡',       in: ['banjuk', 'honey'],        tier: 1, h: 1, p: 3 },
     modum:     { n: '모둠꼬치',   in: ['eomukbar', 'tteokbar'],   tier: 3, h: 3, p: 10 },
     pocha:     { n: '포차 한상',  in: ['eggbokki', 'eomuktang'],  tier: 4, h: 5, p: 18 },
   },
-  recOrder: ['eomukbar', 'bungeo', 'tteokbar', 'tteokbokki', 'eggbread', 'eomuktang', 'yangnyeom', 'pajeon', 'eggbokki', 'hotteok', 'modum', 'pocha'],
+  recOrder: ['eomukbar', 'bungeo', 'tteokbar', 'tteokbokki', 'eomuktang', 'yangnyeom', 'eggbread', 'eggbokki', 'hotteok', 'modum', 'pocha'],
   tierName: { 1: '한 가지', 2: '세 가지·양념', 3: '두 번 요리', 4: '한상' },
-  // evenings. add: ingredient copies bought at the market before it. rec: recipes that open. menu: what tonight's guests order (weight).
+  // evenings. One new rule opens per evening (rule): basics (spin, cook, serve, ♥ goal; swap from spin 2; pick from spin 3),
+  // three (a dish of three ingredients), chain (a dish made from a dish), tools (tool cards), shop (shop and basket clean-up), pocha (the 4th tier).
+  // add: ingredient copies bought at the market before it. rec: recipes that open. menu: what tonight's guests order (weight).
   eve: [
-    { n: '첫 장사',     guest: '동네 사람들',  add: { eomuk: 3, kkochi: 3, banjuk: 3, pat: 3 }, rec: ['eomukbar', 'bungeo'], menu: { eomukbar: 1, bungeo: 1 }, util: [], seats: 2, pat: 4, target: 5, spins: 6 },
-    { n: '하굣길',     guest: '학생들',      add: { tteok: 4, sauce: 3 }, rec: ['tteokbar', 'tteokbokki', 'yangnyeom'], menu: { tteokbokki: 2, tteokbar: 2, yangnyeom: 1 }, util: ['tongs'], seats: 3, pat: 4, target: 19, spins: 7 },
-    { n: '퇴근길',     guest: '직장인',      add: { egg: 4, pa: 4 }, rec: ['eggbread', 'eomuktang', 'pajeon'], menu: { eomuktang: 2, eggbread: 2, pajeon: 1 }, util: ['respin', 'fire'], seats: 3, pat: 4, target: 18, spins: 7 },
-    { n: '비 오는 밤', guest: '우산 쓴 손님', add: { egg: 2, tteok: 2 }, rec: ['eggbokki'], menu: { eggbokki: 2, tteokbokki: 1, eomuktang: 2 }, util: ['warmer', 'sign'], seats: 3, pat: 4, target: 21, spins: 7 },
-    { n: '야시장 축제', guest: '구경 온 가족', add: { honey: 3, banjuk: 3, pat: 2 }, rec: ['hotteok', 'modum'], menu: { hotteok: 2, bungeo: 2, modum: 1, eomukbar: 1 }, util: [], seats: 3, pat: 4, target: 22, spins: 8 },
-    { n: '단골 대잔치', guest: '단골손님',    add: { tteok: 2, eomuk: 2, egg: 2, pa: 2 }, rec: ['pocha'], menu: { pocha: 2, eggbokki: 2, eomuktang: 1 }, util: [], seats: 4, pat: 4, target: 28, spins: 8, vip: 'pocha' },
+    { n: '첫 장사',     guest: '동네 사람들',  rule: 'basics', add: { eomuk: 3, kkochi: 3, banjuk: 3, pat: 3 }, rec: ['eomukbar', 'bungeo'], menu: { eomukbar: 1, bungeo: 1 }, util: [], seats: 2, pat: 4, target: 5, spins: 6 },
+    { n: '하굣길',     guest: '학생들',      rule: 'three', add: { tteok: 4, sauce: 3 }, rec: ['tteokbar', 'tteokbokki'], menu: { tteokbokki: 2, tteokbar: 2, eomukbar: 1 }, util: [], seats: 3, pat: 4, target: 16, spins: 7 },
+    { n: '퇴근길',     guest: '직장인',      rule: 'chain', add: { pa: 4, sauce: 2 }, rec: ['eomuktang', 'yangnyeom'], menu: { yangnyeom: 2, eomuktang: 2, tteokbar: 1 }, util: [], seats: 4, pat: 4, target: 21, spins: 7 },
+    { n: '비 오는 밤', guest: '우산 쓴 손님', rule: 'tools', add: { egg: 4, tteok: 2 }, rec: ['eggbread', 'eggbokki'], menu: { eggbokki: 2, tteokbokki: 1, eomuktang: 2 }, util: ['tongs', 'respin', 'fire'], seats: 4, pat: 4, target: 21, spins: 7 },
+    { n: '야시장 축제', guest: '구경 온 가족', rule: 'shop', add: { honey: 3, banjuk: 3, kkochi: 2 }, rec: ['hotteok', 'modum'], menu: { hotteok: 2, modum: 1, eomukbar: 1, tteokbar: 1 }, util: ['warmer', 'sign'], seats: 4, pat: 4, target: 26, spins: 8 },
+    { n: '단골 대잔치', guest: '단골손님',    rule: 'pocha', add: { eomuk: 3, egg: 2, pa: 3 }, rec: ['pocha'], menu: { pocha: 2, eggbokki: 2, eomuktang: 3 }, util: [], seats: 4, pat: 4, target: 26, spins: 8, vip: 'pocha' },
   ],
+  pickFrom: 3,      // first evening: the first spin only cooks, the swap opens from spin 2, the pick from the end of spin 3
+  shopFrom: 4,      // the shop (goods, coins, basket clean-up) opens before this evening (index); before it the market only shows tomorrow
+  // first evening: scripted boards so the first two spins always teach (E eomuk, K kkochi, B banjuk, P pat)
+  script: { 1: 'EEBBB EKBPB EEBKB EPEBB', 2: 'BBBEE BPBBE EBKBE EEBEE' },
+  scriptOrders: { 1: 'eomukbar', 2: 'bungeo', 3: 'eomukbar', 4: 'bungeo' },
   leaveH: 1,        // reputation lost when a customer leaves
   pickAdd: 3,       // copies added by an ingredient card
   removeN: 3,       // copies removed by a remove card
-  skipCoins: 2,
-  anyW: 1, anyH: 1,  // "아무거나" customers (from the second evening): order weight, reputation
+  skipCoins: 8,
   keep: 0.5,        // share of each ingredient left after an evening
   menuOfferW: 1,    // offer weight of ingredients tonight's menu uses (others 1)
   keepCap: 2,       // leftover dishes tonight's menu uses stay warm on the griddle (cells), for later customers and later chains
@@ -419,17 +435,18 @@ const CFG = {
   util: {           // utility cards (pick) and shop goods
     tongs:  { n: '집게',     d: '한 번 더 바꾸기', charges: 2 },
     respin: { n: '다시 담기', d: '한 줄을 다시 돌려요', charges: 2 },
-    remove: { n: '재료 빼기', d: '한 재료를 3개 빼요' },
     fire:   { n: '센 불',    d: '고른 요리 ♥ 두 배' },
     warmer: { n: '큰 보온판', d: '철판에 남겨 둘 요리 +2' },
     sign:   { n: '등불 간판', d: '손님이 한 판 더 기다려요' },
     stool:  { n: '의자',     d: '손님 자리 +1' },
   },
-  shop: { tongs: 15, respin: 15, remove: 10, fire: 30, warmer: 30, sign: 30, stool: 35 },
+  shop: { tongs: 80, respin: 80, fire: 120, warmer: 120, sign: 120, stool: 150 },   // coins saved since the first evening are spent here (the shop opens before evening 5)
   shopOnce: ['warmer', 'sign', 'stool'],
   looks: 8,         // customer looks (render side)
   // animation timings (seconds) shared by the screen and the human model
   anim: { spin: 0.55, stopGap: 0.08, settle: 0.15, cookStep: 0.3, serve: 0.26, leave: 0.35, arrive: 0.2, first: 0.5, sell: 0.08, keep: 0.12, cookCap: 2.2 },
+  // slow, captioned playback: the first three spins of the run, and the first time something new happens (a new dish, a dish kept, sold, a customer leaving)
+  slow: { cookStep: 1.1, serve: 0.9, leave: 1.2, arrive: 0.3, sell: 1.0, keep: 1.1, first: 0.6 },
 };
 const R = CFG.rec;
 
@@ -452,9 +469,9 @@ const SETS = { 2: [], 3: [] };
 function create(seed, opt) {
   opt = opt || {};
   const st = {
-    v: 2, stocked: -1, seed, rs: (seed * 2654435761) | 0, lamps: CFG.lamps, eve: -1, phase: 'intro', spinsLeft: 0, heart: 0, coins: 0, t: 0,
+    v: 3, stocked: -1, seed, rs: (seed * 2654435761) | 0, lamps: CFG.lamps, eve: -1, phase: 'intro', spinsLeft: 0, heart: 0, coins: 0, t: 0,
     pool: {}, board: new Array(N).fill(null), seats: [], tools: { tongs: 0, respin: 0 }, swaps: 0, fire: {}, warmer: 0, sign: 0, stool: 0,
-    unlocked: [], ings: [], made: {}, offers: [], shopOffers: [], bought: {}, nextCust: 1, spinNo: 0, firstPick: {},
+    unlocked: [], ings: [], made: {}, offers: [], shopOffers: [], bought: {}, nextCust: 1, spinNo: 0, firstPick: {}, seen: {},
     log: { served: {}, left: {}, leftN: 0, servedN: 0, eve: [] }, result: null, events: [],
   };
   for (const k of CFG.ingOrder) st.pool[k] = 0;
@@ -504,9 +521,8 @@ function orderPick(st) {
   const hard = cur.filter(o => R[o] && R[o].tier >= 3).length >= (seatsN(st) >= 4 ? 2 : 1);   // at most one twice-cooked order waits at a time (two at a long counter)
   let opts = Object.keys(E.menu).filter(r => cur.filter(o => o === r).length < 2 && !(hard && R[r].tier >= 3) && makeable(st, r));
   if (!opts.length) opts = Object.keys(E.menu).filter(r => R[r].tier <= 2 && cur.filter(o => o === r).length < 2);
-  if (st.eve > 0 && !cur.includes('any')) opts.push('any');   // "아무거나 주세요": takes any dish
   if (!opts.length) opts = Object.keys(E.menu).filter(r => R[r].tier <= 2);
-  return wpick(st, opts, r => r === 'any' ? CFG.anyW : E.menu[r] * (makeable(st, r) === 2 ? 2 : 1));
+  return wpick(st, opts, r => E.menu[r] * (makeable(st, r) === 2 ? 2 : 1));
 }
 function arrive(st) {
   const n = seatsN(st);
@@ -514,7 +530,7 @@ function arrive(st) {
   // the first customers of the run order the simplest dishes
   for (let i = 0; i < n; i++) if (!st.seats[i]) {
     let order = orderPick(st);
-    if (st.nextCust === 1) order = 'eomukbar'; else if (st.nextCust === 2) order = 'bungeo';
+    if (CFG.scriptOrders[st.nextCust] && st.eve === 0) order = CFG.scriptOrders[st.nextCust];
     else if (st.spinsLeft === CFG.eve[st.eve].spins) {   // the first guests of an evening order the simple dishes on tonight's menu
       const E = CFG.eve[st.eve], cur = st.seats.filter(Boolean).map(c => c.order), lo = Math.min(...Object.keys(E.menu).map(r => R[r].tier));
       const easy = Object.keys(E.menu).filter(r => R[r].tier === lo && cur.filter(o => o === r).length < 2);
@@ -526,17 +542,22 @@ function arrive(st) {
     st.seats[i] = c; ev(st, { type: 'arrive', seat: i, c: Object.assign({}, c) });
   }
 }
+function eveSpin(st) { return CFG.eve[st.eve].spins - st.spinsLeft; }   // spins finished tonight
+function swapOpen(st) { return !(st.eve === 0 && eveSpin(st) < 1); }   // the very first spin only cooks
+function tutorial(st) { return st.eve === 0 && eveSpin(st) < CFG.pickFrom; }   // first three spins: slow, captioned playback
 function hasTools(st) { return st.swaps > 0 || st.tools.tongs > 0 || st.tools.respin > 0; }
 function swapsLeft(st) { return (st.swaps || 0) + st.tools.tongs; }
 function drawSym(st) { return wpick(st, st.ings.filter(k => st.pool[k] > 0), k => st.pool[k]); }
 function spin(st, opt) {
   if (st.phase !== 'ready') return false;
   st.spinNo++;
+  const no = eveSpin(st) + 1, sc = st.eve === 0 && CFG.script[no], code = { E: 'eomuk', K: 'kkochi', B: 'banjuk', P: 'pat' };
   const keep = [];   // dishes kept warm on the griddle stay where they are; the reels fill the empty cells
-  for (let i = 0; i < N; i++) { if (st.board[i] && R[st.board[i]]) keep.push(i); else st.board[i] = drawSym(st); }
-  ev(st, { type: 'spin', board: st.board.slice(), keep });
+  if (sc) { const cs = sc.replace(/ /g, ''); for (let i = 0; i < N; i++) { st.board[i] = code[cs[i]]; drawSym(st); } }
+  else for (let i = 0; i < N; i++) { if (st.board[i] && R[st.board[i]]) keep.push(i); else st.board[i] = drawSym(st); }
+  ev(st, { type: 'spin', board: st.board.slice(), keep, no });
   st.phase = 'tool'; st.swaps = CFG.freeSwaps;
-  if (opt && opt.auto) cook(st);
+  if ((opt && opt.auto) || !swapOpen(st)) cook(st);
   return true;
 }
 function swap(st, a, b) {   // the free swap of this spin first, then tongs
@@ -590,29 +611,29 @@ function plan(board, unlocked, want) {
 function preview(st) { return plan(st.board, st.unlocked, wanted(st)); }
 function cook(st) {
   if (st.phase !== 'tool') return false;
-  const P = plan(st.board, st.unlocked, wanted(st));
+  const P = plan(st.board, st.unlocked, wanted(st)), e0 = st.events.length, slow = tutorial(st);
   for (const s of P.steps) {
     const first = !st.made[s.r]; st.made[s.r] = (st.made[s.r] || 0) + 1;
-    ev(st, { type: 'cook', r: s.r, cells: s.cells, at: s.at, first, tier: R[s.r].tier });
+    ev(st, { type: 'cook', r: s.r, cells: s.cells, at: s.at, first, tier: R[s.r].tier, in: R[s.r].in.slice() });
   }
   st.board = P.board;
   serve(st);
+  // slow playback for the tutorial spins and whenever something happens for the first time
+  const evs = st.events.slice(e0);
+  if (slow || evs.some(e => e.first || e.novel)) for (const e of evs) e.slow = true;
   return true;
 }
 function serve(st) {
-  const order = st.seats.map((c, i) => i).filter(i => st.seats[i]).sort((a, b) => (st.seats[a].order === 'any') - (st.seats[b].order === 'any') || st.seats[a].pat - st.seats[b].pat || a - b);
+  const order = st.seats.map((c, i) => i).filter(i => st.seats[i]).sort((a, b) => st.seats[a].pat - st.seats[b].pat || a - b);
   const dishAt = r => { for (let i = 0; i < N; i++) if (st.board[i] === r) return i; return -1; };
   for (const s of order) {
-    const c = st.seats[s]; let from = -1, dish = c.order;
-    if (c.order === 'any') {   // the cheapest dish on the griddle
-      let bp = 1e9; for (let i = 0; i < N; i++) { const x = st.board[i]; if (x && R[x] && R[x].p < bp) { bp = R[x].p; from = i; dish = x; } }
-    } else from = dishAt(c.order);
+    const c = st.seats[s], dish = c.order, from = dishAt(c.order);
     if (from === -1) continue;
     st.board[from] = null;
-    const rec = R[dish], h = c.order === 'any' ? CFG.anyH : rec.h * (st.fire[c.order] ? 2 : 1);
+    const rec = R[dish], h = rec.h * (st.fire[c.order] ? 2 : 1);
     st.heart += h; st.coins += rec.p; st.eveLog.heart += h;
     st.eveLog.servedN++; st.log.servedN++; st.eveLog.served[c.order] = (st.eveLog.served[c.order] || 0) + 1; st.log.served[c.order] = (st.log.served[c.order] || 0) + 1;
-    ev(st, { type: 'serve', seat: s, from, r: dish, any: c.order === 'any', h, coins: rec.p, fire: !!st.fire[c.order], id: c.id });
+    ev(st, { type: 'serve', seat: s, from, r: dish, h, coins: rec.p, fire: !!st.fire[c.order], id: c.id, novel: !st.seen.serve }); st.seen.serve = 1;
     st.seats[s] = null;
   }
   // leftovers: dishes tonight's menu uses stay warm on the griddle (best first, up to keepCap), the rest are sold for half; raw ingredients are cleared
@@ -621,8 +642,8 @@ function serve(st) {
   let kept = 0;
   for (const i of left) {
     const r = st.board[i];
-    if (kept < keepCap(st) && menuUses(st, r)) { kept++; ev(st, { type: 'keep', at: i, r }); continue; }
-    const c = Math.ceil(R[r].p / 2); st.coins += c; st.board[i] = null; ev(st, { type: 'sell', from: i, r, coins: c });
+    if (kept < keepCap(st) && menuUses(st, r)) { kept++; ev(st, { type: 'keep', at: i, r, novel: !st.seen.keep }); st.seen.keep = 1; continue; }
+    const c = Math.ceil(R[r].p / 2); st.coins += c; st.board[i] = null; ev(st, { type: 'sell', from: i, r, coins: c, novel: !st.seen.sell }); st.seen.sell = 1;
   }
   for (let i = 0; i < N; i++) if (st.board[i] && !R[st.board[i]]) st.board[i] = null;
   st.swaps = 0;
@@ -633,12 +654,13 @@ function serve(st) {
     if (c.pat <= 0) {
       st.heart -= CFG.leaveH; st.eveLog.heart -= CFG.leaveH; st.eveLog.leftN++; st.log.leftN++;
       st.eveLog.left[c.order] = (st.eveLog.left[c.order] || 0) + 1; st.log.left[c.order] = (st.log.left[c.order] || 0) + 1;
-      ev(st, { type: 'leave', seat: s, r: c.order, h: CFG.leaveH, id: c.id }); st.seats[s] = null;
+      ev(st, { type: 'leave', seat: s, r: c.order, h: CFG.leaveH, id: c.id, novel: !st.seen.leave }); st.seen.leave = 1; st.seats[s] = null;
     } else ev(st, { type: 'wait', seat: s, pat: c.pat });
   }
   st.spinsLeft--;
   if (st.spinsLeft <= 0) { endEvening(st); return; }
   arrive(st);
+  if (st.eve === 0 && eveSpin(st) < CFG.pickFrom) { st.offers = []; st.phase = 'ready'; return; }   // the pick opens after the third spin
   makeOffers(st);
   st.phase = 'pick';
 }
@@ -701,7 +723,9 @@ function next(st) {   // result card closed
   ev(st, { type: 'usedUp', used });
   stock(st, st.eve + 1); makeShop(st); return true;
 }
+function shopOpen(st, e) { return (e == null ? st.eve + (st.phase === 'shop' ? 1 : 0) : e) >= CFG.shopFrom; }
 function makeShop(st) {
+  if (!shopOpen(st, st.eve + 1)) { st.shopOffers = []; st.bought = {}; st.trims = 0; return; }   // before the shop opens the market only shows tomorrow
   const u = utilPool(st).concat(['stool']).filter(k => !(CFG.shopOnce.includes(k) && st[k]));
   const out = [];
   const pool = u.slice();
@@ -724,7 +748,7 @@ function buy(st, i, arg) {
 function leaveShop(st) { if (st.phase !== 'shop') return false; startEvening(st, st.eve + 1); begin(st); return true; }   // the shop shows tomorrow's menu, so it is the intro too
 function poolTotal(st) { return st.ings.reduce((s, k) => s + st.pool[k], 0); }
 function toSave(st) { const o = JSON.parse(JSON.stringify(st)); o.events = []; return o; }
-function fromSave(o) { if (!o || o.v !== 2 || !o.board || o.board.length !== N) return null; const st = JSON.parse(JSON.stringify(o)); st.events = []; return st; }
+function fromSave(o) { if (!o || o.v !== 3 || !o.board || o.board.length !== N) return null; const st = JSON.parse(JSON.stringify(o)); st.events = []; return st; }
 
 // ---------- bots ----------
 // demand: how much each ingredient is wanted tonight (popular dishes count more, current orders most)
@@ -740,6 +764,24 @@ function smartTarget(st) {   // ideal share of each ingredient in the pool
 }
 function poolFit(st, pool) {   // lower is better: distance to the ideal share
   const t = smartTarget(st); let tot = 0; for (const k of st.ings) tot += pool[k]; let s = 0; for (const k of st.ings) { const x = pool[k] / tot - t[k]; s += x * x; } return s;
+}
+// seconds the screen spends showing these events: slow and captioned when marked slow, else squeezed into cookCap (the human model uses the same)
+function animTime(evs) {
+  const slow = evs.some(e => e.slow), A = CFG.anim, B = slow ? Object.assign({}, A, CFG.slow) : A; let t = 0, c = 0, first = false;
+  for (const e of evs) {
+    if (e.type === 'spin') t += A.spin + A.stopGap * (W - 1) + A.settle;
+    else if (e.type === 'respin') t += 0.6;
+    else if (e.type === 'swap') t += 0.22;
+    else if (e.type === 'cook') { c += B.cookStep; if (e.first) first = true; }
+    else if (e.type === 'serve') c += B.serve;
+    else if (e.type === 'leave') c += B.leave;
+    else if (e.type === 'arrive') c += B.arrive;
+    else if (e.type === 'sell') c += B.sell;
+    else if (e.type === 'keep') c += B.keep;
+    else if (e.type === 'eveEnd') t += 0.5;
+  }
+  if (first) c += B.first;
+  return t + (slow ? c : Math.min(c, A.cookCap));
 }
 function boardValue(st, board) {   // value of cooking this board now (for tool use)
   const P = plan(board, st.unlocked, wanted(st)); const want = {}; for (const c of st.seats) if (c) want[c.order] = (want[c.order] || 0) + 1;
@@ -819,7 +861,7 @@ function runBot(kind, seed, opt) {
   return st;
 }
 
-root.NMSim = { CFG, orderPick, keepCap, swapsLeft, leaves, parts, makeable, menuUses, NB, SETS, create, trim, menuOf, begin, spin, swap, respin, cook, preview, plan, wanted, pick, skip, next, buy, leaveShop, hasTools, seatsN, poolTotal, toSave, fromSave, rng, demand, smartTarget, poolFit, boardValue, bestSwap, makeBot, runBot, utilPool };
+root.NMSim = { CFG, animTime, eveSpin, swapOpen, tutorial, shopOpen, orderPick, keepCap, swapsLeft, leaves, parts, makeable, menuUses, NB, SETS, create, trim, menuOf, begin, spin, swap, respin, cook, preview, plan, wanted, pick, skip, next, buy, leaveShop, hasTools, seatsN, poolTotal, toSave, fromSave, rng, demand, smartTarget, poolFit, boardValue, bestSwap, makeBot, runBot, utilPool };
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script id="nm-game">
@@ -982,14 +1024,6 @@ const SPRITES = {
     steamWisp(c, 46, 40, 20, 0.7); steamWisp(c, 56, 38, 16, 0.5);
   },
   yangnyeom(c) { ground(c, 88, 26); skewer(c, 50, 94, 50, 6); for (let i = 0; i < 4; i++) tteokPiece(c, 50, 22 + i * 15, 27, 7, 0, [[0, '#FF8A50'], [0.55, '#E2481E'], [1, '#A82410']]); c.save(); c.beginPath(); c.moveTo(38, 74); c.quadraticCurveTo(36, 84, 40, 86); c.quadraticCurveTo(44, 82, 42, 74); c.fillStyle = '#D8361A'; c.fill(); c.restore(); sesame(c, [[45, 20], [55, 24], [47, 36], [53, 52], [45, 64], [56, 66]]); shine(c, 45, 19, 5, 2, 0, 0.7); },
-  pajeon(c) {
-    ground(c, 86, 40);
-    ell(c, 50, 60, 42, 20); fs(c, lg(c, 0, 40, 0, 80, [[0, '#F2F0EA'], [1, '#C9C2B6']]), 2.6);
-    c.beginPath(); for (let i = 0; i <= 24; i++) { const a = i / 24 * Math.PI * 2, r = 1 + Math.sin(i * 2.3) * 0.04; c.lineTo(50 + Math.cos(a) * 34 * r, 56 + Math.sin(a) * 16 * r); } c.closePath(); fs(c, rg(c, 44, 50, 2, 50, 56, 36, [[0, '#FFE08A'], [0.6, '#EAAA48'], [1, '#B8701E']]), 2.6);
-    c.save(); c.lineCap = 'round'; for (const [x0, y0, x1, y1] of [[24, 54, 46, 50], [40, 62, 66, 58], [54, 48, 76, 54], [30, 60, 40, 64]]) { c.strokeStyle = '#2E8A34'; c.lineWidth = 4.4; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.strokeStyle = '#7EDC6A'; c.lineWidth = 2.2; c.stroke(); } c.restore();
-    c.save(); c.fillStyle = '#D8301C'; for (const [x, y] of [[36, 50], [60, 64], [66, 50]]) { ell(c, x, y, 2.4, 1.4, 0.5); c.fill(); } c.restore();
-    shine(c, 40, 49, 10, 2.4, -0.1, 0.4);
-  },
   eggbokki(c) { SPRITES.tteokbokki(c); halfEgg(c, 40, 56, 1.05); halfEgg(c, 60, 50, 0.9); },
   hotteok(c) {
     ground(c, 88, 34);
@@ -1017,13 +1051,6 @@ const SPRITES = {
     c.save(); c.strokeStyle = '#F6B73C'; c.lineWidth = 2.6; ell(c, 50, 64, 46, 24); c.stroke(); c.restore();
     for (const [x, y, s] of [[14, 30, 5], [86, 34, 4], [80, 14, 3]]) star(c, x, y, s, '#FFE27A');
   },
-  any(c) {
-    ell(c, 50, 56, 30, 30); fs(c, rg(c, 44, 46, 2, 50, 56, 32, [[0, '#FFFFFF'], [1, '#EADCC4']]), 2.6);
-    c.save(); c.translate(42, 56); c.rotate(-0.3); rr(c, -3, -24, 6, 46, 3); fs(c, '#C8A06A', 2); c.restore();
-    c.save(); c.translate(58, 56); c.rotate(0.3); ell(c, 0, -14, 8, 11); fs(c, '#D6DCE2', 2); rr(c, -2.4, -4, 4.8, 28, 2.4); fs(c, '#D6DCE2', 2); c.restore();
-    c.save(); c.font = '900 30px ' + FONT; c.textAlign = 'center'; c.fillStyle = '#E8642C'; c.strokeStyle = '#fff'; c.lineWidth = 5; c.strokeText('?', 76, 34); c.fillText('?', 76, 34); c.restore();
-  },
-  // ---------------- tools & ui icons ----------------
   tongs(c) {
     c.save(); c.translate(50, 50); c.rotate(-0.6);
     for (const s of [-1, 1]) { c.beginPath(); c.moveTo(0, 34); c.quadraticCurveTo(s * 14, 0, s * 8, -34); c.lineTo(s * 3, -36); c.quadraticCurveTo(s * 7, 0, 0, 30); c.closePath(); fs(c, lg(c, -10, 0, 10, 0, [[0, '#8E98A4'], [0.5, '#F2F6FA'], [1, '#7E8894']]), 2.6); }
@@ -1034,13 +1061,6 @@ const SPRITES = {
     for (const [w, col] of [[14, INK], [9, '#F29A2E']]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.arc(0, 0, 26, -2.6, 1.9); c.stroke(); }
     c.beginPath(); c.moveTo(-26, -24); c.lineTo(-6, -22); c.lineTo(-24, -4); c.closePath(); fs(c, '#F29A2E', 2.6);
     rr(c, -9, -14, 18, 28, 4); fs(c, '#FFF5E2', 2.4); c.restore();
-  },
-  remove(c) {
-    c.save(); c.translate(50, 54);
-    c.beginPath(); c.moveTo(-24, -20); c.lineTo(-18, 30); c.lineTo(18, 30); c.lineTo(24, -20); c.closePath(); fs(c, lg(c, -24, 0, 24, 0, [[0, '#6E7884'], [0.5, '#AEB8C2'], [1, '#5E6874']]), 2.8);
-    rr(c, -28, -28, 56, 9, 4); fs(c, '#8E98A4', 2.6); rr(c, -8, -34, 16, 7, 3); fs(c, '#8E98A4', 2.2);
-    c.strokeStyle = 'rgba(40,40,50,.5)'; c.lineWidth = 2.4; for (const x of [-10, 0, 10]) { c.beginPath(); c.moveTo(x, -12); c.lineTo(x * 0.85, 22); c.stroke(); }
-    c.restore();
   },
   fire(c) {
     c.save(); c.translate(50, 56);
@@ -1178,6 +1198,10 @@ function shadeHex(h, k) { const n = parseInt(h.slice(1), 16); let r = n >> 16, g
 // ======================= save (every action) =======================
 const save = GM.createSave({ key: 'night-market', version: 1, defaults: { sound: true, run: null, best: 0, bestStars: 0, wins: 0, runs: 0, book: {}, tips: {} } });
 save.load();
+// saves from before the rules were re-ordered (run format v2): the run cannot continue, and the first-time tips start over
+if (save.data.run && !S.fromSave(save.data.run)) save.data.run = null;
+if (save.data.tipsV !== 3) { save.data.tips = {}; save.data.tipsV = 3; }
+save.save();
 let st = null;
 function persist() { save.data.run = st ? S.toSave(st) : null; for (const r in (st ? st.made : {})) save.data.book[r] = 1; save.save(); }
 
@@ -1239,7 +1263,20 @@ function layout() {
   bgDirty = true;
 }
 function cellRect(i) { const c = i % C.W, r = (i / C.W) | 0; return { x: L.bx + L.bp + c * L.cs, y: L.by + L.bp + r * L.cs, w: L.cs, h: L.cs, cx: L.bx + L.bp + (c + 0.5) * L.cs, cy: L.by + L.bp + (r + 0.5) * L.cs }; }
-function seatPos(i, n) { const w = Wd - 16; const x = 8 + w * (i + 0.5) / n; const s = Math.max(0.55, Math.min(1.05, (L.custH - 70) / 100, (w / n) / 92)); return { x, y: L.counterY + 6, s, bx: x, by: L.counterY + 6 - 96 * s - 34 }; }
+// order bubble: the dish, what it is made of (always), and for a dish made from dishes what those are made of
+const BUBH = 90;
+function bubbleOf(order, n) {
+  const w = Math.min(92, (Wd - 16) / n - 6), ins = R[order].in, k = ins.length;
+  const ic = Math.max(14, Math.min(24, Math.floor((w - 10 - (k - 1) * 9) / k))), sub = ins.some(x => R[x]);
+  return { w, ic, sub, h: 5 + 30 + 3 + ic + (sub ? 17 : 0) + 11 };
+}
+function seatPos(i, n) {
+  const w = Wd - 16, x = 8 + w * (i + 0.5) / n;
+  const room = L.counterY + 6 - (L.custTop + 8 + BUBH + 10);
+  const s = Math.max(0.5, Math.min(1.05, room / 96, (w / n) / 92)), head = L.counterY + 6 - 96 * s;
+  const top = Math.max(L.custTop + 6, head - BUBH - 8);
+  return { x, y: L.counterY + 6, s, bx: x, by: top + 30, top };
+}
 
 // ======================= scene background (cached per evening) =======================
 const bgCv = document.createElement('canvas'), bgc = bgCv.getContext('2d'); let bgDirty = true, bgEve = -1;
@@ -1273,9 +1310,6 @@ function drawBg() {
   c.strokeStyle = 'rgba(80,20,0,.5)'; c.lineWidth = 2; c.stroke();
   // poles
   for (const x of [10, Wd - 16]) { c.fillStyle = lg(c, x, 0, x + 6, 0, [[0, '#9AA0A8'], [0.5, '#E6EAEE'], [1, '#6E7480']]); c.fillRect(x, 0, 6, L.counterY); }
-  // hanging menu boards (dish names)
-  const names = ['떡볶이', '어묵', '붕어빵', '호떡'];
-  for (let i = 0; i < 4; i++) { const w = Math.min(64, Wd / 6), x = Wd * (i + 0.5) / 4 - w / 2, y = vy + 24; c.strokeStyle = '#3A2A1A'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x + 8, y - 8); c.lineTo(x + 8, y); c.moveTo(x + w - 8, y - 8); c.lineTo(x + w - 8, y); c.stroke(); rr(c, x, y, w, 20, 4); c.fillStyle = '#F6E6C8'; c.fill(); c.strokeStyle = '#8A5A2A'; c.stroke(); c.fillStyle = '#7A2A12'; c.font = `900 ${Math.min(13, w / 4.6)}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(names[i], x + w / 2, y + 10.5); }
   // counter (wood) and the area below
   c.fillStyle = lg(c, 0, L.counterY, 0, Ht, [[0, '#7A4424'], [0.06, '#5A2E16'], [1, '#2A140A']]); c.fillRect(0, L.counterY, Wd, Ht - L.counterY);
   c.globalAlpha = 0.12; c.strokeStyle = '#1A0A04'; c.lineWidth = 1; for (let i = 0; i < 26; i++) { const y = L.counterY + 14 + i * (Ht - L.counterY) / 26; c.beginPath(); c.moveTo(0, y); for (let x = 0; x <= Wd; x += 30) c.lineTo(x, y + Math.sin(x * 0.03 + i) * 2); c.stroke(); } c.globalAlpha = 1;
@@ -1301,6 +1335,7 @@ let mode = null, sel = -1, busy = false, previewOn = false, pv = null;
 const HINT_IDLE = 6;
 let hint = null, hintSpin = -1, hintSt = null, toolT0 = 0;
 const hintDone = () => hintSt === st && hintSpin === st.spinNo;
+const tips = () => save.data.tips;
 function ordersMet(B) {
   const left = S.plan(B, st.unlocked, S.wanted(st)).board.slice(); let n = 0;
   for (const c of st.seats) if (c && R[c.order]) { const k = left.indexOf(c.order); if (k >= 0) { left[k] = null; n++; } }
@@ -1328,15 +1363,8 @@ function checkHint() {   // called every frame
 }
 function drawHint(c) {
   if (!hint) return;
-  const k = 0.5 + 0.5 * Math.sin((clock - hint.t0) * 5), want = S.wanted(st);
+  const k = 0.5 + 0.5 * Math.sin((clock - hint.t0) * 5);
   c.save();
-  for (const s of hint.steps) {   // what the swapped board would cook
-    if (hint.order && want[s.r] !== 2) continue;
-    if (pv && pv.steps.some(o => o.r === s.r && o.cells.join() === s.cells.join())) continue;   // already cooks without the swap
-    c.lineWidth = 2.5; c.strokeStyle = '#7FE3FF'; c.globalAlpha = 0.5 + 0.4 * k; c.setLineDash([4, 5]); c.lineDashOffset = clock * 16;
-    for (const i of s.cells) { const q = cellRect(i); rr(c, q.x + 8, q.y + 8, q.w - 16, q.h - 16, 8); c.stroke(); }
-    c.setLineDash([]); c.globalAlpha = 0.9; const q = cellRect(s.at); rr(c, q.x + 2, q.y + q.h - 30, 28, 28, 8); c.fillStyle = '#E8FAFF'; c.fill(); c.strokeStyle = '#3FB8E0'; c.lineWidth = 1.5; c.stroke(); drawSym(c, s.r, q.x + 16, q.y + q.h - 16, 24);
-  }
   c.globalAlpha = 1;
   for (const i of [hint.a, hint.b]) { const q = cellRect(i); c.fillStyle = `rgba(63,208,255,${0.14 + 0.2 * k})`; rr(c, q.x + 2, q.y + 2, q.w - 4, q.h - 4, 10); c.fill(); c.strokeStyle = '#3FD0FF'; c.lineWidth = 3 + 2 * k; rr(c, q.x + 2, q.y + 2, q.w - 4, q.h - 4, 10); c.stroke(); }
   const A = cellRect(hint.a), B = cellRect(hint.b), mx = (A.cx + B.cx) / 2, my = (A.cy + B.cy) / 2, hor = A.cy === B.cy;   // two-way arrow between the tiles
@@ -1366,15 +1394,17 @@ function runQueue(now) {
 const ease = k => 1 - Math.pow(1 - k, 3), back = k => { const s = 1.7; k -= 1; return k * k * ((s + 1) * k + s) + 1; };
 function particle(x, y, kind, n, o) { for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, sp = (o && o.sp || 60) * (0.4 + Math.random()); parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - (o && o.up || 0), life: 0, max: (o && o.life || 0.7) * (0.7 + Math.random() * 0.6), kind, r: (o && o.r || 4) * (0.6 + Math.random() * 0.8), col: o && o.col }); } }
 function pop(x, y, text, cls, dur) { pops.push({ x, y, text, cls: cls || '', t: 0, d: dur || 1.1 }); }
+function heartFly(x, y) { const b = $('hNum').getBoundingClientRect(), f = frame.getBoundingClientRect(); flyers.push({ r: 'heart', x0: x, y0: y, x1: b.left - f.left + 10, y1: b.top - f.top + b.height / 2, t: 0, d: 0.45, small: true }); const fl = $('hFill'); fl.classList.remove('pulse'); void fl.offsetWidth; fl.classList.add('pulse'); }
 function banner(html, ms) { const b = $('banner'); b.querySelector('span').innerHTML = html; b.style.top = (L.custTop + 8) + 'px'; b.classList.add('on'); clearTimeout(banner.t); banner.t = setTimeout(() => b.classList.remove('on'), ms || 1600); }
 
 function playEvents(evs) {
-  const A = C.anim;
-  // the cooking that follows a tap is squeezed into cookCap seconds, however much happens (the human model uses the same cap)
+  // the cooking that follows a tap is squeezed into cookCap seconds, however much happens; the first spins and anything new
+  // play slowly with captions (the human model uses the same timings: S.animTime)
+  const slow = evs.some(e => e.slow), A = slow ? Object.assign({}, C.anim, C.slow) : C.anim;
   let D = 0, anyFirst = false;
   for (const e of evs) { if (e.type === 'cook') { D += A.cookStep; if (e.first) anyFirst = true; } else if (e.type === 'serve') D += A.serve; else if (e.type === 'leave') D += A.leave; else if (e.type === 'arrive') D += A.arrive; else if (e.type === 'sell') D += A.sell; else if (e.type === 'keep') D += A.keep; }
   if (anyFirst) D += A.first;
-  const f = D > A.cookCap ? A.cookCap / D : 1;
+  const f = !slow && D > A.cookCap ? A.cookCap / D : 1, money = S.shopOpen(st);
   let firstNames = [];
   const firstBanner = () => { if (!firstNames.length) return; const names = firstNames.slice(); firstNames = []; step(A.first * f, () => { snd('first'); banner(`${icHTML(names[0])}<b>새 요리! ${names.map(n => R[n].n).join(', ')}</b>`, 1500); }, null, null); };
   for (const e of evs) {
@@ -1393,7 +1423,7 @@ function playEvents(evs) {
     } else if (e.type === 'cook') {
       const cells = e.cells.slice(), at = e.at, r = e.r, qa = cellRect(at);
       if (e.first) firstNames.push(r);
-      step(A.cookStep * f, () => { for (const i of cells) VB[i].glow = 1; }, k => {
+      step(A.cookStep * f, () => { for (const i of cells) VB[i].glow = 1; if (slow) pop(qa.cx, qa.y - 6, `${e.in.map(x => R[x] ? R[x].n : C.ing[x].n).join(' + ')} → ${R[r].n}`, 'msg', A.cookStep + 0.5); }, k => {
         if (k < 0.35) { for (const i of cells) VB[i].sc = 1 + Math.sin(k / 0.35 * Math.PI) * 0.12; }
         else if (k < 0.7) { const t = (k - 0.35) / 0.35; for (const i of cells) if (i !== at) { const q = cellRect(i); VB[i].dx = (qa.cx - q.cx) * ease(t); VB[i].dy = (qa.cy - q.cy) * ease(t); VB[i].sc = 1 - 0.6 * t; VB[i].a = 1 - t; } }
         else { if (VB[at].s !== r) { for (const i of cells) { VB[i].s = null; VB[i].dx = VB[i].dy = 0; VB[i].a = 1; VB[i].sc = 1; VB[i].glow = 0; } VB[at].s = r; snd('sizzle', R[r].tier); vib(R[r].tier >= 3 ? [20, 30, 30] : 18); particle(qa.cx, qa.cy, 'steam', 7, { sp: 30, up: 40, life: 1.1, r: 8 }); particle(qa.cx, qa.cy, 'spark', 10 + R[r].tier * 5, { sp: 120 + R[r].tier * 20, life: 0.5, r: 2.4, col: R[r].tier >= 3 ? '#FFE27A' : '#FFB45A' }); if (R[r].tier >= 3) shake = Math.max(shake, 3 + R[r].tier); if (R[r].tier >= 4) { pop(qa.cx, qa.cy - 20, '한상 완성!', 'msg', 1.4); particle(qa.cx, qa.cy, 'heart', 6, { sp: 90, up: 60, life: 1, r: 6 }); } }
@@ -1409,19 +1439,20 @@ function playEvents(evs) {
         const vs = vseats[s]; const sp = seatPos(s, vseats.length);
         if (vs) { vs.mood = 'happy'; vs.st = 'happy'; vs.t0 = clock; }
         hearts += e.h; coinsV += e.coins; snd('serve'); snd('heart'); vib(15);
-        pop(sp.x, sp.by - 6, `+${e.h}♥${e.fire ? ' 센불!' : ''}`, 'heart'); particle(sp.x, sp.by + 10, 'heart', 4, { sp: 50, up: 60, life: 0.9, r: 6 }); particle(sp.x, sp.by + 10, 'coin', 3, { sp: 70, up: 40, life: 0.8, r: 5 });
+        pop(sp.x, sp.by - 6, `+${e.h}♥${e.fire ? ' 센불!' : ''}`, 'heart'); particle(sp.x, sp.by + 10, 'heart', 4, { sp: 50, up: 60, life: 0.9, r: 6 }); if (money) particle(sp.x, sp.by + 10, 'coin', 3, { sp: 70, up: 40, life: 0.8, r: 5 });
+        heartFly(sp.x, sp.by); if (e.novel) pop(Wd / 2, L.hudB + 16, `손님이 받으면 ♥! 목표 ♥${C.eve[st.eve].target}`, 'msg', 2.4);
         updHud();
       });
     } else if (e.type === 'keep') {   // a leftover dish the menu uses stays warm on its cell
-      const at = e.at; step(A.keep * f, () => { const q = cellRect(at); VB[at].glow = 0.8; particle(q.cx, q.cy, 'steam', 3, { sp: 20, up: 30, life: 0.9, r: 6 }); }, null, () => { VB[at].glow = 0; });
+      const at = e.at; step(A.keep * f, () => { const q = cellRect(at); VB[at].glow = 0.8; particle(q.cx, q.cy, 'steam', 3, { sp: 20, up: 30, life: 0.9, r: 6 }); if (e.novel) pop(q.cx, q.y - 6, '남은 요리는 철판에 남아요 · 다음 판에 써요', 'msg', 2.2); }, null, () => { VB[at].glow = 0; });
     } else if (e.type === 'sell') {
       const from = e.from;
-      step(A.sell * f, () => { const q = cellRect(from); VB[from].s = null; coinsV += e.coins; pop(q.cx, q.cy, `+${e.coins}`, 'coin', 0.8); particle(q.cx, q.cy, 'coin', 2, { sp: 50, up: 50, life: 0.6, r: 4 }); snd('sell'); updHud(); }, null, null);
+      step(A.sell * f, () => { const q = cellRect(from); VB[from].s = null; coinsV += e.coins; if (money) { pop(q.cx, q.cy, `+${e.coins}`, 'coin', 0.8); particle(q.cx, q.cy, 'coin', 2, { sp: 50, up: 50, life: 0.6, r: 4 }); } if (e.novel) pop(q.cx, q.y - 6, `철판 자리가 모자라 ${R[e.r].n}을 팔았어요`, 'msg', 2.2); snd('sell'); updHud(); }, null, null);
     } else if (e.type === 'wait') {
       const s = e.seat, pat = e.pat; step(0, null, null, () => { const vs = vseats[s]; if (vs) { vs.c.pat = pat; vs.mood = pat <= 1 ? 'worry' : 'idle'; } });
     } else if (e.type === 'leave') {
       const s = e.seat;
-      step(A.leave * f, () => { const vs = vseats[s]; if (vs) { vs.mood = 'angry'; vs.st = 'angry'; vs.t0 = clock; vs.c.pat = 0; } snd('angry'); vib([30, 40, 30]); hearts -= e.h; const sp = seatPos(s, vseats.length); pop(sp.x, sp.by - 6, `-${e.h}♥`, 'bad'); pop(sp.x, sp.by + 26, `${R[e.r] ? R[e.r].n : '요리'}가 안 나와서…`, 'msg', 1.6); updHud(); }, null, () => { const vs = vseats[s]; if (vs) { vs.st = 'out'; vs.t0 = clock; } });
+      step(A.leave * f, () => { const vs = vseats[s]; if (vs) { vs.mood = 'angry'; vs.st = 'angry'; vs.t0 = clock; vs.c.pat = 0; } snd('angry'); vib([30, 40, 30]); hearts -= e.h; const sp = seatPos(s, vseats.length); pop(sp.x, sp.by - 6, `-${e.h}♥`, 'bad'); pop(sp.x, sp.by + 26, e.novel ? `${R[e.r].n}을 기다리다 떠났어요 · ♥-${e.h}` : `${R[e.r].n}가 안 나와서…`, 'msg', e.novel ? 2.4 : 1.6); updHud(); }, null, () => { const vs = vseats[s]; if (vs) { vs.st = 'out'; vs.t0 = clock; } });
     } else if (e.type === 'arrive') {
       const s = e.seat, c = e.c;
       step(A.arrive * f, () => { while (vseats.length < st.seats.length) vseats.push(null); vseats[s] = { c: Object.assign({}, c), st: 'in', t0: clock, mood: 'idle' }; snd('arrive'); }, null, null);
@@ -1462,7 +1493,7 @@ function render(now) {
     const blink = (Math.floor(clock * 10 + i * 7) % 37) === 0;
     if (vs.c.order === C.eve[st.eve].vip && T.gold) { ctx.fillStyle = rg(ctx, x, sp.y - 60 * sp.s, 0, x, sp.y - 60 * sp.s, 70 * sp.s, [[0, 'rgba(255,220,120,.45)'], [1, 'rgba(255,220,120,0)']]); ctx.beginPath(); ctx.arc(x, sp.y - 60 * sp.s, 70 * sp.s, 0, 7); ctx.fill(); }
     drawCustomer(ctx, vs.c.order === C.eve[st.eve].vip ? 8 : vs.c.look, x, sp.y, sp.s, vs.mood, clock - vs.t0, blink);
-    if (vs.st !== 'out' && vs.st !== 'happy') drawBubble(ctx, vs, x, sp.by);
+    if (vs.st !== 'out' && vs.st !== 'happy') drawBubble(ctx, vs, x, sp.top);
     ctx.globalAlpha = 1;
   }
   // counter edge over the customers
@@ -1497,7 +1528,7 @@ function render(now) {
   // tool phase: preview of what will cook, selection
   if (st && st.phase === 'tool' && !busy) { drawPreview(ctx); checkHint(); drawHint(ctx); }
   // flyers
-  for (let i = flyers.length - 1; i >= 0; i--) { const f = flyers[i]; f.t += dtLast * TS; const k = Math.min(1, f.t / f.d), x = f.x0 + (f.x1 - f.x0) * ease(k), y = f.y0 + (f.y1 - f.y0) * ease(k) - Math.sin(k * Math.PI) * 50; drawSym(ctx, f.r, x, y, L.cs * (0.9 - 0.3 * k)); if (k >= 1) flyers.splice(i, 1); }
+  for (let i = flyers.length - 1; i >= 0; i--) { const f = flyers[i]; f.t += dtLast * TS; const k = Math.min(1, f.t / f.d), x = f.x0 + (f.x1 - f.x0) * ease(k), y = f.y0 + (f.y1 - f.y0) * ease(k) - Math.sin(k * Math.PI) * 50; drawSym(ctx, f.r, x, y, f.small ? 22 : L.cs * (0.9 - 0.3 * k)); if (k >= 1) flyers.splice(i, 1); }
   // particles
   for (let i = parts.length - 1; i >= 0; i--) {
     const p = parts[i]; p.life += dtLast * TS; if (p.life >= p.max) { parts.splice(i, 1); continue; }
@@ -1515,37 +1546,50 @@ function render(now) {
   for (let i = pops.length - 1; i >= 0; i--) {
     const p = pops[i]; p.t += dtLast * TS; const k = p.t / p.d; if (k >= 1) { pops.splice(i, 1); continue; }
     const y = p.y - ease(Math.min(1, k * 1.4)) * 26; ctx.globalAlpha = k < 0.75 ? 1 : 1 - (k - 0.75) / 0.25;
-    if (p.cls === 'msg') { ctx.font = `800 14px ${FONT}`; const w = ctx.measureText(p.text).width + 18; rr(ctx, p.x - w / 2, y - 13, w, 26, 12); ctx.fillStyle = 'rgba(40,20,30,.88)'; ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(p.text, p.x, y + 1); }
+    if (p.cls === 'msg') { ctx.font = `800 14px ${FONT}`; const w = ctx.measureText(p.text).width + 18; p.x = Math.max(w / 2 + 4, Math.min(Wd - w / 2 - 4, p.x)); rr(ctx, p.x - w / 2, y - 13, w, 26, 12); ctx.fillStyle = 'rgba(40,20,30,.88)'; ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(p.text, p.x, y + 1); }
     else { ctx.font = `900 ${p.cls === 'coin' ? 16 : 22}px ${FONT}`; ctx.lineWidth = 4; ctx.strokeStyle = p.cls === 'bad' ? '#3A0A0A' : '#3B2417'; ctx.strokeText(p.text, p.x, y); ctx.fillStyle = p.cls === 'bad' ? '#FF6A5A' : p.cls === 'coin' ? '#FFD98A' : '#FFE0E6'; ctx.fillText(p.text, p.x, y); }
     ctx.globalAlpha = 1;
   }
 }
-function drawBubble(c, vs, x, y) {
-  const r = 27, o = vs.c.order, any = o === 'any';
+function drawBubble(c, vs, x, top) {
+  const o = vs.c.order, B = bubbleOf(o, vseats.length || 1), w = B.w, h = B.h, bx = Math.max(4, Math.min(Wd - w - 4, x - w / 2));
+  const k = Math.max(0, vs.c.pat / vs.c.max), colr = k > 0.5 ? '#3FA55B' : k > 0.26 ? '#F2A51E' : '#E2382A', last = vs.c.pat <= 1;
   c.save();
-  c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.arc(x + 1, y + 3, r + 3, 0, 7); c.fill();
-  c.beginPath(); c.moveTo(x - 7, y + r - 2); c.lineTo(x, y + r + 9); c.lineTo(x + 7, y + r - 2); c.fillStyle = '#FFF8EC'; c.fill();
-  c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = '#FFF8EC'; c.fill();
-  const k = Math.max(0, vs.c.pat / vs.c.max), colr = k > 0.5 ? '#3FA55B' : k > 0.26 ? '#F2A51E' : '#E2382A';
-  c.lineWidth = 5; c.strokeStyle = 'rgba(60,40,30,.18)'; c.beginPath(); c.arc(x, y, r + 1, 0, 7); c.stroke();
-  c.strokeStyle = colr; c.lineCap = 'round'; c.beginPath(); c.arc(x, y, r + 1, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); c.stroke();
-  drawSym(c, any ? 'any' : o, x, y, any ? 40 : 46);
-  if (!any) { const h = R[o].h * (st.fire[o] ? 2 : 1); c.font = `900 12px ${FONT}`; const t = `♥${h}`, w = c.measureText(t).width + 10; rr(c, x + r - 14, y - r - 6, w, 17, 8); c.fillStyle = st.fire[o] ? '#E8642C' : '#FF4A62'; c.fill(); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, x + r - 14 + w / 2, y - r + 3); }
-  else { c.font = `900 12px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#8A4A1A'; c.fillText('아무거나', x, y + r + 16); }
-  if (vs.c.pat <= 1) { c.font = `900 13px ${FONT}`; c.fillStyle = '#fff'; c.strokeStyle = '#8A1A10'; c.lineWidth = 3; c.textAlign = 'center'; c.strokeText('마지막!', x, y - r - 12); c.fillText('마지막!', x, y - r - 12); }
+  c.fillStyle = 'rgba(0,0,0,.28)'; rr(c, bx + 1, top + 3, w, h, 12); c.fill();
+  c.beginPath(); c.moveTo(x - 7, top + h - 1); c.lineTo(x, top + h + 9); c.lineTo(x + 7, top + h - 1); c.fillStyle = '#FFF8EC'; c.fill();
+  rr(c, bx, top, w, h, 12); c.fillStyle = '#FFF8EC'; c.fill(); c.lineWidth = last ? 3 : 1.5; c.strokeStyle = last ? '#E2382A' : 'rgba(120,70,30,.45)'; c.stroke();
+  // the dish and its reputation
+  const cx = bx + w / 2;
+  drawSym(c, o, cx - 12, top + 20, 32);
+  const hh = R[o].h * (st.fire[o] ? 2 : 1); c.font = `900 13px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  const t = `♥${hh}`, tw = c.measureText(t).width + 10; rr(c, cx + 8, top + 12, tw, 18, 9); c.fillStyle = st.fire[o] ? '#E8642C' : '#FF4A62'; c.fill(); c.fillStyle = '#fff'; c.fillText(t, cx + 8 + tw / 2, top + 21.5);
+  // what it is made of
+  const ins = R[o].in, n = ins.length, ic = B.ic, gap = 9, rw = n * ic + (n - 1) * gap, y1 = top + 38 + ic / 2;
+  c.fillStyle = 'rgba(255,214,140,.5)'; rr(c, bx + 3, top + 36, w - 6, ic + 4 + (B.sub ? 17 : 0), 8); c.fill();
+  for (let j = 0; j < n; j++) {
+    const ix = cx - rw / 2 + ic / 2 + j * (ic + gap);
+    drawSym(c, ins[j], ix, y1, ic);
+    if (j < n - 1) { c.fillStyle = '#8A4A1A'; c.font = `900 12px ${FONT}`; c.fillText('+', ix + ic / 2 + gap / 2, y1 + 1); }
+    if (R[ins[j]]) {   // a dish input: its own ingredients underneath
+      const sub = R[ins[j]].in, sn = sub.length, ss = 15, sw = sn * ss + (sn - 1) * 1, sy = y1 + ic / 2 + 9;
+      c.strokeStyle = 'rgba(138,74,26,.55)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(ix - sw / 2, sy - 8); c.lineTo(ix + sw / 2, sy - 8); c.stroke();
+      for (let m = 0; m < sn; m++) drawSym(c, sub[m], ix - sw / 2 + ss / 2 + m * (ss + 1), sy, ss);
+    }
+  }
+  // patience: how many more spins this customer waits
+  const py = top + h - 8; rr(c, bx + 6, py, w - 12, 4, 2); c.fillStyle = 'rgba(60,40,30,.18)'; c.fill();
+  if (k > 0) { rr(c, bx + 6, py, Math.max(4, (w - 12) * k), 4, 2); c.fillStyle = colr; c.fill(); }
+  if (last) { c.font = `900 13px ${FONT}`; const lw = c.measureText('마지막!').width + 10; rr(c, cx - lw / 2, top - 9, lw, 18, 9); c.fillStyle = '#E2382A'; c.fill(); c.fillStyle = '#fff'; c.fillText('마지막!', cx, top + 0.5); }
   c.restore();
 }
-function drawPreview(c) {
+function drawPreview(c) {   // the one mark on the board: groups that cook now, with the dish they become
   pv = pv || S.preview(st);
-  const want = S.wanted(st);
   c.save();
   for (const s of pv.steps) {
-    const ordered = want[s.r] === 2, col = ordered ? '#FFD23A' : 'rgba(255,255,255,.85)';
-    const pulse = 0.6 + 0.4 * Math.sin(clock * 6);
-    c.lineWidth = 3; c.strokeStyle = col; c.globalAlpha = 0.65 + 0.35 * pulse; c.setLineDash([6, 4]); c.lineDashOffset = -clock * 20;
+    c.lineWidth = 3; c.strokeStyle = '#FFD23A'; c.globalAlpha = 0.75 + 0.25 * Math.sin(clock * 6); c.setLineDash([6, 4]); c.lineDashOffset = -clock * 20;
     for (const i of s.cells) { const q = cellRect(i); rr(c, q.x + 4, q.y + 4, q.w - 8, q.h - 8, 9); c.stroke(); }
     c.setLineDash([]); c.globalAlpha = 1;
-    const q = cellRect(s.at); c.globalAlpha = 0.95; rr(c, q.x + q.w - 30, q.y + 2, 28, 28, 8); c.fillStyle = ordered ? '#FFF2B0' : '#FFFFFF'; c.fill(); c.strokeStyle = ordered ? '#D89A1A' : '#C8A06A'; c.lineWidth = 1.5; c.stroke(); drawSym(c, s.r, q.x + q.w - 16, q.y + 16, 26); c.globalAlpha = 1;
+    const q = cellRect(s.at); rr(c, q.x + q.w - 30, q.y + 2, 28, 28, 8); c.fillStyle = '#FFF2B0'; c.fill(); c.strokeStyle = '#D89A1A'; c.lineWidth = 1.5; c.stroke(); drawSym(c, s.r, q.x + q.w - 16, q.y + 16, 26);
   }
   if (mode !== 'respin' && sel >= 0) { const q = cellRect(sel); c.strokeStyle = '#3FD0FF'; c.lineWidth = 4; rr(c, q.x + 2, q.y + 2, q.w - 4, q.h - 4, 10); c.stroke(); for (const j of S.NB[sel]) { const p = cellRect(j); c.fillStyle = 'rgba(63,208,255,.22)'; rr(c, p.x + 3, p.y + 3, p.w - 6, p.h - 6, 9); c.fill(); } }
   if (mode === 'respin') { for (let col = 0; col < C.W; col++) { const q = cellRect(col); c.fillStyle = `rgba(242,154,46,${0.12 + 0.1 * Math.sin(clock * 5 + col)})`; c.fillRect(q.x + 2, L.by + 4, q.w - 4, L.bh - 8); } }
@@ -1562,6 +1606,7 @@ function updHud() {
   const h = Math.round(hearts); $('hNum').innerHTML = `<i>♥</i> ${h}/${E.target}`;
   const f = $('hFill'); f.style.width = Math.max(0, Math.min(100, h / E.target * 100)) + '%'; f.classList.toggle('done', h >= E.target);
   $('coinN').textContent = Math.round(coinsV);
+  $('coins').classList.toggle('hidden', !S.shopOpen(st));
   $('lamps').innerHTML = [0, 1, 2].map(i => icHTML('sign', i < st.lamps ? '' : 'off')).join('');
   $('poolN').textContent = `바구니 ${S.poolTotal(st)}`;
 }
@@ -1574,7 +1619,10 @@ function updCtrl() {
   sp.classList.toggle('pulse', !busy && st.phase === 'ready' && st.spinNo === 0);
   { const b = $('tTongs'), n = tool ? S.swapsLeft(st) : st.tools.tongs; b.classList.toggle('hidden', !tool && !(n > 0)); b.querySelector('b').textContent = n; b.classList.toggle('on', tool && mode !== 'respin' && n > 0); b.classList.toggle('dim', !tool || !(n > 0)); }
   { const b = $('tRespin'), n = st.tools.respin; b.classList.toggle('hidden', !(n > 0) && mode !== 'respin'); b.querySelector('b').textContent = n; b.classList.toggle('on', mode === 'respin'); b.classList.toggle('dim', !tool); }
-  { const kept = st.board.filter(x => x && R[x]).length; $('warmLbl').textContent = tool ? `바꾸기 ${S.swapsLeft(st)}번 · 칸 두 개를 눌러요` : `남겨 둔 요리 ${st.phase === 'ready' || st.phase === 'pick' ? kept : 0}/${S.keepCap(st)}`; }
+  { const kept = st.board.filter(x => x && R[x]).length, wl = $('warmLbl');
+    wl.textContent = tool ? (S.swapsLeft(st) > 0 ? '두 칸을 눌러 바꾸기' : '') : st.seen && st.seen.keep ? `남은 요리 ${st.phase === 'ready' || st.phase === 'pick' ? kept : 0}/${S.keepCap(st)}` : '';
+    const tr = $('tools').getBoundingClientRect(), fr = frame.getBoundingClientRect(), tl = tr.width ? tr.left - fr.left : L.bx + L.bw;
+    wl.style.maxWidth = Math.max(60, tl - L.bx - 14) + 'px'; }
 }
 function onIdle() {
   pv = null; updHud(); updCtrl();
@@ -1588,7 +1636,7 @@ function onIdle() {
 
 // ======================= coach tips (first time only) =======================
 function coach(key, text, anchor, dir) {
-  if (save.data.tips[key] || noTips) return false;
+  if (tips()[key] || noTips) return false;
   const el = $('coach'); el.innerHTML = text; el.classList.remove('hidden', 'up', 'dn'); el.classList.add(dir || 'dn');
   const w = Math.min(250, Wd - 20); el.style.maxWidth = w + 'px';
   const r = el.getBoundingClientRect(), x = Math.max(10, Math.min(Wd - r.width - 10, anchor.x - r.width / 2));
@@ -1596,16 +1644,24 @@ function coach(key, text, anchor, dir) {
   coach.key = key; return true;
 }
 function coachHide(key) { if (coach.key === key) { $('coach').classList.add('hidden'); coach.key = null; } }
-function coachDone(key) { if (coach.key === key || !key) { $('coach').classList.add('hidden'); if (coach.key) { save.data.tips[coach.key] = 1; save.save(); } coach.key = null; } }
+function coachDone(key) { if (coach.key === key || !key) { $('coach').classList.add('hidden'); if (coach.key) { tips()[coach.key] = 1; save.save(); } coach.key = null; } }
 let noTips = false;
+const RULE = {   // the one new rule of each evening: the coach that opens it (first time only)
+  three: '오늘은 재료 <b>세 개</b>로 만드는 요리도 있어요',
+  chain: '요리 옆에 재료가 붙으면 <b>더 좋은 요리</b>가 돼요',
+  tools: '오늘부터 고르기에 <b>도구</b> 카드도 나와요',
+  pocha: '<b>포차 한상</b> = 계란 떡볶이 + 어묵탕',
+};
 function coachReady() {
-  if (st.spinNo === 0) coach('spin', '<b>돌리기</b>를 눌러 계산대에 재료를 받아요', { x: Wd / 2, y: L.spinY }, 'dn');
-  else if (st.spinNo === 1 && !save.data.tips.cook) coach('cook', '붙어 있는 재료는 저절로 <b>요리</b>가 되고, 주문한 손님에게 나가요. 위쪽 말풍선이 주문이에요!', { x: Wd / 2, y: L.by }, 'dn');
+  const no = S.eveSpin(st), rule = C.eve[st.eve].rule;
+  if (st.eve === 0 && no === 0) coach('spin', '<b>돌리기</b>를 눌러 재료를 받아요', { x: Wd / 2, y: L.spinY }, 'dn');
+  else if (st.eve === 0 && no === 1) coach('again', '요리가 손님에게 갔어요! 한 번 더 <b>돌리기</b>', { x: Wd / 2, y: L.spinY }, 'dn');
+  else if (no === 0 && RULE[rule]) coach('rule_' + rule, RULE[rule], { x: Wd / 2, y: L.by }, 'dn');
 }
 function coachTool() {
-  if (!save.data.tips.swap) {
-    if (!noTips && !hintDone() && showHint()) coach('swap', `<b>반짝이는 두 칸</b>을 차례로 눌러 자리를 바꿔 보세요. ${hint.order ? '주문한 요리가 돼요!' : '요리가 하나 더 돼요!'} 바꾸기는 한 판에 한 번, 바꿀 게 없으면 <b>요리!</b>`, { x: Wd / 2, y: L.by }, 'dn');
-    else coach('swap', '붙어 있는 <b>두 칸</b>을 차례로 누르면 자리를 바꿔요 (한 판에 한 번). 점선은 요리될 재료, 바꿀 게 없으면 <b>요리!</b>', { x: Wd / 2, y: L.by }, 'dn');
+  if (!tips().swap) {   // stays until the player has swapped once
+    if (!noTips && !hintDone() && showHint()) coach('swap', '<b>반짝이는 두 칸</b>을 차례로 눌러 자리를 바꿔요', { x: Wd / 2, y: L.by }, 'dn');
+    else coach('swap', '붙은 <b>두 칸</b>을 눌러 자리를 바꿔요. 바꿀 게 없으면 <b>요리!</b>', { x: Wd / 2, y: L.by }, 'dn');
   }
   else if (st.tools.tongs > 0 && st.swaps === 0) coach('tongs', '<b>집게</b>가 있으면 한 번 더 바꿀 수 있어요', { x: Wd / 2, y: L.by }, 'dn');
   else if (st.tools.respin > 0) coach('respin', '<b>다시</b>를 누르고 줄을 누르면 그 줄만 다시 돌아가요', { x: Wd / 2, y: L.by }, 'dn');
@@ -1628,9 +1684,9 @@ function openPick() {
     return `<button class="card util" data-i="${i}"><span class="big" style="background-image:url(${sprURL(o.id)})"></span><span class="nm">${U.n}</span>${o.id === 'fire' ? `<span class="uses">${icHTML(o.r)}</span>` : ''}<span class="d">${d}</span></button>`;
   }).join('');
   $('sheetHint').textContent = '';
-  $('bSkip').classList.remove('hidden');
+  $('bSkip').classList.remove('hidden'); $('bSkip').innerHTML = S.shopOpen(st) ? `넘기기 +${C.skipCoins}${icHTML('coin', '', 'width:18px;height:18px')}` : '넘기기';
   const sh = $('sheet'); sh.classList.toggle('compact', Ht < 700); sh.classList.add('on');
-  setTimeout(() => { if (st.phase === 'pick') coach('pick', '하나를 골라요. 바구니에 많은 재료일수록 릴에 자주 나와요. <b>세트</b>는 그 요리의 재료를 한꺼번에!', { x: Wd / 2, y: sh.getBoundingClientRect().top - frame.getBoundingClientRect().top }, 'dn'); }, 260);
+  setTimeout(() => { if (st.phase === 'pick') coach('pick', '하나 골라 <b>바구니</b>에 넣어요. 많은 재료가 자주 나와요', { x: Wd / 2, y: sh.getBoundingClientRect().top - frame.getBoundingClientRect().top }, 'dn'); }, 260);
 }
 function closeSheet() { $('sheet').classList.remove('on'); }
 $('cards').addEventListener('pointerdown', ev => {
@@ -1670,11 +1726,10 @@ $('mbody').addEventListener('scroll', updCue, { passive: true });
 function closeModal() { $('modal').classList.remove('on'); modal.kind = null; }
 function formula(r) { return `<span class="formula">${R[r].in.map(x => icHTML(x)).join('<span>+</span>')}<span class="eq">→</span>${icHTML(r)}</span>`; }
 function menuRows(e, fresh) { const M = C.eve[e].menu; return Object.keys(M).map(r => `<div class="row">${formula(r)}<span class="grow"><b>${R[r].n}</b></span>${fresh && C.eve[e].rec.includes(r) ? '<span class="tag">새 메뉴</span>' : ''}<span class="h">♥${R[r].h}</span></div>`).join(''); }
-function openIntro() {
+function openIntro() {   // the first evening: no rules to read, only the goal; the game teaches by doing
   const E = C.eve[st.eve];
-  modal(`첫째 밤 · ${E.n}<small>${E.guest}이 오는 밤 · 목표 ♥${E.target}</small>`,
-    `<div class="sec">오늘 메뉴 <small>붙어 있는 재료가 요리가 돼요</small></div>${menuRows(st.eve)}
-     <div class="reason ok">돌린 뒤 <b>붙어 있는 두 칸</b>을 한 번 바꿀 수 있어요. 손님이 주문한 요리가 만들어지면 저절로 나가고, 남은 요리는 철판에서 다음 요리의 재료가 돼요. <b>♥</b>를 목표만큼 모으면 밤을 넘겨요.</div>`,
+  modal(`첫째 밤 · ${E.n}<small>${E.guest}이 와요</small>`,
+    `<div class="goal">${icHTML('heart', '', 'width:34px;height:34px')}<span>손님에게 요리를 내고<br><b>♥ ${E.target}개</b>를 모으면 성공</span></div>`,
     `<button class="btn gold" data-act="open">장사 시작</button>`);
   modal.kind = 'intro';
 }
@@ -1686,22 +1741,31 @@ function openResult() {
   else why = `<div class="reason">목표 ♥${r.target}에 ${r.target - r.heart} 모자라서 등불 하나가 꺼졌어요.<br>${r.leftN ? `기다리다 떠난 손님 ${r.leftN}명: ${left} (한 명마다 ♥-${C.leaveH})` : '떠난 손님은 없었지만 낸 요리가 적었어요.'}<br>${r.out ? '<b>등불이 모두 꺼져 가게 문을 닫아요.</b>' : `남은 등불 ${r.lamps}개. 다음 밤에 만회해요!`}</div>`;
   const lamps = `<div class="big3">${[0, 1, 2].map(i => icHTML('sign', i < r.lamps ? '' : 'off')).join('')}</div>`;
   modal(`${['첫째', '둘째', '셋째', '넷째', '다섯째', '마지막'][r.eve]} 밤 마감<small>${E.n}</small>`,
-    `${lamps}<div class="stat"><span>오늘 평판</span><b>♥ ${r.heart} / ${r.target}</b></div><div class="stat"><span>요리를 낸 손님</span><b>${r.served}명</b></div><div class="stat"><span>엽전</span><b>${st.coins}</b></div>${why}`,
-    `<button class="btn ${r.pass ? 'gold' : ''}" data-act="next">${r.out || r.last ? '결과 보기' : '장보기'}</button>`);
+    `${lamps}<div class="stat"><span>오늘 평판</span><b>♥ ${r.heart} / ${r.target}</b></div><div class="stat"><span>요리를 낸 손님</span><b>${r.served}명</b></div>${S.shopOpen(st, r.eve + 1) ? `<div class="stat"><span>엽전</span><b>${st.coins}</b></div>` : ''}${why}`,
+    `<button class="btn ${r.pass ? 'gold' : ''}" data-act="next">${r.out || r.last ? '결과 보기' : '다음 밤 준비'}</button>`);
   modal.kind = 'result';
   if (r.pass) { snd('clear'); vib([20, 40, 20]); } else { snd('fail'); vib([60, 40, 60]); }
 }
+const RULECARD = {   // the market card before an evening names its one new rule and shows it
+  three: ['재료 세 개로 만드는 요리', 'tteokbokki'],
+  chain: ['요리에 재료를 더해 만드는 요리', 'yangnyeom'],
+  tools: ['고르기에 도구 카드가 나와요', null],
+  shop: ['장보기: 엽전으로 물건 사기, 바구니 정리', null],
+  pocha: ['요리 두 개를 합치는 포차 한상', 'pocha'],
+};
 function openShop() {
-  const ne = st.eve + 1, E = C.eve[ne];
+  const ne = st.eve + 1, E = C.eve[ne], shop = S.shopOpen(st, ne), rc = RULECARD[E.rule];
   const add = E.add, addHTML = Object.keys(add).map(k => `<span class="ad">${icHTML(k)}+${add[k]}</span>`).join('');
-  modal(`장보기<small>내일은 ${['첫째', '둘째', '셋째', '넷째', '다섯째', '마지막'][ne]} 밤 '${E.n}' · ${E.guest} · 목표 ♥${E.target}</small>`,
-    `<div class="sec">내일 메뉴</div>${menuRows(ne, true)}
-     ${addHTML ? `<div class="sec">들여온 재료 <span id="addRow">${addHTML}</span></div>` : ''}
-     <div class="sec">바구니 정리 <small id="trimN">무료 ${st.trims}번 · 누르면 1개만 남겨요</small></div><div id="trimRow" class="trims">${st.ings.map(k => `<button class="tr" data-trim="${k}">${icHTML(k)}<span>${st.pool[k]}</span></button>`).join('')}</div>
-     <div class="sec">가게 물건 <small>엽전 ${st.coins}</small></div><div class="goods">${st.shopOffers.map((o, i) => { const U = C.util[o.id]; let d = U.d; if (o.id === 'fire') d = `${R[o.r].n} ♥ 두 배`; if (U.charges) d += ` (${U.charges}번)`; if (o.id === 'remove') d = '정리 한 번 더'; return `<button class="gd" data-buy="${i}">${icHTML(o.id)}<b>${U.n}</b><small>${d}</small><span class="pr">${icHTML('coin', '', 'width:16px;height:16px')}${o.cost}</span></button>`; }).join('')}</div>`,
+  const tools = E.rule === 'tools' ? `<span class="tools3">${['tongs', 'respin', 'fire'].map(k => `<span>${icHTML(k)}${C.util[k].n}</span>`).join('')}</span>` : '';
+  modal(`${['첫째', '둘째', '셋째', '넷째', '다섯째', '마지막'][ne]} 밤 · ${E.n}<small>${E.guest} · 목표 ♥${E.target}</small>`,
+    `${rc ? `<div class="newrule"><small>새로 배울 것</small><b>${rc[0]}</b>${rc[1] ? formula(rc[1]) : ''}${tools}</div>` : ''}
+     <div class="sec">내일 메뉴</div>${menuRows(ne, true)}
+     ${addHTML ? `<div class="sec">들여온 재료 <span id="addRow">${addHTML}</span></div><div class="note">바구니 재료는 밤마다 반으로 줄어요</div>` : ''}
+     ${shop ? `<div class="sec">바구니 정리 <small id="trimN">무료 ${st.trims}번 · 누르면 1개만 남겨요</small></div><div id="trimRow" class="trims">${st.ings.map(k => `<button class="tr" data-trim="${k}">${icHTML(k)}<span>${st.pool[k]}</span></button>`).join('')}</div>
+     <div class="sec">가게 물건 <small>엽전 ${st.coins}</small></div><div class="goods">${st.shopOffers.map((o, i) => { const U = C.util[o.id]; let d = U.d; if (o.id === 'fire') d = `${R[o.r].n} ♥ 두 배`; if (U.charges) d += ` (${U.charges}번)`; return `<button class="gd" data-buy="${i}">${icHTML(o.id)}<b>${U.n}</b><small>${d}</small><span class="pr">${icHTML('coin', '', 'width:16px;height:16px')}${o.cost}</span></button>`; }).join('')}</div>` : ''}`,
     `<button class="btn gold" data-act="start">장사 시작</button>`);
-  modal.kind = 'shop'; refreshShop();
-  setTimeout(() => coach('shop', '오늘 안 쓰는 재료는 <b>정리</b>해 두면 필요한 재료가 더 자주 나와요', { x: Wd / 2, y: 120 }, 'up'), 300);
+  modal.kind = 'shop'; refreshShop(); updHud();
+  if (shop) setTimeout(() => coach('rule_shop', '그동안 모은 <b>엽전</b>으로 물건을 사요. 안 쓰는 재료는 <b>정리</b>하면 필요한 재료가 더 자주 나와요', { x: Wd / 2, y: 120 }, 'up'), 300);
 }
 function refreshShop() {
   if (modal.kind !== 'shop') return;
@@ -1740,7 +1804,7 @@ $('modal').addEventListener('click', ev => {
   const t = ev.target.closest('[data-act],[data-buy],[data-trim]'); if (!t) return;
   if (performance.now() - (modal.t0 || 0) < 350) return;   // the click that follows the touch which opened this card
   feelStart('modal', performance.now()); feelFx('btn'); snd('tap'); vib(8);
-  if (t.dataset.trim) { if (S.trim(st, t.dataset.trim)) { snd('swap'); st.events.length = 0; persist(); coachDone('shop'); refreshShop(); updHud(); } return; }
+  if (t.dataset.trim) { if (S.trim(st, t.dataset.trim)) { snd('swap'); st.events.length = 0; persist(); coachDone('rule_shop'); refreshShop(); updHud(); } return; }
   if (t.dataset.buy != null) { const i = +t.dataset.buy, o = st.shopOffers[i]; if (S.buy(st, i, null)) { snd('buy'); st.events.length = 0; persist(); coinsV = st.coins; refreshShop(); updHud(); GM.toast(frame, `${C.util[o.id].n}을(를) 샀어요`, { ms: 1200 }); } else snd('bad'); return; }
   const a = t.dataset.act;
   if (a === 'close') { closeModal(); return; }
@@ -1764,7 +1828,7 @@ $('bSpin').addEventListener('pointerdown', ev => {
   const f = feelStart('spin', performance.now()); press($('bSpin')); feelFx('button');
   if (busy || !st) { snd('bad'); return; }
   if (st.phase === 'ready') {
-    coachDone('spin'); coachDone('cook');
+    coachDone('spin'); coachDone('again'); if (coach.key && coach.key.startsWith('rule_')) coachDone(coach.key);
     S.spin(st); const evs = st.events.splice(0); persist(); snd('spin'); vib(10);
     mode = null; sel = -1; pv = null; playEvents(evs); updCtrl();
   } else if (st.phase === 'tool') {
@@ -1800,7 +1864,7 @@ cv.addEventListener('pointerdown', ev => {
   }
   // customer bubble → its recipe
   const n = vseats.length;
-  for (let i = 0; i < n; i++) { const vs = vseats[i]; if (!vs) continue; const sp = seatPos(i, n); if (Math.hypot(x - sp.bx, y - sp.by) < 40 || (Math.abs(x - sp.x) < 40 && y > sp.by && y < L.counterY)) { feelStart('order', performance.now()); feelFx('tip'); snd('tap'); const o = vs.c.order; showTip(o === 'any' ? `${icHTML('any')}<b>아무 요리나 괜찮아요</b>` : `<b>${R[o].n}</b>${formula(o)}<small>${o === C.eve[st.eve].vip ? '단골 손님은 더 오래 기다려요' : `${vs.c.pat}판 더 기다려요`}</small>`, { x: sp.bx - 30, y: sp.by - 30, w: 60, h: 60, cx: sp.bx, cy: sp.by }, true); return; } }
+  for (let i = 0; i < n; i++) { const vs = vseats[i]; if (!vs) continue; const sp = seatPos(i, n); if ((Math.abs(x - sp.x) < bubbleOf(vs.c.order, n).w / 2 && y > sp.top && y < sp.top + BUBH) || (Math.abs(x - sp.x) < 40 && y > sp.top && y < L.counterY)) { feelStart('order', performance.now()); feelFx('tip'); snd('tap'); const o = vs.c.order; showTip(`<b>${R[o].n}</b>${formula(o)}<small>${o === C.eve[st.eve].vip ? '단골 손님은 더 오래 기다려요' : `${vs.c.pat}판 더 기다려요`}</small>`, { x: sp.bx - 30, y: sp.top, w: 60, h: BUBH, cx: sp.bx, cy: sp.top + BUBH / 2 }, true); return; } }
 });
 function afterTouch() {   // no swap or re-roll left: the board cooks right after the last change
   if (st.phase !== 'tool' || S.hasTools(st)) return;
@@ -1815,7 +1879,7 @@ function showTip(html, q, below) {
 // ======================= title / run =======================
 function showTitle() {
   $('title').classList.remove('hidden');
-  const has = save.data.run && save.data.run.phase !== 'over' && save.data.run.phase !== 'won';
+  const has = !!S.fromSave(save.data.run) && save.data.run.phase !== 'over' && save.data.run.phase !== 'won';
   $('bContinue').classList.toggle('hidden', !has);
   $('bNew').textContent = has ? '새로 시작' : '장사 시작';
   const book = Object.keys(save.data.book).length;
@@ -1852,7 +1916,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) persi
 function rectOf(el) { const r = el.getBoundingClientRect(), f = frame.getBoundingClientRect(); return { x: r.left - f.left, y: r.top - f.top, w: r.width, h: r.height, cx: r.left - f.left + r.width / 2, cy: r.top - f.top + r.height / 2 }; }
 function preset(name, seed) {
   const s = S.create(seed || 5), bot = S.makeBot('smart', seed || 5); s.events.length = 0;
-  const until = { tools: x => x.eve >= 2 && x.phase === 'ready', shop: x => x.phase === 'shop', late: x => x.eve >= 5 && x.phase === 'ready', result: x => x.phase === 'result', pick: x => x.phase === 'pick', end: x => x.phase === 'won' || x.phase === 'over' }[name];
+  const mk = /^market(\d)$/.exec(name || ''), K = mk ? +mk[1] : -1;
+  const until = mk ? (x => x.phase === 'shop' && x.eve === K - 2) : { tools: x => x.eve >= 2 && x.phase === 'ready', shop: x => x.phase === 'shop', late: x => x.eve >= 5 && x.phase === 'ready', result: x => x.phase === 'result', pick: x => x.phase === 'pick', end: x => x.phase === 'won' || x.phase === 'over' }[name];
   for (let g = 0; g < 3000 && until && !until(s); g++) {
     if (s.phase === 'intro') S.begin(s); else if (s.phase === 'ready') S.spin(s, { auto: name !== 'tools' }); else if (s.phase === 'tool') S.cook(s); else if (s.phase === 'pick') { const p = bot.pick(s); if (!p || !S.pick(s, p[0], p[1])) S.skip(s); } else if (s.phase === 'result') S.next(s); else if (s.phase === 'shop') { const tk = bot.trim(s); if (tk && S.trim(s, tk)) { s.events.length = 0; continue; } const b = bot.shop(s); if (!b || !S.buy(s, b[0], b[1])) S.leaveShop(s); }
     s.events.length = 0;
@@ -1867,7 +1932,7 @@ window.__qa = {
     const m = $('modal').classList.contains('on');
     return { busy, mode, sel, title: !$('title').classList.contains('hidden'), sheet: $('sheet').classList.contains('on'), sheetRect: rectOf($('sheet')), modal: m ? modal.kind : null, mboxRect: rectOf($('mbox')),
       spin: rectOf($('bSpin')), spinLabel: $('bSpin').textContent.trim(), book: rectOf($('bBook')), basket: rectOf($('bBasket')), tools: [...document.querySelectorAll('.tool')].filter(b => !b.classList.contains('hidden')).map(b => Object.assign(rectOf(b), { id: b.dataset.t })),
-      hud: rectOf($('hud')), hudText: $('hud').textContent.replace(/\s+/g, ' ').trim(), cells: Array.from({ length: C.N }, (_, i) => cellRect(i)), seats: vseats.map((v, i) => v && Object.assign(seatPos(i, vseats.length), { order: v.c.order })), L: Object.assign({}, L),
+      hud: rectOf($('hud')), hudText: $('hud').textContent.replace(/\s+/g, ' ').trim(), cells: Array.from({ length: C.N }, (_, i) => cellRect(i)), seats: vseats.map((v, i) => { if (!v) return null; const p = seatPos(i, vseats.length), b = bubbleOf(v.c.order, vseats.length); return Object.assign(p, { order: v.c.order, bub: { x: Math.max(4, Math.min(Wd - b.w - 4, p.x - b.w / 2)), y: p.top, w: b.w, h: b.h }, ic: b.ic }); }), warmLbl: rectOf($('warmLbl')), warmText: $('warmLbl').textContent, coinsShown: !$('coins').classList.contains('hidden'), L: Object.assign({}, L),
       cards: [...document.querySelectorAll('#cards .card')].map(b => Object.assign(rectOf(b), { i: +b.dataset.i })), basketItems: [...document.querySelectorAll('#basket .bk')].map(b => Object.assign(rectOf(b), { id: b.dataset.ing })), skip: rectOf($('bSkip')),
       acts: [...document.querySelectorAll('#modal [data-act],#modal [data-buy],#modal [data-trim]')].map(b => Object.assign(rectOf(b), { act: b.dataset.act || null, buy: b.dataset.buy != null ? +b.dataset.buy : null, trim: b.dataset.trim || null, disabled: !!b.disabled })),
       coach: $('coach').classList.contains('hidden') ? null : $('coach').textContent, coachRect: rectOf($('coach')), tip: $('tip').classList.contains('hidden') ? null : $('tip').textContent, banner: $('banner').classList.contains('on') ? $('banner').textContent : null, hearts, coinsV };
@@ -1877,6 +1942,7 @@ window.__qa = {
   reopen() { if (st.phase === 'pick') openPick(); },
   sync() { persist(); syncVisual(); updHud(); updCtrl(); bgDirty = true; },
   hint() { return hint && { a: hint.a, b: hint.b, spin: hint.spin, order: hint.order, cells: hint.steps.map(s => s.r) }; }, hintAt() { return { spin: hintSpin, idle: clock - toolT0, avail: !!findHint(), coach: coach.key, sel, mode, modal: $('modal').classList.contains('on') }; },
+  pops() { return pops.map(p => p.text); }, marks() { return { groups: st && st.phase === 'tool' ? S.preview(st).steps.length : 0, hint: !!hint }; },
   speed(k) { TS = k; }, feel() { return feelLog.slice(); }, clearFeel() { feelLog.length = 0; }, save() { return JSON.parse(JSON.stringify(save.data)); }, layout() { layout(); return Object.assign({}, L); }, idle() { return !busy && !Q.length && !qCur; },
 };
 
