@@ -162,6 +162,10 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .sec .from{font-weight:700;color:#8A5A2A}
 .gd:active{transform:translateY(2px);box-shadow:0 1px 0 #C8A06A}
 #addRow{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 4px}#addRow .ad{position:relative;display:inline-flex;align-items:center;gap:2px;font-size:14px;font-weight:800;color:#5A3418;background:#FFF3DA;border:1.5px solid #E2C48E;border-radius:10px;padding:0 7px 0 2px}#addRow .ic{width:24px;height:24px}#addRow .ad.new{background:#E3F6E7;border-color:#7CC48A}#addRow .ad small,.newdot{font-size:11px;font-weight:800;color:#fff;background:#3FA55B;border-radius:7px;padding:0 4px;margin-left:3px}
+.goalline{text-align:center;font-size:17px;font-weight:800;color:#7A3A1A;margin:0 0 6px}.goalline b{font-size:26px;color:#E8405A;margin-left:2px}
+.btn.off{filter:grayscale(.85);opacity:.55;box-shadow:none}
+@keyframes nudge{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.nudge{animation:nudge .45s ease 2}#pickSec.nudge{color:#D8301C}.goods.nudge .gd{border-color:#D8301C}
 .lastline{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:#7A3A1A;background:#FFF2D6;border-radius:10px;padding:4px 8px;margin:2px 0 4px}
 .good{display:flex;align-items:center;gap:8px;background:#fff;border:2px solid #EBCF9E;border-radius:14px;padding:6px 8px;margin:5px 0;min-height:60px}
 .good .ic{width:42px;height:42px}
@@ -189,7 +193,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .row .h.mid{color:#8A6A50;font-size:13px}
 .btn.two{flex-direction:column;line-height:1.15;padding:4px 10px}
 .btn.two small{font-size:13px;opacity:.92;font-weight:700}
-.tools3{display:flex;gap:8px;font-size:13px;font-weight:800}.tools3>span{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center}.tools3 small{font-size:12px;font-weight:700;color:#8A5A2A;line-height:1.2}.tools3 .ic{width:32px;height:32px}
+.tools3 b{white-space:nowrap}.tools3{display:flex;gap:8px;font-size:13px;font-weight:800}.tools3>span{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center}.tools3 small{font-size:12px;font-weight:700;color:#8A5A2A;line-height:1.2}.tools3 .ic{width:32px;height:32px}
 .note{font-size:13px;color:#9A7A5A;margin:-2px 0 4px}
 .reason.ok{background:#E6F6E4;border-color:#A6D8A2;color:#2A5A22}
 /* title */
@@ -419,12 +423,12 @@ const CFG = {
   // its card is followed by the last evening's, which offers three goods to take one of for free), pocha (the 4th tier).
   // add: ingredient copies bought at the market before it. rec: recipes that open. menu: what tonight's guests order (weight).
   eve: [
-    { n: '첫 장사',     guest: '동네 사람들',  rule: 'basics', add: { eomuk: 3, kkochi: 3, banjuk: 3, pat: 3 }, rec: ['eomukbar', 'bungeo'], menu: { eomukbar: 1, bungeo: 1 }, util: [], seats: 2, pat: 4, target: 5, spins: 6 },
-    { n: '하굣길',     guest: '학생들',      rule: 'three', add: { tteok: 2, sauce: 1 }, rec: ['tteokbar', 'tteokbokki'], menu: { tteokbokki: 3, tteokbar: 2 }, util: [], seats: 4, pat: 4, target: 24, spins: 8 },
-    { n: '퇴근길',     guest: '직장인',      rule: 'chain', add: { pa: 4, sauce: 2 }, rec: ['eomuktang', 'yangnyeom'], menu: { yangnyeom: 2, eomuktang: 2, tteokbar: 1 }, util: [], seats: 4, pat: 4, target: 26, spins: 8 },
-    { n: '비 오는 밤', guest: '우산 쓴 손님', rule: 'tools', add: { egg: 4, tteok: 2 }, rec: ['eggbread', 'eggbokki'], menu: { eggbokki: 2, tteokbokki: 1, eomuktang: 2, eggbread: 1 }, util: ['tongs', 'respin', 'fire'], seats: 4, pat: 4, target: 26, spins: 7 },
-    { n: '야시장 축제', guest: '구경 온 가족', rule: 'menu', add: { honey: 3, banjuk: 3, kkochi: 2 }, rec: ['hotteok', 'modum'], menu: { hotteok: 2, modum: 1, eomukbar: 1, tteokbar: 1 }, util: ['warmer', 'sign'], seats: 4, pat: 4, target: 28, spins: 8 },
-    { n: '단골 대잔치', guest: '단골손님',    rule: 'pocha', add: { eomuk: 3, egg: 2, pa: 3 }, rec: ['pocha'], menu: { pocha: 2, eggbokki: 2, eomuktang: 3 }, util: [], seats: 4, pat: 4, target: 32, spins: 8, vip: 'pocha' },
+    { n: '첫 장사',     guest: '동네 사람들',  rule: 'basics', add: { eomuk: 3, kkochi: 3, banjuk: 3, pat: 3 }, rec: ['eomukbar', 'bungeo'], menu: { eomukbar: 1, bungeo: 1 }, util: [], seats: 2, pat: 4, target: 9, spins: 6 },
+    { n: '하굣길',     guest: '학생들',      rule: 'three', add: { tteok: 2, sauce: 1 }, rec: ['tteokbar', 'tteokbokki'], menu: { tteokbokki: 3, tteokbar: 2 }, util: [], seats: 4, pat: 4, target: 28, spins: 9 },
+    { n: '퇴근길',     guest: '직장인',      rule: 'chain', add: { pa: 4, sauce: 2 }, rec: ['eomuktang', 'yangnyeom'], menu: { yangnyeom: 2, eomuktang: 2, tteokbar: 1 }, util: [], seats: 4, pat: 4, target: 31, spins: 8 },
+    { n: '비 오는 밤', guest: '우산 쓴 손님', rule: 'tools', add: { egg: 4, tteok: 2 }, rec: ['eggbread', 'eggbokki'], menu: { eggbokki: 2, tteokbokki: 1, eomuktang: 2, eggbread: 1 }, util: ['tongs', 'respin', 'fire'], seats: 4, pat: 4, target: 27, spins: 7 },
+    { n: '야시장 축제', guest: '구경 온 가족', rule: 'menu', add: { honey: 3, banjuk: 3, kkochi: 2 }, rec: ['hotteok', 'modum'], menu: { hotteok: 2, modum: 1, eomukbar: 1, tteokbar: 1 }, util: ['warmer', 'sign'], seats: 4, pat: 4, target: 30, spins: 8 },
+    { n: '단골 대잔치', guest: '단골손님',    rule: 'pocha', add: { eomuk: 3, egg: 2, pa: 3 }, rec: ['pocha'], menu: { pocha: 2, eggbokki: 2, eomuktang: 3 }, util: [], seats: 4, pat: 4, target: 40, spins: 8, vip: 'pocha' },
   ],
   pickFrom: 3,      // first evening: the first spin only cooks, the swap opens from spin 2, the pick from the end of spin 3
   shopFrom: 5,      // before this evening (index) the evening card offers three goods, one taken for free ("하나 고르세요")
@@ -443,7 +447,8 @@ const CFG = {
   dropUnused: false,
   keep: 0.5,        // share of each ingredient (that tomorrow's menu uses) left after a night
   orderNeed: 2,     // a customer orders a dish only if the basket holds this many of each of its ingredients (or half of it is warm)
-  drought: true,    // no ingredient drought (see drought())
+  drought: true,
+  endAtGoal: true,  // the goal met ends the evening at once (false only for tuning: how much ♥ a whole evening gives)    // no ingredient drought (see drought())
   keptW: 3,         // an order for the very dish kept warm on the griddle is this many times as likely
   util: {           // utility cards (pick) and shop goods
     tongs:  { n: '집게',     d: '바꾸기 2번 더 · 쓸 때까지 남아요', s: '바꾸기 2번 더', charges: 2 },   // d: the card, s: the short line on the evening card
@@ -674,9 +679,50 @@ function trees(board, r, memo, okRec) {   // every way to make r on this board: 
       add({ r, mask: a.mask | b.mask, at, steps: a.steps.concat(b.steps, [{ r, cells: [a.at, b.at], at }]) });
       if (out.length > 600) return out;
     } }
+    // any touching group holding everything the dish needs also makes it, even when the parts of an inner dish touch only
+    // through another part (떡·어묵·고추장 joined only by the 계란 between them → 계란 떡볶이)
+    for (const t of loose(board, r)) { add(t); if (out.length > 600) return out; }
   }
   out.sort((x, y) => pop(x.mask) - pop(y.mask));
   return out;
+}
+// the ways to lay out a chained dish as cells: each inner dish either sits on the griddle already or is spread into what it is made from
+const EXP = {};
+function expansions(r) {
+  if (EXP[r]) return EXP[r];
+  const opts = x => R[x] ? [{ held: x }].concat(R[x].in.some(y => R[y]) ? expansions(x) : [{ r: x, kids: R[x].in.map(y => ({ sym: y })) }]) : [{ sym: x }];
+  let acc = [[]];
+  for (const x of R[r].in) { const o = opts(x), nx = []; for (const a of acc) for (const b of o) nx.push(a.concat([b])); acc = nx; }
+  return (EXP[r] = acc.map(kids => ({ r, kids })));
+}
+function leafSyms(n, out) { if (n.sym) out.push(n.sym); else if (n.held) out.push(n.held); else for (const k of n.kids) leafSyms(k, out); return out; }
+const LOOSE = {};
+function loose(board, r) {
+  if (!LOOSE[r]) LOOSE[r] = expansions(r).map(e => { const c = {}; for (const x of leafSyms(e, [])) c[x] = (c[x] || 0) + 1; return { e, c, k: leafSyms(e, []).length }; });
+  const out = [], seen = new Set();
+  for (const X of LOOSE[r]) {
+    const has = {}; for (const x in X.c) has[x] = 0; let ok = true;
+    for (let i = 0; i < N; i++) if (board[i] in has) has[board[i]]++;
+    for (const x in X.c) if (has[x] < X.c[x]) ok = false;
+    if (!ok) continue;
+    const part = new Set();
+    const grow = (mask, cnt, n, s) => {
+      if (part.has(mask)) return; part.add(mask);
+      if (n === X.k) { if (!seen.has(mask)) { seen.add(mask); out.push(layout(board, X.e, mask)); } return; }
+      let f = nbOf(mask);
+      for (let j = s + 1; j < N; j++) if ((f & (1 << j)) && board[j] in X.c && cnt[board[j]] < X.c[board[j]]) { cnt[board[j]]++; grow(mask | (1 << j), cnt, n + 1, s); cnt[board[j]]--; if (out.length > 600) return; }
+    };
+    for (let s0 = 0; s0 < N; s0++) if (board[s0] in X.c) { const cnt = {}; for (const x in X.c) cnt[x] = 0; cnt[board[s0]] = 1; grow(1 << s0, cnt, 1, s0); }
+  }
+  return out;
+}
+function layout(board, e, mask) {   // which cell is which part, and the cooking steps (inner dishes first)
+  const free = cellsOf(mask), steps = [];
+  const take = x => { const i = free.findIndex(j => board[j] === x); return free.splice(i, 1)[0]; };
+  const walk = n => { if (n.sym || n.held) { const at = take(n.sym || n.held); return { at, dish: !!n.held }; }
+    const ks = n.kids.map(walk), d = ks.find(k => k.dish), at = d ? d.at : ks[0].at; steps.push({ r: n.r, cells: ks.map(k => k.at), at }); return { at, dish: true }; };
+  const top = walk(e);
+  return { r: e.r, mask, at: top.at, steps };
 }
 // what each waiting customer is worth to serve now: ♥ (doubled by 센 불), +1 if they would leave after this cook
 function custValues(seats, fire, leaveH) {
@@ -706,27 +752,16 @@ function plan(board, unlocked, want, opt) {
   if (nodes > 6000) planStat.capped++;
   const steps = [], groups = []; let lock = 0;
   for (const t of best.pick) { for (const st of t.steps) steps.push(st); lock |= t.mask; for (const i of cellsOf(t.mask)) board[i] = null; board[t.at] = t.r; groups.push({ r: t.r, mask: t.mask, at: t.at, served: true }); }
-  // 3) everything else: touching groups cook greedily, the highest tier first (dishes nobody waits for; they may stay warm)
-  const reg = []; for (let i = 0; i < N; i++) if (!(lock & (1 << i)) && board[i]) reg.push({ sym: board[i], mask: 1 << i, at: i });
-  for (let guard = 0; guard < 20; guard++) {
-    let bestOp = null, bs = -1;
-    for (const r of unlocked) {
-      const rec = R[r], ins = rec.in, sc = rec.tier * 100 + rec.p;
-      if (sc <= bs) continue;
-      if (!ins.some(x => R[x])) {
-        const single = {}; for (const g of reg) if (pop(g.mask) === 1 && !R[g.sym]) single[g.at] = g;
-        for (const set of SETS[ins.length]) { if (!set.every(i => single[i])) continue; if (!sameMulti(set.map(i => single[i].sym), ins)) continue; bestOp = { r, gs: set.map(i => single[i]) }; bs = sc; break; }
-      } else {
-        for (const a of reg) { if (a.sym !== ins[0]) continue; const na = nbOf(a.mask); for (const b of reg) { if (b === a || b.sym !== ins[1] || !(na & b.mask)) continue; bestOp = { r, gs: [a, b] }; bs = sc; break; } if (bestOp && bestOp.r === r) break; }
-      }
-    }
-    if (!bestOp) break;
-    const gs = bestOp.gs, dishIn = gs.find(g => R[g.sym]), at = dishIn ? dishIn.at : gs[0].at, mask = gs.reduce((m, g) => m | g.mask, 0);
-    steps.push({ r: bestOp.r, cells: gs.map(g => g.at), at });
-    for (const g of gs) { reg.splice(reg.indexOf(g), 1); for (const i of cellsOf(g.mask)) board[i] = null; }
-    board[at] = bestOp.r; reg.push({ sym: bestOp.r, mask, at, made: 1 });
+  // 3) everything else: touching groups cook greedily, the highest tier first (dishes nobody waits for; they may stay warm), by the
+  // same rule as the customers' dishes (trees)
+  const left = board.map((x, i) => (lock & (1 << i)) ? null : x), order = unlocked.slice().sort((a, b) => (R[b].tier * 100 + R[b].p) - (R[a].tier * 100 + R[a].p));
+  const m2 = {}; let used = 0;
+  for (const r of order) for (const t of trees(left, r, m2, okRec)) {   // smallest first; a tree is still possible if it touches nothing used
+    if (!t.steps.length || (t.mask & used)) continue;
+    for (const st of t.steps) steps.push(st);
+    for (const i of cellsOf(t.mask)) board[i] = null;
+    board[t.at] = t.r; used |= t.mask; groups.push({ r: t.r, mask: t.mask, at: t.at, served: false });
   }
-  for (const g of reg) if (g.made) groups.push({ r: g.sym, mask: g.mask, at: g.at, served: false });
   return { steps, board, groups, value: best.v };
 }
 // what can cook tonight: the dishes on tonight's menu and the dishes they are made from (the recipe strip on screen shows exactly these)
@@ -742,6 +777,7 @@ function cook(st) {
     ev(st, { type: 'cook', r: s.r, cells: s.cells, at: s.at, first, tier: R[s.r].tier, in: R[s.r].in.slice() });
   }
   st.board = P.board;
+  if (!P.steps.length && !P.groups.some(g => g.served)) ev(st, { type: 'empty' });   // nothing made, nothing served: said in one line
   serve(st);
   // slow, captioned playback only for what is new: a dish made for the first time, the first time something happens, and in
   // the first three spins the first two dishes and serves. Everything else in the same cook plays at the normal speed.
@@ -777,7 +813,8 @@ function serve(st) {
   }
   for (let i = 0; i < N; i++) if (st.board[i] && !R[st.board[i]]) st.board[i] = null;
   st.swaps = 0;
-  // patience
+  // patience. On the evening's last cook (no spin left, or the goal reached) nobody is warned about a last spin that will not come
+  const ending = st.spinsLeft - 1 <= 0 || (st.passed && CFG.endAtGoal);
   for (let s = 0; s < st.seats.length; s++) {
     const c = st.seats[s]; if (!c) continue;
     c.pat--;
@@ -785,11 +822,11 @@ function serve(st) {
       st.heart -= CFG.leaveH; st.eveLog.heart -= CFG.leaveH; st.eveLog.leftN++; st.log.leftN++;
       st.eveLog.left[c.order] = (st.eveLog.left[c.order] || 0) + 1; st.log.left[c.order] = (st.log.left[c.order] || 0) + 1;
       ev(st, { type: 'leave', seat: s, r: c.order, h: CFG.leaveH, id: c.id, novel: !st.seen.leave }); st.seen.leave = 1; st.seats[s] = null;
-    } else { const nv = c.pat === 1 && !st.seen.last; if (nv) st.seen.last = 1; ev(st, { type: 'wait', seat: s, pat: c.pat, novel: nv, h: CFG.leaveH }); }
+    } else { const nv = c.pat === 1 && !ending && !st.seen.last; if (nv) st.seen.last = 1; ev(st, { type: 'wait', seat: s, pat: c.pat, novel: nv, h: CFG.leaveH, end: ending }); }
   }
   st.spinsLeft--;
+  if (st.passed && CFG.endAtGoal) { const left = st.spinsLeft; endEvening(st); st.result.closed = left; st.result.auto = true; return; }   // every evening ends at its goal (남은 판 stays as it was)
   if (st.spinsLeft <= 0) { endEvening(st); return; }
-  if (st.passed && st.eve === CFG.eve.length - 1) { const left = st.spinsLeft; st.spinsLeft = 0; endEvening(st); st.result.closed = left; st.result.auto = true; return; }
   arrive(st);
   if (st.eve === 0 && eveSpin(st) < CFG.pickFrom) { st.offers = []; st.phase = 'ready'; return; }   // the pick opens after the third spin
   makeOffers(st);
@@ -803,12 +840,6 @@ function endEvening(st) {
   st.log.eve.push({ eve: st.eve, heart: st.heart, target: E.target, pass, t: st.t });
   st.phase = 'result';
   ev(st, { type: 'eveEnd', pass, heart: st.heart, target: E.target, last: st.result.last, lamps: st.lamps, out: st.result.out });
-}
-// the goal is met: the player may close the stall for the night (the remaining spins are dropped, waiting guests go home without a loss)
-function canClose(st) { return st.phase === 'ready' && (st.passed || st.heart >= CFG.eve[st.eve].target) && st.spinsLeft > 0 && st.eve >= 0; }   // the goal was reached tonight (the pass is locked)
-function close(st) {
-  if (!canClose(st)) return false;
-  const left = st.spinsLeft; st.spinsLeft = 0; ev(st, { type: 'close', left }); endEvening(st); st.result.closed = left; return true;
 }
 function utilPool(st) { const u = []; for (let e = 0; e <= st.eve; e++) for (const k of CFG.eve[e].util) if (!u.includes(k)) u.push(k); return u; }
 function makeOffers(st) {   // three cards: an ingredient, a dish set (or a second ingredient on the first night), a tool from the second night
@@ -901,7 +932,8 @@ function unapplyUtil(st, o) {
   else if (o.id === 'fire') delete st.fire[o.r];
   else st[o.id] = 0;
 }
-function leaveShop(st) { if (st.phase !== 'shop') return false; startEvening(st, st.eve + 1); begin(st); return true; }   // the shop shows tomorrow's menu, so it is the intro too
+function leaveShop(st) { if (st.phase !== 'shop' || (st.shopOffers.length && !Object.keys(st.bought).length)) return false;   // a good must be chosen first
+  startEvening(st, st.eve + 1); begin(st); return true; }   // the shop shows tomorrow's menu, so it is the intro too
 function poolTotal(st) { return st.ings.reduce((s, k) => s + st.pool[k], 0); }
 function toSave(st) { const o = JSON.parse(JSON.stringify(st)); o.events = []; return o; }
 function fromSave(o) { if (!o || o.v !== 5 || !o.board || o.board.length !== N) return null; const st = JSON.parse(JSON.stringify(o)); st.events = []; return st; }
@@ -1012,7 +1044,7 @@ function runBot(kind, seed, opt) {
   return st;
 }
 
-root.NMSim = { CFG, planOf, planStat, alive, anyCook, usesOn, canUndo, custValues, animSplit, chainOf, cookable, canClose, close, animTime, eveSpin, swapOpen, tutorial, shopOpen, orderPick, keepCap, swapsLeft, leaves, parts, makeable, menuUses, NB, SETS, create, menuOf, begin, spin, swap, respin, cook, preview, plan, wanted, pick, skip, next, buy, leaveShop, hasTools, seatsN, poolTotal, toSave, fromSave, rng, demand, smartTarget, poolFit, boardValue, bestSwap, makeBot, runBot, utilPool };
+root.NMSim = { CFG, planOf, planStat, alive, anyCook, usesOn, canUndo, custValues, animSplit, chainOf, cookable, animTime, eveSpin, swapOpen, tutorial, shopOpen, orderPick, keepCap, swapsLeft, leaves, parts, makeable, menuUses, NB, SETS, create, menuOf, begin, spin, swap, respin, cook, preview, plan, wanted, pick, skip, next, buy, leaveShop, hasTools, seatsN, poolTotal, toSave, fromSave, rng, demand, smartTarget, poolFit, boardValue, bestSwap, makeBot, runBot, utilPool };
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script id="nm-game">
@@ -1027,7 +1059,7 @@ const FONT = '-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Got
 // Korean particle by the last syllable: josa('의자', '을', '를') → '의자를'
 // what a tool card or shop good does, in one line
 // 센 불 lasts to the end of the run: the card names the last evening, and every ♥ shown for the dish is the doubled one (hOf)
-function utilText(o, shop) { return o.id === 'fire' ? `${shop ? '' : '오늘 밤 · '}${R[o.r].n} ♥${R[o.r].h} → ♥${R[o.r].h * 2}` : C.util[o.id].d; }   // on the last-evening card the evening is the card's own
+function utilText(o, shop) { return o.id === 'fire' ? `${shop ? '' : '오늘 밤 · '}${R[o.r].n} ♥${R[o.r].h} → ♥${R[o.r].h * 2}` : shop && C.util[o.id].s ? C.util[o.id].s : C.util[o.id].d; }   // on the last-evening card the evening is the card's own
 function hOf(r) { return R[r].h * (st && st.fire[r] ? 2 : 1); }
 function hHTML(r) { return `<span class="h ${st && st.fire[r] ? 'fire' : ''}">♥${hOf(r)}</span>`; }
 function josa(w, a, b) { const c = w.charCodeAt(w.length - 1); return w + (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? a : b); }
@@ -1555,6 +1587,7 @@ function heartFly(x, y) { const b = $('hNum').getBoundingClientRect(), f = frame
 function banner(html, ms, onBoard) { const b = $('banner'); b.querySelector('span').innerHTML = html; b.style.top = (onBoard === 'slot' ? L.by + L.bh + 2 : onBoard ? L.by + L.bh / 2 - 22 : L.custTop + 8) + 'px'; b.classList.add('on'); clearTimeout(banner.t); banner.t = setTimeout(() => b.classList.remove('on'), ms || 1600); }
 
 function playEvents(evs) {
+  let winEv = null;
   // only what is new plays slowly, with a caption (e.slow: a dish made for the first time, the first time something happens, the
   // first dishes of the run); the rest of the cooking is squeezed into cookCap seconds. The human model uses the same timings
   // (S.animTime). A tap during the playback plays the rest three times faster (hurry).
@@ -1616,26 +1649,30 @@ function playEvents(evs) {
         if (e.novel) pop(q.cx, q.y - 22, e.why === 'cap' ? `남은 요리는 ${S.keepCap(st)}개까지만 남아서 ${josa(R[r].n, '은', '는')} 치워요` : `오늘 메뉴에 안 쓰는 ${josa(R[r].n, '은', '는')} 치워요`, 'msg', 2.4);
         snd('sell'); updHud(); }, null, null);
     } else if (e.type === 'wait') {
-      const s = e.seat, pat = e.pat; step(0, null, null, () => { const vs = vseats[s]; if (vs) { vs.c.pat = pat; vs.mood = pat <= 1 ? 'worry' : 'idle'; if (e.novel) { const sp = seatPos(s, vseats.length); pop(sp.x, sp.top + BUBH + 22, `이번 판에 못 받으면 떠나요 · ♥-${e.h}`, 'msg', 2.6); } } });
+      const s = e.seat, pat = e.pat; step(0, null, null, () => { const vs = vseats[s]; if (vs) { vs.c.pat = pat; vs.end = !!e.end; vs.mood = pat <= 1 && !e.end ? 'worry' : 'idle'; if (e.novel) { const sp = seatPos(s, vseats.length); pop(sp.x, sp.top + BUBH + 22, `이번 판에 못 받으면 떠나요 · ♥-${e.h}`, 'msg', 2.6); } } });
     } else if (e.type === 'leave') {
       const s = e.seat;
-      step(dur(e, 'leave'), () => { const vs = vseats[s]; if (vs) { vs.mood = 'angry'; vs.st = 'angry'; vs.t0 = clock; vs.c.pat = 0; } snd('angry'); vib([30, 40, 30]); hearts -= e.h; const sp = seatPos(s, vseats.length); pop(sp.x, sp.by + 44, `-${e.h}♥`, 'bad'); pop(sp.x, sp.by + 26, e.novel ? `${josa(R[e.r].n, '을', '를')} 기다리다 떠났어요 · ♥-${e.h}` : `${josa(R[e.r].n, '이', '가')} 안 나와서…`, 'msg', e.novel ? 2.4 : 1.6); updHud(); }, null, () => { const vs = vseats[s]; if (vs) { vs.st = 'out'; vs.t0 = clock; } });
+      step(dur(e, 'leave'), () => { const vs = vseats[s]; if (vs) { vs.mood = 'angry'; vs.st = 'angry'; vs.t0 = clock; vs.c.pat = 0; } snd('angry'); vib([30, 40, 30]); hearts -= e.h; const sp = seatPos(s, vseats.length); pop(sp.x, sp.by + 44, `-${e.h}♥`, 'bad'); pop(sp.x, L.counterY + 4, e.novel ? `${josa(R[e.r].n, '을', '를')} 기다리다 떠났어요 · ♥-${e.h}` : `${josa(R[e.r].n, '이', '가')} 안 나와서…`, 'msg', e.novel ? 2.4 : 1.6); updHud(); }, null, () => { const vs = vseats[s]; if (vs) { vs.st = 'out'; vs.t0 = clock; } });
     } else if (e.type === 'arrive') {
       const s = e.seat, c = e.c;
       step(dur(e, 'arrive'), () => { while (vseats.length < st.seats.length) vseats.push(null); vseats[s] = { c: Object.assign({}, c), st: 'in', t0: clock, mood: 'idle' }; snd('arrive'); }, null, null);
-    } else if (e.type === 'close') {   // closed early: the waiting guests leave without a loss
-      step(0.4, () => { for (const vs of vseats) if (vs) { vs.st = 'out'; vs.t0 = clock; } }, null, null);
-    } else if (e.type === 'eveEnd') {
-      step(0.5, null, null, null);
+    } else if (e.type === 'eveEnd') {   // the goal reached: every evening ends at once, and the win shows on the stall before the card
+      if (e.pass && st.result && st.result.auto) winEv = e;   // shown last, after a new-dish banner
+      else step(0.5, null, null, null);
+    } else if (e.type === 'empty') {
+      step(0.9, () => { pop(Wd / 2, L.by + L.bh / 2, '이번 판은 만든 요리가 없어요', 'msg', 1.8); }, null, null);
     }
   }
   firstBanner();
+  if (winEv) { const e = winEv; step(1.6, () => { banner(`${icHTML('heart')}<b>목표 달성! ♥ ${e.heart} / ${e.target}</b>`, 1500, true); snd('clear'); vib([20, 40, 20]); particle(Wd / 2, L.by + L.bh / 2, 'heart', 16, { sp: 150, up: 90, life: 1.2, r: 8 }); }, null, null); }
   // raw ingredients are cleared after the cooking; the board shows only the dishes kept warm until the next spin
   step(0, null, null, () => { for (let i = 0; i < C.N; i++) { VB[i].s = endBoard[i]; VB[i].dim = 0; } });
 }
 
 // ======================= rendering =======================
 const TIERC = { 1: 'rgba(255,214,140,.65)', 2: 'rgba(255,150,80,.75)', 3: 'rgba(255,90,70,.85)', 4: 'rgba(255,220,90,.95)' };
+let usesKey = -1, usesMap = {};
+function usesNow() { if (usesKey !== st.eve) { usesKey = st.eve; usesMap = S.usesOn(st.eve); } return usesMap; }   // ingredients tonight's strip uses
 function drawSym(c, s, x, y, size, a) { const img = SPR[s]; if (!img) return; c.globalAlpha = a == null ? 1 : a; c.drawImage(img, x - size / 2, y - size / 2, size, size); c.globalAlpha = 1; }
 function render(now) {
   const T = theme();
@@ -1693,7 +1730,10 @@ function render(now) {
     if (isDish) { ctx.fillStyle = rg(ctx, x, y, 2, x, y, L.cs * 0.55, [[0, TIERC[R[v.s].tier]], [1, 'rgba(255,200,120,0)']]); ctx.beginPath(); ctx.arc(x, y, L.cs * 0.55, 0, 7); ctx.fill(); }
     if (v.glow > 0) { ctx.fillStyle = `rgba(255,220,120,${0.55 * v.glow})`; rr(ctx, q.x + 3, q.y + 3, q.w - 6, q.h - 6, 10); ctx.fill(); }
     const size = L.cs * (isDish ? 0.92 : 0.8) * v.sc * (clock - v.bump < 0.12 ? 1.1 : 1), alpha = v.a * (v.dim && !isDish ? 0.45 : 1);
-    drawSym(ctx, v.s, x, y, size, alpha); drawn[i] = { s: v.s, size, a: alpha, x, y, full: L.cs * (isDish ? 0.92 : 0.8), cx: q.cx, cy: q.cy, tapped: clock - v.bump < 0.12 || nk < 0.35 };
+    // an ingredient no dish on tonight's strip uses is washed out (still recognisable): touching ones make nothing tonight
+    const off = !isDish && st && !usesNow()[v.s];
+    drawSym(ctx, v.s, x, y, size, alpha); drawn[i] = { s: v.s, size, a: alpha, x, y, full: L.cs * (isDish ? 0.92 : 0.8), cx: q.cx, cy: q.cy, tapped: clock - v.bump < 0.12 || nk < 0.35, off };
+    if (off) { ctx.fillStyle = 'rgba(70,52,44,.55)'; rr(ctx, q.x + 3, q.y + 3, q.w - 6, q.h - 6, 10); ctx.fill(); }
     if (isDish && st && (st.phase === 'ready' || st.phase === 'pick') && !busy) { for (let k = 0; k < 2; k++) { const t = (clock * 0.6 + k * 0.5 + i * 0.13) % 1; ctx.fillStyle = `rgba(255,255,255,${0.35 * (1 - t)})`; ctx.beginPath(); ctx.arc(x - 8 + k * 14 + Math.sin(clock * 2 + k) * 3, y - L.cs * 0.25 - t * L.cs * 0.35, 4 + t * 6, 0, 7); ctx.fill(); } }
   }
   ctx.restore();
@@ -1725,7 +1765,7 @@ function render(now) {
 const LASTTXT = `마지막 ♥-${C.leaveH}`;   // the customer's last spin: the bubble says what leaving costs
 function drawBubble(c, vs, x, top) {
   const o = vs.c.order, B = bubbleOf(o, vseats.length || 1), w = B.w, h = B.h, bx = Math.max(4, Math.min(Wd - w - 4, x - w / 2));
-  const k = Math.max(0, vs.c.pat / vs.c.max), colr = k > 0.5 ? '#3FA55B' : k > 0.26 ? '#F2A51E' : '#E2382A', last = vs.c.pat <= 1;
+  const k = Math.max(0, vs.c.pat / vs.c.max), colr = k > 0.5 ? '#3FA55B' : k > 0.26 ? '#F2A51E' : '#E2382A', last = vs.c.pat <= 1 && !vs.end;
   c.save();
   c.fillStyle = 'rgba(0,0,0,.28)'; rr(c, bx + 1, top + 3, w, h, 12); c.fill();
   c.beginPath(); c.moveTo(x - 7, top + h - 1); c.lineTo(x, top + h + 9); c.lineTo(x + 7, top + h - 1); c.fillStyle = '#FFF8EC'; c.fill();
@@ -1772,8 +1812,10 @@ function groupShape(c, mask, d) {   // the cells of one group as one shape, inse
 }
 function undoChip() {   // where the 되돌리기 button sits (the middle of the shared edge of the last swap), or null
   const u = st && st.phase === 'tool' && mode !== 'respin' && st.undo && st.undo[st.undo.length - 1]; if (!u) return null;
-  const A = cellRect(u.a), B = cellRect(u.b); return { x: (A.cx + B.cx) / 2, y: (A.cy + B.cy) / 2, r: 22, a: u.a, b: u.b };
+  return chipAt(u);
 }
+function chipAt(u) { const A = cellRect(u.a), B = cellRect(u.b); return { x: (A.cx + B.cx) / 2, y: (A.cy + B.cy) / 2, r: 22, a: u.a, b: u.b }; }
+let undoGone = null;
 const GROUP_COL = ['#FFD23A', '#FF7AB8', '#5FD68E', '#B996FF'];   // yellow, pink, green, violet: never the blue of a selection or the red of a warning
 function groupColours(groups) {   // neighbouring groups (a cell of one next to a cell of the other) get different colours
   const near = (a, b) => { for (let i = 0; i < C.N; i++) if (a & (1 << i)) for (const j of S.NB[i]) if (b & (1 << j)) return true; return false; };
@@ -1805,8 +1847,10 @@ function drawPreview(c) {   // the one mark on the board: groups that cook now, 
   }
   // the last swap: a round 되돌리기 button sits on the edge between its two tiles until 요리! (tapping it, or the same two tiles,
   // swaps them back for free)
-  const u = undoChip();
-  if (u) { c.save(); c.translate(u.x, u.y); c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.arc(0, 2, 17, 0, Math.PI * 2); c.fill();
+  // 다시 armed: the button greys out (it will go); used: it pops away with a short line, so the undo does not vanish silently
+  const u0 = st && st.phase === 'tool' && st.undo && st.undo[st.undo.length - 1], ug = undoGone && clock - undoGone.t0 < 0.6 ? undoGone : null;
+  const u = undoChip() || (u0 && mode === 'respin' ? Object.assign(chipAt(u0), { grey: true }) : null) || (ug ? Object.assign({}, ug, { gone: (clock - ug.t0) / 0.6 }) : null);
+  if (u) { c.save(); c.translate(u.x, u.y); if (u.grey) c.globalAlpha = 0.45; if (u.gone != null) { c.globalAlpha = 1 - u.gone; c.scale(1 + u.gone * 0.6, 1 + u.gone * 0.6); } c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.arc(0, 2, 17, 0, Math.PI * 2); c.fill();
     c.fillStyle = '#EAF8FF'; c.strokeStyle = '#1F7FA8'; c.lineWidth = 2.5; c.beginPath(); c.arc(0, 0, 17, 0, Math.PI * 2); c.fill(); c.stroke();
     c.strokeStyle = '#1F7FA8'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.arc(1, 2, 7, Math.PI * 1.05, Math.PI * 2.45); c.stroke();
     c.fillStyle = '#1F7FA8'; c.beginPath(); c.moveTo(-10.5, -2); c.lineTo(-1.5, -1); c.lineTo(-6.5, 6); c.closePath(); c.fill(); c.restore(); }
@@ -1836,9 +1880,9 @@ function updCtrl() {
   sp.classList.toggle('pulse', !busy && ((st.phase === 'ready' && st.spinNo === 0) || (tool && S.swapsLeft(st) === 0 && mode !== 'respin')));   // nothing left to swap: 요리! waits, and pulses
   { const b = $('tTongs'), n = tool ? S.swapsLeft(st) : st.tools.tongs; b.classList.toggle('hidden', !tool && !(n > 0)); b.querySelector('b').textContent = n; b.classList.toggle('on', tool && mode !== 'respin' && n > 0); b.classList.toggle('dim', !tool || !(n > 0)); }
   { const b = $('tRespin'), n = st.tools.respin; b.classList.toggle('hidden', !(n > 0) && mode !== 'respin'); b.querySelector('b').textContent = n; b.classList.toggle('on', mode === 'respin'); b.classList.toggle('dim', !tool); }
-  { const kept = st.board.filter(x => x && R[x]).length, wl = $('warmLbl');
+  { const kept = VB.filter(v => v.s && R[v.s]).length, wl = $('warmLbl');   // what is drawn on the griddle
     const tr0 = $('tools').getBoundingClientRect(), roomW = (tr0.width ? tr0.left - frame.getBoundingClientRect().left : L.bx + L.bw) - L.bx - 14, cramped = roomW < 150;
-    wl.textContent = tool ? (mode === 'respin' ? (cramped ? '세로줄 누르기' : '세로줄을 눌러 다시 돌리기') : S.swapsLeft(st) > 0 ? (cramped ? '붙은 두 칸 바꾸기' : '붙어 있는 두 칸을 눌러 바꾸기') : '요리!를 눌러요') : st.seen && st.seen.keep ? `남은 요리 ${st.phase === 'ready' || st.phase === 'pick' ? kept : 0}/${S.keepCap(st)}` : '';
+    wl.textContent = tool ? (mode === 'respin' ? (cramped ? '세로줄 누르기' : '세로줄을 눌러 다시 돌리기') : S.swapsLeft(st) > 0 ? (cramped ? '붙은 두 칸 바꾸기' : '붙어 있는 두 칸을 눌러 바꾸기') : '요리!를 눌러요') : st.seen && st.seen.keep && !busy && !Q.length && !qCur && (st.phase === 'ready' || st.phase === 'pick') ? `남은 요리 ${kept}/${S.keepCap(st)}` : '';   // only when the board on screen is the board in the state (never during a cook)
     const tr = $('tools').getBoundingClientRect(), fr = frame.getBoundingClientRect(), tl = tr.width ? tr.left - fr.left : L.bx + L.bw;
     wl.style.maxWidth = Math.max(60, tl - L.bx - 14) + 'px'; }
 }
@@ -1849,20 +1893,10 @@ function onIdle() {
   if (st.phase === 'pick') openPick();
   else if (st.phase === 'result') setTimeout(() => { if (st.phase === 'result' && !busy) openResult(); }, 250);
   else if (st.phase === 'tool') { if (!hintDone()) toolT0 = clock; coachTool(); }
-  else if (st.phase === 'ready') { if (!askClose()) coachReady(); }
+  else if (st.phase === 'ready') coachReady();
 }
 // the goal is met with spins left: tonight is passed for good. Once per evening a card says what each choice gives: more spins
 // give the cards picked after them; closing goes straight on
-let closeAsked = null;
-function askClose() {
-  const key = st.seed + ':' + st.eve; if (!S.canClose(st) || closeAsked === key) return false;
-  closeAsked = key; coachDone();
-  const E = C.eve[st.eve], cards = st.spinsLeft - 1, last = st.eve === C.eve.length - 1;
-  const gain = cards > 0 ? [`카드 ${cards}장`] : [];
-  modal(`목표 달성! 오늘은 통과<small>${E.n}</small>`, `<div class="goal">${icHTML('heart', '', 'width:34px;height:34px')}<span><b>♥ ${st.heart} / ${E.target}</b><br>남은 판 ${st.spinsLeft} · 이제 손님이 떠나도 통과예요</span></div>`,
-    `<button class="btn alt two" data-act="more">더 하기<small>${gain.length ? gain.join('·') + ' 더 받아요' : '더 받는 것은 없어요'}</small></button><button class="btn gold two" data-act="closeEve">오늘은 마치기<small>${last ? '바로 결과로' : '바로 다음 밤 준비로'}</small></button>`);
-  modal.kind = 'goal'; snd('clear'); return true;
-}
 
 // ======================= coach tips (first time only) =======================
 function coach(key, text, anchor, dir, maxW) {
@@ -1961,9 +1995,9 @@ function doPick(i, arg, el) {
   if (o.k === 'util' && C.util[o.id].charges) pop(Wd / 2, L.by + L.bh / 2, `${C.util[o.id].n} ${C.util[o.id].charges}번 생겼어요 · 쓸 때까지 남아요`, 'msg', 1.8);
   if (o.id === 'fire') pop(Wd / 2, L.by + L.bh / 2, `센 불! 오늘 밤 ${R[o.r].n} ♥${R[o.r].h * 2}`, 'msg', 1.8);
   closeSheet(); updHud(); updCtrl();
-  setTimeout(() => { if (st.phase === 'ready' && !busy && !askClose()) coachReady(); }, 300);
+  setTimeout(() => { if (st.phase === 'ready' && !busy) coachReady(); }, 300);
 }
-$('bSkip').addEventListener('pointerdown', () => { if (st.phase !== 'pick') return; feelStart('skip', performance.now()); feelFx('skip'); if (S.skip(st)) { st.events.length = 0; snd('tap'); persist(); closeSheet(); updHud(); updCtrl(); setTimeout(() => { if (st.phase === 'ready' && !busy && !askClose()) coachReady(); }, 300); } });
+$('bSkip').addEventListener('pointerdown', () => { if (st.phase !== 'pick') return; feelStart('skip', performance.now()); feelFx('skip'); if (S.skip(st)) { st.events.length = 0; snd('tap'); persist(); closeSheet(); updHud(); updCtrl(); setTimeout(() => { if (st.phase === 'ready' && !busy) coachReady(); }, 300); } });
 
 // ======================= modal screens =======================
 function modal(head, body, foot) { $('mhead').innerHTML = head; $('mbody').innerHTML = body; $('mfoot').innerHTML = foot; $('mbody').scrollTop = 0; $('modal').classList.add('on'); requestAnimationFrame(updCue); modal.kind = null; modal.t0 = performance.now(); }
@@ -1986,8 +2020,8 @@ function openResult() {
   const r = st.result, E = C.eve[r.eve];
   const left = Object.entries(r.left).map(([k, v]) => `${R[k] ? R[k].n : '아무거나'} ${v}`).join(', ');
   let why = '';
-  if (r.pass && r.auto) why = `<div class="reason ok"><b>목표 달성! 여섯 밤 장사를 모두 마쳤어요.</b> 손님 ${r.served}명에게 요리를 냈어요.${r.leftN ? ` 기다리다 떠난 손님 ${r.leftN}명(${left}).` : ''}</div>`;
-  else if (r.pass) why = `<div class="reason ok">목표 달성!${r.closed ? ` 판 ${r.closed}개를 남기고 일찍 마쳤어요.` : r.heart < r.target ? ' 목표를 채운 뒤 손님이 떠나도 통과예요.' : ''} 손님 ${r.served}명에게 요리를 냈어요.${r.leftN ? ` 기다리다 떠난 손님 ${r.leftN}명(${left}).` : ''}</div>`;
+  if (r.pass && r.auto) why = `<div class="reason ok"><b>목표 달성! ${r.last ? '여섯 밤 장사를 모두 마쳤어요.' : '오늘 장사는 여기까지예요.'}</b>${r.heart < r.target ? ' 목표를 채운 뒤 손님이 떠나도 통과예요.' : ''} 손님 ${r.served}명에게 요리를 냈어요.${r.leftN ? ` 기다리다 떠난 손님 ${r.leftN}명(${left}).` : ''}</div>`;
+  else if (r.pass) why = `<div class="reason ok">목표 달성! 손님 ${r.served}명에게 요리를 냈어요.${r.leftN ? ` 기다리다 떠난 손님 ${r.leftN}명(${left}).` : ''}</div>`;
   else why = `<div class="reason">목표 ♥${r.target}에 ${r.target - r.heart} 모자라서 등불 하나가 꺼졌어요.<br>${r.leftN ? `기다리다 떠난 손님 ${r.leftN}명: ${left} (한 명마다 ♥-${C.leaveH})` : '떠난 손님은 없었지만 낸 요리가 적었어요.'}<br>${r.out ? '<b>등불이 모두 꺼져 가게 문을 닫아요.</b>' : `<b>남은 등불 ${r.lamps}개</b> · 다 꺼지면 장사 끝`}</div>`;
   const lamps = `<div class="big3">${[0, 1, 2].map(i => icHTML('sign', i < r.lamps ? '' : 'off')).join('')}</div>`;
   modal(`${['첫째', '둘째', '셋째', '넷째', '다섯째', '마지막'][r.eve]} 밤 마감<small>${E.n}</small>`,
@@ -2008,13 +2042,15 @@ const EVE_N = ['첫째', '둘째', '셋째', '넷째', '다섯째', '마지막']
 function openShop() {
   const ne = st.eve + 1, E = C.eve[ne], shop = S.shopOpen(st, ne), rc = RULECARD[E.rule], last = ne === C.eve.length - 1;
   const add = E.add, basket = st.ings.filter(k => st.pool[k] > 0).map(k => `<span class="ad ${add[k] ? 'new' : ''}">${icHTML(k)}<b>${st.pool[k]}</b>${add[k] ? '<small>새로</small>' : ''}</span>`).join('');
-  const tools = E.rule === 'tools' ? `<span class="tools3">${['tongs', 'respin', 'fire'].map(k => `<span>${icHTML(k)}<b>${C.util[k].n}</b><small>${C.util[k].s}</small></span>`).join('')}</span>` : '';
-  modal(`${EVE_N[ne]} 밤 · ${E.n}<small>${last ? '' : `여섯 밤 중 ${['첫째', '둘째', '셋째', '넷째', '다섯째', '여섯째'][ne]} · `}${E.guest} · 목표 ♥${E.target}</small>`,
-    `${rc ? `<div class="newrule"><small>새로 배울 것</small><b>${rc[0]}</b>${rc[1] ? formula(rc[1]) : ''}${tools}</div>` : ''}
-     ${last ? `<div class="lastline">${icHTML('lampOn', '', 'width:22px;height:22px')}<span><b>목표를 못 채운 밤에 등불 하나 꺼져요</b><br>다 꺼지면 장사 끝 · 남은 등불 = ★</span></div>` : ''}
-     ${shop ? `<div class="sec">하나 고르세요</div><div class="goods">${st.shopOffers.map((o, i) => `<button class="gd" data-buy="${i}">${icHTML(o.id)}<b>${C.util[o.id].n}</b><small>${utilText(o, true)}</small><span class="pr"></span></button>`).join('')}</div>` : ''}
+  const tools = E.rule === 'tools' ? `<span class="tools3">${['tongs', 'respin', 'fire'].map(k => `<span>${icHTML(k)}<b>${C.util[k].n}</b></span>`).join('')}</span>` : '';
+  // the goal of the evening in large type, with its number of spins; the halving note only on the first of these cards
+  modal(`${EVE_N[ne]} 밤 · ${E.n}<small>${E.guest}</small>`,
+    `<div class="goalline">${E.spins}판 안에 <b>♥${E.target}</b></div>
+     ${rc ? `<div class="newrule"><small>새로 배울 것</small><b>${rc[0]}</b>${rc[1] ? formula(rc[1]) : ''}${tools}</div>` : ''}
+     ${last ? `<div class="lastline">${icHTML('lampOn', '', 'width:22px;height:22px')}<span><b>목표를 못 채운 밤에 등불 하나 꺼져요</b><br>남은 등불 = ★</span></div>` : ''}
+     ${shop ? `<div class="sec" id="pickSec">하나 고르세요</div><div class="goods">${st.shopOffers.map((o, i) => `<button class="gd" data-buy="${i}">${icHTML(o.id)}<b>${C.util[o.id].n}</b><small>${utilText(o, true)}</small><span class="pr"></span></button>`).join('')}</div>` : ''}
      <div class="sec">오늘 메뉴</div><div id="shopMenu">${menuRows(ne, true)}</div>
-     ${basket ? `<div class="sec">오늘 바구니 ${S.poolTotal(st)}개</div><div id="addRow">${basket}</div><div class="note">하룻밤 지나면 재료는 반만 남아요 · <span class="newdot">새로</span> 들어온 재료</div>` : ''}`,
+     ${basket ? `<div class="sec">오늘 바구니 ${S.poolTotal(st)}개</div><div id="addRow">${basket}</div>${ne === 1 ? `<div class="note">하룻밤 지나면 재료는 반만 남아요 · <span class="newdot">새로</span> 들어온 재료</div>` : ''}` : ''}`,
     `<button class="btn gold" data-act="start">장사 시작</button>`);
   modal.kind = 'shop'; refreshShop(); updHud();
 }
@@ -2026,6 +2062,7 @@ function refreshShop() {
     b.classList.toggle('done', got); b.classList.toggle('other', any && !got); b.querySelector('.pr').textContent = got ? '골랐어요' : any ? '이것으로 바꾸기' : '고르기';
   }
   const m = $('shopMenu'); if (m) m.innerHTML = menuRows(st.eve + 1, true);   // 센 불 shows its doubled ♥ here at once
+  const go = document.querySelector('#modal [data-act="start"]'); if (go) go.classList.toggle('off', !!st.shopOffers.length && !any);   // 장사 시작 waits for a good
   requestAnimationFrame(updCue);
 }
 function openEnd() {
@@ -2060,10 +2097,13 @@ $('modal').addEventListener('click', ev => {
   if (t.dataset.buy != null) { const i = +t.dataset.buy; if (S.buy(st, i, null)) { snd('buy'); st.events.length = 0; persist(); refreshShop(); updHud(); } else snd('bad'); return; }
   const a = t.dataset.act;
   if (a === 'close') { closeModal(); return; }
-  if (a === 'more') { closeModal(); coachReady(); return; }
-  if (a === 'closeEve') { closeModal(); if (S.close(st)) { const evs = st.events.splice(0); persist(); playEvents(evs); updHud(); updCtrl(); } return; }
   if (a === 'open') { closeModal(); S.begin(st); const evs = st.events.splice(0); persist(); playEvents(evs); updHud(); return; }
   if (a === 'next') { S.next(st); const evs = st.events.splice(0); persist(); closeModal(); if (st.phase === 'shop') openShop(); else { recordEnd(); openEnd(); } return; }
+  if (a === 'start' && st.phase === 'shop' && st.shopOffers.length && !Object.keys(st.bought).length) {   // nothing chosen yet: point at the choice
+    const sec = $('pickSec'), g = document.querySelector('#modal .goods'); feelFx('nope'); snd('bad'); vib(20);
+    for (const el of [sec, g]) if (el) { el.classList.remove('nudge'); void el.offsetWidth; el.classList.add('nudge'); }
+    if (sec) sec.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return;
+  }
   if (a === 'start') { closeModal(); coachDone(); S.leaveShop(st); const evs = st.events.splice(0); persist(); vseats = []; bgDirty = true; for (const v of VB) { v.s = null; } hearts = 0; const E = C.eve[st.eve]; banner(`<b>${['첫째', '둘째', '셋째', '넷째', '다섯째', '마지막'][st.eve]} 밤 · ${E.n}</b><small>${E.guest} · 목표 ♥${E.target}</small>`, 1800, true); playEvents(evs); updHud(); return; }
   if (a === 'again') { closeModal(); newRun(); return; }
   if (a === 'title') { closeModal(); showTitle(); return; }
@@ -2110,7 +2150,7 @@ cv.addEventListener('pointerdown', ev => {
     const i = Math.floor((y - L.by - L.bp) / L.cs) * C.W + Math.floor((x - L.bx - L.bp) / L.cs);
     feelStart('cell', performance.now()); if (st.phase === 'tool' && !(hint && (i === hint.a || i === hint.b) && mode !== 'respin')) hintOff();
     // 다시 mode: one column per tap of 다시, then the mode ends
-    if (st.phase === 'tool' && !busy && mode === 'respin') { const col = i % C.W; if (S.respin(st, col)) { feelFx('respin'); vib(10); coachDone('respin'); const evs = st.events.splice(0); persist(); pv = null; mode = null; playEvents(evs); updCtrl(); } return; }
+    if (st.phase === 'tool' && !busy && mode === 'respin') { const col = i % C.W, had = st.undo && st.undo[st.undo.length - 1]; if (S.respin(st, col)) { if (had) { undoGone = Object.assign(chipAt(had), { t0: clock }); pop(undoGone.x, undoGone.y - 26, '다시 담기를 써서 되돌리기는 사라졌어요', 'msg', 1.8); } feelFx('respin'); vib(10); coachDone('respin'); const evs = st.events.splice(0); persist(); pv = null; mode = null; playEvents(evs); updCtrl(); } return; }
     if (st.phase === 'tool' && !busy && (S.swapsLeft(st) > 0 || (st.undo && st.undo.length))) {   // swap: first cell, then a neighbour (the last swap's two tiles: undo)
       if (sel < 0 || sel === i) { sel = sel === i ? -1 : i; feelFx('select'); snd('tap'); VB[i].bump = clock; return; }
       if (S.NB[sel].includes(i)) { const a = sel; sel = -1; if (S.swap(st, a, i)) { hint = null; feelFx('swap'); vib(10); coachDone('swap'); coachDone('tongs'); const evs = st.events.splice(0); persist(); pv = null; playEvents(evs); updCtrl(); } else { feelFx('nope'); snd('bad'); VB[i].nope = clock; const q = cellRect(i); pop(q.cx, q.y - 4, S.swapsLeft(st) > 0 ? '같은 것끼리는 바꿔도 그대로예요' : '바꾸기가 남지 않았어요', 'msg', 1.6); } return; }
@@ -2119,7 +2159,7 @@ cv.addEventListener('pointerdown', ev => {
       feelFx('nope'); snd('bad'); vib(20); VB[i].nope = clock; sel = i; { const q = cellRect(i); pop(q.cx, q.y - 4, '붙어 있는 칸만 바꿀 수 있어요', 'msg', 1.6); } return;
     }
     // otherwise: show what this cell is
-    const s = st.board[i]; if (s && !spinV) { feelFx('tip'); snd('tap'); VB[i].bump = clock; showTip(R[s] ? formula(s) : `${icHTML(s)}<b>${C.ing[s].n}</b>`, cellRect(i)); }
+    const s = st.board[i]; if (s && !spinV) { feelFx('tip'); snd('tap'); VB[i].bump = clock; showTip(R[s] ? formula(s) : `${icHTML(s)}<b>${C.ing[s].n}</b>${usesNow()[s] ? '' : '<small>오늘 메뉴에 안 써요</small>'}`, cellRect(i)); }
     return;
   }
   // recipe strip → the names
@@ -2190,7 +2230,7 @@ window.__qa = {
     const m = $('modal').classList.contains('on');
     return { busy, mode, sel, title: !$('title').classList.contains('hidden'), sheet: $('sheet').classList.contains('on'), sheetRect: rectOf($('sheet')), modal: m ? modal.kind : null, mboxRect: rectOf($('mbox')),
       spin: rectOf($('bSpin')), spinLabel: $('bSpin').textContent.trim(), book: rectOf($('bBook')), basket: rectOf($('bBasket')), tools: [...document.querySelectorAll('.tool')].filter(b => !b.classList.contains('hidden')).map(b => Object.assign(rectOf(b), { id: b.dataset.t })),
-      hud: rectOf($('hud')), hudText: $('hud').textContent.replace(/\s+/g, ' ').trim(), cells: Array.from({ length: C.N }, (_, i) => cellRect(i)), seats: vseats.map((v, i) => { if (!v) return null; const p = seatPos(i, vseats.length), b = bubbleOf(v.c.order, vseats.length); return Object.assign(p, { order: v.c.order, bub: { x: Math.max(4, Math.min(Wd - b.w - 4, p.x - b.w / 2)), y: p.top, w: b.w, h: b.h }, ic: b.ic }); }), strip: st ? stripLayout() : [], warmLbl: rectOf($('warmLbl')), warmText: $('warmLbl').textContent, L: Object.assign({}, L),
+      hud: rectOf($('hud')), hudText: $('hud').textContent.replace(/\s+/g, ' ').trim(), cells: Array.from({ length: C.N }, (_, i) => cellRect(i)), seats: vseats.map((v, i) => { if (!v) return null; const p = seatPos(i, vseats.length), b = bubbleOf(v.c.order, vseats.length); return Object.assign(p, { order: v.c.order, last: v.c.pat <= 1 && !v.end, bub: { x: Math.max(4, Math.min(Wd - b.w - 4, p.x - b.w / 2)), y: p.top, w: b.w, h: b.h }, ic: b.ic }); }), strip: st ? stripLayout() : [], warmLbl: rectOf($('warmLbl')), warmText: $('warmLbl').textContent, L: Object.assign({}, L),
       cards: [...document.querySelectorAll('#cards .card')].map(b => Object.assign(rectOf(b), { i: +b.dataset.i })), basketItems: [...document.querySelectorAll('#basket .bk')].map(b => Object.assign(rectOf(b), { id: b.dataset.ing })), skip: rectOf($('bSkip')),
       acts: [...document.querySelectorAll('#modal [data-act],#modal [data-buy]')].map(b => Object.assign(rectOf(b), { act: b.dataset.act || null, buy: b.dataset.buy != null ? +b.dataset.buy : null, disabled: !!b.disabled })),
       coach: $('coach').classList.contains('hidden') ? null : $('coach').textContent, coachRect: rectOf($('coach')), tip: $('tip').classList.contains('hidden') ? null : $('tip').textContent, banner: $('banner').classList.contains('on') ? $('banner').textContent : null, hearts };
