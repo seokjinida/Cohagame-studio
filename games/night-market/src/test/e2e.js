@@ -106,8 +106,14 @@ async function phone(browser, W, Hh) {
   let b0 = s.board, pair = pairOf(b0);
   await tapCell(page, pair[0]); await tapCell(page, pair[1]); await idle(page); s = await st(page);
   check(`U2-${tag}`, '이웃한 두 칸을 차례로 누르면 자리가 바뀜 (무료 바꾸기 먼저, 집게는 그대로)', s.board[pair[0]] === b0[pair[1]] && s.board[pair[1]] === b0[pair[0]] && s.swaps === 0 && s.tools.tongs === 2, `cells ${pair}`);
-  b0 = s.board; pair = pairOf(b0); await tapCell(page, pair[0]); await tapCell(page, pair[1]); await idle(page); s = await st(page);
-  check(`U2b-${tag}`, '무료 바꾸기 다음은 집게 횟수를 씀', s.board[pair[0]] === b0[pair[1]] && s.tools.tongs === 1);
+  // the swapped pair stays linked and 되돌리기 shows; it swaps back for free (the swap count comes back too)
+  const chip = await page.evaluate(() => __qa.undoChip()), first = pair;
+  if (chip) await tapRect(page, { cx: chip.x, cy: chip.y }); await idle(page); s = await st(page);
+  check(`U2u-${tag}`, '바꾼 두 칸 사이에 되돌리기 단추가 보이고, 누르면 무료로 원래대로 (바꾸기 횟수도 돌아옴, 단추는 사라짐)', !!chip && s.board.join() === b0.join() && s.swaps === 1 && s.tools.tongs === 2 && !(await page.evaluate(() => __qa.undoChip())), JSON.stringify(chip));
+  await tapCell(page, first[0]); await tapCell(page, first[1]); await idle(page); s = await st(page);
+  b0 = s.board; pair = (() => { for (let i = 0; i < 20; i++) for (const j of [i + 1, i + 5]) if (j < 20 && (j !== i + 1 || i % 5 < 4) && b0[i] !== b0[j] && !(i === first[0] && j === first[1])) return [i, j]; })();
+  await tapCell(page, pair[0]); await tapCell(page, pair[1]); await idle(page); s = await st(page);
+  check(`U2b-${tag}`, '무료 바꾸기 다음은 집게 횟수를 씀', s.board[pair[0]] === b0[pair[1]] && s.tools.tongs === 1, `pair ${pair}`);
   await tapEl(page, '.tool[data-t="respin"]'); await tapCell(page, 2); await idle(page); const s2 = await st(page);
   check(`U3-${tag}`, '다시 담기: 버튼을 누르고 줄을 누르면 그 줄만 새로 돌림 (횟수 -1)', s2.tools.respin === 1 && s2.board.every((x, i) => i % 5 === 2 || x === s.board[i]));
   await tapEl(page, '#bSpin'); await idle(page); s = await st(page);
@@ -171,8 +177,8 @@ async function phone(browser, W, Hh) {
     s.seats = [{ id: 801, look: 1, order: 'yangnyeom', pat: 2, max: 4 }, null, null, null]; __qa.sync(); });
   await sleep(300); const popLog = []; await tapEl(page, '#bSpin');
   for (let k = 0; k < 400 && !(await page.evaluate(() => __qa.idle() && __qa.st.phase !== 'tool')); k++) { popLog.push(await page.evaluate(() => __qa.pops())); await sleep(40); }
-  const soldN = popLog.map(p => p.filter(t => t.startsWith('팔았어요')).length), sold = soldN.reduce((n, c, i) => n + Math.max(0, c - (soldN[i - 1] || 0)), 0), why = popLog.flat().find(t => t.includes('개까지')), warn = popLog.flat().find(t => t.includes('♥-1'));
-  check(`K1-${tag}`, '남은 요리는 2개까지 남고, 넘친 요리는 매번 "팔았어요"와 함께 철판을 떠남(처음엔 이유도). 마지막 판 손님은 "떠나면 ♥-1"', sold >= 2 && !!why && !!warn && (await st(page)).board.filter(Boolean).length === 2, `sold pops ${sold}, "${why}", "${warn}"`);
+  const soldN = popLog.map(p => p.filter(t => t.startsWith('팔았어요') || t === '2개까지만 남아요').length), sold = soldN.reduce((n, c, i) => n + Math.max(0, c - (soldN[i - 1] || 0)), 0), why = popLog.flat().find(t => t.includes('개까지')), warn = popLog.flat().find(t => t.includes('♥-1'));
+  check(`K1-${tag}`, '남은 요리는 2개까지 남고, 넘친 요리는 매번 "2개까지만 남아요"(엽전이 생기면 "팔았어요 +n 엽전")와 함께 철판을 떠남(처음엔 이유도). 마지막 판 손님은 "떠나면 ♥-1"', sold >= 2 && !!why && !!warn && (await st(page)).board.filter(Boolean).length === 2, `sold pops ${sold}, "${why}", "${warn}"`);
   // ---- a tap during a long playback plays the rest faster ----
   await page.evaluate(() => { __qa.reset(5, 'tools', { noTips: true }); const s = __qa.st; s.seen = { keep: 1, sell_cap: 1, serve: 1 }; s.phase = 'tool'; s.swaps = 0; s.tools.tongs = 0; s.tools.respin = 0;
     s.board = new Array(20).fill(null); for (const [a, b] of [[0, 1], [3, 4], [10, 11], [13, 14], [15, 16]]) { s.board[a] = 'tteok'; s.board[b] = 'kkochi'; } __qa.sync(); });
@@ -189,7 +195,7 @@ async function phone(browser, W, Hh) {
   // ---- result → the market card for tomorrow (one new rule), later the shop: clean-up, buy, start ----
   await page.evaluate(() => __qa.reset(9, 'result', { noTips: true })); await sleep(300);
   u = await ui(page); s = await st(page);
-  check(`R1-${tag}`, '밤 마감 카드: 평판/목표, 떠난 손님과 이유', u.modal === 'result' && /♥ \d+ \/ \d+/.test(await page.evaluate(() => document.getElementById('mbody').textContent)));
+  check(`R1-${tag}`, '밤 마감 카드: ♥/목표, 떠난 손님과 이유', u.modal === 'result' && /♥ \d+ \/ \d+/.test(await page.evaluate(() => document.getElementById('mbody').textContent)));
   await shot(page, `e2e-${tag}-07-result`);
   await tapEl(page, '#modal [data-act="next"]'); await sleep(300); u = await ui(page); s = await st(page);
   const mk = await page.evaluate(() => ({ rule: (document.querySelector('#modal .newrule') || {}).innerText || '', trims: document.querySelectorAll('#modal [data-trim]').length, goods: document.querySelectorAll('#modal [data-buy]').length, coins: !document.getElementById('coins').classList.contains('hidden') }));

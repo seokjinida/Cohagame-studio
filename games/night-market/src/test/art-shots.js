@@ -2,7 +2,8 @@
 //  title, first evening card, evening 1 spins 1-3 (the first cook and serve with captions, the first swap with its pulsing
 //  cells, the first pick), each later evening's market card (its one new rule) and its first moment, the shop, a result,
 //  the end, the 포차 한상 moment, a sheet of every code-drawn sprite, the goal card, leftovers being sold, and evenings 2-6
-//  with the most customers they can have, in the swap phase, at 390x844 and 360x640.
+//  with the most customers they can have, in the swap phase, at 390x844 and 360x640; a customer on the last spin, the new-dish
+//  banner and the last evening ending at its goal.
 // Usage: LIBS=/path/to/node_modules node test/art-shots.js [outDir]
 const fs = require('fs'), path = require('path');
 const H = require('./harness');
@@ -46,7 +47,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     s.board = new Array(20).fill(null); for (const [a, b] of [[0, 1], [3, 4], [10, 11], [13, 14]]) { s.board[a] = 'tteok'; s.board[b] = 'kkochi'; }
     s.seats = [{ id: 801, look: 1, order: 'yangnyeom', pat: 3, max: 4 }, null, null, null]; __qa.sync(); });
   await sleep(300); await tap('#bSpin');
-  for (let i = 0; i < 300 && !(await page.evaluate(() => __qa.pops().some(t => t.startsWith('팔았어요')))); i++) await sleep(20);
+  for (let i = 0; i < 300 && !(await page.evaluate(() => __qa.pops().some(t => t.startsWith('팔았어요') || t.endsWith('개까지만 남아요')))); i++) await sleep(20);
   await sleep(120); await shot('26-leftover-sold'); await idle();
   // every later evening with the most customers it can have (a stool from evening 5), in the swap phase, on the big and the small phone
   for (const [W, Hh] of [[390, 844], [360, 640]]) {
@@ -59,6 +60,20 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     }
   }
   await page.setViewportSize({ width: 390, height: 844 }); await sleep(200);
+  // a customer on the last spin: the bubble says what leaving costs
+  await page.evaluate(() => { __qa.reset(5, 'tools', { noTips: true }); const s = __qa.st; s.phase = 'tool'; s.swaps = 1; s.seats = [{ id: 1, look: 2, order: 'tteokbar', pat: 1, max: 4 }, { id: 2, look: 3, order: 'yangnyeom', pat: 3, max: 4 }, null, null]; __qa.sync(); });
+  await sleep(600); await shot('37-last-spin');
+  // a new dish: the banner sits under the board, clear of the orders
+  await page.evaluate(() => { __qa.reset(5, 'tools', { noTips: true }); const s = __qa.st; s.seen = {}; s.made = {}; s.phase = 'tool'; s.swaps = 0; s.tools.tongs = 0; s.board = new Array(20).fill(null); s.board[6] = 'tteok'; s.board[7] = 'kkochi'; s.board[8] = 'sauce';
+    s.seats = [{ id: 1, look: 2, order: 'yangnyeom', pat: 3, max: 4 }, { id: 2, look: 3, order: 'tteokbar', pat: 3, max: 4 }, null, null]; __qa.sync(); });
+  await sleep(300); await tap('#bSpin');
+  for (let i = 0; i < 300 && !(await page.evaluate(() => document.getElementById('banner').classList.contains('on'))); i++) await sleep(20);
+  await sleep(150); await shot('38-new-dish-banner'); await idle();
+  // the last evening ends at its goal: a win, no cards
+  await page.evaluate(() => { __qa.reset(5, 'late', { noTips: true }); const s = __qa.st; s.phase = 'tool'; s.swaps = 0; s.tools.tongs = 0; s.heart = __qa.sim.CFG.eve[5].target - 5; s.spinsLeft = 5; s.board = new Array(20).fill(null); s.board[7] = 'eggbokki'; s.board[8] = 'eomuk'; s.board[9] = 'pa';
+    s.seats = [{ id: 1, look: 2, order: 'pocha', pat: 3, max: 4 }, null, null, null]; __qa.sync(); });
+  await sleep(300); await tap('#bSpin'); await idle(); for (let i = 0; i < 100 && (await page.evaluate(() => __qa.ui().modal)) !== 'result'; i++) await sleep(50);
+  await sleep(500); await shot('39-last-evening-goal');
   // sprite sheet
   const spr = await page.evaluate(() => __qa.sprites());
   await page.setContent(`<body style="margin:0;background:#2a1a12;font:bold 13px sans-serif;color:#f6e2be;display:flex;flex-wrap:wrap;width:390px">${Object.entries(spr).map(([k, u]) => `<div style="width:97px;text-align:center;padding:4px 0"><img src="${u}" width="80" height="80"><div>${k}</div></div>`).join('')}</body>`);

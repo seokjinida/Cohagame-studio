@@ -82,6 +82,17 @@ function runHuman(seed, opt) {
         else if (swapKind === 'smart') a = bot.tool(st);
         else { a = bot.tool(st); if (a && a.t === 'swap' && !(st.swaps > 0) && R() > 0.6) a = null; }   // spends tongs less readily than the free swap
         if (!a) break;
+        if (a.t === 'swap' && opt.undo && swapKind === 'smart') {   // tries every pair on the board itself (swap, look, 되돌리기), keeps the best
+          const v0 = S.planOf(st, st.board).value; let best = null, bv = v0;
+          for (let i = 0; i < C.N; i++) for (const j of S.NB[i]) { if (j < i || st.board[i] === st.board[j] || !S.swap(st, i, j)) continue; const v = S.planOf(st, st.board).value; S.swap(st, i, j); if (v > bv) { bv = v; best = [i, j]; } }
+          st.events.length = 0; dec.undo = (dec.undo || 0) + 1;
+          if (!best) break; S.swap(st, best[0], best[1]); dec.swap++; t += rr(1.2, 2.0) + handle(); continue;
+        }
+        if (a.t === 'swap' && swapKind === 'novice' && opt.undo && R() >= pSee) {   // missed the good swap: tries a neighbouring pair, takes it back unless the yellow marks get better
+          const v0 = S.planOf(st, st.board).value, b = rbot.tool(st);
+          if (b && b.t === 'swap' && S.swap(st, b.a, b.b)) { t += rr(1.2, 2.0) + handle(); dec.swap++; if (!(S.planOf(st, st.board).value > v0)) { S.swap(st, b.a, b.b); dec.undo = (dec.undo || 0) + 1; t += rr(0.8, 1.4) + handle(); } continue; }
+          break;
+        }
         if (a.t === 'swap' && (swapKind !== 'novice' || R() < pSee)) {
           const v0 = S.boardValue(st, st.board); S.swap(st, a.a, a.b); const v1 = S.boardValue(st, st.board);
           dec.swap++; if (Math.abs(v1 - v0) > 0.5) dec.changed++; t += rr(1.2, 2.0) + handle(); continue;
@@ -133,7 +144,7 @@ function runHuman(seed, opt) {
   }
   const won = st.phase === 'won';
   const cleared = st.log.eve.filter(e => e.pass).length;
-  return { seed, won, cleared, at5: at5 || { eve: st.eve, rep, served: st.log.servedN, left: st.log.leftN, cleared }, lamps: st.lamps, phase: st.phase, min: +(t / 60).toFixed(2), firstServe, firstCook, log, served: st.log.servedN, left: st.log.leftN, dec, made: Object.assign({}, st.made), eveLog: st.log.eve.slice(), fail: st.result && !st.result.pass ? st.result : null, eves: st.log.eve.map(e => e.heart + '/' + e.target).join(' ') };
+  return { st, seed, won, cleared, at5: at5 || { eve: st.eve, rep, served: st.log.servedN, left: st.log.leftN, cleared }, lamps: st.lamps, phase: st.phase, min: +(t / 60).toFixed(2), firstServe, firstCook, log, served: st.log.servedN, left: st.log.leftN, dec, made: Object.assign({}, st.made), eveLog: st.log.eve.slice(), fail: st.result && !st.result.pass ? st.result : null, eves: st.log.eve.map(e => e.heart + '/' + e.target).join(' ') };
 }
 function gapOf(r) {   // strict gap: largest time without a meaningful step, each step kind counted once per moment
   const m = [6]; for (const l of r.log) m.push(+l.split(' ')[0]); m.push(r.min * 60); m.sort((a, b) => a - b);
