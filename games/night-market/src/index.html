@@ -410,10 +410,10 @@ const CFG = {
   eve: [
     { n: '첫 장사',     guest: '동네 사람들',  rule: 'basics', add: { eomuk: 3, kkochi: 3, banjuk: 3, pat: 3 }, rec: ['eomukbar', 'bungeo'], menu: { eomukbar: 1, bungeo: 1 }, util: [], seats: 2, pat: 4, target: 5, spins: 6 },
     { n: '하굣길',     guest: '학생들',      rule: 'three', add: { tteok: 4, sauce: 3 }, rec: ['tteokbar', 'tteokbokki'], menu: { tteokbokki: 2, tteokbar: 2, eomukbar: 1 }, util: [], seats: 3, pat: 4, target: 16, spins: 7 },
-    { n: '퇴근길',     guest: '직장인',      rule: 'chain', add: { pa: 4, sauce: 2 }, rec: ['eomuktang', 'yangnyeom'], menu: { yangnyeom: 2, eomuktang: 2, tteokbar: 1 }, util: [], seats: 4, pat: 4, target: 21, spins: 7 },
-    { n: '비 오는 밤', guest: '우산 쓴 손님', rule: 'tools', add: { egg: 4, tteok: 2 }, rec: ['eggbread', 'eggbokki'], menu: { eggbokki: 2, tteokbokki: 1, eomuktang: 2 }, util: ['tongs', 'respin', 'fire'], seats: 4, pat: 4, target: 21, spins: 7 },
-    { n: '야시장 축제', guest: '구경 온 가족', rule: 'shop', add: { honey: 3, banjuk: 3, kkochi: 2 }, rec: ['hotteok', 'modum'], menu: { hotteok: 2, modum: 1, eomukbar: 1, tteokbar: 1 }, util: ['warmer', 'sign'], seats: 4, pat: 4, target: 26, spins: 8 },
-    { n: '단골 대잔치', guest: '단골손님',    rule: 'pocha', add: { eomuk: 3, egg: 2, pa: 3 }, rec: ['pocha'], menu: { pocha: 2, eggbokki: 2, eomuktang: 3 }, util: [], seats: 4, pat: 4, target: 26, spins: 8, vip: 'pocha' },
+    { n: '퇴근길',     guest: '직장인',      rule: 'chain', add: { pa: 4, sauce: 2 }, rec: ['eomuktang', 'yangnyeom'], menu: { yangnyeom: 2, eomuktang: 2, tteokbar: 1 }, util: [], seats: 4, pat: 4, target: 22, spins: 7 },
+    { n: '비 오는 밤', guest: '우산 쓴 손님', rule: 'tools', add: { egg: 4, tteok: 2 }, rec: ['eggbread', 'eggbokki'], menu: { eggbokki: 2, tteokbokki: 1, eomuktang: 2 }, util: ['tongs', 'respin', 'fire'], seats: 4, pat: 4, target: 22, spins: 7 },
+    { n: '야시장 축제', guest: '구경 온 가족', rule: 'shop', add: { honey: 3, banjuk: 3, kkochi: 2 }, rec: ['hotteok', 'modum'], menu: { hotteok: 2, modum: 1, eomukbar: 1, tteokbar: 1 }, util: ['warmer', 'sign'], seats: 4, pat: 4, target: 25, spins: 8 },
+    { n: '단골 대잔치', guest: '단골손님',    rule: 'pocha', add: { eomuk: 3, egg: 2, pa: 3 }, rec: ['pocha'], menu: { pocha: 2, eggbokki: 2, eomuktang: 3 }, util: [], seats: 4, pat: 4, target: 27, spins: 8, vip: 'pocha' },
   ],
   pickFrom: 3,      // first evening: the first spin only cooks, the swap opens from spin 2, the pick from the end of spin 3
   shopFrom: 4,      // the shop (goods, coins, basket clean-up) opens before this evening (index); before it the market only shows tomorrow
@@ -535,6 +535,8 @@ function arrive(st) {
       const E = CFG.eve[st.eve], cur = st.seats.filter(Boolean).map(c => c.order), lo = Math.min(...Object.keys(E.menu).map(r => R[r].tier));
       const easy = Object.keys(E.menu).filter(r => R[r].tier === lo && cur.filter(o => o === r).length < 2);
       if (easy.length) order = easy[ri(st, easy.length)];
+      const fresh = E.rec.filter(r => E.menu[r]).pop();   // tonight's new dish: the last guest of the first row orders it, so the new rule is on screen at once
+      if (st.eve > 0 && i === n - 1 && fresh && !cur.includes(fresh)) order = fresh;
     }
     let look = ri(st, CFG.looks); const used = st.seats.filter(Boolean).map(x => x.look); for (let k = 0; k < CFG.looks && used.includes(look); k++) look = (look + 1) % CFG.looks;
     const c = { id: st.nextCust++, look, order, pat: 0 };
