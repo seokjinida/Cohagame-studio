@@ -27,7 +27,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await idle(); await sleep(300); await tap('#bSpin'); await idle(); await tap('#bSpin'); await idle(); await sleep(600); await shot('08-e1-spin3-pick');
   for (const K of [2, 3, 4, 5, 6]) {   // each later evening: the market card naming its one new rule, then its first moment
     await page.evaluate(k => __qa.reset(7, 'market' + k), K); await sleep(700); await shot(`${String(5 + K * 2).padStart(2, '0')}-e${K}-market`);
-    await tap('#modal [data-act="start"]'); await idle(); await sleep(400); await shot(`${String(6 + K * 2).padStart(2, '0')}-e${K}-start`);
+    if (K === 6) { await tap('#modal [data-buy="0"]'); await sleep(200); } await tap('#modal [data-act="start"]'); await idle(); await sleep(400); await shot(`${String(6 + K * 2).padStart(2, '0')}-e${K}-start`);
   }
   await page.evaluate(() => __qa.reset(9, 'result', { noTips: true })); await sleep(600); await shot('19-result');
   await page.evaluate(() => __qa.reset(5, 'end', { noTips: true })); await sleep(600); await shot('20-end');
@@ -38,23 +38,24 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await sleep(700); await shot('21-pocha-before');
   await tap('#bSpin'); await sleep(1200); await shot('22-pocha-cook'); await sleep(1600); await shot('23-pocha-serve');
   await idle();
-  // the goal met with spins left, and leftovers sold (two stay warm, the rest leave the board)
-  await page.evaluate(() => { __qa.reset(5, 'tools', { noTips: true }); __qa.st.heart = __qa.sim.CFG.eve[__qa.st.eve].target; __qa.sync(); });
-  await idle(); await sleep(300); await tap('#bSpin'); await idle(); await sleep(300); await tap('#bSpin'); await idle();
-  for (let i = 0; i < 80 && !(await page.evaluate(() => __qa.ui().sheet)); i++) await sleep(25); await sleep(300); await tap('#bSkip');
-  for (let i = 0; i < 80 && (await page.evaluate(() => __qa.ui().modal)) !== 'goal'; i++) await sleep(25); await sleep(500); await shot('25-goal-card');
+  // the goal met: the evening ends at once, the win shows on the stall (then the result card); and leftovers cleared
+  await page.evaluate(() => { __qa.reset(5, 'tools', { noTips: true }); const s = __qa.st; s.phase = 'tool'; s.swaps = 0; s.tools.tongs = 0; s.heart = __qa.sim.CFG.eve[s.eve].target - 1; s.board = new Array(20).fill(null); s.board[6] = 'tteok'; s.board[7] = 'kkochi';
+    s.seats = [{ id: 1, look: 2, order: 'tteokbar', pat: 3, max: 4 }, { id: 2, look: 3, order: 'eomuktang', pat: 3, max: 4 }, null, null]; s.seen = { serve: 1, keep: 1 }; s.made = { tteokbar: 1 }; __qa.sync(); });
+  await sleep(300); await tap('#bSpin');
+  for (let i = 0; i < 300 && !/목표 달성/.test(await page.evaluate(() => __qa.ui().banner || '')); i++) await sleep(20);
+  await sleep(250); await shot('25-goal-card'); await idle();
   await page.evaluate(() => { __qa.reset(5, 'tools', { noTips: true }); const s = __qa.st; s.seen = { keep: 1 }; s.phase = 'tool'; s.swaps = 0; s.tools.tongs = 0; s.tools.respin = 0;
     s.board = new Array(20).fill(null); for (const [a, b] of [[0, 1], [3, 4], [10, 11], [13, 14]]) { s.board[a] = 'tteok'; s.board[b] = 'kkochi'; }
     s.seats = [{ id: 801, look: 1, order: 'yangnyeom', pat: 3, max: 4 }, null, null, null]; __qa.sync(); });
   await sleep(300); await tap('#bSpin');
-  for (let i = 0; i < 300 && !(await page.evaluate(() => __qa.pops().some(t => t.startsWith('팔았어요') || t.endsWith('개까지만 남아요')))); i++) await sleep(20);
+  for (let i = 0; i < 300 && !(await page.evaluate(() => __qa.pops().some(t => t.endsWith('개까지만 남아요')))); i++) await sleep(20);
   await sleep(120); await shot('26-leftover-sold'); await idle();
   // every later evening with the most customers it can have (a stool from evening 5), in the swap phase, on the big and the small phone
   for (const [W, Hh] of [[390, 844], [360, 640]]) {
     await page.setViewportSize({ width: W, height: Hh }); await sleep(300);
     for (const K of [2, 3, 4, 5, 6]) {
       await page.evaluate(k => { __qa.reset(7, 'market' + k, { noTips: true }); if (k >= 5) __qa.st.stool = 1; }, K); await sleep(500);
-      await page.evaluate(() => document.querySelector('#modal [data-act="start"]').click()); await idle();
+      await page.evaluate(() => { const g = document.querySelector('#modal [data-buy="0"]'); if (g) g.click(); document.querySelector('#modal [data-act="start"]').click(); }); await idle();
       await page.evaluate(() => { const s = __qa.st; s.phase = 'ready'; __qa.sim.spin(s); s.events.length = 0; __qa.sync(); }); await sleep(1900);
       await shot(`${27 + (W === 360 ? 5 : 0) + K - 2}-e${K}-full-${W}`);
     }
@@ -69,7 +70,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await sleep(300); await tap('#bSpin');
   for (let i = 0; i < 300 && !(await page.evaluate(() => document.getElementById('banner').classList.contains('on'))); i++) await sleep(20);
   await sleep(150); await shot('38-new-dish-banner'); await idle();
-  // the last evening ends at its goal: a win, no cards
+  // the last evening ends at its goal: the result card
   await page.evaluate(() => { __qa.reset(5, 'late', { noTips: true }); const s = __qa.st; s.phase = 'tool'; s.swaps = 0; s.tools.tongs = 0; s.heart = __qa.sim.CFG.eve[5].target - 5; s.spinsLeft = 5; s.board = new Array(20).fill(null); s.board[7] = 'eggbokki'; s.board[8] = 'eomuk'; s.board[9] = 'pa';
     s.seats = [{ id: 1, look: 2, order: 'pocha', pat: 3, max: 4 }, null, null, null]; __qa.sync(); });
   await sleep(300); await tap('#bSpin'); await idle(); for (let i = 0; i < 100 && (await page.evaluate(() => __qa.ui().modal)) !== 'result'; i++) await sleep(50);

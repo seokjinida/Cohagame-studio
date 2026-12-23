@@ -24,7 +24,6 @@ let fails = 0; const check = (ok, name, d) => { if (!ok) fails++; console.log(`$
   while (guard++ < 400) {
     await idle(); const s = await page.evaluate(() => __qa.state());
     if (s.phase === 'won' || s.phase === 'over') break;
-    if ((await page.evaluate(() => __qa.ui().modal)) === 'goal') { await tapEl(closeN++ % 2 ? '#modal [data-act="closeEve"]' : '#modal [data-act="more"]'); actions++; await idle(); if (!(await saved())) unsaved++; continue; }
     if (s.phase === 'ready') { await tapEl('#bSpin'); actions++; }
     else if (s.phase === 'tool') {
       const a = await decide('tool');
@@ -43,7 +42,7 @@ let fails = 0; const check = (ok, name, d) => { if (!ok) fails++; console.log(`$
       if (OUT) await page.screenshot({ path: path.join(OUT, `touch-result-${s.eve + 1}.png`) });
       await tapEl('#modal [data-act="next"]'); actions++;
     } else if (s.phase === 'shop') {
-      { const b = await decide('shop'); if (b) await tapEl(`#modal [data-buy="${b[0]}"]`); else await tapEl('#modal [data-act="start"]'); if (b) { const still = await page.evaluate(i => !!__qa.st.bought[i], b[0]); if (!still) await tapEl('#modal [data-act="start"]'); } }
+      { const b = (await decide('shop')) || ((await page.evaluate(() => __qa.st.shopOffers.length && !Object.keys(__qa.st.bought).length)) ? [0] : null); if (b) await tapEl(`#modal [data-buy="${b[0]}"]`); else await tapEl('#modal [data-act="start"]'); if (b) { const still = await page.evaluate(i => !!__qa.st.bought[i], b[0]); if (!still) await tapEl('#modal [data-act="start"]'); } }
       actions++;
     } else if (s.phase === 'intro') { await tapEl('#modal [data-act="open"]'); actions++; }
     await idle();

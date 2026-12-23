@@ -134,7 +134,7 @@ const inside = (a, W, H, m = 0) => a.x >= -m && a.y >= -m && a.x + a.w <= W + m 
     // each later evening's first tip (its new rule) covers no customer, order or recipe (evening 5 has no new rule)
     for (const K of [2, 3, 4, 6]) {
       await page.evaluate(k => __qa.reset(7, 'market' + k), K); await page.waitForTimeout(500);
-      await page.evaluate(() => { const c = document.querySelector('#modal [data-act="start"]'); c && c.click(); }); await page.waitForTimeout(500); await settle();
+      await page.evaluate(() => { const g = document.querySelector('#modal [data-buy="0"]'); if (g) g.click(); const c = document.querySelector('#modal [data-act="start"]'); c && c.click(); }); await page.waitForTimeout(500); await settle();
       u = await page.evaluate(() => __qa.ui()); cc = coachOK(u, W, H, null, []);
       out(cc.ok, `${tag} evening ${K}: the new-rule tip covers no control, customer, order or recipe`, cc.why);
       await snap('rule' + K);

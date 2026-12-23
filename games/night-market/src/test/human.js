@@ -4,7 +4,7 @@
 //  - Title 6 s. First evening card (only the goal) 3–6 s. Reads the first-evening tips 1–2 s (spins 1–2) and the tip that names
 //    each later evening's new rule 1.5–3 s. Between evenings the market card shows tomorrow (new rule, menu): reads it 6–11 s,
 //    opens the recipe book when new dishes come (45%) for 4–8 s; now and then (6% of picks) checks the book again 3–5 s.
-//  - When the goal is met with spins left, a card offers to close early: reads it 1.5–3 s, closes with probability 0.5 (closeP).
+//  - The goal met ends the evening at once (no card); the result card follows.
 //  - Spin: reaction 0.6–1.4 s before the tap, then the reels play out (CFG.anim, the same timings as the screen).
 //  - The first spin of the run only cooks. After every later spin (the free swap): looks at the board and the dotted preview
 //    1.0–2.2 s. On the second spin the tip and two pulsing cells show the swap: reads 1.5–3 s and does it. Otherwise notices the
@@ -63,10 +63,6 @@ function runHuman(seed, opt) {
       t += rr(3, 6);   // the first evening's card: only the goal (later evenings start from the market card, which shows tomorrow)
       S.begin(st); t += handle();
     } else if (ph === 'ready') {
-      if (S.canClose(st) && closed !== st.eve) {   // the goal is met: a card offers to close early
-        closed = st.eve; t += rr(1.5, 3);
-        if (R() < (opt.closeP != null ? opt.closeP : pickKind === 'novice' ? 0.5 : 0)) { S.close(st); t += handle(); continue; }
-      }
       if (S.eveSpin(st) === 0 && st.eve > 0) t += rr(1.5, 3);   // reads the tip that names tonight's new rule
       if (st.eve === 0 && S.eveSpin(st) < 2) t += rr(1, 2);   // reads the first-evening tip
       t += rr(0.6, 1.4); S.spin(st); t += handle();
@@ -129,7 +125,7 @@ function runHuman(seed, opt) {
     } else if (ph === 'shop') {
       t += rr(6, 11);   // reads the evening card (new dishes with their recipes; before the last evening the goods)
       if (C.eve[st.eve + 1] && C.eve[st.eve + 1].rec.length && R() < 0.45) t += rr(4, 8);   // checks the recipe book
-      if (st.shopOffers.length && pickKind !== 'skip') {   // the last evening's card: one of three goods, free
+      if (st.shopOffers.length) {   // the last evening's card: one of three goods, free (장사 시작 waits for it, so every policy takes one)
         let ch = null;
         if (pickKind === 'smart') ch = bot.shop(st);
         else { const i = Math.floor(R() * st.shopOffers.length); ch = [i, null]; }

@@ -48,7 +48,6 @@ let fails = 0; const check = (ok, name, d) => { if (!ok) fails++; console.log(`$
       const s = await page.evaluate(() => ({ phase: __qa.st.phase, modal: __qa.ui().modal, sheet: __qa.ui().sheet }));
       if (s.phase === 'won' || s.phase === 'over') break;
       const w = P.wait[0] + R() * (P.wait[1] - P.wait[0]); if (w) await sleep(w);
-      if (s.modal === 'goal') { await tapSel(R() < 0.5 ? '#modal [data-act="more"]' : '#modal [data-act="closeEve"]'); continue; }
       if (s.phase === 'ready' && !s.modal) await tapXY(spin.cx, spin.cy);
       else if (s.phase === 'tool' && !s.modal) {
         const a = await decide('tool');
@@ -58,7 +57,7 @@ let fails = 0; const check = (ok, name, d) => { if (!ok) fails++; console.log(`$
         await inspect();   // right after the touch: if nothing started (no animation), the board must still be whole
       } else if (s.phase === 'pick') { await sleep(320); const p = await decide('pick'); if (!p || R() < 0.2) await tapSel('#bSkip'); else await tapSel(`#cards .card[data-i="${p[0]}"]`); }
       else if (s.phase === 'result') { await sleep(320); await tapSel('#modal [data-act="next"]'); }
-      else if (s.phase === 'shop') { await sleep(380); await tapSel('#modal [data-act="start"]'); }
+      else if (s.phase === 'shop') { await sleep(380); if (await page.evaluate(() => __qa.st.shopOffers.length && !Object.keys(__qa.st.bought).length)) { await tapSel('#modal [data-buy="0"]'); await sleep(150); } await tapSel('#modal [data-act="start"]'); }
       else if (s.phase === 'intro') { await sleep(380); await tapSel('#modal [data-act="open"]'); }
       else await sleep(50);
     }

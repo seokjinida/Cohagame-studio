@@ -24,7 +24,6 @@ async function play(page, opt) {   // spin → (cook) → pick card 0, all by to
   for (let k = 0; k < (opt.max || 12); k++) {
     await idle(page); const s = await st(page);
     if (opt.done(s)) return s;
-    if ((await ui(page)).modal === 'goal') { await sleep(400); await tapEl(page, '#modal [data-act="more"]'); continue; }
     if (s.phase === 'ready' || s.phase === 'tool') { await tapEl(page, '#bSpin'); await idle(page); }
     else if (s.phase === 'pick') { await until(page, () => __qa.ui().sheet, 3000); await tapEl(page, '#cards .card[data-i="' + (opt.card || 0) + '"]'); }
     else break;
@@ -122,7 +121,7 @@ async function phone(browser, W, Hh) {
   check(`U4-${tag}`, '"요리!"를 누르면 요리하고 손님에게 냄', s.phase === 'pick' || s.phase === 'result', s.phase);
   // no swap left: the cooking still waits for 요리! (which pulses), so the player sees the preview after the swap
   await page.evaluate(() => __qa.reset(4, 'pick', { noTips: true })); await idle(page); await until(page, () => __qa.ui().sheet, 3000); await sleep(300);
-  await tapEl(page, '#cards .card[data-i="0"]'); await sleep(450); if ((await ui(page)).modal === 'goal') { await sleep(400); await tapEl(page, '#modal [data-act="more"]'); }
+  await tapEl(page, '#cards .card[data-i="0"]'); await sleep(450);
   await tapEl(page, '#bSpin'); await idle(page); s = await st(page);
   pair = pairOf(s.board); const sp0 = s.spinNo; await tapCell(page, pair[0]); await tapCell(page, pair[1]); await idle(page); await sleep(400); s = await st(page);
   const u5 = { phase: s.phase, pulse: await page.evaluate(() => document.getElementById('bSpin').classList.contains('pulse')), lbl: (await ui(page)).warmText };
@@ -151,7 +150,6 @@ async function phone(browser, W, Hh) {
     const ph = (await st(page)).phase, av = await page.evaluate(() => __qa.hintAt().avail);
     if (ph === 'tool' && av) break;
     if (ph === 'pick') { await until(page, () => __qa.ui().sheet, 3000); await sleep(300); await tapEl(page, '#bSkip'); }
-    else if ((await ui(page)).modal === 'goal') { await sleep(400); await tapEl(page, '#modal [data-act="more"]'); }
     else await tapEl(page, '#bSpin');
     await idle(page); await sleep(100);
   }
@@ -164,23 +162,31 @@ async function phone(browser, W, Hh) {
     await page.evaluate(() => __qa.speed(4)); await sleep(2200); const again = await page.evaluate(() => __qa.hint()); await page.evaluate(() => __qa.speed(1));
     check(`U9-${tag}`, '반짝이는 두 칸을 누르면 바뀌고, 같은 판에는 다시 뜨지 않음', keep && s.board[hB.a] === bb[hB.b] && s.board[hB.b] === bb[hB.a] && !again && s.phase === 'tool', `phase ${s.phase}, again ${!!again}`);
   }
-  // ---- the goal met with spins left: a card offers to close early ----
+  // ---- the goal met ends the evening at once (every evening): the win shows on the stall, then the result card; 남은 판 is not zeroed ----
   await page.evaluate(() => __qa.reset(5, 'tools', { noTips: true })); await idle(page); await sleep(300);
-  for (let k = 0; k < 6 && (await st(page)).phase !== 'pick'; k++) { if ((await st(page)).phase === 'tool') await page.evaluate(() => { __qa.st.heart = __qa.sim.CFG.eve[__qa.st.eve].target; }); await tapEl(page, '#bSpin'); await idle(page); }
-  await until(page, () => __qa.ui().sheet, 3000); await sleep(300); await tapEl(page, '#bSkip');
-  const gm = await until(page, () => __qa.ui().modal === 'goal', 2000); await shot(page, `e2e-${tag}-06c-goal`); await sleep(400);
-  const gtxt = await page.evaluate(() => ({ head: document.getElementById('mhead').innerText, more: document.querySelector('#modal [data-act="more"]').innerText, close: document.querySelector('#modal [data-act="closeEve"]').innerText }));
-  const left0 = (await st(page)).spinsLeft; await tapEl(page, '#modal [data-act="closeEve"]'); await until(page, () => __qa.ui().modal === 'result', 6000);
+  let banner = null, seenGoalCard = false, left0 = null, hudLeft = null;
+  for (let k = 0; k < 8 && (await st(page)).phase !== 'result'; k++) {
+    const s0 = await st(page);
+    if (s0.phase === 'pick') { await until(page, () => __qa.ui().sheet, 3000); await tapEl(page, '#bSkip'); await sleep(200); continue; }
+    if (s0.phase === 'ready') { await page.evaluate(() => { __qa.st.heart = __qa.sim.CFG.eve[__qa.st.eve].target - 1; }); await tapEl(page, '#bSpin'); await idle(page); continue; }
+    if (s0.phase === 'tool') { await tapEl(page, '#bSpin');
+      for (let t = 0; t < 600; t++) { const u = await ui(page); if (u.modal === 'goal') seenGoalCard = true; if (u.banner && /목표 달성/.test(u.banner)) { banner = u.banner; left0 = (await st(page)).spinsLeft; hudLeft = (u.hudText.match(/남은 판 (\d+)/) || [])[1]; await shot(page, `e2e-${tag}-06c-goal`); break; } if (u.modal === 'result' || (await st(page)).phase === 'pick') break; await sleep(25); }
+      await idle(page); }
+  }
+  await until(page, () => __qa.ui().modal === 'result', 6000);
   const rtxt = await page.evaluate(() => document.getElementById('mbody').innerText);
-  check(`G1-${tag}`, '목표를 채우면 "목표 달성! 오늘은 통과" 카드: 더 하기(받는 것)와 오늘은 마치기(다음 밤으로)를 버튼에 적고, 마치면 남은 판을 두고 밤 마감', !!gm && gtxt.more.includes('카드') && gtxt.close.includes('다음 밤') && gtxt.head.includes('통과') && (await ui(page)).modal === 'result' && rtxt.includes('일찍') && left0 > 0, JSON.stringify(gtxt) + ' / ' + rtxt.replace(/\s+/g, ' ').slice(0, 60));
+  check(`G1-${tag}`, '목표를 채우면 그 판으로 밤이 끝난다: 철판 위에 "목표 달성! ♥n / 목표"가 먼저 보이고 마감 카드. 더 하기/마치기 카드는 없고, 남은 판은 0으로 바뀌지 않는다', !!banner && !seenGoalCard && left0 > 0 && +hudLeft === left0 && (await ui(page)).modal === 'result' && /목표 달성/.test(rtxt), `${banner} left ${left0} hud ${hudLeft} / ${rtxt.replace(/\s+/g, ' ').slice(0, 60)}`);
   // ---- leftovers: two stay warm, the rest leave the board visibly every time; the last spin of a waiting customer says what leaving costs ----
   await page.evaluate(() => { __qa.reset(5, 'tools', { noTips: true }); const s = __qa.st; s.seen = { keep: 1 }; s.phase = 'tool'; s.swaps = 0; s.tools.tongs = 0; s.tools.respin = 0;
     s.board = new Array(20).fill(null); for (const [a, b] of [[0, 1], [3, 4], [10, 11], [13, 14]]) { s.board[a] = 'tteok'; s.board[b] = 'kkochi'; }
     s.seats = [{ id: 801, look: 1, order: 'yangnyeom', pat: 2, max: 4 }, null, null, null]; __qa.sync(); });
   await sleep(300); const popLog = []; await tapEl(page, '#bSpin');
-  for (let k = 0; k < 400 && !(await page.evaluate(() => __qa.idle() && __qa.st.phase !== 'tool')); k++) { popLog.push(await page.evaluate(() => __qa.pops())); await sleep(40); }
+  const lblLog = []; for (let k = 0; k < 400 && !(await page.evaluate(() => __qa.idle() && __qa.st.phase !== 'tool')); k++) { popLog.push(await page.evaluate(() => __qa.pops())); lblLog.push(await page.evaluate(() => ({ t: __qa.ui().warmText, n: __qa.drawn().filter(d => d && __qa.sim.CFG.rec[d.s]).length }))); await sleep(40); }
   const soldN = popLog.map(p => p.filter(t => t === '2개까지만 남아요').length), sold = soldN.reduce((n, c, i) => n + Math.max(0, c - (soldN[i - 1] || 0)), 0), why = popLog.flat().find(t => t.includes('개까지')), warn = popLog.flat().find(t => t.includes('♥-1'));
   check(`K1-${tag}`, '남은 요리는 2개까지 남고, 넘친 요리는 매번 "2개까지만 남아요"와 함께 철판을 떠남(처음엔 이유도). 마지막 판 손님은 "떠나면 ♥-1"', sold >= 2 && !!why && !!warn && (await st(page)).board.filter(Boolean).length === 2, `sold pops ${sold}, "${why}", "${warn}"`);
+  { await sleep(300); const lbl = (await ui(page)).warmText, dishes = await page.evaluate(() => __qa.drawn().filter(d => d && __qa.sim.CFG.rec[d.s]).length);
+    const during = lblLog.filter(x => /남은 요리/.test(x.t) && x.t !== `남은 요리 ${x.n}/2`).length;
+    check(`K2-${tag}`, '"남은 요리 k/2"는 보일 때마다 k = 그 순간 철판에 보이는 요리 수(요리 중에는 숨김), 끝나면 다시 보임', during === 0 && lbl === `남은 요리 ${dishes}/2`, `wrong samples ${during}, after "${lbl}", dishes drawn ${dishes}`); }
   // ---- a tap during a long playback plays the rest faster ----
   await page.evaluate(() => { __qa.reset(5, 'tools', { noTips: true }); const s = __qa.st; s.seen = { keep: 1, sell_cap: 1, serve: 1 }; s.phase = 'tool'; s.swaps = 0; s.tools.tongs = 0; s.tools.respin = 0;
     s.board = new Array(20).fill(null); for (const [a, b] of [[0, 1], [3, 4], [10, 11], [13, 14], [15, 16]]) { s.board[a] = 'tteok'; s.board[b] = 'kkochi'; } __qa.sync(); });
@@ -211,6 +217,9 @@ async function phone(browser, W, Hh) {
   const m6 = await page.evaluate(() => ({ head: [...document.querySelectorAll('#modal .sec')].map(e => e.innerText), goods: document.querySelectorAll('#modal [data-buy]').length, last: (document.querySelector('#modal .lastline') || {}).innerText || '' })), w6 = await words();
   check(`R3-${tag}`, '다섯째 밤 앞: 새 규칙 상자 없음, 물건 없음. 마지막 밤 앞: "하나 고르세요"와 물건 3개, 목표를 못 채우면 등불이 꺼지고 남은 등불이 별이라는 한 줄. 어디에도 엽전·"내일" 없음', !m5.rule && m5.goods === 0 && m6.goods === 3 && m6.head.some(h => h.includes('하나 고르세요')) && /목표를 못 채운 밤에 등불 하나/.test(m6.last) && /남은 등불/.test(m6.last) && !w5.coin && !w6.coin && !w5.tomorrow && !w6.tomorrow, JSON.stringify([m5, m6]));
   await shot(page, `e2e-${tag}-08b-shop`); let s4;
+  { const off = await page.evaluate(() => document.querySelector('#modal [data-act="start"]').classList.contains('off')); await tapEl(page, '#modal [data-act="start"]'); await sleep(250);
+    const after = await page.evaluate(() => ({ phase: __qa.st.phase, nudge: document.getElementById('pickSec').classList.contains('nudge') }));
+    check(`R3b-${tag}`, '마지막 밤 앞: 아무것도 고르지 않으면 "장사 시작"은 흐리고, 눌러도 시작하지 않고 "하나 고르세요"를 흔든다', off && after.phase === 'shop' && after.nudge, JSON.stringify([off, after])); }
   await page.evaluate(() => { __qa.reset(9, 'market6', { noTips: true }); const s = __qa.st; s.shopOffers = [{ k: 'util', id: 'fire', r: 'eggbokki' }, { k: 'util', id: 'tongs' }, { k: 'util', id: 'stool' }]; s.bought = {}; __qa.reopen(); }); await sleep(450);
   const h0 = await page.evaluate(() => { const row = [...document.querySelectorAll('#modal .row')].find(r => r.textContent.includes('계란 떡볶이')); return row.querySelector('.h').textContent; });
   await tapEl(page, '#modal [data-buy="0"]'); await sleep(200); s4 = await st(page);
@@ -242,6 +251,23 @@ async function phone(browser, W, Hh) {
     for (let a = 0; a < mk.list.length; a++) for (let b = a + 1; b < mk.list.length; b++) { const A = cells(mk.list[a].mask), B = cells(mk.list[b].mask); if (A.some(i => B.some(j => NB(i, j)))) { pairs++; if (mk.list[a].colour === mk.list[b].colour) clash++; } }
     check(`G2-${tag}`, '붙어 있는 요리 묶음은 서로 다른 색 테두리(노랑·분홍·초록·보라)', mk.groups >= 4 && pairs >= 4 && clash === 0, `${mk.groups} groups, ${pairs} touching pairs, ${clash} same colour`);
     await shot(page, `e2e-${tag}-10-groups`);
+  }
+  { // ingredients tonight's menu cannot use are washed out (recognisable); nothing that feeds a dish on the strip is
+    await page.evaluate(() => { __qa.reset(9, 'tools', { noTips: true }); const s = __qa.st; s.phase = 'tool'; s.swaps = 1; s.board = 'banjuk pat eomuk pa tteok banjuk pat eomuk pa sauce banjuk pat eomuk pa tteok banjuk pat eomuk pa sauce'.split(' '); __qa.sync(); }); await sleep(400);
+    const d = await page.evaluate(() => { const u = __qa.sim.usesOn(__qa.st.eve); return __qa.drawn().map((x, i) => x && { s: x.s, off: !!x.off, use: !!u[x.s], a: x.a }); });
+    const wrong = d.filter(x => x && x.off === x.use);
+    check(`D1-${tag}`, '오늘 메뉴가 못 쓰는 재료(셋째 밤의 반죽·팥)는 흐리게 덮이고, 메뉴판 요리에 드는 재료는 그대로(불투명도는 그대로라 알아볼 수 있음)', wrong.length === 0 && d.some(x => x && x.off) && d.every(x => !x || x.a === 1), `${wrong.length} wrong; off ${[...new Set(d.filter(x => x && x.off).map(x => x.s))]}`);
+    await shot(page, `e2e-${tag}-10b-dim`);
+    // a cook that makes nothing says so in one line
+    await page.evaluate(() => { const s = __qa.st; s.board = 'banjuk pat banjuk pat banjuk pat banjuk pat banjuk pat banjuk pat banjuk pat banjuk pat banjuk pat banjuk pat'.split(' '); s.swaps = 0; __qa.sync(); }); await sleep(200);
+    await tapEl(page, '#bSpin'); const say = await until(page, () => __qa.pops().find(t => t.includes('만든 요리가 없어요')), 4000); await idle(page);
+    check(`E1-${tag}`, '아무것도 못 만든 판은 "이번 판은 만든 요리가 없어요" 한 줄', !!say, String(say));
+    // the evening's last cook: nobody is shown "마지막 ♥-1" (there is no spin left in which it could happen)
+    await page.evaluate(() => { __qa.reset(9, 'tools', { noTips: true }); const s = __qa.st; s.phase = 'tool'; s.swaps = 0; s.spinsLeft = 1; s.board = new Array(20).fill('banjuk');
+      s.seats = [{ id: 1, look: 1, order: 'yangnyeom', pat: 2, max: 4 }, { id: 2, look: 2, order: 'eomuktang', pat: 3, max: 4 }, null, null]; __qa.sync(); }); await sleep(300);
+    await tapEl(page, '#bSpin'); let lastSeen = 0; for (let k = 0; k < 120 && !(await page.evaluate(() => __qa.ui().modal === 'result')); k++) { const u = await ui(page); lastSeen += u.seats.filter(x => x && x.last).length; if ((await page.evaluate(() => __qa.pops())).some(t => t.includes('못 받으면 떠나요'))) lastSeen += 100; await sleep(40); }
+    check(`L2-${tag}`, '밤의 마지막 판 뒤에는 남은 손님에게 "마지막 ♥-1"이 뜨지 않는다', lastSeen === 0, `last marks ${lastSeen}`);
+    await page.evaluate(() => { __qa.reset(9, 'tools', { noTips: true }); }); await sleep(300);
   }
   // ---- book, basket ----
   await tapEl(page, '#bBook'); await sleep(250); u = await ui(page);
