@@ -43,7 +43,7 @@ let fails = 0; const check = (ok, name, d) => { if (!ok) fails++; console.log(`$
       if (OUT) await page.screenshot({ path: path.join(OUT, `touch-result-${s.eve + 1}.png`) });
       await tapEl('#modal [data-act="next"]'); actions++;
     } else if (s.phase === 'shop') {
-      { const b = await decide('shop'); if (b) { await tapEl(`#modal [data-buy="${b[0]}"]`); await tapEl(`#modal [data-buy="${b[0]}"]`); } else await tapEl('#modal [data-act="start"]'); if (b) { const still = await page.evaluate(i => !!__qa.st.bought[i], b[0]); if (!still) await tapEl('#modal [data-act="start"]'); } }
+      { const b = await decide('shop'); if (b) await tapEl(`#modal [data-buy="${b[0]}"]`); else await tapEl('#modal [data-act="start"]'); if (b) { const still = await page.evaluate(i => !!__qa.st.bought[i], b[0]); if (!still) await tapEl('#modal [data-act="start"]'); } }
       actions++;
     } else if (s.phase === 'intro') { await tapEl('#modal [data-act="open"]'); actions++; }
     await idle();

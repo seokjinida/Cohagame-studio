@@ -2,7 +2,7 @@
 // Usage: node test/gaps.js [batches]   e.g. "1-20,21-40" (default 1-120 in batches of 20).  NO_BOTS=1 skips the comparison.
 // Strict steps (human.js marks): serve (customers served, once per cook), recipe (a recipe first made), type (a new
 // ingredient or tool type acquired; the 4 starting ingredients do not count), tier (a new recipe tier opened), clear (an
-// evening cleared). Routine spins, coins, sells and arrivals do not count. No hint or helper exists only for this metric.
+// evening cleared). Routine spins, cleared leftovers and arrivals do not count. No hint or helper exists only for this metric.
 // Pass per batch: gap <= 45 s in >= 18/20, median 9.5–12.5 min, first cook + serve <= 60 s in >= 19/20.
 // Also reported: the same gap with serves excluded (not a pass criterion), swaps that changed what cooks, decisions per minute.
 const { runHuman, gapOf, S } = require('./human.js');
@@ -37,6 +37,7 @@ if (!process.env.NO_BOTS) {
   const sm = seeds.filter(s => S.runBot('smart', s).phase === 'won').length, rd = seeds.filter(s => S.runBot('random', s).phase === 'won').length;
   console.log(`game bots: smart ${sm}/${seeds.length}, random (picks and swaps) ${rd}/${seeds.length}`);
   const wn = all.filter(r => r.won).length;
-  if (sm <= rd * 2 || pol['random picks'].filter(r => r.won).length >= wn * 0.7 || pol['random swaps'].filter(r => r.won).length >= wn * 0.7) ok = false;
+  // the same bars as sim.test P4/P5: random picks below 0.9 of the novice's wins, random swaps below 0.7
+  if (sm <= rd * 2 || pol['random picks'].filter(r => r.won).length >= wn * 0.9 || pol['random swaps'].filter(r => r.won).length >= wn * 0.7) ok = false;
 }
 console.log(ok ? 'PASS' : 'FAIL'); process.exit(ok ? 0 : 1);

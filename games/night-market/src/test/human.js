@@ -16,8 +16,7 @@
 //    picks with intent: the set of a dish a customer on screen orders (or is made into an order), else a set of tonight's
 //    menu, fire on an ordered / menu dish, an ingredient the orders need that it has few of, else a tool. Otherwise a random
 //    card. 5% of the time it skips.
-//  - Result card 3–5 s. Shop (before evenings 5 and 6): two free basket clean-ups (75% each, an ingredient tomorrow's menu does not use 80%), buys an
-//    affordable item with 60% (at most 2).
+//  - Result card 3–5 s. Before the last evening: takes one of the three goods (a random one; 'smart' picks with the bot), 2–4 s.
 // Policies for comparisons: opt.pick 'random' (random card), 'skip' (skips every card, no shop), opt.swap 'random' (a random
 // neighbouring swap every spin), 'none' (never swaps: spin and cook only),
 // 'smart' (the game's smart bot). Everything else (timing, shop habits) stays the novice's.
@@ -128,14 +127,13 @@ function runHuman(seed, opt) {
     } else if (ph === 'result') {
       t += rr(3, 5); S.next(st); t += handle();
     } else if (ph === 'shop') {
-      t += rr(6, 11);   // reads tomorrow's menu (new dishes with their recipes) and the goods
+      t += rr(6, 11);   // reads the evening card (new dishes with their recipes; before the last evening the goods)
       if (C.eve[st.eve + 1] && C.eve[st.eve + 1].rec.length && R() < 0.45) t += rr(4, 8);   // checks the recipe book
-      for (let k = 0; k < 2; k++) {
-        const aff = st.shopOffers.map((o, i) => i).filter(i => !st.bought[i] && st.coins >= st.shopOffers[i].cost);
-        if (!aff.length || R() > 0.6 || pickKind === 'skip') break;
-        const i = aff[Math.floor(R() * aff.length)], o = st.shopOffers[i]; let arg = null;
-        if (o.id === 'remove') { const need = needed(st), ks = st.ings.filter(k => st.pool[k] > 0 && !need[k]); arg = ks.length ? ks[Math.floor(R() * ks.length)] : st.ings[0]; }
-        S.buy(st, i, arg); dec.shop++; t += rr(1, 2) + handle();
+      if (st.shopOffers.length && pickKind !== 'skip') {   // the last evening's card: one of three goods, free
+        let ch = null;
+        if (pickKind === 'smart') ch = bot.shop(st);
+        else { const i = Math.floor(R() * st.shopOffers.length); ch = [i, null]; }
+        if (ch) { t += rr(2, 4); S.buy(st, ch[0], ch[1]); dec.shop++; t += handle(); }
       }
       S.leaveShop(st); t += handle();
     } else break;

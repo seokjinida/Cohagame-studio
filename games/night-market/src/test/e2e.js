@@ -89,14 +89,14 @@ async function phone(browser, W, Hh) {
   check(`P2-${tag}`, '카드를 누르면 바구니에 +3, 시트가 닫힘 (반응 100ms 안)', s.phase === 'ready' && s.pool[off.id] === pool0[off.id] + 3 && feelOK(fp) && !(await ui(page)).sheet, `${off.id} ${pool0[off.id]}→${s.pool[off.id]}; ${fdesc(fp)}`);
   // skip
   s = await play(page, { done: x => x.phase === 'pick' || x.phase === 'result', max: 4 });
-  if (s.phase === 'pick') { await until(page, () => __qa.ui().sheet, 3000); const c0 = s.coins; await tapEl(page, '#bSkip'); await sleep(150); s = await st(page); check(`P3-${tag}`, '넘기기: 고르지 않고 다음 판', s.phase === 'ready' && s.coins >= c0, `${c0}→${s.coins}`); }
+  if (s.phase === 'pick') { await until(page, () => __qa.ui().sheet, 3000); await tapEl(page, '#bSkip'); await sleep(150); s = await st(page); check(`P3-${tag}`, '넘기기: 고르지 않고 다음 판', s.phase === 'ready'); }
   else check(`P3-${tag}`, '넘기기: 고르지 않고 다음 판', false, 'no pick phase');
   // ---- save / reload in the middle of the run ----
-  s = await st(page); const before = JSON.stringify([s.phase, s.eve, s.heart, s.coins, s.spinNo, s.pool]);
+  s = await st(page); const before = JSON.stringify([s.phase, s.eve, s.heart, s.spinNo, s.pool]);
   await page.reload(); await page.waitForFunction(() => window.__nmReady === true);
   check(`S1-${tag}`, '새로 고침 후 처음 화면에 "이어서 하기"', await page.evaluate(() => !document.getElementById('bContinue').classList.contains('hidden')));
   await tapEl(page, '#bContinue'); await sleep(300); s = await st(page);
-  check(`S2-${tag}`, '이어서 하기: 같은 판, 같은 상태로 돌아옴', JSON.stringify([s.phase, s.eve, s.heart, s.coins, s.spinNo, s.pool]) === before, before);
+  check(`S2-${tag}`, '이어서 하기: 같은 판, 같은 상태로 돌아옴', JSON.stringify([s.phase, s.eve, s.heart, s.spinNo, s.pool]) === before, before);
   // ---- every spin: the free swap (tap two neighbouring cells), then tongs; re-roll one column; cook ----
   await page.evaluate(() => __qa.reset(5, 'tools', { noTips: true })); await idle(page);
   await tapEl(page, '#bSpin'); await idle(page); s = await st(page); u = await ui(page);
@@ -116,6 +116,8 @@ async function phone(browser, W, Hh) {
   check(`U2b-${tag}`, '무료 바꾸기 다음은 집게 횟수를 씀', s.board[pair[0]] === b0[pair[1]] && s.tools.tongs === 1, `pair ${pair}`);
   await tapEl(page, '.tool[data-t="respin"]'); await tapCell(page, 2); await idle(page); const s2 = await st(page);
   check(`U3-${tag}`, '다시 담기: 버튼을 누르고 줄을 누르면 그 줄만 새로 돌림 (횟수 -1)', s2.tools.respin === 1 && s2.board.every((x, i) => i % 5 === 2 || x === s.board[i]));
+  await tapCell(page, 4); await idle(page); const s2b = await st(page);
+  check(`U3b-${tag}`, '다시 담기는 줄 하나를 돌리면 끝난다(다음 칸 누름은 다른 줄을 돌리지 않음)', s2b.tools.respin === 1 && s2b.board.every((x, i) => i % 5 !== 4 || x === s2.board[i]), `respin ${s2b.tools.respin}`);
   await tapEl(page, '#bSpin'); await idle(page); s = await st(page);
   check(`U4-${tag}`, '"요리!"를 누르면 요리하고 손님에게 냄', s.phase === 'pick' || s.phase === 'result', s.phase);
   // no swap left: the cooking still waits for 요리! (which pulses), so the player sees the preview after the swap
@@ -177,8 +179,8 @@ async function phone(browser, W, Hh) {
     s.seats = [{ id: 801, look: 1, order: 'yangnyeom', pat: 2, max: 4 }, null, null, null]; __qa.sync(); });
   await sleep(300); const popLog = []; await tapEl(page, '#bSpin');
   for (let k = 0; k < 400 && !(await page.evaluate(() => __qa.idle() && __qa.st.phase !== 'tool')); k++) { popLog.push(await page.evaluate(() => __qa.pops())); await sleep(40); }
-  const soldN = popLog.map(p => p.filter(t => t.startsWith('팔았어요') || t === '2개까지만 남아요').length), sold = soldN.reduce((n, c, i) => n + Math.max(0, c - (soldN[i - 1] || 0)), 0), why = popLog.flat().find(t => t.includes('개까지')), warn = popLog.flat().find(t => t.includes('♥-1'));
-  check(`K1-${tag}`, '남은 요리는 2개까지 남고, 넘친 요리는 매번 "2개까지만 남아요"(엽전이 생기면 "팔았어요 +n 엽전")와 함께 철판을 떠남(처음엔 이유도). 마지막 판 손님은 "떠나면 ♥-1"', sold >= 2 && !!why && !!warn && (await st(page)).board.filter(Boolean).length === 2, `sold pops ${sold}, "${why}", "${warn}"`);
+  const soldN = popLog.map(p => p.filter(t => t === '2개까지만 남아요').length), sold = soldN.reduce((n, c, i) => n + Math.max(0, c - (soldN[i - 1] || 0)), 0), why = popLog.flat().find(t => t.includes('개까지')), warn = popLog.flat().find(t => t.includes('♥-1'));
+  check(`K1-${tag}`, '남은 요리는 2개까지 남고, 넘친 요리는 매번 "2개까지만 남아요"와 함께 철판을 떠남(처음엔 이유도). 마지막 판 손님은 "떠나면 ♥-1"', sold >= 2 && !!why && !!warn && (await st(page)).board.filter(Boolean).length === 2, `sold pops ${sold}, "${why}", "${warn}"`);
   // ---- a tap during a long playback plays the rest faster ----
   await page.evaluate(() => { __qa.reset(5, 'tools', { noTips: true }); const s = __qa.st; s.seen = { keep: 1, sell_cap: 1, serve: 1 }; s.phase = 'tool'; s.swaps = 0; s.tools.tongs = 0; s.tools.respin = 0;
     s.board = new Array(20).fill(null); for (const [a, b] of [[0, 1], [3, 4], [10, 11], [13, 14], [15, 16]]) { s.board[a] = 'tteok'; s.board[b] = 'kkochi'; } __qa.sync(); });
@@ -192,37 +194,55 @@ async function phone(browser, W, Hh) {
   const over = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
   const coachTxt = u.coach; await tapEl(page, '.tool[data-t="respin"]'); await sleep(150); u = await ui(page);
   check(`C2-${tag}`, '"다시" 안내는 다시 버튼과 다른 버튼을 가리지 않고 그 버튼을 빛나게 하며, 버튼을 누르면 닫힌다', !!coachTxt && coachTxt.includes('다시') && !!rb && !over(cr, rb) && !over(cr, u.spin) && cues.includes('tRespin') && !u.coach, `"${coachTxt}" cues ${cues} after tap "${u.coach}"`);
-  // ---- result → the market card for tomorrow (one new rule), later the shop: clean-up, buy, start ----
+  // ---- result → the card of the evening about to start (one new rule), before the last evening three goods (one free), start ----
   await page.evaluate(() => __qa.reset(9, 'result', { noTips: true })); await sleep(300);
   u = await ui(page); s = await st(page);
   check(`R1-${tag}`, '밤 마감 카드: ♥/목표, 떠난 손님과 이유', u.modal === 'result' && /♥ \d+ \/ \d+/.test(await page.evaluate(() => document.getElementById('mbody').textContent)));
   await shot(page, `e2e-${tag}-07-result`);
+  const words = () => page.evaluate(() => { const t = document.getElementById('modal').innerText; return { today: /오늘 메뉴/.test(t) && /오늘 바구니/.test(t), tomorrow: /내일/.test(t), coin: /엽전/.test(t), sum: /\d+\s*\+\s*\d+/.test([...document.querySelectorAll('#addRow .ad')].map(a => a.innerText).join(' ')) }; });
   await tapEl(page, '#modal [data-act="next"]'); await sleep(300); u = await ui(page); s = await st(page);
-  const mk = await page.evaluate(() => ({ rule: (document.querySelector('#modal .newrule') || {}).innerText || '', trims: document.querySelectorAll('#modal [data-trim]').length, goods: document.querySelectorAll('#modal [data-buy]').length, coins: !document.getElementById('coins').classList.contains('hidden') }));
-  check(`R2-${tag}`, '다음 밤 준비: 새로 배울 것 하나(재료 세 개 요리), 내일 메뉴, 들여온 재료. 가게와 엽전은 아직 없음', u.modal === 'shop' && s.phase === 'shop' && /세 개/.test(mk.rule) && mk.trims === 0 && mk.goods === 0 && !mk.coins, mk.rule.replace(/\s+/g, ' '));
+  const mk = await page.evaluate(() => ({ rule: (document.querySelector('#modal .newrule') || {}).innerText || '', goods: document.querySelectorAll('#modal [data-buy]').length, newMark: document.querySelectorAll('#addRow .ad.new small').length }));
+  const w2 = await words();
+  check(`R2-${tag}`, '밤 준비 카드: 새로 배울 것 하나(재료 세 개 요리), "오늘 메뉴", "오늘 바구니"(합계만, 새로 들어온 재료는 "새로" 표시, "4 +2" 같은 덧셈 없음). 물건·엽전·"내일"은 없음', u.modal === 'shop' && s.phase === 'shop' && /세 개/.test(mk.rule) && mk.goods === 0 && mk.newMark > 0 && w2.today && !w2.tomorrow && !w2.coin && !w2.sum, mk.rule.replace(/\s+/g, ' ') + ' ' + JSON.stringify(w2));
   await shot(page, `e2e-${tag}-08-market`);
   await page.evaluate(() => __qa.reset(9, 'market5', { noTips: true })); await sleep(400);
-  const m5 = await page.evaluate(() => ({ rule: document.querySelector('#modal .newrule').innerText, goods: document.querySelectorAll('#modal [data-buy]').length, trims: document.querySelectorAll('#modal [data-trim]').length, coins: !document.getElementById('coins').classList.contains('hidden') }));
+  const m5 = await page.evaluate(() => ({ rule: !!document.querySelector('#modal .newrule'), goods: document.querySelectorAll('#modal [data-buy]').length })), w5 = await words();
   await page.evaluate(() => __qa.reset(9, 'market6', { noTips: true })); await sleep(400);
-  const m6 = await page.evaluate(() => ({ line: document.getElementById('coinsLine').innerText, goods: document.querySelectorAll('#modal [data-buy]').length, coins: !document.getElementById('coins').classList.contains('hidden') }));
-  check(`R3-${tag}`, '다섯째 밤 앞: 새로 배울 것 = 엽전(가게·정리 없음, 엽전 아직 안 보임). 여섯째 밤 앞: 가게 물건 3개와 "엽전 n"(계산식 없음). 바구니 정리는 없다', /엽전/.test(m5.rule) && m5.goods === 0 && m5.trims === 0 && !m5.coins && m6.goods === 3 && /^엽전 \d+$/.test(m6.line.trim()) && m6.coins, JSON.stringify([m5, m6]));
+  const m6 = await page.evaluate(() => ({ head: [...document.querySelectorAll('#modal .sec')].map(e => e.innerText), goods: document.querySelectorAll('#modal [data-buy]').length, last: (document.querySelector('#modal .lastline') || {}).innerText || '' })), w6 = await words();
+  check(`R3-${tag}`, '다섯째 밤 앞: 새 규칙 상자 없음, 물건 없음. 마지막 밤 앞: "하나 고르세요"와 물건 3개, 목표를 못 채우면 등불이 꺼지고 남은 등불이 별이라는 한 줄. 어디에도 엽전·"내일" 없음', !m5.rule && m5.goods === 0 && m6.goods === 3 && m6.head.some(h => h.includes('하나 고르세요')) && /목표를 못 채운 밤에 등불 하나/.test(m6.last) && /남은 등불/.test(m6.last) && !w5.coin && !w6.coin && !w5.tomorrow && !w6.tomorrow, JSON.stringify([m5, m6]));
   await shot(page, `e2e-${tag}-08b-shop`); let s4;
-  await page.evaluate(() => { __qa.st.coins = 999; __qa.reopen(); }); await sleep(450); await tapEl(page, '#modal [data-buy="0"]'); await sleep(150);
-  const armed = await page.evaluate(() => ({ coins: __qa.st.coins, text: document.querySelector('#modal [data-buy="0"]').textContent }));
-  check(`R4a-${tag}`, '가게 물건은 한 번 누르면 고르기만 하고("한 번 더 누르면 사요"), 잘못 누른 한 번으로는 사지 않는다', armed.coins === 999 && armed.text.includes('한 번 더'), JSON.stringify(armed));
-  await tapEl(page, '#modal [data-buy="0"]'); await sleep(150); s4 = await st(page);
-  check(`R4-${tag}`, '가게 물건 사기: 엽전이 줄고 "샀어요", 엽전이 위에 보임', s4.coins < 999 && await page.evaluate(() => document.querySelector('#modal [data-buy="0"]').textContent.includes('샀어요') && !document.getElementById('coins').classList.contains('hidden')), `coins ${s4.coins}`);
+  await page.evaluate(() => { __qa.reset(9, 'market6', { noTips: true }); const s = __qa.st; s.shopOffers = [{ k: 'util', id: 'fire', r: 'eggbokki' }, { k: 'util', id: 'tongs' }, { k: 'util', id: 'stool' }]; s.bought = {}; __qa.reopen(); }); await sleep(450);
+  const h0 = await page.evaluate(() => { const row = [...document.querySelectorAll('#modal .row')].find(r => r.textContent.includes('계란 떡볶이')); return row.querySelector('.h').textContent; });
+  await tapEl(page, '#modal [data-buy="0"]'); await sleep(200); s4 = await st(page);
+  const g1 = await page.evaluate(() => ({ t: document.querySelector('#modal [data-buy="0"]').textContent, h: [...document.querySelectorAll('#modal .row')].find(r => r.textContent.includes('계란 떡볶이')).querySelector('.h').textContent }));
+  check(`R4-${tag}`, '물건은 한 번 눌러 무료로 고름("골랐어요"). 센 불을 고르면 같은 카드의 오늘 메뉴 ♥가 바로 두 배', g1.t.includes('골랐어요') && h0 === '♥3' && g1.h === '♥6' && (await page.evaluate(() => !!__qa.st.fire.eggbokki)), JSON.stringify([h0, g1]));
+  await tapEl(page, '#modal [data-buy="1"]'); await sleep(200);
+  const g2 = await page.evaluate(() => ({ b: Object.keys(__qa.st.bought).join(), fire: !!__qa.st.fire.eggbokki, tongs: __qa.st.tools.tongs, h: [...document.querySelectorAll('#modal .row')].find(r => r.textContent.includes('계란 떡볶이')).querySelector('.h').textContent }));
+  check(`R4a-${tag}`, '다른 물건을 누르면 고른 것이 바뀐다(먼저 고른 센 불은 꺼지고 메뉴 ♥도 돌아감)', g2.b === '1' && !g2.fire && g2.h === '♥3', JSON.stringify(g2));
   // the menu of every market card is exactly the recipe strip of that evening; 센 불 shows the doubled ♥
   const menus = []; for (const K of [2, 3, 4, 5, 6]) { await page.evaluate(k => { __qa.reset(9, 'market' + k, { noTips: true }); }, K); await sleep(250); menus.push(await page.evaluate(k => { const card = [...document.querySelectorAll('#modal .row b')].map(b => b.textContent); return { k, card, strip: __qa.chain(k - 1) }; }, K)); }
   check(`M1-${tag}`, '밤 준비 카드의 메뉴 = 그 밤 장사 화면 위 메뉴판(필요한 요리 모두, 같은 순서. 여섯째 밤엔 떡볶이 포함)', menus.every(m => JSON.stringify(m.card) === JSON.stringify(m.strip)) && menus[4].card.includes('떡볶이'), menus.map(m => m.k + ':' + m.card.join('/')).join(' '));
   await page.evaluate(() => { __qa.reset(9, 'market6', { noTips: true }); __qa.st.fire = { eggbokki: 1 }; __qa.reopen(); }); await sleep(250);
   const fr = await page.evaluate(() => { const row = [...document.querySelectorAll('#modal .row')].find(r => r.textContent.includes('계란 떡볶이')); const h = row && row.querySelector('.h'); return h ? { t: h.textContent, fire: h.classList.contains('fire') } : null; });
   check(`H1-${tag}`, '센 불을 가진 요리는 준비 카드 메뉴에도 두 배 ♥ (계란 떡볶이 ♥3 → ♥6, 주황)', !!fr && fr.t === '♥6' && fr.fire, JSON.stringify(fr));
-  await page.evaluate(() => { __qa.reset(9, 'market6', { noTips: true }); }); await sleep(250);
-  await page.evaluate(() => { __qa.st.coins = 999; __qa.reopen(); }); await sleep(450); await tapEl(page, '#modal [data-buy="0"]'); await tapEl(page, '#modal [data-buy="0"]'); await sleep(150); s4 = await st(page);
+  await page.evaluate(() => { __qa.reset(9, 'market6', { noTips: true }); }); await sleep(450); await tapEl(page, '#modal [data-buy="0"]'); await sleep(150); s4 = await st(page);
   const e0 = s4.eve; await tapEl(page, '#modal [data-act="start"]'); await idle(page); s4 = await st(page);
   check(`R5-${tag}`, '장사 시작 → 다음 밤, 손님이 앉음', s4.eve === e0 + 1 && s4.phase === 'ready' && s4.seats.some(Boolean), `eve ${s4.eve}`);
   await shot(page, `e2e-${tag}-09-next`);
+  { await page.evaluate(() => __qa.reset(9, 'tools', { noTips: true })); await sleep(300);
+    const cards = await page.evaluate(() => { const s = __qa.st; s.phase = 'pick'; s.offers = [{ k: 'util', id: 'tongs' }, { k: 'util', id: 'respin' }, { k: 'ing', id: s.ings[0], n: 3 }]; __qa.reopen(); return new Promise(r => setTimeout(() => r([...document.querySelectorAll('#sheet .card')].map(c => c.innerText.replace(/\s+/g, ' '))), 400)); });
+    check(`U3c-${tag}`, '집게·다시 담기 카드에 "쓸 때까지 남아요", 재료 카드에 "내일도 써요" 같은 꼬리표 없음', cards.length === 3 && cards[0].includes('쓸 때까지 남아요') && cards[1].includes('쓸 때까지 남아요') && !cards.some(c => c.includes('내일')), cards.join(' | '));
+    await page.evaluate(() => __qa.reset(9, 'tools', { noTips: true })); await sleep(300);
+  }
+  { // touching groups never share a colour (four or five groups side by side)
+    await page.evaluate(() => { __qa.reset(9, 'late', { noTips: true }); const s = __qa.st; s.phase = 'tool'; s.swaps = 1; s.board = 'eomuk pa eomuk pa eomuk pa eomuk pa eomuk pa eomuk pa eomuk pa eomuk pa eomuk pa eomuk pa'.split(' ');
+      s.seats = [{ id: 1, look: 1, order: 'eomuktang', pat: 3, max: 4 }, { id: 2, look: 2, order: 'eomuktang', pat: 3, max: 4 }, null, null]; __qa.sync(); }); await sleep(400);
+    const mk = await page.evaluate(() => __qa.marks()), NB = (i, j) => (Math.abs(i - j) === 1 && Math.floor(i / 5) === Math.floor(j / 5)) || Math.abs(i - j) === 5;
+    const cells = m => [...Array(20).keys()].filter(i => m & (1 << i)); let clash = 0, pairs = 0;
+    for (let a = 0; a < mk.list.length; a++) for (let b = a + 1; b < mk.list.length; b++) { const A = cells(mk.list[a].mask), B = cells(mk.list[b].mask); if (A.some(i => B.some(j => NB(i, j)))) { pairs++; if (mk.list[a].colour === mk.list[b].colour) clash++; } }
+    check(`G2-${tag}`, '붙어 있는 요리 묶음은 서로 다른 색 테두리(노랑·분홍·초록·보라)', mk.groups >= 4 && pairs >= 4 && clash === 0, `${mk.groups} groups, ${pairs} touching pairs, ${clash} same colour`);
+    await shot(page, `e2e-${tag}-10-groups`);
+  }
   // ---- book, basket ----
   await tapEl(page, '#bBook'); await sleep(250); u = await ui(page);
   const nb = await page.evaluate(() => document.querySelectorAll('#modal .row').length);

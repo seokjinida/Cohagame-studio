@@ -103,7 +103,7 @@ const inside = (a, W, H, m = 0) => a.x >= -m && a.y >= -m && a.x + a.w <= W + m 
     await settle(); u = await page.evaluate(() => __qa.ui());
     let cc = coachOK(u, W, H, 'bSpin', await page.evaluate(() => __qa.cues()));
     out(cc.ok, `${tag} spin tip: on screen, covers no cell, button, HUD, recipe or customer; the spin button pulses`, cc.why);
-    out(!u.coinsShown, `${tag} no coins on the HUD before evening 5`);
+    out(!/엽전/.test(u.hudText), `${tag} no coins on the HUD`);
     await snap('coach');
     await page.evaluate(() => document.getElementById('bSpin').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))); await settle();
     u = await page.evaluate(() => __qa.ui()); cc = coachOK(u, W, H, 'bSpin', await page.evaluate(() => __qa.cues()));
@@ -131,8 +131,8 @@ const inside = (a, W, H, m = 0) => a.x >= -m && a.y >= -m && a.x + a.w <= W + m 
     await page.evaluate(() => { __qa.reset(3, 'pick'); __qa.tips({ pick: 0 }); __qa.reopen(); }); await page.waitForTimeout(700);
     u = await page.evaluate(() => __qa.ui());
     out(!!u.coach && inside(u.coachRect, W, H) && !ov(u.coachRect, u.sheetRect) && clearOfPeople(u), `${tag} pick tip: above the sheet, clear of the orders, faces and recipes`, u.coach ? u.coach.slice(0, 26) : 'none');
-    // each later evening's first tip (its new rule) covers no customer, order or recipe
-    for (const K of [2, 3, 4, 5, 6]) {
+    // each later evening's first tip (its new rule) covers no customer, order or recipe (evening 5 has no new rule)
+    for (const K of [2, 3, 4, 6]) {
       await page.evaluate(k => __qa.reset(7, 'market' + k), K); await page.waitForTimeout(500);
       await page.evaluate(() => { const c = document.querySelector('#modal [data-act="start"]'); c && c.click(); }); await page.waitForTimeout(500); await settle();
       u = await page.evaluate(() => __qa.ui()); cc = coachOK(u, W, H, null, []);
