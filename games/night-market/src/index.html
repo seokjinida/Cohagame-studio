@@ -422,11 +422,11 @@ const CFG = {
   // add: ingredient copies bought at the market before it. rec: recipes that open. menu: what tonight's guests order (weight).
   eve: [
     { n: '첫 장사',     guest: '동네 사람들',  rule: 'basics', add: { eomuk: 3, kkochi: 3, banjuk: 3, pat: 3 }, rec: ['eomukbar', 'bungeo'], menu: { eomukbar: 1, bungeo: 1 }, util: [], seats: 2, pat: 4, target: 5, spins: 6 },
-    { n: '하굣길',     guest: '학생들',      rule: 'three', add: { tteok: 2, sauce: 1 }, rec: ['tteokbar', 'tteokbokki'], menu: { tteokbokki: 2, tteokbar: 2, eomukbar: 1 }, util: [], seats: 3, pat: 4, target: 18, spins: 8 },
-    { n: '퇴근길',     guest: '직장인',      rule: 'chain', add: { pa: 4, sauce: 2 }, rec: ['eomuktang', 'yangnyeom'], menu: { yangnyeom: 2, eomuktang: 2, tteokbar: 1 }, util: [], seats: 4, pat: 4, target: 21, spins: 7 },
-    { n: '비 오는 밤', guest: '우산 쓴 손님', rule: 'tools', add: { egg: 4, tteok: 2 }, rec: ['eggbread', 'eggbokki'], menu: { eggbokki: 2, tteokbokki: 1, eomuktang: 2, eggbread: 1 }, util: ['tongs', 'respin', 'fire'], seats: 4, pat: 4, target: 22, spins: 7 },
-    { n: '야시장 축제', guest: '구경 온 가족', rule: 'shop', add: { honey: 3, banjuk: 3, kkochi: 2 }, rec: ['hotteok', 'modum'], menu: { hotteok: 2, modum: 1, eomukbar: 1, tteokbar: 1 }, util: ['warmer', 'sign'], seats: 4, pat: 4, target: 26, spins: 8 },
-    { n: '단골 대잔치', guest: '단골손님',    rule: 'pocha', add: { eomuk: 3, egg: 2, pa: 3 }, rec: ['pocha'], menu: { pocha: 2, eggbokki: 2, eomuktang: 3 }, util: [], seats: 4, pat: 4, target: 26, spins: 8, vip: 'pocha' },
+    { n: '하굣길',     guest: '학생들',      rule: 'three', add: { tteok: 2, sauce: 1 }, rec: ['tteokbar', 'tteokbokki'], menu: { tteokbokki: 2, tteokbar: 2, eomukbar: 1 }, util: [], seats: 3, pat: 4, target: 19, spins: 8 },
+    { n: '퇴근길',     guest: '직장인',      rule: 'chain', add: { pa: 4, sauce: 2 }, rec: ['eomuktang', 'yangnyeom'], menu: { yangnyeom: 2, eomuktang: 2, tteokbar: 1 }, util: [], seats: 4, pat: 4, target: 22, spins: 7 },
+    { n: '비 오는 밤', guest: '우산 쓴 손님', rule: 'tools', add: { egg: 4, tteok: 2 }, rec: ['eggbread', 'eggbokki'], menu: { eggbokki: 2, tteokbokki: 1, eomuktang: 2, eggbread: 1 }, util: ['tongs', 'respin', 'fire'], seats: 4, pat: 4, target: 24, spins: 7 },
+    { n: '야시장 축제', guest: '구경 온 가족', rule: 'shop', add: { honey: 3, banjuk: 3, kkochi: 2 }, rec: ['hotteok', 'modum'], menu: { hotteok: 2, modum: 1, eomukbar: 1, tteokbar: 1 }, util: ['warmer', 'sign'], seats: 4, pat: 4, target: 28, spins: 8 },
+    { n: '단골 대잔치', guest: '단골손님',    rule: 'pocha', add: { eomuk: 3, egg: 2, pa: 3 }, rec: ['pocha'], menu: { pocha: 2, eggbokki: 2, eomuktang: 3 }, util: [], seats: 4, pat: 4, target: 31, spins: 8, vip: 'pocha' },
   ],
   pickFrom: 3,      // first evening: the first spin only cooks, the swap opens from spin 2, the pick from the end of spin 3
   coinFrom: 4,      // coins: served (and sold) dishes pay coins from this evening (index) on; the coin counter appears with them
@@ -437,17 +437,19 @@ const CFG = {
   leaveH: 1,        // reputation lost when a customer leaves
   pickAdd: 3,       // copies added by an ingredient card
   removeN: 3,       // copies removed by a remove card
-  keep: 0.5,        // share of each ingredient left after an evening
   menuOfferW: 1,    // offer weight of ingredients tonight's menu uses (others 1)
   keepCap: 2,       // leftover dishes tonight's menu uses stay warm on the griddle (cells), for later customers and later chains
   freeSwaps: 1,     // every spin: one free swap of two neighbouring cells before the cooking
-  setN: { 2: 2, 3: 1 },   // set card: copies of each ingredient of a dish (dishes of 2 / 3+ ingredients)
+  setMul: 1,        // set card: the ingredients of that many dishes (모둠꼬치: 어묵 1, 꼬치 2, 떡 1)
   lamps: 3,         // lanterns: an evening below its target puts one out; the last one out ends the run
   minPool: 6,
+  dropUnused: false,
+  keep: 0.5,        // share of each ingredient (that tomorrow's menu uses) left after a night
+  orderNeed: 2,     // a customer orders a dish only if the basket holds this many of each of its ingredients (or half of it is warm)
   util: {           // utility cards (pick) and shop goods
     tongs:  { n: '집게',     d: '바꾸기 2번 더', charges: 2 },
     respin: { n: '다시 담기', d: '세로줄 하나 다시 돌리기 · 2번', charges: 2 },
-    fire:   { n: '센 불',    d: '고른 요리 ♥ 두 배 · 여섯째 밤까지' },
+    fire:   { n: '센 불',    d: '적힌 요리 ♥ 두 배 · 오늘 밤' },
     warmer: { n: '큰 보온판', d: '철판에 남는 요리 2개 → 4개' },
     sign:   { n: '등불 간판', d: '손님이 한 판 더 기다려요' },
     stool:  { n: '의자',     d: '손님 자리 +1' },
@@ -481,10 +483,10 @@ const SETS = { 2: [], 3: [] };
 function create(seed, opt) {
   opt = opt || {};
   const st = {
-    v: 3, stocked: -1, seed, rs: (seed * 2654435761) | 0, lamps: CFG.lamps, eve: -1, phase: 'intro', spinsLeft: 0, heart: 0, coins: 0, t: 0,
+    v: 4, stocked: -1, seed, rs: (seed * 2654435761) | 0, lamps: CFG.lamps, eve: -1, phase: 'intro', spinsLeft: 0, heart: 0, coins: 0, t: 0,
     pool: {}, board: new Array(N).fill(null), seats: [], tools: { tongs: 0, respin: 0 }, swaps: 0, fire: {}, warmer: 0, sign: 0, stool: 0,
-    unlocked: [], ings: [], made: {}, offers: [], shopOffers: [], bought: {}, nextCust: 1, spinNo: 0, firstPick: {}, seen: {},
-    log: { served: {}, left: {}, leftN: 0, servedN: 0, eve: [] }, result: null, events: [],
+    unlocked: [], ings: [], had: [], undo: [], made: {}, offers: [], shopOffers: [], bought: {}, nextCust: 1, spinNo: 0, firstPick: {}, seen: {},
+    log: { served: {}, left: {}, leftN: 0, servedN: 0, eve: [], redraw: 0, spins: 0 }, result: null, events: [],
   };
   for (const k of CFG.ingOrder) st.pool[k] = 0;
   startEvening(st, 0);
@@ -494,11 +496,12 @@ function stock(st, e) {   // the market: tonight's new ingredients come in and t
   const E = CFG.eve[e], newIng = [];
   if (st.stocked === e) return;
   st.stocked = e;
-  for (const k in E.add) { if (!st.ings.includes(k)) { st.ings.push(k); newIng.push(k); } st.pool[k] += E.add[k]; }
+  const back = [];
+  for (const k in E.add) { if (!st.ings.includes(k)) { st.ings.push(k); if (st.had.includes(k)) back.push(k); else { newIng.push(k); st.had.push(k); } } st.pool[k] += E.add[k]; }
   const tiers = st.unlocked.map(r => R[r].tier);
   for (const r of E.rec) if (!st.unlocked.includes(r)) st.unlocked.push(r);
   const newTier = E.rec.map(r => R[r].tier).filter(t => !tiers.includes(t)).filter((t, i, a) => a.indexOf(t) === i);
-  ev(st, { type: 'stock', eve: e, ing: newIng, add: Object.assign({}, E.add), rec: E.rec.slice(), tier: newTier });
+  ev(st, { type: 'stock', eve: e, ing: newIng, back, add: Object.assign({}, E.add), rec: E.rec.slice(), tier: newTier });
   for (const t of newTier) ev(st, { type: 'tier', tier: t });
 }
 function startEvening(st, e) {
@@ -525,7 +528,7 @@ function parts(r, out) { out = out || []; for (const x of R[r].in) if (R[x]) { o
 function makeable(st, r) {
   const on = st.board.filter(x => x && R[x]);
   if (parts(r).some(x => on.includes(x))) return 2;   // a stretch order that is already half made
-  const L = leaves(r), need = 2;
+  const L = leaves(r), need = CFG.orderNeed;
   for (const k in L) if ((st.pool[k] || 0) < need) return 0;
   return 1;
 }
@@ -569,22 +572,51 @@ function spin(st, opt) {
   const no = eveSpin(st) + 1, sc = st.eve === 0 && CFG.script[no], code = { E: 'eomuk', K: 'kkochi', B: 'banjuk', P: 'pat' };
   const keep = [];   // dishes kept warm on the griddle stay where they are; the reels fill the empty cells
   if (sc) { const cs = sc.replace(/ /g, ''); for (let i = 0; i < N; i++) { st.board[i] = code[cs[i]]; drawSym(st); } }
-  else for (let i = 0; i < N; i++) { if (st.board[i] && R[st.board[i]]) keep.push(i); else st.board[i] = drawSym(st); }
+  else {
+    for (let i = 0; i < N; i++) { if (st.board[i] && R[st.board[i]]) keep.push(i); else st.board[i] = drawSym(st); }
+    // no dead boards: something must cook now, or after one swap when a swap is open; otherwise the reels are drawn again (silently)
+    st.log.spins++;
+    for (let k = 0; k < 40 && !alive(st, st.board, swapOpen(st)); k++) { if (k === 0) st.log.redraw++; for (let i = 0; i < N; i++) if (!keep.includes(i)) st.board[i] = drawSym(st); }
+  }
   ev(st, { type: 'spin', board: st.board.slice(), keep, no });
-  st.phase = 'tool'; st.swaps = CFG.freeSwaps;
+  st.phase = 'tool'; st.swaps = CFG.freeSwaps; st.undo = [];
   if ((opt && opt.auto) || !swapOpen(st)) cook(st);
   return true;
 }
-function swap(st, a, b) {   // the free swap of this spin first, then tongs
-  if (st.phase !== 'tool' || swapsLeft(st) <= 0 || !NB[a].includes(b) || st.board[a] === st.board[b]) return false;
+function swap(st, a, b) {   // the free swap of this spin first, then tongs. Swapping the last two cells back again undoes it for free.
+  if (st.phase !== 'tool' || !NB[a].includes(b)) return false;
+  const u = st.undo || (st.undo = []), top = u[u.length - 1];
+  if (top && ((top.a === a && top.b === b) || (top.a === b && top.b === a))) {
+    u.pop(); const t = st.board[a]; st.board[a] = st.board[b]; st.board[b] = t;
+    if (top.free) st.swaps++; else st.tools.tongs++;
+    ev(st, { type: 'swap', a, b, undo: true }); return true;
+  }
+  if (swapsLeft(st) <= 0 || st.board[a] === st.board[b]) return false;
   const t = st.board[a]; st.board[a] = st.board[b]; st.board[b] = t;
   const free = st.swaps > 0; if (free) st.swaps--; else st.tools.tongs--;
+  u.push({ a, b, free });
   ev(st, { type: 'swap', a, b, free }); return true;
 }
+function canUndo(st, a, b) { const u = st.undo || [], top = u[u.length - 1]; return !!top && st.phase === 'tool' && ((top.a === a && top.b === b) || (top.a === b && top.b === a)); }
 function respin(st, col) {
   if (st.phase !== 'tool' || st.tools.respin <= 0 || col < 0 || col >= W) return false;
   for (let r = 0; r < H; r++) if (!(st.board[r * W + col] && R[st.board[r * W + col]])) st.board[r * W + col] = drawSym(st);
-  st.tools.respin--; ev(st, { type: 'respin', col, cells: Array.from({ length: H }, (_, r) => st.board[r * W + col]) }); return true;
+  st.tools.respin--; st.undo = []; ev(st, { type: 'respin', col, cells: Array.from({ length: H }, (_, r) => st.board[r * W + col]) }); return true;
+}
+// no dead boards: a dish on tonight's strip cooks now (or a customer's dish is already warm), or after one swap
+function anyCook(st, board) {
+  for (const r of cookable(st)) { const ins = R[r].in;
+    if (!ins.some(x => R[x])) { for (const set of SETS[ins.length]) if (sameMulti(set.map(i => board[i]), ins)) return true; }
+    else for (let i = 0; i < N; i++) { const x = board[i]; if (!x || !R[x] || !ins.includes(x)) continue; const other = ins[0] === x ? ins[1] : ins[0]; for (const j of NB[i]) if (board[j] === other) return true; }
+  }
+  for (const c of st.seats) if (c && board.includes(c.order)) return true;
+  return false;
+}
+function alive(st, board, withSwap) {
+  if (anyCook(st, board)) return true;
+  if (!withSwap) return false;
+  for (const [a, b] of SETS[2]) { if (board[a] === board[b]) continue; const B = board.slice(); B[a] = board[b]; B[b] = board[a]; if (anyCook(st, B)) return true; }
+  return false;
 }
 // what the customers want: their orders and the dishes those are made from
 function wanted(st) {
@@ -595,41 +627,100 @@ function wanted(st) {
   return w;
 }
 function sameMulti(a, b) { if (a.length !== b.length) return false; const x = a.slice().sort(), y = b.slice().sort(); for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return false; return true; }
-// plan the cooking of a board (pure): repeatedly cook the best recipe found on connected cells
-function plan(board, unlocked, want) {
-  board = board.slice(); const steps = [];
+// ---------- cooking ----------
+// Rule (one sentence on screen): the stall cooks so that the waiting customers give the most ♥ (a customer who would leave after
+// this cook counts -1). Groups of touching cells cook into a dish; a dish's group is all the cells it was made from, so two groups
+// that touch can combine (계란 떡볶이 group next to an 어묵탕 group → 포차 한상), wherever the finished dish sits.
+// 1) every way to make each dish the customers want (a tree of touching groups, as a bit mask of cells);
+// 2) an exact search over the customers (most ♥ first) for the set of disjoint trees with the most ♥ (ties: fewer cells);
+// 3) the cells nobody's order uses cook greedily (higher tier first) into dishes that may stay warm for later.
+const NBM = NB.map(a => a.reduce((m, j) => m | (1 << j), 0));
+function nbOf(mask) { let m = 0; for (let i = 0; i < N; i++) if (mask & (1 << i)) m |= NBM[i]; return m & ~mask; }
+function pop(m) { let c = 0; while (m) { m &= m - 1; c++; } return c; }
+function cellsOf(m) { const o = []; for (let i = 0; i < N; i++) if (m & (1 << i)) o.push(i); return o; }
+const planStat = { calls: 0, capped: 0 };
+function trees(board, r, memo, okRec) {   // every way to make r on this board: { r, mask, at, steps }
+  if (memo[r]) return memo[r];
+  const out = [], seen = {}; memo[r] = out;
+  const add = t => { const k = t.mask; if (seen[k]) return; seen[k] = 1; out.push(t); };
+  for (let i = 0; i < N; i++) if (board[i] === r) add({ r, mask: 1 << i, at: i, steps: [] });   // already warm on the griddle
+  if (!okRec[r]) return out;
+  const ins = R[r].in;
+  if (!ins.some(x => R[x])) {
+    for (const set of SETS[ins.length]) { const syms = set.map(i => board[i]); if (syms.some(x => !x)) continue; if (!sameMulti(syms, ins)) continue;
+      const m = set.reduce((a, i) => a | (1 << i), 0); add({ r, mask: m, at: set[0], steps: [{ r, cells: set.slice(), at: set[0] }] }); }
+  } else {   // two inputs, at least one a dish
+    const side = x => R[x] ? trees(board, x, memo, okRec) : board.map((y, i) => y === x ? { r: x, mask: 1 << i, at: i, steps: [], raw: 1 } : null).filter(Boolean);
+    const A = side(ins[0]), B = side(ins[1]);
+    for (const a of A) { const na = nbOf(a.mask); for (const b of B) {
+      if ((a.mask & b.mask) || !(na & b.mask)) continue;
+      const at = a.raw ? b.at : a.at;
+      add({ r, mask: a.mask | b.mask, at, steps: a.steps.concat(b.steps, [{ r, cells: [a.at, b.at], at }]) });
+      if (out.length > 600) return out;
+    } }
+  }
+  out.sort((x, y) => pop(x.mask) - pop(y.mask));
+  return out;
+}
+// what each waiting customer is worth to serve now: ♥ (doubled by 센 불), +1 if they would leave after this cook
+function custValues(seats, fire, leaveH) {
+  return seats.map((c, s) => c && R[c.order] ? { s, r: c.order, v: R[c.order].h * (fire && fire[c.order] ? 2 : 1) + (c.pat <= 1 ? leaveH : 0) } : null).filter(Boolean);
+}
+function plan(board, unlocked, want, opt) {
+  opt = opt || {}; planStat.calls++;
+  board = board.slice(); const okRec = {}; for (const r of unlocked) okRec[r] = 1;
+  const cust = opt.cust || [];
+  // 1-2) the customers' dishes: exact search, most ♥
+  const memo = {}, slots = cust.filter(c => okRec[c.r] || board.includes(c.r)).sort((a, b) => R[b.r].h - R[a.r].h || (a.r < b.r ? -1 : a.r > b.r ? 1 : 0) || b.v - a.v);
+  const T = slots.map(c => trees(board, c.r, memo, okRec));
+  const rem = new Array(slots.length + 1).fill(0); for (let k = slots.length - 1; k >= 0; k--) rem[k] = rem[k + 1] + (T[k].length ? slots[k].v : 0);
+  let best = { v: 0, cells: 0, pick: [] }, nodes = 0; const pick = [];
+  const dfs = (k, used, v, cells, prevIdx) => {
+    if (++nodes > 6000) return;
+    if (v > best.v || (v === best.v && cells < best.cells)) best = { v, cells, pick: pick.slice() };
+    if (k >= slots.length || v + rem[k] <= best.v) return;   // cannot beat the best found (trees are tried smallest first, so ties keep fewer cells)
+    const same = k > 0 && slots[k - 1].r === slots[k].r;
+    const from = same ? prevIdx + 1 : 0;
+    if (same && prevIdx < 0) { dfs(k + 1, used, v, cells, -1); return; }   // a customer of the same dish with more ♥ got none: so does this one
+    for (let i = from; i < T[k].length; i++) { const t = T[k][i]; if (t.mask & used) continue;
+      pick.push(t); dfs(k + 1, used | t.mask, v + slots[k].v, cells + pop(t.mask), i); pick.pop(); if (nodes > 6000) break; }
+    dfs(k + 1, used, v, cells, -1);
+  };
+  if (slots.length) dfs(0, 0, 0, 0, -1);
+  if (nodes > 6000) planStat.capped++;
+  const steps = [], groups = []; let lock = 0;
+  for (const t of best.pick) { for (const st of t.steps) steps.push(st); lock |= t.mask; for (const i of cellsOf(t.mask)) board[i] = null; board[t.at] = t.r; groups.push({ r: t.r, mask: t.mask, at: t.at, served: true }); }
+  // 3) everything else: touching groups cook greedily, the highest tier first (dishes nobody waits for; they may stay warm)
+  const reg = []; for (let i = 0; i < N; i++) if (!(lock & (1 << i)) && board[i]) reg.push({ sym: board[i], mask: 1 << i, at: i });
   for (let guard = 0; guard < 20; guard++) {
-    let best = null, bs = -1;
+    let bestOp = null, bs = -1;
     for (const r of unlocked) {
-      const rec = R[r], n = rec.in.length;
-      for (const set of SETS[n]) {
-        const syms = set.map(i => board[i]); if (syms.some(s => !s)) continue;
-        if (!sameMulti(syms, rec.in)) continue;
-        let sc = (want && want[r] ? (want[r] === 2 ? 1000 : 600) : 0) + rec.tier * 100 + rec.p;
-        // never cook away a dish a waiting customer ordered, unless there are more of it than orders
-        if (want && want[r] !== 2) for (const x of rec.in) if (R[x] && want['#' + x] && board.filter(b => b === x).length <= want['#' + x]) sc -= 2000;
-        if (sc < 0) continue;
-        if (sc > bs) { bs = sc; best = { r, cells: set }; }
+      const rec = R[r], ins = rec.in, sc = rec.tier * 100 + rec.p;
+      if (sc <= bs) continue;
+      if (!ins.some(x => R[x])) {
+        const single = {}; for (const g of reg) if (pop(g.mask) === 1 && !R[g.sym]) single[g.at] = g;
+        for (const set of SETS[ins.length]) { if (!set.every(i => single[i])) continue; if (!sameMulti(set.map(i => single[i].sym), ins)) continue; bestOp = { r, gs: set.map(i => single[i]) }; bs = sc; break; }
+      } else {
+        for (const a of reg) { if (a.sym !== ins[0]) continue; const na = nbOf(a.mask); for (const b of reg) { if (b === a || b.sym !== ins[1] || !(na & b.mask)) continue; bestOp = { r, gs: [a, b] }; bs = sc; break; } if (bestOp && bestOp.r === r) break; }
       }
     }
-    if (!best) break;
-    // the dish lands on the cell of the group that touches most cells it could cook with next
-    const partners = {}; for (const r of unlocked) if (R[r].in.includes(best.r)) for (const x of R[r].in) if (x !== best.r) partners[x] = 1;
-    let at = best.cells[0], as = -1;
-    for (const i of best.cells) { let s = 0; for (const j of NB[i]) if (!best.cells.includes(j) && partners[board[j]]) s += 10; for (const j of NB[i]) if (best.cells.includes(j)) s += 1; if (s > as) { as = s; at = i; } }
-    for (const i of best.cells) board[i] = null;
-    board[at] = best.r;
-    steps.push({ r: best.r, cells: best.cells.slice(), at });
+    if (!bestOp) break;
+    const gs = bestOp.gs, dishIn = gs.find(g => R[g.sym]), at = dishIn ? dishIn.at : gs[0].at, mask = gs.reduce((m, g) => m | g.mask, 0);
+    steps.push({ r: bestOp.r, cells: gs.map(g => g.at), at });
+    for (const g of gs) { reg.splice(reg.indexOf(g), 1); for (const i of cellsOf(g.mask)) board[i] = null; }
+    board[at] = bestOp.r; reg.push({ sym: bestOp.r, mask, at, made: 1 });
   }
-  return { steps, board };
+  for (const g of reg) if (g.made) groups.push({ r: g.sym, mask: g.mask, at: g.at, served: false });
+  return { steps, board, groups, value: best.v };
 }
 // what can cook tonight: the dishes on tonight's menu and the dishes they are made from (the recipe strip on screen shows exactly these)
 function chainOf(menu) { const out = []; const add = r => { if (out.includes(r)) return; out.push(r); for (const x of R[r].in) if (R[x]) add(x); }; for (const r of Object.keys(menu)) add(r); return out; }
 function cookable(st) { return chainOf(CFG.eve[st.eve].menu); }
-function preview(st) { return plan(st.board, cookable(st), wanted(st)); }
+function planOf(st, board) { return plan(board || st.board, cookable(st), null, { cust: custValues(st.seats, st.fire, CFG.leaveH) }); }
+function preview(st) { return planOf(st); }
 function cook(st) {
   if (st.phase !== 'tool') return false;
-  const P = plan(st.board, cookable(st), wanted(st)), e0 = st.events.length, slow = tutorial(st);
+  const P = planOf(st), e0 = st.events.length, slow = tutorial(st);
   for (const s of P.steps) {
     const first = !st.made[s.r]; st.made[s.r] = (st.made[s.r] || 0) + 1;
     ev(st, { type: 'cook', r: s.r, cells: s.cells, at: s.at, first, tier: R[s.r].tier, in: R[s.r].in.slice() });
@@ -661,7 +752,7 @@ function serve(st) {
   const left = []; for (let i = 0; i < N; i++) if (st.board[i] && R[st.board[i]]) left.push(i);
   left.sort((a, b) => R[st.board[b]].tier - R[st.board[a]].tier || R[st.board[b]].p - R[st.board[a]].p || a - b);
   let kept = 0;
-  for (const i of left) {
+  for (const i of left) {   // (before coins exist a dish that cannot stay is only cleared: "2개까지만 남아요")
     const r = st.board[i];
     if (kept < keepCap(st) && menuUses(st, r)) { kept++; ev(st, { type: 'keep', at: i, r, novel: !st.seen.keep }); st.seen.keep = 1; continue; }
     const c = coinsOn(st) ? Math.ceil(R[r].p / 2) : 0, why = menuUses(st, r) ? 'cap' : 'menu'; st.coins += c; st.board[i] = null; ev(st, { type: 'sell', from: i, r, coins: c, why, novel: !st.seen['sell_' + why] }); st.seen['sell_' + why] = 1;
@@ -680,6 +771,7 @@ function serve(st) {
   }
   st.spinsLeft--;
   if (st.spinsLeft <= 0) { endEvening(st); return; }
+  if (st.passed && st.eve === CFG.eve.length - 1) { const left = st.spinsLeft; st.spinsLeft = 0; endEvening(st); st.result.closed = left; st.result.auto = true; return; }
   arrive(st);
   if (st.eve === 0 && eveSpin(st) < CFG.pickFrom) { st.offers = []; st.phase = 'ready'; return; }   // the pick opens after the third spin
   makeOffers(st);
@@ -702,12 +794,12 @@ function close(st) {
 }
 function utilPool(st) { const u = []; for (let e = 0; e <= st.eve; e++) for (const k of CFG.eve[e].util) if (!u.includes(k)) u.push(k); return u; }
 function makeOffers(st) {   // three cards: an ingredient, a dish set (or a second ingredient on the first night), a tool from the second night
-  const ings = st.ings.filter(k => st.pool[k] != null), out = [];
+  const use = usesOn(st.eve), ings = st.ings.filter(k => use[k]), out = [];   // ingredient cards only for what tonight's menu uses
   const util = utilPool(st).filter(k => k === 'tongs' || k === 'respin' || k === 'fire');   // the rest are shop goods
   const nIng = util.length ? 1 : 2;
   for (let k = 0; k < nIng && ings.length; k++) { const id = ings[ri(st, ings.length)]; out.push({ k: 'ing', id, n: CFG.pickAdd }); ings.splice(ings.indexOf(id), 1); }
   const sets = cookable(st).filter(r => R[r].tier <= 3);   // a set of the ingredients of a dish that cooks tonight
-  if (sets.length) { const r = sets[ri(st, sets.length)]; const L = leaves(r), n = Object.keys(L).length <= 2 ? CFG.setN[2] : CFG.setN[3]; const add = {}; for (const k in L) add[k] = n; out.push({ k: 'set', r, add }); }
+  if (sets.length) { const r = sets[ri(st, sets.length)]; const L = leaves(r), add = {}; for (const k in L) add[k] = L[k] * CFG.setMul; out.push({ k: 'set', r, add }); }
   if (util.length) {
     const u = util[ri(st, util.length)];
     const o = { k: 'util', id: u };
@@ -745,11 +837,20 @@ function next(st) {   // result card closed
   if (r.out) { st.phase = 'over'; ev(st, { type: 'over' }); return true; }
   if (r.last) { st.phase = 'won'; ev(st, { type: 'won' }); return true; }
   st.phase = 'shop';
-  // the night used up the stock: every ingredient is halved (rounded up) before the market
-  const used = {}; for (const k of st.ings) { const n = Math.ceil(st.pool[k] * CFG.keep); used[k] = st.pool[k] - n; st.pool[k] = n; }
-  ev(st, { type: 'usedUp', used });
+  // tomorrow's basket: ingredients no dish on tomorrow's menu uses leave it; the rest stay as they are (they come back with a later delivery)
+  // a night uses up half of each ingredient (the rounded-up half stays). CFG.dropUnused (tested, not shipped): ingredients tomorrow's
+  // menu does not use would leave the basket; a player who never picks then holds a perfect basket on evenings 2 and 6
+  const use = usesOn(st.eve + 1), dropped = {}, halved = {};
+  for (const k of st.ings) {
+    if (CFG.dropUnused && !use[k]) { if (st.pool[k] > 0) dropped[k] = st.pool[k]; st.pool[k] = 0; continue; }
+    const n = Math.ceil(st.pool[k] * CFG.keep); if (n < st.pool[k]) halved[k] = st.pool[k] - n; st.pool[k] = n;
+  }
+  if (CFG.dropUnused) st.ings = st.ings.filter(k => use[k]);
+  st.fire = {};   // 센 불 lasts the night
+  ev(st, { type: 'usedUp', used: halved, dropped });
   stock(st, st.eve + 1); makeShop(st); return true;
 }
+function usesOn(e) { const u = {}; for (const r of chainOf(CFG.eve[e].menu)) for (const x of R[r].in) if (!R[x]) u[x] = 1; return u; }
 function shopOpen(st, e) { return (e == null ? st.eve + (st.phase === 'shop' ? 1 : 0) : e) >= CFG.shopFrom; }
 function makeShop(st) {
   if (!shopOpen(st, st.eve + 1)) { st.shopOffers = []; st.bought = {}; return; }   // before the shop opens the market only shows tomorrow
@@ -769,7 +870,7 @@ function buy(st, i, arg) {
 function leaveShop(st) { if (st.phase !== 'shop') return false; startEvening(st, st.eve + 1); begin(st); return true; }   // the shop shows tomorrow's menu, so it is the intro too
 function poolTotal(st) { return st.ings.reduce((s, k) => s + st.pool[k], 0); }
 function toSave(st) { const o = JSON.parse(JSON.stringify(st)); o.events = []; return o; }
-function fromSave(o) { if (!o || o.v !== 3 || !o.board || o.board.length !== N) return null; const st = JSON.parse(JSON.stringify(o)); st.events = []; return st; }
+function fromSave(o) { if (!o || o.v !== 4 || !o.board || o.board.length !== N) return null; const st = JSON.parse(JSON.stringify(o)); st.events = []; return st; }
 
 // ---------- bots ----------
 // demand: how much each ingredient is wanted tonight (popular dishes count more, current orders most)
@@ -807,7 +908,7 @@ function animTime(evs) {
   return t + s.slow + s.fast * s.f;
 }
 function boardValue(st, board) {   // value of cooking this board now (for tool use)
-  const P = plan(board, cookable(st), wanted(st)); const want = {}; for (const c of st.seats) if (c) want[c.order] = (want[c.order] || 0) + 1;
+  const P = planOf(st, board); const want = {}; for (const c of st.seats) if (c) want[c.order] = (want[c.order] || 0) + 1;
   let v = 0; const left = P.board.slice();
   for (const c of st.seats) if (c && R[c.order]) { const i = left.indexOf(c.order); if (i >= 0) { left[i] = null; v += 10 * R[c.order].h * (st.fire[c.order] ? 2 : 1) + (c.pat <= 1 ? 6 : 0); } }
   for (const x of left) if (x && R[x]) v += R[x].p / 4 * (menuUses(st, x) ? 1.6 : 1);
@@ -877,7 +978,7 @@ function runBot(kind, seed, opt) {
   return st;
 }
 
-root.NMSim = { CFG, animSplit, chainOf, cookable, canClose, close, animTime, eveSpin, swapOpen, tutorial, shopOpen, orderPick, keepCap, swapsLeft, leaves, parts, makeable, menuUses, NB, SETS, create, coinsOn, menuOf, begin, spin, swap, respin, cook, preview, plan, wanted, pick, skip, next, buy, leaveShop, hasTools, seatsN, poolTotal, toSave, fromSave, rng, demand, smartTarget, poolFit, boardValue, bestSwap, makeBot, runBot, utilPool };
+root.NMSim = { CFG, planOf, planStat, alive, anyCook, usesOn, canUndo, custValues, animSplit, chainOf, cookable, canClose, close, animTime, eveSpin, swapOpen, tutorial, shopOpen, orderPick, keepCap, swapsLeft, leaves, parts, makeable, menuUses, NB, SETS, create, coinsOn, menuOf, begin, spin, swap, respin, cook, preview, plan, wanted, pick, skip, next, buy, leaveShop, hasTools, seatsN, poolTotal, toSave, fromSave, rng, demand, smartTarget, poolFit, boardValue, bestSwap, makeBot, runBot, utilPool };
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script id="nm-game">
