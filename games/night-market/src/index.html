@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>야시장 포차</title>
-<meta name="claude:search" content="야시장 포차는 밤 시장 포장마차 계산대 위의 슬롯 릴을 돌려 떡·어묵·반죽·팥·계란·파·고추장·꼬치·꿀 같은 재료를 받고, 붙어 있는 재료가 떡볶이·붕어빵·어묵탕·파전·호떡 같은 요리로 합쳐지면 줄 선 손님에게 내주는 로그라이크 슬롯 게임입니다. 판마다 재료 하나를 골라 바구니를 꾸리고, 집게·다시 담기·센 불 같은 도구를 쓰며 여섯 밤 동안 평판 목표를 채웁니다. 현금이나 내기는 없습니다. 한 손가락으로 약 10분 동안 플레이합니다.">
+<meta name="claude:search" content="야시장 포차는 밤 시장 포장마차 계산대 위의 슬롯 릴을 돌려 떡·어묵·반죽·팥·계란·파·고추장·꼬치·꿀 같은 재료를 받고, 붙어 있는 재료가 떡볶이·붕어빵·어묵탕·계란 떡볶이·호떡 같은 요리로 합쳐지면 줄 선 손님에게 내주는 로그라이크 슬롯 게임입니다. 판마다 재료 하나를 골라 바구니를 꾸리고, 집게·다시 담기·센 불 같은 도구를 쓰며 여섯 밤 동안 밤마다 ♥ 목표를 채웁니다. 현금이나 내기는 없습니다. 한 손가락으로 약 10분 동안 플레이합니다.">
 <meta name="theme-color" content="#1B1530">
 <style>
 :root{--ink:#3B2417;--paper:#FFF5E2;--paper2:#F7E6C6;--gold:#F6B73C;--tarp:#E8642C;--red:#D9342B;--heart:#FF5A6E;--ok:#3FA55B;--navy:#1B1530;
@@ -70,6 +70,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .tool b{font-size:12px;background:var(--ink);color:#fff;border-radius:9px;padding:1px 6px}
 .tool.on{background:linear-gradient(180deg,#FFE08A,#F6B73C);border-color:#B5741E;transform:translateY(2px);box-shadow:0 1px 0 #8A6236,0 0 0 3px rgba(255,220,120,.6)}
 .tool.dim{opacity:.4}
+.card .tmr{position:absolute;left:4px;top:4px;font-size:11px;font-weight:800;color:#fff;background:#3FA55B;border-radius:8px;padding:1px 5px}
+#addRow{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 4px}#addRow .ad{display:inline-flex;align-items:center;gap:2px;font-weight:800;font-size:14px;background:#FFF3DA;border-radius:10px;padding:2px 7px 2px 3px}#addRow .ad .ic{width:24px;height:24px}#addRow .ad small{color:#2F8A49;font-size:12px;margin-left:2px}#addRow .ad.new{background:#E3F6E7}
 @media (max-width:380px){.tool .tl{display:none}.tool{min-width:0}}
 #warmLbl{position:absolute;font-size:13px;line-height:1.2;color:#FFD9A8;pointer-events:none;text-shadow:0 1px 2px #000;overflow:hidden;max-height:34px}
 /* coach + tooltip */
@@ -993,7 +995,8 @@ const FONT = '-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Got
 // Korean particle by the last syllable: josa('의자', '을', '를') → '의자를'
 // what a tool card or shop good does, in one line
 // 센 불 lasts to the end of the run: the card names the last evening, and every ♥ shown for the dish is the doubled one (hOf)
-function utilText(o) { return o.id === 'fire' ? `${R[o.r].n} ♥${R[o.r].h} → ♥${R[o.r].h * 2} · 여섯째 밤까지` : C.util[o.id].d; }
+const EVE_NM = ['첫째', '둘째', '셋째', '넷째', '다섯째', '마지막'];
+function utilText(o, shop) { return o.id === 'fire' ? `${shop ? EVE_NM[st.eve + 1] : '오늘'} 밤 · ${R[o.r].n} ♥${R[o.r].h} → ♥${R[o.r].h * 2}` : C.util[o.id].d; }
 function hOf(r) { return R[r].h * (st && st.fire[r] ? 2 : 1); }
 function hHTML(r) { return `<span class="h ${st && st.fire[r] ? 'fire' : ''}">♥${hOf(r)}</span>`; }
 function josa(w, a, b) { const c = w.charCodeAt(w.length - 1); return w + (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? a : b); }
@@ -1462,18 +1465,14 @@ const HINT_IDLE = 6;
 let hint = null, hintSpin = -1, hintSt = null, toolT0 = 0;
 const hintDone = () => hintSt === st && hintSpin === st.spinNo;
 const tips = () => save.data.tips;
-function ordersMet(B) {
-  const left = S.plan(B, S.cookable(st), S.wanted(st)).board.slice(); let n = 0;
-  for (const c of st.seats) if (c && R[c.order]) { const k = left.indexOf(c.order); if (k >= 0) { left[k] = null; n++; } }
-  return n;
-}
+function ordersMet(B) { return S.planOf(st, B).value; }   // ♥ the waiting customers would give for this board
 function findHint() {   // the best swap that serves one more waiting customer (never a dish nobody ordered)
   if (!st || st.phase !== 'tool' || S.swapsLeft(st) <= 0) return null;
-  const W = S.wanted(st), base = ordersMet(st.board), CK = S.cookable(st); let best = null;
+  const base = ordersMet(st.board); let best = null;
   for (const [a, b] of S.SETS[2]) {
     if (st.board[a] === st.board[b]) continue;
     const B = st.board.slice(); const t = B[a]; B[a] = B[b]; B[b] = t;
-    const P = S.plan(B, CK, W), order = ordersMet(B) > base;
+    const P = S.planOf(st, B), order = P.value > base;
     if (!order) continue;
     const v = S.boardValue(st, B) + (order ? 1000 : 0); if (!best || v > best.v) best = { a, b, v, order, steps: P.steps };
   }
@@ -1523,8 +1522,8 @@ function particle(x, y, kind, n, o) { for (let i = 0; i < n; i++) { const a = Ma
 function pop(x, y, text, cls, dur) { pops.push({ x, y, text, cls: cls || '', t: 0, d: dur || 1.1 }); }
 function heartFly(x, y) { const b = $('hNum').getBoundingClientRect(), f = frame.getBoundingClientRect(); flyers.push({ r: 'heart', x0: x, y0: y, x1: b.left - f.left + 10, y1: b.top - f.top + b.height / 2, t: 0, d: 0.45, small: true }); const fl = $('hFill'); fl.classList.remove('pulse'); void fl.offsetWidth; fl.classList.add('pulse'); }
 // the evening banner sits over the middle of the board, still empty before the first spin (never over the orders or the tip slot under
-// the board); the new-dish banner sits over the customers
-function banner(html, ms, onBoard) { const b = $('banner'); b.querySelector('span').innerHTML = html; b.style.top = (onBoard ? L.by + L.bh / 2 - 22 : L.custTop + 8) + 'px'; b.classList.add('on'); clearTimeout(banner.t); banner.t = setTimeout(() => b.classList.remove('on'), ms || 1600); }
+// the board); the new-dish banner sits just under the board (never over the orders)
+function banner(html, ms, onBoard) { const b = $('banner'); b.querySelector('span').innerHTML = html; b.style.top = (onBoard === 'slot' ? L.by + L.bh + 2 : onBoard ? L.by + L.bh / 2 - 22 : L.custTop + 8) + 'px'; b.classList.add('on'); clearTimeout(banner.t); banner.t = setTimeout(() => b.classList.remove('on'), ms || 1600); }
 
 function playEvents(evs) {
   // only what is new plays slowly, with a caption (e.slow: a dish made for the first time, the first time something happens, the
@@ -1536,7 +1535,7 @@ function playEvents(evs) {
   // has played, so the closing step must not read st.board when it runs
   const endBoard = st.board.slice();
   let firstNames = [];
-  const firstBanner = () => { if (!firstNames.length) return; const names = firstNames.slice(); firstNames = []; step(C.slow.first, () => { snd('first'); banner(`${icHTML(names[0])}<b>새 요리! ${names.map(n => R[n].n).join(', ')}</b>`, 1500); }, null, null); };
+  const firstBanner = () => { if (!firstNames.length) return; const names = firstNames.slice(); firstNames = []; step(C.slow.first, () => { snd('first'); banner(`${icHTML(names[0])}<b>새 요리! ${names.map(n => R[n].n).join(', ')}</b>`, 1500, 'slot'); }, null, null); };
   for (const e of evs) {
     if (e.type === 'spin') {
       const board = e.board.slice(), keep = e.keep || [], TT = A.spin + A.stopGap * (C.W - 1) + A.settle;
@@ -1584,14 +1583,14 @@ function playEvents(evs) {
     } else if (e.type === 'sell') {   // a leftover dish that cannot stay is sold: every time it visibly leaves the board
       const from = e.from, r = e.r;
       step(dur(e, 'sell'), () => { const q = cellRect(from); VB[from].s = null; coinsV += e.coins; flyers.push({ r, x0: q.cx, y0: q.cy, x1: Wd + 30, y1: q.cy - 60, t: 0, d: Math.max(0.25, dur(e, 'sell')) });
-        pop(q.cx, q.cy - 4, money && e.coins ? `팔았어요 +${e.coins} 엽전` : '팔았어요', 'coin', 0.9); if (money) particle(q.cx, q.cy, 'coin', 2, { sp: 50, up: 50, life: 0.6, r: 4 });
-        if (e.novel) pop(q.cx, q.y - 22, e.why === 'cap' ? `남은 요리는 ${S.keepCap(st)}개까지라 ${josa(R[r].n, '을', '를')} 팔았어요` : `오늘 메뉴에 안 쓰는 ${josa(R[r].n, '은', '는')} 팔아요`, 'msg', 2.4);
+        pop(q.cx, q.cy - 4, money && e.coins ? `팔았어요 +${e.coins} 엽전` : `${S.keepCap(st)}개까지만 남아요`, money && e.coins ? 'coin' : 'msg', money && e.coins ? 0.9 : 1.2); if (money) particle(q.cx, q.cy, 'coin', 2, { sp: 50, up: 50, life: 0.6, r: 4 });
+        if (e.novel) pop(q.cx, q.y - 22, e.why === 'cap' ? (money && e.coins ? `남은 요리는 ${S.keepCap(st)}개까지라 ${josa(R[r].n, '을', '를')} 팔았어요` : `남은 요리는 ${S.keepCap(st)}개까지만 남아서 ${josa(R[r].n, '은', '는')} 치워요`) : `오늘 메뉴에 안 쓰는 ${josa(R[r].n, '은', '는')} 치워요`, 'msg', 2.4);
         snd('sell'); updHud(); }, null, null);
     } else if (e.type === 'wait') {
       const s = e.seat, pat = e.pat; step(0, null, null, () => { const vs = vseats[s]; if (vs) { vs.c.pat = pat; vs.mood = pat <= 1 ? 'worry' : 'idle'; if (e.novel) { const sp = seatPos(s, vseats.length); pop(sp.x, sp.top + BUBH + 22, `이번 판에 못 받으면 떠나요 · ♥-${e.h}`, 'msg', 2.6); } } });
     } else if (e.type === 'leave') {
       const s = e.seat;
-      step(dur(e, 'leave'), () => { const vs = vseats[s]; if (vs) { vs.mood = 'angry'; vs.st = 'angry'; vs.t0 = clock; vs.c.pat = 0; } snd('angry'); vib([30, 40, 30]); hearts -= e.h; const sp = seatPos(s, vseats.length); pop(sp.x, sp.by - 6, `-${e.h}♥`, 'bad'); pop(sp.x, sp.by + 26, e.novel ? `${josa(R[e.r].n, '을', '를')} 기다리다 떠났어요 · ♥-${e.h}` : `${josa(R[e.r].n, '이', '가')} 안 나와서…`, 'msg', e.novel ? 2.4 : 1.6); updHud(); }, null, () => { const vs = vseats[s]; if (vs) { vs.st = 'out'; vs.t0 = clock; } });
+      step(dur(e, 'leave'), () => { const vs = vseats[s]; if (vs) { vs.mood = 'angry'; vs.st = 'angry'; vs.t0 = clock; vs.c.pat = 0; } snd('angry'); vib([30, 40, 30]); hearts -= e.h; const sp = seatPos(s, vseats.length); pop(sp.x, sp.by + 44, `-${e.h}♥`, 'bad'); pop(sp.x, sp.by + 26, e.novel ? `${josa(R[e.r].n, '을', '를')} 기다리다 떠났어요 · ♥-${e.h}` : `${josa(R[e.r].n, '이', '가')} 안 나와서…`, 'msg', e.novel ? 2.4 : 1.6); updHud(); }, null, () => { const vs = vseats[s]; if (vs) { vs.st = 'out'; vs.t0 = clock; } });
     } else if (e.type === 'arrive') {
       const s = e.seat, c = e.c;
       step(dur(e, 'arrive'), () => { while (vseats.length < st.seats.length) vseats.push(null); vseats[s] = { c: Object.assign({}, c), st: 'in', t0: clock, mood: 'idle' }; snd('arrive'); }, null, null);
@@ -1695,6 +1694,7 @@ function render(now) {
     ctx.globalAlpha = 1;
   }
 }
+const LASTTXT = `마지막 ♥-${C.leaveH}`;   // the customer's last spin: the bubble says what leaving costs
 function drawBubble(c, vs, x, top) {
   const o = vs.c.order, B = bubbleOf(o, vseats.length || 1), w = B.w, h = B.h, bx = Math.max(4, Math.min(Wd - w - 4, x - w / 2));
   const k = Math.max(0, vs.c.pat / vs.c.max), colr = k > 0.5 ? '#3FA55B' : k > 0.26 ? '#F2A51E' : '#E2382A', last = vs.c.pat <= 1;
@@ -1710,7 +1710,7 @@ function drawBubble(c, vs, x, top) {
   // patience: how many more spins this customer waits
   const py = top + h - 7; rr(c, bx + 6, py, w - 12, 4, 2); c.fillStyle = 'rgba(60,40,30,.18)'; c.fill();
   if (k > 0) { rr(c, bx + 6, py, Math.max(4, (w - 12) * k), 4, 2); c.fillStyle = colr; c.fill(); }
-  if (last) { c.font = `900 13px ${FONT}`; const lw = c.measureText('마지막!').width + 10, lx = Math.max(2, Math.min(Wd - lw - 2, cx - lw / 2)); rr(c, lx, top - 9, lw, 18, 9); c.fillStyle = '#E2382A'; c.fill(); c.fillStyle = '#fff'; c.fillText('마지막!', lx + lw / 2, top + 0.5); }
+  if (last) { c.font = `900 12px ${FONT}`; const lw = c.measureText(LASTTXT).width + 10, lx = Math.max(2, Math.min(Wd - lw - 2, cx - lw / 2)); rr(c, lx, top - 9, lw, 18, 9); c.fillStyle = '#E2382A'; c.fill(); c.fillStyle = '#fff'; c.fillText(LASTTXT, lx + lw / 2, top + 0.5); }
   c.restore();
 }
 // tonight's recipes: the dishes that cook tonight and the dishes they are made from, simplest first, at a readable size.
@@ -1736,19 +1736,43 @@ function drawStrip(c) {
   }
   c.restore();
 }
-function drawPreview(c) {   // the one mark on the board: groups that cook now, with the dish they become
+const gCv = document.createElement('canvas'), gc = gCv.getContext('2d');
+function groupShape(c, mask, d) {   // the cells of one group as one shape, inset by d from its outer edges (not between its own cells)
+  for (let i = 0; i < C.N; i++) { if (!(mask & (1 << i))) continue; const q = cellRect(i), col = i % C.W, row = (i / C.W) | 0, has = j => j >= 0 && j < C.N && (mask & (1 << j));
+    const l = col > 0 && has(i - 1) ? 0 : d, r = col < C.W - 1 && has(i + 1) ? 0 : d, t = row > 0 && has(i - C.W) ? 0 : d, b = row < C.H - 1 && has(i + C.W) ? 0 : d;
+    c.rect(q.x + l, q.y + t, q.w - l - r, q.h - t - b); }
+}
+function undoChip() {   // where the 되돌리기 button sits (the middle of the shared edge of the last swap), or null
+  const u = st && st.phase === 'tool' && mode !== 'respin' && st.undo && st.undo[st.undo.length - 1]; if (!u) return null;
+  const A = cellRect(u.a), B = cellRect(u.b); return { x: (A.cx + B.cx) / 2, y: (A.cy + B.cy) / 2, r: 22, a: u.a, b: u.b };
+}
+function drawPreview(c) {   // the one mark on the board: groups that cook now, each outlined as one shape, with the dish it becomes
   // never a cached plan from another board: the key is everything the plan reads
-  const key = st.board.join() + '|' + st.seats.map(x => x ? x.order : '').join() + '|' + st.eve;
-  if (!pv || pv.key !== key) { pv = S.preview(st); pv.key = key; }
+  const key = st.board.join() + '|' + st.seats.map(x => x ? x.order + x.pat : '').join() + '|' + st.eve + '|' + Object.keys(st.fire).join() + '|' + L.cs + '|' + cv.width;
+  if (!pv || pv.key !== key) {
+    pv = S.preview(st); pv.key = key;
+    // the outlines are drawn once per plan on a layer: fill each group's shape, then cut out its inside → a ring that follows the
+    // group; two touching groups keep a gap between their rings, and neighbouring groups alternate yellow and orange
+    gCv.width = cv.width; gCv.height = cv.height; gc.setTransform(dpr, 0, 0, dpr, 0, 0); gc.clearRect(0, 0, Wd, Ht);
+    pv.groups.forEach((g, k) => {
+      gc.globalCompositeOperation = 'source-over'; gc.beginPath(); groupShape(gc, g.mask, 3); gc.fillStyle = k % 2 ? '#FF9F2E' : '#FFD23A'; gc.fill();
+      gc.globalCompositeOperation = 'destination-out'; gc.beginPath(); groupShape(gc, g.mask, 7); gc.fill();
+    });
+    gc.globalCompositeOperation = 'source-over';
+  }
   c.save();
   // while the swap hint pulses, the hint is the only mark (the yellow marks come back with the next touch)
-  for (const s of hint ? [] : pv.steps) {
-    c.lineWidth = 3; c.strokeStyle = '#FFD23A'; c.globalAlpha = 0.75 + 0.25 * Math.sin(clock * 6); c.setLineDash([6, 4]); c.lineDashOffset = -clock * 20;
-    for (const i of s.cells) { const q = cellRect(i); rr(c, q.x + 4, q.y + 4, q.w - 8, q.h - 8, 9); c.stroke(); }
-    c.setLineDash([]); c.globalAlpha = 1;
-    if (pv.steps.slice(pv.steps.indexOf(s) + 1).some(t => t.cells.includes(s.at))) continue;   // cooked on into a bigger dish: only the final dish gets a badge
-    const q = cellRect(s.at); rr(c, q.x + q.w - 30, q.y + 2, 28, 28, 8); c.fillStyle = '#FFF2B0'; c.fill(); c.strokeStyle = '#D89A1A'; c.lineWidth = 1.5; c.stroke(); drawSym(c, s.r, q.x + q.w - 16, q.y + 16, 26);
+  if (!hint) {
+    c.globalAlpha = 0.8 + 0.2 * Math.sin(clock * 6); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(gCv, 0, 0); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.globalAlpha = 1;
+    for (const g of pv.groups) { const q = cellRect(g.at); rr(c, q.x + q.w - 30, q.y + 2, 28, 28, 8); c.fillStyle = '#FFF2B0'; c.fill(); c.strokeStyle = '#D89A1A'; c.lineWidth = 1.5; c.stroke(); drawSym(c, g.r, q.x + q.w - 16, q.y + 16, 26); }
   }
+  // the last swap: a round 되돌리기 button sits on the edge between its two tiles until 요리! (tapping it, or the same two tiles,
+  // swaps them back for free)
+  const u = undoChip();
+  if (u) { c.save(); c.translate(u.x, u.y); c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.arc(0, 2, 17, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#EAF8FF'; c.strokeStyle = '#1F7FA8'; c.lineWidth = 2.5; c.beginPath(); c.arc(0, 0, 17, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.strokeStyle = '#1F7FA8'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.arc(1, 2, 7, Math.PI * 1.05, Math.PI * 2.45); c.stroke();
+    c.fillStyle = '#1F7FA8'; c.beginPath(); c.moveTo(-10.5, -2); c.lineTo(-1.5, -1); c.lineTo(-6.5, 6); c.closePath(); c.fill(); c.restore(); }
   if (mode !== 'respin' && sel >= 0) { const q = cellRect(sel); c.strokeStyle = '#3FD0FF'; c.lineWidth = 4; rr(c, q.x + 2, q.y + 2, q.w - 4, q.h - 4, 10); c.stroke(); for (const j of S.NB[sel]) { const p = cellRect(j); c.fillStyle = 'rgba(63,208,255,.3)'; rr(c, p.x + 3, p.y + 3, p.w - 6, p.h - 6, 9); c.fill(); c.setLineDash([5, 4]); c.strokeStyle = '#3FD0FF'; c.lineWidth = 2; c.stroke(); c.setLineDash([]); } }
   if (mode === 'respin') { for (let col = 0; col < C.W; col++) { const q = cellRect(col); c.fillStyle = `rgba(242,154,46,${0.12 + 0.1 * Math.sin(clock * 5 + col)})`; c.fillRect(q.x + 2, L.by + 4, q.w - 4, L.bh - 8); } }
   c.restore();
@@ -1850,13 +1874,14 @@ function coachTool() {
     if (!noTips && !hintDone() && showHint()) coachSlot('swap', '파랗게 빛나는 <b>붙어 있는 두 칸</b>을 차례로 눌러 바꿔요');
     else coachSlot('swap', '<b>붙어 있는 두 칸</b>을 눌러 바꿔요. 바꿀 게 없으면 <b>요리!</b>');
   }
-  else if (st.tools.tongs > 0 && st.swaps === 0) coachSlot('tongs', '집게 덕에 <b>바꾸기</b>가 남았어요. 한 번 더 바꿀 수 있어요', 'tTongs');
+  else if (st.tools.tongs > 0 && st.swaps === 0) coachSlot('tongs', '<b>집게</b>로 한 번 더 바꿀 수 있어요', 'tTongs');
   else if (st.tools.respin > 0) coachSlot('respin', '<b>다시</b>를 누른 뒤 세로줄을 누르면 그 줄만 다시 돌아요', 'tRespin');
 }
 
 // ======================= pick sheet =======================
 let removeMode = null;
 function usesOf(ing) { return S.cookable(st).filter(r => R[r].in.includes(ing)); }   // tonight's dishes that use it
+function tmr(k) { return st.eve < C.eve.length - 1 && !!S.usesOn(st.eve + 1)[k]; }   // tomorrow's menu also uses this ingredient
 function basketHTML(pickable) { return st.ings.map(k => `<div class="bk ${pickable ? 'pickable' : ''} ${st.pool[k] ? '' : 'zero'}" data-ing="${k}">${icHTML(k)}${st.pool[k]}</div>`).join(''); }
 function openPick() {
   coachDone();
@@ -1865,8 +1890,8 @@ function openPick() {
   $('sheetSub').textContent = `바구니 ${S.poolTotal(st)}개 · 많을수록 자주 나와요`;
   $('basket').innerHTML = basketHTML(false);
   $('cards').innerHTML = st.offers.map((o, i) => {
-    if (o.k === 'ing') return `<button class="card ${usesOf(o.id).length ? '' : 'idle'}" data-i="${i}"><span class="add">+${o.n}</span><span class="big" style="background-image:url(${sprURL(o.id)})"></span><span class="nm">${C.ing[o.id].n}</span><span class="uses">${usesOf(o.id).map(r => icHTML(r)).join('') || '<span class="d">오늘은 안 써요</span>'}</span></button>`;
-    if (o.k === 'set') return `<button class="card set" data-i="${i}"><span class="add">세트</span><span class="big" style="background-image:url(${sprURL(o.r)})"></span><span class="nm">${R[o.r].n}</span><span class="uses">${Object.keys(o.add).map(k => `<span class="si">${icHTML(k)}+${o.add[k]}</span>`).join('')}</span></button>`;
+    if (o.k === 'ing') return `<button class="card" data-i="${i}"><span class="add">+${o.n}</span>${tmr(o.id) ? '<span class="tmr">내일도 써요</span>' : ''}<span class="big" style="background-image:url(${sprURL(o.id)})"></span><span class="nm">${C.ing[o.id].n}</span><span class="uses">${usesOf(o.id).map(r => icHTML(r)).join('')}</span></button>`;
+    if (o.k === 'set') return `<button class="card set" data-i="${i}"><span class="add">세트</span>${Object.keys(o.add).every(tmr) ? '<span class="tmr">내일도 써요</span>' : ''}<span class="big" style="background-image:url(${sprURL(o.r)})"></span><span class="nm">${R[o.r].n}</span><span class="uses">${Object.keys(o.add).map(k => `<span class="si">${icHTML(k)}+${o.add[k]}</span>`).join('')}</span></button>`;
     const U = C.util[o.id], d = utilText(o);
     return `<button class="card util" data-i="${i}"><span class="big" style="background-image:url(${sprURL(o.id)})"></span><span class="nm">${U.n}</span>${o.id === 'fire' ? `<span class="uses">${icHTML(o.r)}</span>` : ''}<span class="d">${d}</span></button>`;
   }).join('');
@@ -1900,7 +1925,7 @@ function doPick(i, arg, el) {
   if (o.k === 'ing') { const bb = $('bBasket').getBoundingClientRect(); flyers.push({ r: o.id, x0: r.left - fr.left + r.width / 2, y0: r.top - fr.top + 40, x1: bb.left - fr.left + bb.width / 2, y1: bb.top - fr.top + 20, t: 0, d: 0.45 }); }
   if (evs.some(e => e.type === 'remove')) { const e = evs.find(e => e.type === 'remove'); GM.toast(frame, `${C.ing[e.id].n} ${e.n}개를 뺐어요`, { ms: 1400 }); }
   if (o.k === 'util' && C.util[o.id].charges) GM.toast(frame, `${C.util[o.id].n} ${C.util[o.id].charges}번 생겼어요`, { ms: 1400 });
-  if (o.id === 'fire') GM.toast(frame, `센 불! ${R[o.r].n} ♥${R[o.r].h * 2} · 여섯째 밤까지`, { ms: 1600 });
+  if (o.id === 'fire') GM.toast(frame, `센 불! 오늘 밤 ${R[o.r].n} ♥${R[o.r].h * 2}`, { ms: 1600 });
   closeSheet(); updHud(); updCtrl();
   setTimeout(() => { if (st.phase === 'ready' && !busy && !askClose()) coachReady(); }, 300);
 }
@@ -1927,11 +1952,12 @@ function openResult() {
   const r = st.result, E = C.eve[r.eve];
   const left = Object.entries(r.left).map(([k, v]) => `${R[k] ? R[k].n : '아무거나'} ${v}`).join(', ');
   let why = '';
-  if (r.pass) why = `<div class="reason ok">목표 달성!${r.closed ? ` 판 ${r.closed}개를 남기고 일찍 마쳤어요.` : r.heart < r.target ? ' 목표를 채운 뒤 손님이 떠나도 통과예요.' : ''} 손님 ${r.served}명에게 요리를 냈어요.${r.leftN ? ` 기다리다 떠난 손님 ${r.leftN}명(${left}).` : ''}</div>`;
+  if (r.pass && r.auto) why = `<div class="reason ok"><b>목표 달성! 여섯 밤 장사를 모두 마쳤어요.</b> 손님 ${r.served}명에게 요리를 냈어요.${r.leftN ? ` 기다리다 떠난 손님 ${r.leftN}명(${left}).` : ''}</div>`;
+  else if (r.pass) why = `<div class="reason ok">목표 달성!${r.closed ? ` 판 ${r.closed}개를 남기고 일찍 마쳤어요.` : r.heart < r.target ? ' 목표를 채운 뒤 손님이 떠나도 통과예요.' : ''} 손님 ${r.served}명에게 요리를 냈어요.${r.leftN ? ` 기다리다 떠난 손님 ${r.leftN}명(${left}).` : ''}</div>`;
   else why = `<div class="reason">목표 ♥${r.target}에 ${r.target - r.heart} 모자라서 등불 하나가 꺼졌어요.<br>${r.leftN ? `기다리다 떠난 손님 ${r.leftN}명: ${left} (한 명마다 ♥-${C.leaveH})` : '떠난 손님은 없었지만 낸 요리가 적었어요.'}<br>${r.out ? '<b>등불이 모두 꺼져 가게 문을 닫아요.</b>' : `<b>남은 등불 ${r.lamps}개</b> · 다 꺼지면 장사 끝`}</div>`;
   const lamps = `<div class="big3">${[0, 1, 2].map(i => icHTML('sign', i < r.lamps ? '' : 'off')).join('')}</div>`;
   modal(`${['첫째', '둘째', '셋째', '넷째', '다섯째', '마지막'][r.eve]} 밤 마감<small>${E.n}</small>`,
-    `${lamps}<div class="stat"><span>오늘 평판</span><b>♥ ${r.heart} / ${r.target}</b></div><div class="stat"><span>요리를 낸 손님</span><b>${r.served}명</b></div>${S.coinsOn(st) ? `<div class="stat"><span>엽전</span><b>${st.coins}</b></div>` : ''}${why}`,
+    `${lamps}<div class="stat"><span>오늘 ♥</span><b>♥ ${r.heart} / ${r.target}</b></div><div class="stat"><span>요리를 낸 손님</span><b>${r.served}명</b></div>${S.coinsOn(st) ? `<div class="stat"><span>엽전</span><b>${st.coins}</b></div>` : ''}${why}`,
     `<button class="btn ${r.pass ? 'gold' : ''}" data-act="next">${r.out || r.last ? '결과 보기' : '다음 밤 준비'}</button>`);
   modal.kind = 'result';
   if (r.pass) { snd('clear'); vib([20, 40, 20]); } else { snd('fail'); vib([60, 40, 60]); }
@@ -1945,15 +1971,15 @@ const RULECARD = {   // the market card before an evening names its one new rule
 };
 function openShop() {
   const ne = st.eve + 1, E = C.eve[ne], shop = S.shopOpen(st, ne), rc = RULECARD[E.rule];
-  const add = E.add, addHTML = Object.keys(add).map(k => `<span class="ad">${icHTML(k)}+${add[k]}</span>`).join('');
+  const add = E.add, addHTML = st.ings.filter(k => st.pool[k] > 0).map(k => `<span class="ad ${add[k] ? 'new' : ''}">${icHTML(k)}${st.pool[k]}${add[k] ? `<small>+${add[k]}</small>` : ''}</span>`).join('');
   const tools = E.rule === 'tools' ? `<span class="tools3">${['tongs', 'respin', 'fire'].map(k => `<span>${icHTML(k)}<b>${C.util[k].n}</b><small>${C.util[k].d}</small></span>`).join('')}</span>` : '';
   shopArm = -1;
   modal(`${['첫째', '둘째', '셋째', '넷째', '다섯째', '마지막'][ne]} 밤 · ${E.n}<small>여섯 밤 중 ${['첫째', '둘째', '셋째', '넷째', '다섯째', '여섯째'][ne]} · ${E.guest} · 목표 ♥${E.target}</small>`,
     `${rc ? `<div class="newrule"><small>새로 배울 것</small><b>${rc[0]}</b>${rc[1] ? (R[rc[1]] ? formula(rc[1]) : icHTML(rc[1], '', 'width:34px;height:34px')) : ''}${rc[2] ? `<span class="sub">${rc[2]}</span>` : ''}${tools}</div>` : ''}
-     ${shop ? `<div class="sec">가게 물건 <small id="coinsLine">${icHTML('coin', '', 'width:16px;height:16px')} 엽전 ${st.coins}</small></div><div class="goods">${st.shopOffers.map((o, i) => `<button class="gd" data-buy="${i}">${icHTML(o.id)}<b>${C.util[o.id].n}</b><small>${utilText(o)}</small><span class="pr">${icHTML('coin', '', 'width:16px;height:16px')}${o.cost}</span></button>`).join('')}</div>
+     ${shop ? `<div class="sec">가게 물건 <small id="coinsLine">${icHTML('coin', '', 'width:16px;height:16px')} 엽전 ${st.coins}</small></div><div class="goods">${st.shopOffers.map((o, i) => `<button class="gd" data-buy="${i}">${icHTML(o.id)}<b>${C.util[o.id].n}</b><small>${utilText(o, true)}</small><span class="pr">${icHTML('coin', '', 'width:16px;height:16px')}${o.cost}</span></button>`).join('')}</div>
 ` : ''}
      <div class="sec">내일 메뉴</div>${menuRows(ne, true)}
-     ${addHTML ? `<div class="sec">들여온 재료 <span id="addRow">${addHTML}</span></div><div class="note">바구니 재료는 밤마다 반으로 줄어요</div>` : ''}`,
+     ${addHTML ? `<div class="sec">내일 바구니 ${S.poolTotal(st)}개</div><div id="addRow">${addHTML}</div><div class="note">하룻밤 지나면 재료는 반만 남아요 · <b>+n</b>은 새로 들여온 재료</div>` : ''}`,
     `<button class="btn gold" data-act="start">장사 시작</button>`);
   modal.kind = 'shop'; refreshShop(); updHud();
 }
@@ -2043,14 +2069,16 @@ cv.addEventListener('pointerdown', ev => {
   if (!st) return;
   if (busy) hurryUp();
   const fr = frame.getBoundingClientRect(), x = ev.clientX - fr.left, y = ev.clientY - fr.top;
+  // the 되돌리기 button on the board (the last swap, back for free)
+  { const u = !busy && undoChip(); if (u && Math.hypot(x - u.x, y - u.y) <= u.r) { feelStart('cell', performance.now()); sel = -1; hintOff(); if (S.swap(st, u.a, u.b)) { feelFx('swap'); vib(10); const evs = st.events.splice(0); persist(); pv = null; playEvents(evs); updCtrl(); } return; } }
   // board cell
   if (x >= L.bx + L.bp && x < L.bx + L.bw - L.bp && y >= L.by + L.bp && y < L.by + L.bh - L.bp) {
     const i = Math.floor((y - L.by - L.bp) / L.cs) * C.W + Math.floor((x - L.bx - L.bp) / L.cs);
     feelStart('cell', performance.now()); if (st.phase === 'tool' && !(hint && (i === hint.a || i === hint.b) && mode !== 'respin')) hintOff();
     if (st.phase === 'tool' && !busy && mode === 'respin') { const col = i % C.W; if (S.respin(st, col)) { feelFx('respin'); vib(10); coachDone('respin'); const evs = st.events.splice(0); persist(); pv = null; if (!(st.tools.respin > 0)) mode = null; playEvents(evs); updCtrl(); } return; }
-    if (st.phase === 'tool' && !busy && S.swapsLeft(st) > 0) {   // swap: first cell, then a neighbour
+    if (st.phase === 'tool' && !busy && (S.swapsLeft(st) > 0 || (st.undo && st.undo.length))) {   // swap: first cell, then a neighbour (the last swap's two tiles: undo)
       if (sel < 0 || sel === i) { sel = sel === i ? -1 : i; feelFx('select'); snd('tap'); VB[i].bump = clock; return; }
-      if (S.NB[sel].includes(i)) { const a = sel; sel = -1; if (S.swap(st, a, i)) { hint = null; feelFx('swap'); vib(10); coachDone('swap'); coachDone('tongs'); const evs = st.events.splice(0); persist(); pv = null; playEvents(evs); updCtrl(); } else { feelFx('nope'); snd('bad'); VB[i].nope = clock; const q = cellRect(i); pop(q.cx, q.y - 4, '같은 것끼리는 바꿔도 그대로예요', 'msg', 1.6); } return; }
+      if (S.NB[sel].includes(i)) { const a = sel; sel = -1; if (S.swap(st, a, i)) { hint = null; feelFx('swap'); vib(10); coachDone('swap'); coachDone('tongs'); const evs = st.events.splice(0); persist(); pv = null; playEvents(evs); updCtrl(); } else { feelFx('nope'); snd('bad'); VB[i].nope = clock; const q = cellRect(i); pop(q.cx, q.y - 4, S.swapsLeft(st) > 0 ? '같은 것끼리는 바꿔도 그대로예요' : '바꾸기가 남지 않았어요', 'msg', 1.6); } return; }
       // not next to the selected cell: nothing swaps, and the player is told why, every time; the tapped cell becomes the selection
       // (its own neighbours light up), so the next tap on one of them swaps; a stale selection can never block every later pair
       feelFx('nope'); snd('bad'); vib(20); VB[i].nope = clock; sel = i; { const q = cellRect(i); pop(q.cx, q.y - 4, '붙어 있는 칸만 바꿀 수 있어요', 'msg', 1.6); } return;
@@ -2139,7 +2167,7 @@ window.__qa = {
   hint() { return hint && { a: hint.a, b: hint.b, spin: hint.spin, order: hint.order, cells: hint.steps.map(s => s.r) }; }, hintAt() { return { spin: hintSpin, idle: clock - toolT0, avail: !!findHint(), coach: coach.key, sel, mode, modal: $('modal').classList.contains('on') }; },
   vcells() { return VB.map(v => ({ s: v.s, sc: v.sc, a: v.a, dx: v.dx, dy: v.dy })); }, drawn() { return drawn.map(d => d && Object.assign({}, d)); },
   pops() { return pops.map(p => p.text); }, hurry() { return hurry; }, tips(o) { Object.assign(save.data.tips, o || {}); save.save(); return Object.assign({}, save.data.tips); },
-  chain(e) { return chainItems(e).map(r => R[r].n); }, cues() { return [...document.querySelectorAll('.cue')].map(b => b.id); }, slot() { return slotRect(); }, marks() { return { groups: st && st.phase === 'tool' ? S.preview(st).steps.length : 0, hint: !!hint }; },
+  chain(e) { return chainItems(e).map(r => R[r].n); }, cues() { return [...document.querySelectorAll('.cue')].map(b => b.id); }, slot() { return slotRect(); }, undoChip() { const u = undoChip(); return u && { x: u.x, y: u.y, r: u.r }; }, marks() { const P = st && st.phase === 'tool' ? S.preview(st) : null; return { groups: P ? P.groups.length : 0, list: P ? P.groups.map(g => ({ r: g.r, mask: g.mask, at: g.at })) : [], hint: !!hint, undo: st && st.undo ? st.undo.length : 0 }; },
   speed(k) { TS = k; }, feel() { return feelLog.slice(); }, clearFeel() { feelLog.length = 0; }, save() { return JSON.parse(JSON.stringify(save.data)); }, layout() { layout(); return Object.assign({}, L); }, idle() { return !busy && !Q.length && !qCur; },
 };
 
