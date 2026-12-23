@@ -1522,7 +1522,7 @@ function drawBg() {
 const drawn = new Array(C.N).fill(null);   // what the last frame drew in each cell (QA: every occupied cell at full size and opacity)
 const VB = []; for (let i = 0; i < C.N; i++) VB.push({ s: null, sc: 1, a: 1, dx: 0, dy: 0, glow: 0, dim: 0, bump: -9, nope: -9 });
 let vseats = [], spinV = null, parts = [], pops = [], flyers = [], shake = 0, hearts = 0, clock = 0;
-let mode = null, sel = -1, busy = false, previewOn = false, pv = null;
+let pickWait = false, mode = null, sel = -1, busy = false, previewOn = false, pv = null;
 // swap hint: after HINT_IDLE s in the swap phase without a touch, pulse one swap that makes an ordered dish (once per spin)
 const HINT_IDLE = 6;
 let hint = null, hintSpin = -1, hintSt = null, toolT0 = 0;
@@ -1893,7 +1893,7 @@ function onIdle() {
   if (!st) return;
   hearts = st.heart; updHud();
   if (st.phase === 'pick') { const left = pops.filter(p => p.cls === 'msg').reduce((m, p) => Math.max(m, p.d - p.t), 0);   // a caption still up: the sheet waits for it
-    if (left > 0.05) setTimeout(() => { if (st.phase === 'pick' && !busy && !$('sheet').classList.contains('on')) openPick(); }, left * 1000 / TS); else openPick(); }
+    if (left > 0.05) { pickWait = true; setTimeout(() => { pickWait = false; if (st.phase === 'pick' && !busy && !$('sheet').classList.contains('on')) openPick(); }, left * 1000 / TS); } else openPick(); }
   else if (st.phase === 'result') setTimeout(() => { if (st.phase === 'result' && !busy) openResult(); }, 250);
   else if (st.phase === 'tool') { if (!hintDone()) toolT0 = clock; coachTool(); }
   else if (st.phase === 'ready') coachReady();
@@ -2251,7 +2251,7 @@ window.__qa = {
   vcells() { return VB.map(v => ({ s: v.s, sc: v.sc, a: v.a, dx: v.dx, dy: v.dy })); }, drawn() { return drawn.map(d => d && Object.assign({}, d)); },
   pops() { return pops.map(p => p.text); }, hurry() { return hurry; }, tips(o) { Object.assign(save.data.tips, o || {}); save.save(); return Object.assign({}, save.data.tips); },
   chain(e) { return chainItems(e).map(r => R[r].n); }, cues() { return [...document.querySelectorAll('.cue')].map(b => b.id); }, slot() { return slotRect(); }, undoChip() { const u = undoChip(); return u && { x: u.x, y: u.y, r: u.r }; }, marks() { const P = st && st.phase === 'tool' ? S.preview(st) : null, cl = P ? groupColours(P.groups) : []; return { groups: P ? P.groups.length : 0, list: P ? P.groups.map((g, k) => ({ r: g.r, mask: g.mask, at: g.at, colour: cl[k] })) : [], hint: !!hint, undo: st && st.undo ? st.undo.length : 0 }; },
-  speed(k) { TS = k; }, feel() { return feelLog.slice(); }, clearFeel() { feelLog.length = 0; }, save() { return JSON.parse(JSON.stringify(save.data)); }, layout() { layout(); return Object.assign({}, L); }, idle() { return !busy && !Q.length && !qCur; },
+  speed(k) { TS = k; }, feel() { return feelLog.slice(); }, clearFeel() { feelLog.length = 0; }, save() { return JSON.parse(JSON.stringify(save.data)); }, layout() { layout(); return Object.assign({}, L); }, idle() { return !busy && !pickWait && !Q.length && !qCur; },
 };
 
 // ======================= boot =======================
