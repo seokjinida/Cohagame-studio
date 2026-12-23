@@ -37,7 +37,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #hFill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:7px;background:linear-gradient(90deg,#FF7A8A,#FF4A62);box-shadow:0 0 8px rgba(255,90,110,.6);transition:width .25s}
 @keyframes hp{0%{filter:brightness(1)}40%{filter:brightness(1.8);transform:scaleY(1.5)}100%{filter:brightness(1)}}
 #hFill.pulse{animation:hp .5s}
-#hLbl{font-size:12px;color:#FFD9A8;flex:none}
+#hLbl{font-size:13px;color:#FFD9A8;flex:none}
 #hFill.done{background:linear-gradient(90deg,#FFD36A,#F6A93C);box-shadow:0 0 10px rgba(255,200,90,.8)}
 #hNum{font-size:15px;color:#fff;flex:none;min-width:64px;text-align:right}
 #hNum i{font-style:normal;color:var(--heart)}
@@ -65,7 +65,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #tools{position:absolute;display:flex;gap:6px;pointer-events:none}
 .tool{pointer-events:auto;height:46px;min-width:64px;padding:0 8px 0 4px;border-radius:14px;background:linear-gradient(180deg,#FFF5E2,#F2DDB6);border:2px solid #C89A5A;display:flex;align-items:center;gap:4px;font-size:14px;box-shadow:0 3px 0 #8A6236}
 .tool .ic{width:30px;height:30px}
-.tool b{font-size:12px;background:var(--ink);color:#fff;border-radius:9px;padding:1px 6px}
+.tool b{font-size:13px;background:var(--ink);color:#fff;border-radius:9px;padding:1px 6px}
 .tool.on{background:linear-gradient(180deg,#FFE08A,#F6B73C);border-color:#B5741E;transform:translateY(2px);box-shadow:0 1px 0 #8A6236,0 0 0 3px rgba(255,220,120,.6)}
 .tool.dim{opacity:.4}
 @media (max-width:380px){.tool .tl{display:none}.tool{min-width:0}}
@@ -157,15 +157,16 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .gd .ic{width:36px;height:36px}
 .gd b{font-size:14px}
 .gd small{font-size:13px;color:#8A5A2A;font-weight:700;line-height:1.2;text-align:center;min-height:30px}
-.gd .pr{display:inline-flex;align-items:center;gap:2px;background:var(--gold);color:#5A2A08;border-radius:10px;padding:2px 8px;font-weight:900;font-size:13px}
+.gd .pr{white-space:nowrap;display:inline-flex;align-items:center;gap:2px;background:var(--gold);color:#5A2A08;border-radius:10px;padding:2px 8px;font-weight:900;font-size:13px}
 .gd.done{border-color:#3FA55B;box-shadow:0 0 0 3px rgba(90,200,110,.45),0 3px 0 #C8A06A}.gd.done .pr{background:#3FA55B;color:#fff}.gd.other{opacity:.75}
 .sec .from{font-weight:700;color:#8A5A2A}
 .gd:active{transform:translateY(2px);box-shadow:0 1px 0 #C8A06A}
-#addRow{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 4px}#addRow .ad{position:relative;display:inline-flex;align-items:center;gap:2px;font-size:14px;font-weight:800;color:#5A3418;background:#FFF3DA;border:1.5px solid #E2C48E;border-radius:10px;padding:0 7px 0 2px}#addRow .ic{width:24px;height:24px}#addRow .ad.new{background:#E3F6E7;border-color:#7CC48A}#addRow .ad small,.newdot{font-size:11px;font-weight:800;color:#fff;background:#3FA55B;border-radius:7px;padding:0 4px;margin-left:3px}
+#addRow{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 4px}#addRow .ad{position:relative;display:inline-flex;align-items:center;gap:2px;font-size:14px;font-weight:800;color:#5A3418;background:#FFF3DA;border:1.5px solid #E2C48E;border-radius:10px;padding:0 7px 0 2px}#addRow .ic{width:24px;height:24px}#addRow .ad.new{background:#E3F6E7;border-color:#7CC48A}#addRow .ad small,.newdot{font-size:13px;font-weight:800;color:#fff;background:#3FA55B;border-radius:7px;padding:0 4px;margin-left:3px}
 .goalline{text-align:center;font-size:17px;font-weight:800;color:#7A3A1A;margin:0 0 6px}.goalline b{font-size:26px;color:#E8405A;margin-left:2px}
 .btn.off{filter:grayscale(.85);opacity:.55;box-shadow:none}
 @keyframes nudge{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
 .nudge{animation:nudge .45s ease 2}#pickSec.nudge{color:#D8301C}.goods.nudge .gd{border-color:#D8301C}
+#keptRow{display:flex;align-items:center;gap:3px;font-size:13px;font-weight:800;color:#7A3A1A;background:#FFF2D6;border-radius:10px;padding:2px 8px;margin:0 0 4px}#keptRow .ic{width:26px;height:26px}#keptRow span:first-child{margin-right:4px}#keptRow.hidden{display:none}
 .lastline{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:#7A3A1A;background:#FFF2D6;border-radius:10px;padding:4px 8px;margin:2px 0 4px}
 .good{display:flex;align-items:center;gap:8px;background:#fff;border:2px solid #EBCF9E;border-radius:14px;padding:6px 8px;margin:5px 0;min-height:60px}
 .good .ic{width:42px;height:42px}
@@ -217,7 +218,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .snd.off{opacity:.55}
 .gm-toast{position:absolute;left:50%;top:28%;transform:translateX(-50%);z-index:40;background:rgba(30,20,40,.92);color:#fff;border-radius:14px;padding:8px 14px;font-size:15px;pointer-events:none;animation:tin .25s}
 @keyframes tin{from{opacity:0;transform:translate(-50%,8px)}}
-#sheet.compact{padding-top:8px}#sheet.compact h3{font-size:16px;margin-bottom:4px}#sheet.compact .card{padding:6px 3px;gap:2px}#sheet.compact .card .big{width:50px;height:50px}#sheet.compact .card .uses .ic{width:22px;height:22px}#sheet.compact .card .uses{min-height:22px}#sheet.compact .bk .ic{width:24px;height:24px}#sheet.compact #basket{margin-bottom:6px}#sheet.compact #sheetFoot{margin-top:6px}
+#sheet.compact{padding-top:8px}#sheet.compact h3{font-size:16px;margin-bottom:4px}#sheet.compact .card{padding:6px 3px;gap:2px}#sheet.compact .card .big{width:50px;height:50px}#sheet.compact .card .uses .ic{width:22px;height:22px}#sheet.compact .card .uses{min-height:22px}#sheet.compact .bk .ic{width:24px;height:24px}#sheet.compact #basket{margin-bottom:4px}#sheet.compact #keptRow{margin-bottom:3px;padding:1px 8px}#sheet.compact #keptRow .ic{width:22px;height:22px}#sheet.compact #sheetFoot{margin-top:6px}
 #err{position:absolute;inset:0;z-index:60;background:#1E1830;color:#fff;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;text-align:center;padding:20px;font-size:17px}
 #err small{color:#C9B8A8;font-size:11px;display:block;max-width:300px;word-break:break-all;margin-top:4px}
 #err details{font-size:12px;color:#9A8AA8}
@@ -245,6 +246,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
   <div id="tip" class="hidden"></div>
   <div id="sheet">
     <h3><span id="sheetTitle">재료 하나 고르기</span><small id="sheetSub"></small></h3>
+    <div id="keptRow" class="hidden"></div>
     <div id="basket"></div>
     <div id="cards"></div>
     <div id="sheetFoot"><button class="btn alt" id="bBook3"><span class="ic" data-i="book" style="width:20px;height:20px"></span>레시피</button><span id="sheetHint"></span><button class="btn alt" id="bSkip">넘기기</button></div>
@@ -1890,7 +1892,8 @@ function onIdle() {
   pv = null; updHud(); updCtrl();
   if (!st) return;
   hearts = st.heart; updHud();
-  if (st.phase === 'pick') openPick();
+  if (st.phase === 'pick') { const left = pops.filter(p => p.cls === 'msg').reduce((m, p) => Math.max(m, p.d - p.t), 0);   // a caption still up: the sheet waits for it
+    if (left > 0.05) setTimeout(() => { if (st.phase === 'pick' && !busy && !$('sheet').classList.contains('on')) openPick(); }, left * 1000 / TS); else openPick(); }
   else if (st.phase === 'result') setTimeout(() => { if (st.phase === 'result' && !busy) openResult(); }, 250);
   else if (st.phase === 'tool') { if (!hintDone()) toolT0 = clock; coachTool(); }
   else if (st.phase === 'ready') coachReady();
@@ -1956,6 +1959,7 @@ function openPick() {
   $('sheetTitle').textContent = '하나 고르기';
   $('sheetSub').textContent = `바구니 ${S.poolTotal(st)}개 · 많을수록 자주 나와요`;
   $('basket').innerHTML = basketHTML(false);
+  { const kept = st.board.filter(x => x && R[x]); $('keptRow').innerHTML = kept.length ? `<span>철판에 남은 요리</span>${kept.map(r => icHTML(r, '', '').replace('<span class="ic ', `<span data-r="${r}" class="ic `)).join('')}` : ''; $('keptRow').classList.toggle('hidden', !kept.length); }   // what is warm on the griddle stays in view while picking
   $('cards').innerHTML = st.offers.map((o, i) => {
     if (o.k === 'ing') return `<button class="card" data-i="${i}"><span class="add">+${o.n}</span><span class="big" style="background-image:url(${sprURL(o.id)})"></span><span class="nm">${C.ing[o.id].n}</span><span class="uses">${usesOf(o.id).map(r => icHTML(r)).join('')}</span></button>`;
     if (o.k === 'set') return `<button class="card set" data-i="${i}"><span class="add">세트</span><span class="big" style="background-image:url(${sprURL(o.r)})"></span><span class="nm">${R[o.r].n}</span><span class="uses">${Object.keys(o.add).map(k => `<span class="si">${icHTML(k)}+${o.add[k]}</span>`).join('')}</span></button>`;
@@ -2059,7 +2063,7 @@ function refreshShop() {
   const any = Object.keys(st.bought).length > 0;
   for (const b of document.querySelectorAll('[data-buy]')) {
     const i = +b.dataset.buy, got = !!st.bought[i];
-    b.classList.toggle('done', got); b.classList.toggle('other', any && !got); b.querySelector('.pr').textContent = got ? '골랐어요' : any ? '이것으로 바꾸기' : '고르기';
+    b.classList.toggle('done', got); b.classList.toggle('other', any && !got); b.querySelector('.pr').textContent = got ? '골랐어요' : any ? '바꾸기' : '고르기';
   }
   const m = $('shopMenu'); if (m) m.innerHTML = menuRows(st.eve + 1, true);   // 센 불 shows its doubled ♥ here at once
   const go = document.querySelector('#modal [data-act="start"]'); if (go) go.classList.toggle('off', !!st.shopOffers.length && !any);   // 장사 시작 waits for a good
@@ -2144,7 +2148,8 @@ cv.addEventListener('pointerdown', ev => {
   if (busy) hurryUp();
   const fr = frame.getBoundingClientRect(), x = ev.clientX - fr.left, y = ev.clientY - fr.top;
   // the 되돌리기 button on the board (the last swap, back for free)
-  { const u = !busy && undoChip(); if (u && Math.hypot(x - u.x, y - u.y) <= u.r) { feelStart('cell', performance.now()); sel = -1; hintOff(); if (S.swap(st, u.a, u.b)) { feelFx('swap'); vib(10); const evs = st.events.splice(0); persist(); pv = null; playEvents(evs); updCtrl(); } return; } }
+  // ↶ also works while the swap it undoes is still animating (a quick tap right after a swap used to land on busy and do nothing)
+  { const u = undoChip(); if (u && Math.hypot(x - u.x, y - u.y) <= u.r) { feelStart('cell', performance.now()); sel = -1; hintOff(); if (S.swap(st, u.a, u.b)) { feelFx('swap'); vib(10); const evs = st.events.splice(0); persist(); pv = null; playEvents(evs); updCtrl(); } return; } }
   // board cell
   if (x >= L.bx + L.bp && x < L.bx + L.bw - L.bp && y >= L.by + L.bp && y < L.by + L.bh - L.bp) {
     const i = Math.floor((y - L.by - L.bp) / L.cs) * C.W + Math.floor((x - L.bx - L.bp) / L.cs);
@@ -2152,7 +2157,9 @@ cv.addEventListener('pointerdown', ev => {
     // 다시 mode: one column per tap of 다시, then the mode ends
     if (st.phase === 'tool' && !busy && mode === 'respin') { const col = i % C.W, had = st.undo && st.undo[st.undo.length - 1]; if (S.respin(st, col)) { if (had) { undoGone = Object.assign(chipAt(had), { t0: clock }); pop(undoGone.x, undoGone.y - 26, '다시 담기를 써서 되돌리기는 사라졌어요', 'msg', 1.8); } feelFx('respin'); vib(10); coachDone('respin'); const evs = st.events.splice(0); persist(); pv = null; mode = null; playEvents(evs); updCtrl(); } return; }
     if (st.phase === 'tool' && !busy && (S.swapsLeft(st) > 0 || (st.undo && st.undo.length))) {   // swap: first cell, then a neighbour (the last swap's two tiles: undo)
-      if (sel < 0 || sel === i) { sel = sel === i ? -1 : i; feelFx('select'); snd('tap'); VB[i].bump = clock; return; }
+      if (sel < 0 || sel === i) { sel = sel === i ? -1 : i; feelFx('select'); snd('tap'); VB[i].bump = clock;
+        const sy = st.board[i]; if (sel === i && sy && !R[sy] && !usesNow()[sy]) showTip(`${icHTML(sy)}<b>${C.ing[sy].n}</b><small>오늘 메뉴에 안 써요</small>`, cellRect(i));   // a washed-out tile says why, and stays swappable
+        return; }
       if (S.NB[sel].includes(i)) { const a = sel; sel = -1; if (S.swap(st, a, i)) { hint = null; feelFx('swap'); vib(10); coachDone('swap'); coachDone('tongs'); const evs = st.events.splice(0); persist(); pv = null; playEvents(evs); updCtrl(); } else { feelFx('nope'); snd('bad'); VB[i].nope = clock; const q = cellRect(i); pop(q.cx, q.y - 4, S.swapsLeft(st) > 0 ? '같은 것끼리는 바꿔도 그대로예요' : '바꾸기가 남지 않았어요', 'msg', 1.6); } return; }
       // not next to the selected cell: nothing swaps, and the player is told why, every time; the tapped cell becomes the selection
       // (its own neighbours light up), so the next tap on one of them swaps; a stale selection can never block every later pair
@@ -2233,6 +2240,7 @@ window.__qa = {
       hud: rectOf($('hud')), hudText: $('hud').textContent.replace(/\s+/g, ' ').trim(), cells: Array.from({ length: C.N }, (_, i) => cellRect(i)), seats: vseats.map((v, i) => { if (!v) return null; const p = seatPos(i, vseats.length), b = bubbleOf(v.c.order, vseats.length); return Object.assign(p, { order: v.c.order, last: v.c.pat <= 1 && !v.end, bub: { x: Math.max(4, Math.min(Wd - b.w - 4, p.x - b.w / 2)), y: p.top, w: b.w, h: b.h }, ic: b.ic }); }), strip: st ? stripLayout() : [], warmLbl: rectOf($('warmLbl')), warmText: $('warmLbl').textContent, L: Object.assign({}, L),
       cards: [...document.querySelectorAll('#cards .card')].map(b => Object.assign(rectOf(b), { i: +b.dataset.i })), basketItems: [...document.querySelectorAll('#basket .bk')].map(b => Object.assign(rectOf(b), { id: b.dataset.ing })), skip: rectOf($('bSkip')),
       acts: [...document.querySelectorAll('#modal [data-act],#modal [data-buy]')].map(b => Object.assign(rectOf(b), { act: b.dataset.act || null, buy: b.dataset.buy != null ? +b.dataset.buy : null, disabled: !!b.disabled })),
+      keptRow: rectOf($('keptRow')), kept: [...document.querySelectorAll('#keptRow [data-r]')].map(e => e.dataset.r),
       coach: $('coach').classList.contains('hidden') ? null : $('coach').textContent, coachRect: rectOf($('coach')), tip: $('tip').classList.contains('hidden') ? null : $('tip').textContent, banner: $('banner').classList.contains('on') ? $('banner').textContent : null, hearts };
   },
   reset(seed, pre, opt) { opt = opt || {}; noTips = !!opt.noTips; closeModal(); closeSheet(); $('title').classList.add('hidden'); coachDone(); if (pre) { st = preset(pre, seed); persist(); syncVisual(); updHud(); updCtrl(); bgDirty = true; if (st.phase === 'shop') openShop(); else if (st.phase === 'result') openResult(); else if (st.phase === 'pick') openPick(); else if (st.phase === 'won' || st.phase === 'over') { recordEnd(); openEnd(); } } else newRun(seed); },
