@@ -1576,19 +1576,23 @@ function syncVisual() {   // jump the visuals to the sim state (after load, rese
 
 // ======================= timeline =======================
 const Q = []; let qCur = null, qT0 = 0, TS = 1, hurry = 1;   // hurry: a tap during a playback plays the rest faster
+function wholeCell(i) { const v = VB[i]; v.a = 1; v.sc = 1; v.dx = 0; v.dy = 0; }   // the drawn cell at rest: full size, opaque, in place
 function step(d, start, upd, end) { Q.push({ d, start, upd, end }); }
 function runQueue(now) {
   while (true) {
     if (!qCur) { qCur = Q.shift(); if (!qCur) { hurry = 1; if (busy) { busy = false; onIdle(); } return; } busy = true; qT0 = now; qCur.start && qCur.start(); }
-    const k = qCur.d <= 0 ? 1 : Math.min(1, (now - qT0) / 1000 * TS * hurry / qCur.d);
+    // k never goes back within a step (a frame stamped before a speed-up tap would otherwise rewind it past one-time branches: B-21)
+    const k = qCur.kMax = Math.max(qCur.kMax || 0, qCur.d <= 0 ? 1 : Math.min(1, (now - qT0) / 1000 * TS * hurry / qCur.d));
     qCur.upd && qCur.upd(k);
     if (k >= 1) { qCur.end && qCur.end(); qCur = null; qT0 = now; continue; }
     return;
   }
 }
-function hurryUp() { if (!busy || hurry > 1) return; const now = performance.now(); if (qCur) qT0 = now - (now - qT0) / 3; hurry = 3; }   // keeps the current step where it is
+function hurryUp() { if (!busy || hurry > 1) return; const now = lastT; if (qCur) qT0 = now - (now - qT0) / 3; hurry = 3; }   // rebased on the last frame's time, the clock runQueue uses   // keeps the current step where it is
 const ease = k => 1 - Math.pow(1 - k, 3), back = k => { const s = 1.7; k -= 1; return k * k * ((s + 1) * k + s) + 1; };
 function particle(x, y, kind, n, o) { for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, sp = (o && o.sp || 60) * (0.4 + Math.random()); parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - (o && o.up || 0), life: 0, max: (o && o.life || 0.7) * (0.7 + Math.random() * 0.6), kind, r: (o && o.r || 4) * (0.6 + Math.random() * 0.8), col: o && o.col }); } }
+let pendingMsg = [];   // a one-time caption waiting for the captions on screen to go
+function releaseMsg() { if (!pendingMsg.length || pops.some(p => p.cls === 'msg')) return; const m = pendingMsg.shift(); if (m.tip) { if (tips()[m.tip]) return; tips()[m.tip] = 1; save.save(); } pop(m.x, m.y, m.text, 'msg', m.d); }
 function pop(x, y, text, cls, dur) { pops.push({ x, y, text, cls: cls || '', t: 0, d: dur || 1.1 }); }
 function heartFly(x, y) { const b = $('hNum').getBoundingClientRect(), f = frame.getBoundingClientRect(); flyers.push({ r: 'heart', x0: x, y0: y, x1: b.left - f.left + 10, y1: b.top - f.top + b.height / 2, t: 0, d: 0.45, small: true }); const fl = $('hFill'); fl.classList.remove('pulse'); void fl.offsetWidth; fl.classList.add('pulse'); }
 // the evening banner sits over the middle of the board, still empty before the first spin (never over the orders or the tip slot under
@@ -1613,7 +1617,7 @@ function playEvents(evs) {
       step(TT, () => { spinV = { t: 0, board, keep, stopped: [false, false, false, false, false] }; for (const v of VB) { v.dim = 0; v.glow = 0; } }, k => {
         const T = k * TT; spinV.t = T;
         for (let col = 0; col < C.W; col++) { const stopT = A.spin + A.stopGap * col; if (!spinV.stopped[col] && T >= stopT) { spinV.stopped[col] = true; for (let r = 0; r < C.H; r++) { const i = r * C.W + col; VB[i].s = board[i]; if (!keep.includes(i)) VB[i].dy = -L.cs * 0.28; } snd('thud', col); vib(12); shake = Math.max(shake, 2.5); const q = cellRect((C.H - 1) * C.W + col); particle(q.cx, q.y + q.h, 'dust', 5, { sp: 40, life: 0.4, r: 3 }); } }
-      }, () => { spinV = null; for (let i = 0; i < C.N; i++) { VB[i].s = board[i]; VB[i].dy = 0; } });
+      }, () => { spinV = null; for (let i = 0; i < C.N; i++) { VB[i].s = board[i]; wholeCell(i); } });
     } else if (e.type === 'swap') {
       const a = e.a, b = e.b, qa = cellRect(a), qb = cellRect(b);
       step(0.22, () => snd('swap'), k => { const t = ease(k); VB[a].dx = (qb.cx - qa.cx) * t; VB[a].dy = (qb.cy - qa.cy) * t; VB[b].dx = (qa.cx - qb.cx) * t; VB[b].dy = (qa.cy - qb.cy) * t; }, () => { const t = VB[a].s; VB[a].s = VB[b].s; VB[b].s = t; VB[a].dx = VB[a].dy = VB[b].dx = VB[b].dy = 0; });
@@ -1625,7 +1629,7 @@ function playEvents(evs) {
         if (k < 0.8) { spinV.t = k / 0.8 * 0.6; return; }
         if (!stopped) { stopped = true; spinV = null; snd('thud', col); vib(12); for (let r = 0; r < C.H; r++) VB[r * C.W + col].s = cells[r]; }
         for (let r = 0; r < C.H; r++) VB[r * C.W + col].dy = -L.cs * 0.25 * (1 - (k - 0.8) / 0.2);
-      }, () => { spinV = null; for (let r = 0; r < C.H; r++) { VB[r * C.W + col].s = cells[r]; VB[r * C.W + col].dy = 0; } });
+      }, () => { spinV = null; for (let r = 0; r < C.H; r++) { VB[r * C.W + col].s = cells[r]; wholeCell(r * C.W + col); } });
     } else if (e.type === 'cook') {
       const cells = e.cells.slice(), at = e.at, r = e.r, qa = cellRect(at); let landed = false;
       if (e.first) firstNames.push(r);
@@ -1634,7 +1638,7 @@ function playEvents(evs) {
         else if (k < 0.7) { const t = (k - 0.35) / 0.35; for (const i of cells) if (i !== at) { const q = cellRect(i); VB[i].dx = (qa.cx - q.cx) * ease(t); VB[i].dy = (qa.cy - q.cy) * ease(t); VB[i].sc = 1 - 0.6 * t; VB[i].a = 1 - t; } }
         else { if (!landed) { landed = true; for (const i of cells) { VB[i].s = null; VB[i].dx = VB[i].dy = 0; VB[i].a = 1; VB[i].sc = 1; VB[i].glow = 0; } VB[at].s = r; snd('sizzle', R[r].tier); vib(R[r].tier >= 3 ? [20, 30, 30] : 18); particle(qa.cx, qa.cy, 'steam', 7, { sp: 30, up: 40, life: 1.1, r: 8 }); particle(qa.cx, qa.cy, 'spark', 10 + R[r].tier * 5, { sp: 120 + R[r].tier * 20, life: 0.5, r: 2.4, col: R[r].tier >= 3 ? '#FFE27A' : '#FFB45A' }); if (R[r].tier >= 3) shake = Math.max(shake, 3 + R[r].tier); if (R[r].tier >= 4) { pop(qa.cx, qa.cy - 20, '한상 완성!', 'msg', 1.4); particle(qa.cx, qa.cy, 'heart', 6, { sp: 90, up: 60, life: 1, r: 6 }); } }
           VB[at].sc = back((k - 0.7) / 0.3) * 1.0; VB[at].glow = 1 - (k - 0.7) / 0.3; }
-      }, () => { VB[at].sc = 1; VB[at].glow = 0; });
+      }, () => { for (const i of cells) { wholeCell(i); VB[i].glow = 0; if (i !== at) VB[i].s = null; } VB[at].s = r; });
     } else if (e.type === 'serve') {
       firstBanner();
       const s = e.seat, from = e.from, r = e.r;
@@ -1659,7 +1663,7 @@ function playEvents(evs) {
         snd('sell'); updHud(); }, null, null);
     } else if (e.type === 'wait') {
       const s = e.seat, pat = e.pat; step(0, null, null, () => { const vs = vseats[s]; if (vs) { vs.c.pat = pat; vs.end = !!e.end; vs.mood = pat <= 1 && !e.end ? 'worry' : 'idle'; if (e.novel) { const sp = seatPos(s, vseats.length); pop(sp.x, sp.top + BUBH + 22, `이번 판에 못 받으면 떠나요 · ♥-${e.h}`, 'msg', 2.6); }
-        else if (!noTips && !tips().waitBar && pat < vs.c.max) { tips().waitBar = 1; save.save(); const sp = seatPos(s, vseats.length); pop(sp.x, sp.top + BUBH + 41, `줄이 다 줄면 손님이 떠나요 · ♥-${e.h}`, 'msg', 3.0); } } });   // the first time a bar drops: what it means, under the faces (no order covered)
+        else if (!noTips && !tips().waitBar && !pendingMsg.length && pat < vs.c.max) { const sp = seatPos(s, vseats.length); pendingMsg.push({ x: sp.x, y: sp.top + BUBH + 41, text: `줄이 다 줄면 손님이 떠나요 · ♥-${e.h}`, d: 3.0, tip: 'waitBar' }); } } });   // shown once no other caption is up (B-20)   // the first time a bar drops: what it means, under the faces (no order covered)
     } else if (e.type === 'leave') {
       const s = e.seat;
       step(dur(e, 'leave'), () => { const vs = vseats[s]; if (vs) { vs.mood = 'angry'; vs.st = 'angry'; vs.t0 = clock; vs.c.pat = 0; } snd('angry'); vib([30, 40, 30]); hearts -= e.h; const sp = seatPos(s, vseats.length); pop(sp.x, sp.by + 44, `-${e.h}♥`, 'bad'); pop(sp.x, L.counterY + 4, e.novel ? `${josa(R[e.r].n, '을', '를')} 기다리다 떠났어요 · ♥-${e.h}` : `${josa(R[e.r].n, '이', '가')} 안 나와서…`, 'msg', e.novel ? 2.4 : 1.6); updHud(); }, null, () => { const vs = vseats[s]; if (vs) { vs.st = 'out'; vs.t0 = clock; } });
@@ -1676,7 +1680,7 @@ function playEvents(evs) {
   firstBanner();
   if (winEv) { const e = winEv; step(1.6, () => { banner(`${icHTML('heart')}<b>목표 달성! ♥ ${e.heart} / ${e.target}</b>`, 1500, true); snd('clear'); vib([20, 40, 20]); particle(Wd / 2, L.by + L.bh / 2, 'heart', 16, { sp: 150, up: 90, life: 1.2, r: 8 }); }, null, null); }
   // raw ingredients are cleared after the cooking; the board shows only the dishes kept warm until the next spin
-  step(0, null, null, () => { for (let i = 0; i < C.N; i++) { VB[i].s = endBoard[i]; VB[i].dim = 0; } });
+  step(0, null, null, () => { for (let i = 0; i < C.N; i++) { VB[i].s = endBoard[i]; VB[i].dim = 0; wholeCell(i); } });
 }
 
 // ======================= rendering =======================
@@ -1901,7 +1905,7 @@ function onIdle() {
   pv = null; updHud(); updCtrl();
   if (!st) return;
   hearts = st.heart; updHud();
-  if (st.phase === 'pick') { const left = pops.filter(p => p.cls === 'msg').reduce((m, p) => Math.max(m, p.d - p.t), 0);   // a caption still up: the sheet waits for it
+  if (st.phase === 'pick') { const left = pops.filter(p => p.cls === 'msg').reduce((m, p) => Math.max(m, p.d - p.t), 0) + pendingMsg.reduce((m, p) => m + p.d, 0) + (pendingMsg.length ? 0.1 : 0);   // a caption still up: the sheet waits for it
     if (left > 0.05) { pickWait = true; setTimeout(() => { pickWait = false; if (st.phase === 'pick' && !busy && !$('sheet').classList.contains('on')) openPick(); }, left * 1000 / TS); } else openPick(); }
   else if (st.phase === 'result') setTimeout(() => { if (st.phase === 'result' && !busy) openResult(); }, 250);
   else if (st.phase === 'tool') { if (!hintDone()) toolT0 = clock; coachTool(); keptTip(); }
@@ -2181,7 +2185,7 @@ cv.addEventListener('pointerdown', ev => {
       feelFx('nope'); snd('bad'); vib(20); VB[i].nope = clock; sel = i; { const q = cellRect(i); pop(q.cx, q.y - 4, '붙어 있는 칸만 바꿀 수 있어요', 'msg', 1.6); } return;
     }
     // otherwise: show what this cell is
-    const s = st.board[i]; if (s && !spinV) { feelFx('tip'); snd('tap'); VB[i].bump = clock; showTip(R[s] ? formula(s) + (wanted(s) ? '<small>요리!를 누르면 함께 나가요</small>' : '') : `${icHTML(s)}<b>${C.ing[s].n}</b>${usesNow()[s] ? '' : '<small>오늘 메뉴에 안 써요</small>'}`, cellRect(i), 'board'); }
+    const s = st.board[i]; if (s && !spinV) { feelFx('tip'); snd('tap'); VB[i].bump = clock; showTip(R[s] ? formula(s) + (goesOut(i) ? '<small>요리!를 누르면 함께 나가요</small>' : '') : `${icHTML(s)}<b>${C.ing[s].n}</b>${usesNow()[s] ? '' : '<small>오늘 메뉴에 안 써요</small>'}`, cellRect(i), 'board'); }
     return;
   }
   // recipe strip → the names
@@ -2195,16 +2199,23 @@ function dimTip(sy) {   // the washed-out reason rides along a swap pick for the
   if (seen.length >= 3) return false;
   if (!T['dim_' + sy]) { T['dim_' + sy] = 1; save.save(); } return true;
 }
-function wanted(r) { return st.seats.some(c => c && c.order === r); }   // a waiting customer orders this dish
+function goesOut(i) {   // 요리! now would serve the dish kept on cell i as itself (not cooked into a bigger dish): the real plan for this board
+  const r = st && st.phase === 'tool' && st.board[i]; if (!r || !R[r]) return false;
+  return S.planOf(st).groups.some(g => g.served && g.at === i && g.r === r && g.mask === (1 << i));
+}
 function keptTip() {   // once, the first time a kept dish waits on the griddle for a customer who wants it: it goes out with 요리!
   if (noTips || tips().keptGo || !st || st.phase !== 'tool' || coach.key || !$('coach').classList.contains('hidden')) return;
-  const i = st.board.findIndex(x => x && R[x] && wanted(x)); if (i < 0) return;
+  const i = st.board.findIndex((x, j) => x && R[x] && goesOut(j)); if (i < 0) return;   // not used up while no kept dish would really go out
   tips().keptGo = 1; save.save(); showTip(`${formula(st.board[i])}<small>요리!를 누르면 함께 나가요</small>`, cellRect(i), 'board'); clearTimeout(showTip.t); showTip.t = setTimeout(hideTip, 4000);
 }
 function hideTip() { clearTimeout(showTip.t); $('tip').classList.add('hidden'); }
 function showTip(html, q, below) {
   const t = $('tip'); t.innerHTML = html; t.classList.remove('hidden');
-  const r = t.getBoundingClientRect(); const x = Math.max(8, Math.min(Wd - r.width - 8, q.cx - r.width / 2)); let y = below ? q.y + q.h + 14 : q.y - r.height - 8; if (y < L.hudB || (below === 'board' && y < cellRect(0).y - 4)) y = q.y + q.h + 8;   // a cell's tip stays on the griddle: no order is covered
+  const r = t.getBoundingClientRect(); const x = Math.max(8, Math.min(Wd - r.width - 8, q.cx - r.width / 2)); let y = below === true ? q.y + q.h + 14 : q.y - r.height - 8; if (y < L.hudB) y = q.y + q.h + 8;
+  if (below === 'board') {   // a cell's tip stays on the griddle: above the cell, else below it, never over the orders, the coach or the buttons
+    const top = cellRect(0).y - 4, bot = cellRect(C.N - 1).y + cellRect(C.N - 1).h + 4, up = q.y - r.height - 8, dn = q.y + q.h + 8;
+    y = up >= top ? up : dn + r.height <= bot ? dn : Math.max(top, Math.min(bot - r.height, up));
+  }
   t.style.left = x + 'px'; t.style.top = y + 'px'; clearTimeout(showTip.t); showTip.t = setTimeout(() => t.classList.add('hidden'), 2200);
 }
 
@@ -2237,8 +2248,9 @@ $('bSnd').textContent = soundOn ? '소리 켜짐' : '소리 꺼짐';
 // ======================= main loop =======================
 let lastT = performance.now(), dtLast = 0.016;
 function frameLoop(now) {
-  dtLast = Math.min(0.05, (now - lastT) / 1000); lastT = now; clock += dtLast * TS;
+  dtLast = Math.max(0, Math.min(0.05, (now - lastT) / 1000)); lastT = Math.max(lastT, now); clock += dtLast * TS;
   if (st) runQueue(now);
+  releaseMsg();
   if (curFeel && !curFeel.lat && curFeel.fx.length) curFeel.lat = performance.now() - curFeel.base;
   try { render(now); } catch (e) { console.error(e); }
   requestAnimationFrame(frameLoop);
@@ -2272,7 +2284,7 @@ window.__qa = {
       keptRow: rectOf($('keptRow')), kept: [...document.querySelectorAll('#keptRow [data-r]')].map(e => e.dataset.r),
       coach: $('coach').classList.contains('hidden') ? null : $('coach').textContent, coachRect: rectOf($('coach')), tip: $('tip').classList.contains('hidden') ? null : $('tip').textContent, banner: $('banner').classList.contains('on') ? $('banner').textContent : null, hearts };
   },
-  reset(seed, pre, opt) { opt = opt || {}; noTips = !!opt.noTips; closeModal(); closeSheet(); hideTitle(); coachDone(); if (pre) { st = preset(pre, seed); persist(); syncVisual(); updHud(); updCtrl(); bgDirty = true; if (st.phase === 'shop') openShop(); else if (st.phase === 'result') openResult(); else if (st.phase === 'pick') openPick(); else if (st.phase === 'won' || st.phase === 'over') { recordEnd(); openEnd(); } } else newRun(seed); },
+  reset(seed, pre, opt) { opt = opt || {}; noTips = !!opt.noTips; pendingMsg.length = 0; hideTip(); closeModal(); closeSheet(); hideTitle(); coachDone(); if (pre) { st = preset(pre, seed); persist(); syncVisual(); updHud(); updCtrl(); bgDirty = true; if (st.phase === 'shop') openShop(); else if (st.phase === 'result') openResult(); else if (st.phase === 'pick') openPick(); else if (st.phase === 'won' || st.phase === 'over') { recordEnd(); openEnd(); } } else newRun(seed); },
   sprites() { const o = {}; for (const k in SPR) o[k] = sprURL(k); return o; },
   reopen() { if (st.phase === 'pick') openPick(); else if (st.phase === 'shop') openShop(); else if (st.phase === 'result') openResult(); else if (st.phase === 'won' || st.phase === 'over') openEnd(); },
   sync() { persist(); syncVisual(); updHud(); updCtrl(); bgDirty = true; },
