@@ -37,6 +37,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #hFill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:7px;background:linear-gradient(90deg,#FF7A8A,#FF4A62);box-shadow:0 0 8px rgba(255,90,110,.6);transition:width .25s}
 @keyframes hp{0%{filter:brightness(1)}40%{filter:brightness(1.8);transform:scaleY(1.5)}100%{filter:brightness(1)}}
 #hFill.pulse{animation:hp .5s}
+#hud.blank #hMain>*{visibility:hidden}   /* placeholders keep the HUD height; no numbers show before a run */
 #hLbl{font-size:13px;color:#FFD9A8;flex:none}
 #hFill.done{background:linear-gradient(90deg,#FFD36A,#F6A93C);box-shadow:0 0 10px rgba(255,200,90,.8)}
 #hNum{font-size:15px;color:#fff;flex:none;min-width:64px;text-align:right}
@@ -68,6 +69,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .tool b{font-size:13px;background:var(--ink);color:#fff;border-radius:9px;padding:1px 6px}
 .tool.on{background:linear-gradient(180deg,#FFE08A,#F6B73C);border-color:#B5741E;transform:translateY(2px);box-shadow:0 1px 0 #8A6236,0 0 0 3px rgba(255,220,120,.6)}
 .tool.dim{opacity:.4}
+.tool .tl2{line-height:1.05;text-align:center}
 @media (max-width:380px){.tool .tl{display:none}.tool{min-width:0}}
 #warmLbl{position:absolute;font-size:13px;line-height:1.2;color:#FFD9A8;pointer-events:none;text-shadow:0 1px 2px #000;overflow:hidden;max-height:34px}
 /* coach + tooltip */
@@ -161,7 +163,9 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .gd.done{border-color:#3FA55B;box-shadow:0 0 0 3px rgba(90,200,110,.45),0 3px 0 #C8A06A}.gd.done .pr{background:#3FA55B;color:#fff}.gd.other{opacity:.75}
 .sec .from{font-weight:700;color:#8A5A2A}
 .gd:active{transform:translateY(2px);box-shadow:0 1px 0 #C8A06A}
-#addRow{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 4px}#addRow .ad{position:relative;display:inline-flex;align-items:center;gap:2px;font-size:14px;font-weight:800;color:#5A3418;background:#FFF3DA;border:1.5px solid #E2C48E;border-radius:10px;padding:0 7px 0 2px}#addRow .ic{width:24px;height:24px}#addRow .ad.new{background:#E3F6E7;border-color:#7CC48A}#addRow .ad small,.newdot{font-size:13px;font-weight:800;color:#fff;background:#3FA55B;border-radius:7px;padding:0 4px;margin-left:3px}
+#addRow{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 4px}#addRow .ad{position:relative;display:inline-flex;align-items:center;gap:2px;font-size:14px;font-weight:800;color:#5A3418;background:#FFF3DA;border:1.5px solid #E2C48E;border-radius:10px;padding:0 7px 0 2px}#addRow .ic{width:24px;height:24px}#addRow .ad.new{background:#E3F6E7;border-color:#7CC48A}
+.ad.off .ic{position:relative}.ad.off .ic::after{content:'';position:absolute;inset:0;border-radius:6px;background:rgba(70,52,44,.55)}#addRow .ad.off{background:#EFE4D2;border-color:#D2BFA0;color:#9A8670}
+.note.dimline{display:flex;align-items:center;gap:6px;margin-top:2px}.note.dimline .ad{display:inline-flex;border-radius:8px;background:#EFE4D2;padding:1px}.note.dimline .ic{width:20px;height:20px}#addRow .ad small,.newdot{font-size:13px;font-weight:800;color:#fff;background:#3FA55B;border-radius:7px;padding:0 4px;margin-left:3px}
 .goalline{text-align:center;font-size:17px;font-weight:800;color:#7A3A1A;margin:0 0 6px}.goalline b{font-size:26px;color:#E8405A;margin-left:2px}
 .btn.off{filter:grayscale(.85);opacity:.55;box-shadow:none}
 @keyframes nudge{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
@@ -186,6 +190,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .newrule b{font-size:16px}
 .newrule .formula .ic{width:34px;height:34px}
 .newrule .sub{font-size:14px;color:#7A4A26}
+.newrule small.raw{font-size:13px;color:#7A4A26;font-weight:700}
 .lampnote{display:flex;align-items:center;gap:10px;justify-content:center;font-size:14px;line-height:1.35;color:#5A3418;margin:4px 0}
 .lampnote b{font-size:15px;color:#5A3418}
 .lamps3{display:flex;gap:2px}.lamps3 .ic{width:22px;height:28px}
@@ -227,15 +232,15 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 <body>
 <div id="frame">
   <canvas id="cv"></canvas>
-  <div id="hud">
+  <div id="hud" class="blank">
     <div id="hMain" class="pan">
-      <div id="hTop"><span id="eveName">첫째 밤 · 첫 장사</span><span id="spinsLeft">남은 판 <b>6</b></span></div>
-      <div id="hBarRow"><span id="hLbl">목표</span><div id="hBar"><div id="hFill"></div></div><span id="hNum"><i>♥</i> 0/5</span></div>
+      <div id="hTop"><span id="eveName">밤 1/6</span><span id="spinsLeft">남은 판 <b>0</b></span></div>
+      <div id="hBarRow"><span id="hLbl">목표</span><div id="hBar"><div id="hFill"></div></div><span id="hNum"><i>♥</i> 0/0</span></div>
     </div>
     <div id="hSide" class="pan"><div id="lamps"></div></div>
   </div>
   <div id="ctrl">
-    <div id="tools"><button class="tool hidden" id="tTongs" data-t="tongs"><span class="ic" data-i="tongs"></span><span class="tl">바꾸기</span><b>0</b></button><button class="tool hidden" id="tRespin" data-t="respin"><span class="ic" data-i="respin"></span><span class="tl">다시</span><b>0</b></button></div>
+    <div id="tools"><button class="tool hidden" id="tTongs" data-t="tongs"><span class="ic" data-i="tongs"></span><span class="tl">바꾸기</span><b>0</b></button><button class="tool hidden" id="tRespin" data-t="respin"><span class="ic" data-i="respin"></span><span class="tl tl2">다시<br>담기</span><b>0</b></button></div>
     <span id="warmLbl">보온대</span>
     <button class="sideBtn" id="bBook"><span class="ic" data-i="book"></span>레시피</button>
     <button id="bSpin"><span class="ic" data-i="spinIc"></span>돌리기</button>
@@ -1061,7 +1066,8 @@ const FONT = '-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Got
 // Korean particle by the last syllable: josa('의자', '을', '를') → '의자를'
 // what a tool card or shop good does, in one line
 // 센 불 lasts to the end of the run: the card names the last evening, and every ♥ shown for the dish is the doubled one (hOf)
-function utilText(o, shop) { return o.id === 'fire' ? `${shop ? '' : '오늘 밤 · '}${R[o.r].n} ♥${R[o.r].h} → ♥${R[o.r].h * 2}` : shop && C.util[o.id].s ? C.util[o.id].s : C.util[o.id].d; }   // on the last-evening card the evening is the card's own
+const UTXT = { respin: { d: '세로줄 다시 담기 2번 · 쓸 때까지 남아요', s: '세로줄 다시 담기 2번' } };   // one name for the tool everywhere: 다시 담기
+function utilText(o, shop) { const U = Object.assign({}, C.util[o.id], UTXT[o.id]); return o.id === 'fire' ? `${shop ? '' : '오늘 밤 · '}${R[o.r].n} ♥${R[o.r].h} → ♥${R[o.r].h * 2}` : shop && U.s ? U.s : U.d; }   // on the last-evening card the evening is the card's own
 function hOf(r) { return R[r].h * (st && st.fire[r] ? 2 : 1); }
 function hHTML(r) { return `<span class="h ${st && st.fire[r] ? 'fire' : ''}">♥${hOf(r)}</span>`; }
 function josa(w, a, b) { const c = w.charCodeAt(w.length - 1); return w + (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? a : b); }
@@ -1865,6 +1871,7 @@ function drawPreview(c) {   // the one mark on the board: groups that cook now, 
 const LAMP = () => icHTML('sign');
 function updHud() {
   if (!st) return;
+  $('hud').classList.remove('blank');
   const E = C.eve[st.eve];
   $('eveName').textContent = `밤 ${st.eve + 1}/${C.eve.length} · ${E.n}`;
   $('spinsLeft').innerHTML = `남은 판 <b>${Math.max(0, st.spinsLeft)}</b>`;
@@ -1884,7 +1891,7 @@ function updCtrl() {
   { const b = $('tRespin'), n = st.tools.respin; b.classList.toggle('hidden', !(n > 0) && mode !== 'respin'); b.querySelector('b').textContent = n; b.classList.toggle('on', mode === 'respin'); b.classList.toggle('dim', !tool); }
   { const kept = VB.filter(v => v.s && R[v.s]).length, wl = $('warmLbl');   // what is drawn on the griddle
     const tr0 = $('tools').getBoundingClientRect(), roomW = (tr0.width ? tr0.left - frame.getBoundingClientRect().left : L.bx + L.bw) - L.bx - 14, cramped = roomW < 150;
-    wl.textContent = tool ? (mode === 'respin' ? (cramped ? '세로줄 누르기' : '세로줄을 눌러 다시 돌리기') : S.swapsLeft(st) > 0 ? (cramped ? '붙은 두 칸 바꾸기' : '붙어 있는 두 칸을 눌러 바꾸기') : '요리!를 눌러요') : st.seen && st.seen.keep && !busy && !Q.length && !qCur && (st.phase === 'ready' || st.phase === 'pick') ? `남은 요리 ${kept}/${S.keepCap(st)}` : '';   // only when the board on screen is the board in the state (never during a cook)
+    wl.textContent = tool ? (mode === 'respin' ? (cramped ? '세로줄 누르기' : '세로줄을 눌러 다시 담기') : S.swapsLeft(st) > 0 ? (cramped ? '붙은 두 칸 바꾸기' : '붙어 있는 두 칸을 눌러 바꾸기') : '요리!를 눌러요') : st.seen && st.seen.keep && !busy && !Q.length && !qCur && (st.phase === 'ready' || st.phase === 'pick') ? `남은 요리 ${kept}/${S.keepCap(st)}` : '';   // only when the board on screen is the board in the state (never during a cook)
     const tr = $('tools').getBoundingClientRect(), fr = frame.getBoundingClientRect(), tl = tr.width ? tr.left - fr.left : L.bx + L.bw;
     wl.style.maxWidth = Math.max(60, tl - L.bx - 14) + 'px'; }
 }
@@ -1930,7 +1937,7 @@ function coachSlot(key, text, cue) {
 let noTips = false;
 const RULE = {   // the one new rule of each evening: the coach that opens it (first time only)
   three: '오늘은 재료 <b>세 개</b>로 만드는 요리도 있어요',
-  chain: '요리 옆에 재료가 붙으면 <b>더 좋은 요리</b>가 돼요',
+  chain: '떡꼬치에 고추장이 붙어도, <b>떡·꼬치·고추장</b>이 함께 붙어도 양념 떡꼬치',
   tools: '오늘부터 고르기에 <b>도구</b> 카드도 나와요',
   pocha: '<b>포차 한상</b> = 계란 떡볶이 + 어묵탕',
 };
@@ -1946,7 +1953,7 @@ function coachTool() {
     else coachSlot('swap', '<b>붙어 있는 두 칸</b>을 눌러 바꿔요. 바꿀 게 없으면 <b>요리!</b>');
   }
   else if (st.tools.tongs > 0 && st.swaps === 0) coachSlot('tongs', '<b>집게</b>로 한 번 더 바꿀 수 있어요', 'tTongs');
-  else if (st.tools.respin > 0) coachSlot('respin', '<b>다시</b>를 누른 뒤 세로줄을 누르면 그 줄만 다시 돌아요', 'tRespin');
+  else if (st.tools.respin > 0) coachSlot('respin', '<b>다시 담기</b>를 누른 뒤 세로줄을 누르면 그 줄만 새로 담겨요', 'tRespin');
 }
 
 // ======================= pick sheet =======================
@@ -2008,6 +2015,7 @@ function modal(head, body, foot) { $('mhead').innerHTML = head; $('mbody').inner
 function updCue() { const b = $('mbody'), c = $('mcue'); c.classList.toggle('on', $('modal').classList.contains('on') && b.scrollHeight - b.scrollTop - b.clientHeight > 12); }
 $('mbody').addEventListener('scroll', updCue, { passive: true });
 function closeModal() { $('modal').classList.remove('on'); modal.kind = null; }
+function rawFormula(r) { const lv = x => R[x] ? R[x].in.flatMap(lv) : [x]; return `<span class="formula">${lv(r).map(x => icHTML(x)).join('<span>+</span>')}<span class="eq">→</span>${icHTML(r)}</span>`; }
 function formula(r) { return `<span class="formula">${R[r].in.map(x => icHTML(x)).join('<span>+</span>')}<span class="eq">→</span>${icHTML(r)}</span>`; }
 function chainItems(e) { return S.chainOf(C.eve[e].menu).sort((a, b) => R[a].tier - R[b].tier || C.recOrder.indexOf(a) - C.recOrder.indexOf(b)); }
 // an evening's menu card lists exactly what its recipe strip will show: every dish that cooks, the ones only cooked into another without ♥
@@ -2036,25 +2044,26 @@ function openResult() {
 }
 const RULECARD = {   // the card before an evening names its one new rule and shows it (evening 5 has none: two new dishes)
   three: ['재료 세 개로 만드는 요리', 'tteokbokki'],
-  chain: ['요리에 재료를 더해 만드는 요리', 'yangnyeom'],
+  chain: ['재료를 더 붙여 만드는 요리', 'yangnyeom', '또는 재료끼리만 붙어 있어도 돼요', true],   // a dish is not needed first: raw cells touching work too
   tools: ['고르기에 도구 카드가 나와요', null],
-  pocha: ['요리 두 개를 합치는 포차 한상', 'pocha'],
+  pocha: ['요리 두 개를 합치는 포차 한상', 'pocha', '재료끼리 모두 붙어 있어도 돼요'],
 };
 const EVE_N = ['첫째', '둘째', '셋째', '넷째', '다섯째', '마지막'];
 // the card before an evening is about that evening (it is about to start): "오늘 메뉴", "오늘 바구니". Before the last evening it offers
 // three goods, one taken for free ("하나 고르세요"); a good that changes a dish's ♥ shows the new value in the menu at once
 function openShop() {
   const ne = st.eve + 1, E = C.eve[ne], shop = S.shopOpen(st, ne), rc = RULECARD[E.rule], last = ne === C.eve.length - 1;
-  const add = E.add, basket = st.ings.filter(k => st.pool[k] > 0).map(k => `<span class="ad ${add[k] ? 'new' : ''}">${icHTML(k)}<b>${st.pool[k]}</b>${add[k] ? '<small>새로</small>' : ''}</span>`).join('');
+  const use = S.usesOn(ne), dim = st.ings.filter(k => st.pool[k] > 0 && !use[k]);   // what tonight's menu cannot use is washed out here as on the board
+  const add = E.add, basket = st.ings.filter(k => st.pool[k] > 0).map(k => `<span class="ad ${add[k] ? 'new' : ''} ${use[k] ? '' : 'off'}">${icHTML(k)}<b>${st.pool[k]}</b>${add[k] ? '<small>새로</small>' : ''}</span>`).join('');
   const tools = E.rule === 'tools' ? `<span class="tools3">${['tongs', 'respin', 'fire'].map(k => `<span>${icHTML(k)}<b>${C.util[k].n}</b></span>`).join('')}</span>` : '';
   // the goal of the evening in large type, with its number of spins; the halving note only on the first of these cards
   modal(`${EVE_N[ne]} 밤 · ${E.n}<small>${E.guest}</small>`,
     `<div class="goalline">${E.spins}판 안에 <b>♥${E.target}</b></div>
-     ${rc ? `<div class="newrule"><small>새로 배울 것</small><b>${rc[0]}</b>${rc[1] ? formula(rc[1]) : ''}${tools}</div>` : ''}
+     ${rc ? `<div class="newrule"><small>새로 배울 것</small><b>${rc[0]}</b>${rc[1] ? formula(rc[1]) : ''}${rc[2] ? `<small class="raw">${rc[2]}</small>${rc[3] ? rawFormula(rc[1]) : ''}` : ''}${tools}</div>` : ''}
      ${last ? `<div class="lastline">${icHTML('lampOn', '', 'width:22px;height:22px')}<span><b>목표를 못 채운 밤에 등불 하나 꺼져요</b><br>남은 등불 = ★</span></div>` : ''}
      ${shop ? `<div class="sec" id="pickSec">하나 고르세요</div><div class="goods">${st.shopOffers.map((o, i) => `<button class="gd" data-buy="${i}">${icHTML(o.id)}<b>${C.util[o.id].n}</b><small>${utilText(o, true)}</small><span class="pr"></span></button>`).join('')}</div>` : ''}
      <div class="sec">오늘 메뉴</div><div id="shopMenu">${menuRows(ne, true)}</div>
-     ${basket ? `<div class="sec">오늘 바구니 ${S.poolTotal(st)}개</div><div id="addRow">${basket}</div>${ne === 1 ? `<div class="note">하룻밤 지나면 재료는 반만 남아요 · <span class="newdot">새로</span> 들어온 재료</div>` : ''}` : ''}`,
+     ${basket ? `<div class="sec">오늘 바구니 ${S.poolTotal(st)}개</div><div id="addRow">${basket}</div>${ne === 1 ? `<div class="note">하룻밤 지나면 재료는 반만 남아요 · <span class="newdot">새로</span> 들어온 재료</div>${dim.length ? `<div class="note dimline"><span class="ad off">${icHTML(dim[0])}</span>흐린 재료는 오늘 못 써요</div>` : ''}` : ''}` : ''}`,
     `<button class="btn gold" data-act="start">장사 시작</button>`);
   modal.kind = 'shop'; refreshShop(); updHud();
 }
@@ -2123,7 +2132,7 @@ function recordEnd() {
 function press(el) { el.classList.add('down'); setTimeout(() => el.classList.remove('down'), 110); }
 $('bSpin').addEventListener('pointerdown', ev => {
   ev.preventDefault();
-  const f = feelStart('spin', performance.now()); press($('bSpin')); feelFx('button');
+  const f = feelStart('spin', performance.now()); press($('bSpin')); feelFx('button'); hideTip();
   if (busy || !st) { hurryUp(); return; }
   if (st.phase === 'ready') {
     coachDone('spin'); coachDone('again'); if (coach.key && coach.key.startsWith('rule_')) coachDone(coach.key);
@@ -2135,7 +2144,7 @@ $('bSpin').addEventListener('pointerdown', ev => {
   } else snd('bad');
 });
 for (const b of document.querySelectorAll('.tool')) b.addEventListener('pointerdown', ev => {
-  ev.preventDefault(); feelStart('tool', performance.now()); press(b); feelFx('tool'); snd('tap');
+  ev.preventDefault(); feelStart('tool', performance.now()); press(b); feelFx('tool'); snd('tap'); hideTip();
   if (!st || st.phase !== 'tool' || busy) return;
   hintOff(); coachDone(b.dataset.t === 'respin' ? 'respin' : 'tongs');   // the tip about this button closes when it is tapped
   const t = b.dataset.t; mode = t === 'respin' && mode !== 'respin' ? 'respin' : null; sel = -1; updCtrl();
@@ -2145,6 +2154,7 @@ $('bBook').addEventListener('pointerdown', ev => { ev.preventDefault(); feelStar
 $('bBasket').addEventListener('pointerdown', ev => { ev.preventDefault(); feelStart('basket', performance.now()); press($('bBasket')); feelFx('btn'); snd('tap'); if (st) openBasket(); });
 cv.addEventListener('pointerdown', ev => {
   if (!st) return;
+  hideTip();   // any new touch on the board clears the last tip, so it never sits over a swap or names another tile
   if (busy) hurryUp();
   const fr = frame.getBoundingClientRect(), x = ev.clientX - fr.left, y = ev.clientY - fr.top;
   // the 되돌리기 button on the board (the last swap, back for free)
@@ -2158,7 +2168,7 @@ cv.addEventListener('pointerdown', ev => {
     if (st.phase === 'tool' && !busy && mode === 'respin') { const col = i % C.W, had = st.undo && st.undo[st.undo.length - 1]; if (S.respin(st, col)) { if (had) { undoGone = Object.assign(chipAt(had), { t0: clock }); pop(undoGone.x, undoGone.y - 26, '다시 담기를 써서 되돌리기는 사라졌어요', 'msg', 1.8); } feelFx('respin'); vib(10); coachDone('respin'); const evs = st.events.splice(0); persist(); pv = null; mode = null; playEvents(evs); updCtrl(); } return; }
     if (st.phase === 'tool' && !busy && (S.swapsLeft(st) > 0 || (st.undo && st.undo.length))) {   // swap: first cell, then a neighbour (the last swap's two tiles: undo)
       if (sel < 0 || sel === i) { sel = sel === i ? -1 : i; feelFx('select'); snd('tap'); VB[i].bump = clock;
-        const sy = st.board[i]; if (sel === i && sy && !R[sy] && !usesNow()[sy]) showTip(`${icHTML(sy)}<b>${C.ing[sy].n}</b><small>오늘 메뉴에 안 써요</small>`, cellRect(i));   // a washed-out tile says why, and stays swappable
+        const sy = st.board[i]; if (sel === i && sy && !R[sy] && !usesNow()[sy] && dimTip(sy)) showTip(`${icHTML(sy)}<b>${C.ing[sy].n}</b><small>오늘 메뉴에 안 써요</small>`, cellRect(i));   // a washed-out tile says why, and stays swappable
         return; }
       if (S.NB[sel].includes(i)) { const a = sel; sel = -1; if (S.swap(st, a, i)) { hint = null; feelFx('swap'); vib(10); coachDone('swap'); coachDone('tongs'); const evs = st.events.splice(0); persist(); pv = null; playEvents(evs); updCtrl(); } else { feelFx('nope'); snd('bad'); VB[i].nope = clock; const q = cellRect(i); pop(q.cx, q.y - 4, S.swapsLeft(st) > 0 ? '같은 것끼리는 바꿔도 그대로예요' : '바꾸기가 남지 않았어요', 'msg', 1.6); } return; }
       // not next to the selected cell: nothing swaps, and the player is told why, every time; the tapped cell becomes the selection
@@ -2175,6 +2185,12 @@ cv.addEventListener('pointerdown', ev => {
   const n = vseats.length;
   for (let i = 0; i < n; i++) { const vs = vseats[i]; if (!vs) continue; const sp = seatPos(i, n); if ((Math.abs(x - sp.x) < bubbleOf(vs.c.order, n).w / 2 && y > sp.top && y < sp.top + BUBH) || (Math.abs(x - sp.x) < 40 && y > sp.top && y < L.counterY)) { feelStart('order', performance.now()); feelFx('tip'); snd('tap'); const o = vs.c.order; showTip(`<b>${R[o].n}</b>${formula(o)}<small>${o === C.eve[st.eve].vip ? '단골 손님은 더 오래 기다려요' : `${vs.c.pat}판 더 기다려요`}</small>`, { x: sp.bx - 30, y: sp.top, w: 60, h: BUBH, cx: sp.bx, cy: sp.top + BUBH / 2 }, true); return; } }
 });
+function dimTip(sy) {   // the washed-out reason rides along a swap pick for the first three different ingredients, then only on a plain info tap
+  const T = tips(), seen = Object.keys(T).filter(k => k.startsWith('dim_'));
+  if (seen.length >= 3) return false;
+  if (!T['dim_' + sy]) { T['dim_' + sy] = 1; save.save(); } return true;
+}
+function hideTip() { clearTimeout(showTip.t); $('tip').classList.add('hidden'); }
 function showTip(html, q, below) {
   const t = $('tip'); t.innerHTML = html; t.classList.remove('hidden');
   const r = t.getBoundingClientRect(); const x = Math.max(8, Math.min(Wd - r.width - 8, q.cx - r.width / 2)); let y = below ? q.y + q.h + 14 : q.y - r.height - 8; if (y < L.hudB) y = q.y + q.h + 8;
@@ -2249,7 +2265,7 @@ window.__qa = {
   sync() { persist(); syncVisual(); updHud(); updCtrl(); bgDirty = true; },
   hint() { return hint && { a: hint.a, b: hint.b, spin: hint.spin, order: hint.order, cells: hint.steps.map(s => s.r) }; }, hintAt() { return { spin: hintSpin, idle: clock - toolT0, avail: !!findHint(), coach: coach.key, sel, mode, modal: $('modal').classList.contains('on') }; },
   vcells() { return VB.map(v => ({ s: v.s, sc: v.sc, a: v.a, dx: v.dx, dy: v.dy })); }, drawn() { return drawn.map(d => d && Object.assign({}, d)); },
-  pops() { return pops.map(p => p.text); }, hurry() { return hurry; }, tips(o) { Object.assign(save.data.tips, o || {}); save.save(); return Object.assign({}, save.data.tips); },
+  pops() { return pops.map(p => p.text); }, hurry() { return hurry; }, tips(o) { Object.assign(save.data.tips, o || {}); for (const k in o || {}) if (o[k] === null) delete save.data.tips[k]; save.save(); return Object.assign({}, save.data.tips); },
   chain(e) { return chainItems(e).map(r => R[r].n); }, cues() { return [...document.querySelectorAll('.cue')].map(b => b.id); }, slot() { return slotRect(); }, undoChip() { const u = undoChip(); return u && { x: u.x, y: u.y, r: u.r }; }, marks() { const P = st && st.phase === 'tool' ? S.preview(st) : null, cl = P ? groupColours(P.groups) : []; return { groups: P ? P.groups.length : 0, list: P ? P.groups.map((g, k) => ({ r: g.r, mask: g.mask, at: g.at, colour: cl[k] })) : [], hint: !!hint, undo: st && st.undo ? st.undo.length : 0 }; },
   speed(k) { TS = k; }, feel() { return feelLog.slice(); }, clearFeel() { feelLog.length = 0; }, save() { return JSON.parse(JSON.stringify(save.data)); }, layout() { layout(); return Object.assign({}, L); }, idle() { return !busy && !pickWait && !Q.length && !qCur; },
 };
