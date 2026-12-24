@@ -255,6 +255,23 @@ async function phone(browser, W, Hh) {
     const c6 = cards[4];
     check(`R2p-${tag}`, '마지막 밤 카드: 포차 한상도 재료끼리 모두 붙어 있어도 된다고 함', c6.rule.includes('재료끼리'), c6.rule.replace(/\s+/g, ' '));
   }
+  { // the evening-4 card says what each tool does; 새로 marks only what was not in the basket before
+    await page.evaluate(() => __qa.reset(9, 'market4', { noTips: true })); await sleep(250);
+    const t4 = await page.evaluate(() => [...document.querySelectorAll('#modal .tools3 > span')].map(e => ({ n: e.querySelector('b').textContent, d: (e.querySelector('small') || {}).textContent || '' })));
+    check(`R2t-${tag}`, '넷째 밤 카드: 도구 셋마다 이름 아래 짧은 효과(바꾸기 2번 더, 세로줄 다시 담기 2번, 오늘 밤 한 요리 ♥ 두 배)', t4.length === 3 && t4.every(t => t.d.length > 3) && t4[0].d.includes('바꾸기') && t4[1].d.includes('다시 담기') && t4[2].d.includes('♥'), JSON.stringify(t4));
+    const nw = []; for (const K of [2, 3, 4, 5, 6]) { await page.evaluate(k => __qa.reset(9, 'market' + k, { noTips: true }), K); await sleep(200);
+      nw.push(await page.evaluate(k => { const st = __qa.st, add = __qa.sim.CFG.eve[k - 1].add, chips = [...document.querySelectorAll('#addRow .ad')], ids = st.ings.filter(x => st.pool[x] > 0);
+        return { k, bad: ids.filter((x, i) => chips[i].classList.contains('new') !== (!!add[x] && st.pool[x] === add[x])).length, marked: ids.filter((x, i) => chips[i].classList.contains('new')), topped: ids.filter(x => add[x] && st.pool[x] > add[x]) }; }, K)); }
+    check(`R2n-${tag}`, '"새로"는 바구니에 없던 재료에만(이미 있던 재료에 더 들어온 것은 표시 없음)', nw.every(n => n.bad === 0) && nw.some(n => n.topped.length > 0), nw.map(n => `${n.k}:${n.marked.join('/')}${n.topped.length ? ' (topped ' + n.topped.join('/') + ')' : ''}`).join(' '));
+  }
+  { // ingredient pick cards show every dish on tonight's strip the ingredient ends up in (chained too)
+    const uses = await page.evaluate(() => { __qa.reset(9, 'tools', { noTips: true }); const st = __qa.st; st.phase = 'pick'; st.offers = [{ k: 'ing', id: 'tteok', n: 3 }, { k: 'ing', id: 'kkochi', n: 3 }, { k: 'ing', id: 'sauce', n: 3 }]; __qa.reopen();
+      return [...document.querySelectorAll('#cards .uses')].map(e => e.dataset.rs); });
+    const uses5 = await page.evaluate(() => { __qa.reset(9, 'market5', { noTips: true }); __qa.sim.leaveShop(__qa.st); const st = __qa.st; st.phase = 'pick'; st.offers = [{ k: 'ing', id: 'eomuk', n: 3 }, { k: 'ing', id: 'tteok', n: 3 }, { k: 'ing', id: 'kkochi', n: 3 }]; __qa.reopen();
+      return { eve: st.eve, u: [...document.querySelectorAll('#cards .uses')].map(e => e.dataset.rs) }; });
+    await page.evaluate(() => __qa.reset(9, 'tools', { noTips: true }));
+    check(`P4-${tag}`, '재료 카드의 작은 요리 그림 = 그 재료가 들어가는 오늘 메뉴판 요리 모두(셋째 밤 떡·꼬치에 양념 떡꼬치, 다섯째 밤 어묵에 모둠꼬치)', uses.every(u => u.split(',').includes('yangnyeom')) && uses5.u[0].split(',').includes('modum'), JSON.stringify([uses, uses5]));
+  }
   { // one name for the tool: 다시 담기 (button, card, shop, coach)
     await page.evaluate(() => { __qa.reset(9, 'market6', { noTips: true }); const s = __qa.st; s.shopOffers = [{ k: 'util', id: 'respin' }, { k: 'util', id: 'tongs' }, { k: 'util', id: 'warmer' }]; __qa.reopen(); }); await sleep(250);
     const nm = await page.evaluate(() => ({ btn: document.querySelector('#tRespin .tl').innerHTML.replace(/<br>/g, ' '), shop: document.querySelector('#modal [data-buy="0"]').innerText }));
@@ -304,6 +321,28 @@ async function phone(browser, W, Hh) {
       }
       check(`D2-${tag}`, '흐린 재료를 누르면 "오늘 메뉴에 안 써요"가 뜨고, 그 칸은 그대로 바꾸기에 쓸 수 있음', u9.sel === di && !!u9.tip && u9.tip.includes('오늘 메뉴에 안 써요') && b9b[di] === b9[nb] && b9b[nb] === b9[di], `sel ${u9.sel}, tip "${u9.tip}", cell ${di}->${nb}, before ${pre9}`);
     }
+    { // a kept dish a waiting customer wants: a tap says it goes out with 요리!, and the first time it says so by itself
+      await page.evaluate(() => { __qa.reset(9, 'tools', { noTips: false }); __qa.tips({ keptGo: null, waitBar: 1, swap: 1, tongs: 1, respin: 1 }); const s = __qa.st; s.phase = 'tool'; s.swaps = 1; s.board[7] = s.seats.find(Boolean).order; __qa.sync(); __qa.idleNow(); }); await sleep(300);
+      const auto = (await ui(page)).tip; await page.evaluate(() => __qa.idleNow()); await sleep(100);
+      const again = await page.evaluate(() => __qa.tips().keptGo);
+      await page.evaluate(() => { const s = __qa.st; s.swaps = 0; s.tools.tongs = 0; s.undo = []; __qa.sync(); }); await sleep(200); await tapCell(page, 7); const tapTip = (await ui(page)).tip;
+      check(`K3-${tag}`, '손님이 기다리는 요리가 철판에 남아 있으면 처음 한 번은 저절로, 그 뒤엔 누르면 "요리!를 누르면 함께 나가요"', !!auto && auto.includes('요리!를 누르면 함께 나가요') && again === 1 && !!tapTip && tapTip.includes('함께 나가요'), `auto "${auto}", tap "${tapTip}"`);
+      await shot(page, `e2e-${tag}-10c-kept-go`);
+    }
+    { // the first time a waiting bar drops, one line says what it means (under the faces, over no order)
+      await page.evaluate(() => { __qa.reset(9, 'tools', { noTips: false }); __qa.tips({ waitBar: null, keptGo: 1 }); const s = __qa.st; s.phase = 'tool'; s.swaps = 0; s.board = 'banjuk pat banjuk pat banjuk pat banjuk pat banjuk pat banjuk pat banjuk pat banjuk pat banjuk pat banjuk pat'.split(' '); __qa.sync(); });
+      await sleep(200); await tapEl(page, '#bSpin'); let seen = null, rects = null;
+      for (let k = 0; k < 120 && !seen; k++) { const r = await page.evaluate(() => __qa.popRects()); const w = r.find(p => p.text.includes('줄이 다 줄면')); if (w) { seen = w; rects = await page.evaluate(() => __qa.ui().seats.filter(Boolean).map(s => s.bub)); } await sleep(25); }
+      const ov = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+      check(`W2-${tag}`, '줄이 처음 줄면 "줄이 다 줄면 손님이 떠나요 · ♥-1" 한 줄, 주문 말풍선은 가리지 않음', !!seen && rects.every(b => !ov(seen, b)), seen ? `${Math.round(seen.x)},${Math.round(seen.y)} ${Math.round(seen.w)}x${seen.h}` : 'none');
+      await idle(page);
+    }
+    { // two quick swaps: the second pair tapped while the first swap still moves still swaps (R-06)
+      await page.evaluate(() => { __qa.reset(9, 'tools', { noTips: true }); const s = __qa.st; s.phase = 'tool'; s.swaps = 1; s.tools.tongs = 2; s.board = 'banjuk pat eomuk pa tteok sauce kkochi egg pa tteok banjuk pat eomuk pa tteok sauce kkochi egg pa tteok'.split(' '); __qa.sync(); }); await sleep(300);
+      const b0 = (await st(page)).board.slice(); await tapCell(page, 0); await tapCell(page, 1); const busy1 = (await ui(page)).busy; await tapCell(page, 10); await tapCell(page, 11); await idle(page);
+      const b1 = (await st(page)).board, exp = b0.slice(); [exp[0], exp[1]] = [exp[1], exp[0]]; [exp[10], exp[11]] = [exp[11], exp[10]];
+      check(`U2r-${tag}`, '바꾸는 움직임 중에 다음 두 칸을 눌러도 바뀜(두 번째 바꾸기가 사라지지 않음)', busy1 && b1.join() === exp.join(), `busy ${busy1}, ${b1.slice(0, 2)} ${b1.slice(10, 12)}`);
+    }
     // a cook that makes nothing says so in one line
     await page.evaluate(() => { const s = __qa.st; s.board = 'banjuk pat banjuk pat banjuk pat banjuk pat banjuk pat banjuk pat banjuk pat banjuk pat banjuk pat banjuk pat'.split(' '); s.swaps = 0; __qa.sync(); }); await sleep(200);
     await tapEl(page, '#bSpin'); const say = await until(page, () => __qa.pops().find(t => t.includes('만든 요리가 없어요')), 4000); await idle(page);
@@ -345,6 +384,13 @@ async function phone(browser, W, Hh) {
   check(`F2-${tag}`, '모든 터치 반응 100ms 안', slow.length === 0 && fe.every(feelOK), `${all.length} touches, max lat ${Math.max(...all.map(x => x.lat)).toFixed(1)} ms, max frame ${Math.max(...all.map(x => x.frameLat)).toFixed(0)} ms`);
   const vib = await page.evaluate(() => window.__vib.length);
   check(`F3-${tag}`, '진동 호출 (지원 기기)', vib > 5, `${vib} calls`);
+  { // B-17: the title after a finished run (and after a reload) shows no run's HUD or lamps
+    await page.evaluate(() => __qa.reset(9, 'end', { noTips: true })); await sleep(300); await tapEl(page, '#modal [data-act="title"]'); await sleep(300);
+    const hb = () => page.evaluate(() => ({ title: __qa.ui().title, blank: document.getElementById('hud').classList.contains('blank'), vis: [...document.querySelectorAll('#hud .pan > *')].map(e => getComputedStyle(e).visibility) }));
+    const h1 = await hb(); await page.reload(); await sleep(800); const h2 = await hb();
+    check(`T1e-${tag}`, '끝난 판 뒤 처음 화면(새로고침 뒤에도)에는 HUD·등불이 비어 있음', [h1, h2].every(h => h.title && h.blank && h.vis.every(v => v === 'hidden')), JSON.stringify([h1, h2]));
+    await shot(page, `e2e-${tag}-11b-title-after-end`);
+  }
   // ---- rotate ----
   await page.setViewportSize({ width: Hh, height: W }); await sleep(250);
   check(`O1-${tag}`, '가로로 돌리면 세로 안내', await page.evaluate(() => getComputedStyle(document.getElementById('rotate')).display !== 'none'));

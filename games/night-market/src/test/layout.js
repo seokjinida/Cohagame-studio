@@ -88,6 +88,23 @@ const inside = (a, W, H, m = 0) => a.x >= -m && a.y >= -m && a.x + a.w <= W + m 
       out(u.sheet && u.sheetRect.h <= H * lim + 0.5 && bubT.every(b => !ov(b, u.sheetRect)) && u.kept.length === 4 && inside(u.keptRow, W, H) && u.cards.every(c => inside(c, W, H)) && inside(u.skip, W, H), `${tag} tallest pick sheet (tool + set + 4 kept): <= ${lim * 100}%, orders, kept row, cards and skip in view`, `${Math.round(u.sheetRect.h)} px = ${(u.sheetRect.h / H * 100).toFixed(1)}%`);
       await snap('pick-tall');
     }
+    { // new one-time tips: the first waiting-bar drop (a caption) and a kept dish a customer wants (a tip) cover no order, coach, HUD or button
+      const seats5 = () => { const s = __qa.st; while (s.seats.length < 5) s.seats.push(null); s.stool = 1; const order = ['pocha', 'eggbokki', 'eomuktang', 'pocha', 'eggbokki']; s.seats = s.seats.map((c, i) => ({ id: 900 + i, look: i, order: order[i], pat: 4, max: 4 })); };
+      await page.evaluate(f => { __qa.reset(5, 'late', { noTips: false }); __qa.tips({ waitBar: null, keptGo: 1, swap: 1, tongs: 1, respin: 1 }); const s = __qa.st; eval(f)(); s.phase = 'tool'; s.swaps = 0; s.tools.tongs = 0; s.tools.respin = 0;
+        s.board = 'banjuk pat banjuk pat banjuk pat banjuk pat banjuk pat banjuk pat banjuk pat banjuk pat banjuk pat banjuk pat'.split(' '); __qa.sync(); }, seats5.toString());
+      await page.waitForTimeout(300); await page.evaluate(() => document.getElementById('bSpin').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
+      let cap = null, uc = null; for (let k = 0; k < 160 && !cap; k++) { cap = (await page.evaluate(() => __qa.popRects())).find(p => p.text.includes('줄이 다 줄면')) || null; if (cap) uc = await page.evaluate(() => __qa.ui()); else await page.waitForTimeout(20); }
+      const others = uc ? [...uc.seats.filter(Boolean).map(s => s.bub), uc.hud, ...(uc.coach ? [uc.coachRect] : []), uc.spin, uc.book, uc.basket, ...uc.tools] : [];
+      const capsNow = uc ? (await page.evaluate(() => __qa.popRects())).filter(p => p !== null && !p.text.includes('줄이 다 줄면')) : [];
+      out(!!cap && inside(cap, W, H) && others.every(r => !ov(cap, r)) && capsNow.every(r => !ov(cap, r)), `${tag} first waiting-bar tip: on screen, over no order, coach, HUD, button or other caption`, cap ? `${Math.round(cap.x)},${Math.round(cap.y)} ${Math.round(cap.w)}x${cap.h}` : 'not shown');
+      if (cap) await snap('wait-tip');
+      await page.evaluate(() => __qa.speed(8)); await page.waitForFunction(() => __qa.idle(), null, { timeout: 20000 }); await page.evaluate(() => __qa.speed(1));
+      const kt = await page.evaluate(f => { __qa.reset(5, 'late', { noTips: false }); __qa.tips({ keptGo: null, waitBar: 1, swap: 1, tongs: 1, respin: 1 }); const s = __qa.st; eval(f)(); s.phase = 'tool'; s.swaps = 1; s.board[2] = 'pocha'; s.board[12] = 'eggbokki'; __qa.sync(); __qa.idleNow(); return null; }, seats5.toString());
+      await page.waitForTimeout(250); const uk = await page.evaluate(() => __qa.ui()); const tipR = await page.evaluate(() => { const r = document.getElementById('tip').getBoundingClientRect(), f = document.getElementById('frame').getBoundingClientRect(); return { x: r.left - f.left, y: r.top - f.top, w: r.width, h: r.height }; });
+      const others2 = [...uk.seats.filter(Boolean).map(s => s.bub), uk.hud, ...(uk.coach ? [uk.coachRect] : []), uk.spin, uk.book, uk.basket, ...uk.tools];
+      out(!!uk.tip && uk.tip.includes('함께 나가요') && inside(tipR, W, H) && others2.every(r => !ov(tipR, r)), `${tag} kept-dish tip: on screen, over no order, coach, HUD or button`, uk.tip ? `${Math.round(tipR.x)},${Math.round(tipR.y)} ${Math.round(tipR.w)}x${Math.round(tipR.h)}` : 'not shown');
+      await snap('kept-tip');
+    }
     // ---- modals: result, shop, end, book, basket ----
     for (const [pre, name] of [['result', 'result'], ['shop', 'market'], ['market5', 'market5'], ['market6', 'shop'], ['end', 'end']]) {
       await page.evaluate(p => __qa.reset(9, p, { noTips: true }), pre); await settle();
