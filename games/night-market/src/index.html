@@ -2209,8 +2209,8 @@ function showTip(html, q, below) {
 }
 
 // ======================= title / run =======================
-function titleOn() { return !$('title').classList.contains('hidden'); }
-function hideTitle() { $('title').classList.add('hidden'); $('hud').classList.remove('blank'); }
+function titleOn() { const t = $('title'); return !!t && !t.classList.contains('hidden'); }
+function hideTitle() { const t = $('title'); if (t) t.classList.add('hidden'); $('hud').classList.remove('blank'); }
 function showTitle() {
   $('title').classList.remove('hidden'); $('hud').classList.add('blank');   // the title never shows a run's HUD, strip or lamps
   const has = !!S.fromSave(save.data.run) && save.data.run.phase !== 'over' && save.data.run.phase !== 'won';
