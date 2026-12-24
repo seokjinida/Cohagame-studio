@@ -79,6 +79,15 @@ const inside = (a, W, H, m = 0) => a.x >= -m && a.y >= -m && a.x + a.w <= W + m 
     out(dishes.every(d => !ov(u.cells[d.i], u.sheetRect) || (u.kept.includes(d.r) && inside(u.keptRow, W, H) && u.keptRow.h > 0)) && hid.length && inside(u.keptRow, W, H), `${tag} pick: every kept dish stays in view (board or the sheet's kept row)`, `${hid.length} under the sheet, row: ${u.kept.join(',')}`);
     out(bubP.every(b => !ov(b, u.sheetRect)) && u.sheetRect.h <= H * 0.46 + 0.5, `${tag} pick with kept row: orders still above the sheet, sheet <= 46%`, `${Math.round(u.sheetRect.h)} px`);
     await snap('pick');
+    { // the tallest pick sheet: last evening, 센 불 + a four-ingredient set + four kept dishes on a big warmer
+      await page.evaluate(() => { __qa.reset(5, 'late', { noTips: true }); const st = __qa.st; st.phase = 'pick';
+        st.offers = [{ k: 'ing', id: 'egg', n: 3 }, { k: 'set', r: 'eggbokki', add: { tteok: 1, eomuk: 1, sauce: 1, egg: 1 } }, { k: 'util', id: 'fire', r: 'pocha' }];
+        ['eggbokki', 'eomuktang', 'tteokbokki', 'pocha'].forEach((r, k) => { st.board[19 - k] = r; }); __qa.reopen(); });
+      await settle(); u = await page.evaluate(() => __qa.ui());
+      const lim = H < 700 ? 0.52 : 0.46, bubT = u.seats.filter(Boolean).map(s => s.bub);
+      out(u.sheet && u.sheetRect.h <= H * lim + 0.5 && bubT.every(b => !ov(b, u.sheetRect)) && u.kept.length === 4 && inside(u.keptRow, W, H) && u.cards.every(c => inside(c, W, H)) && inside(u.skip, W, H), `${tag} tallest pick sheet (tool + set + 4 kept): <= ${lim * 100}%, orders, kept row, cards and skip in view`, `${Math.round(u.sheetRect.h)} px = ${(u.sheetRect.h / H * 100).toFixed(1)}%`);
+      await snap('pick-tall');
+    }
     // ---- modals: result, shop, end, book, basket ----
     for (const [pre, name] of [['result', 'result'], ['shop', 'market'], ['market5', 'market5'], ['market6', 'shop'], ['end', 'end']]) {
       await page.evaluate(p => __qa.reset(9, p, { noTips: true }), pre); await settle();

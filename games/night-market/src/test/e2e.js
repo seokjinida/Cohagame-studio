@@ -37,6 +37,8 @@ async function phone(browser, W, Hh) {
   // ---- title → first evening card (only the goal) → open the stall ----
   let u = await ui(page);
   check(`T1-${tag}`, '처음 화면: 제목, 장사 시작 버튼', u.title && await page.evaluate(() => !document.getElementById('bNew').classList.contains('hidden')));
+  { const hv = await page.evaluate(() => { const h = document.getElementById('hMain'); return { vis: getComputedStyle(h.firstElementChild).visibility, txt: h.innerText.trim() }; });
+    check(`T1h-${tag}`, '처음 화면 뒤 HUD에는 틀린 숫자(예전 목표 0/5)가 보이지 않음', hv.vis === 'hidden' && !/0\/5/.test(hv.txt), JSON.stringify(hv)); }
   await shot(page, `e2e-${tag}-01-title`);
   await tapEl(page, '#bNew'); await sleep(250);
   u = await ui(page);
@@ -241,6 +243,23 @@ async function phone(browser, W, Hh) {
     check(`R4b-${tag}`, '고르지 않은 물건의 단추는 짧은 "바꾸기"이고 한 줄로 보임', pr.some(p => p.t === '바꾸기') && pr.every(p => p.h <= p.lh + 8), JSON.stringify(pr.map(p => p.t + ':' + Math.round(p.h)))); }
   // the menu of every market card is exactly the recipe strip of that evening; 센 불 shows the doubled ♥
   const menus = []; for (const K of [2, 3, 4, 5, 6]) { await page.evaluate(k => { __qa.reset(9, 'market' + k, { noTips: true }); }, K); await sleep(250); menus.push(await page.evaluate(k => { const card = [...document.querySelectorAll('#modal .row b')].map(b => b.textContent); return { k, card, strip: __qa.chain(k - 1) }; }, K)); }
+  { // washed-out basket chips on the evening cards; the one line only on the evening-2 card; the evening-3 card shows raw cells work
+    const cards = []; for (const K of [2, 3, 4, 5, 6]) { await page.evaluate(k => { __qa.reset(9, 'market' + k, { noTips: true }); }, K); await sleep(250);
+      cards.push(await page.evaluate(k => { const u = __qa.sim.usesOn(k - 1), chips = [...document.querySelectorAll('#addRow .ad')]; const ids = chips.map(c => ({ off: c.classList.contains('off'), id: (c.querySelector('.ic').style.backgroundImage || '') }));
+        const st = __qa.st, inPool = st.ings.filter(x => st.pool[x] > 0); const wrong = inPool.filter((x, i) => !!chips[i] && chips[i].classList.contains('off') === !!u[x]).length;
+        return { k, wrong, off: ids.filter(x => x.off).length, line: !!document.querySelector('#modal .dimline'), lineTxt: (document.querySelector('#modal .dimline') || {}).innerText || '', rule: (document.querySelector('#modal .newrule') || {}).innerText || '', rawIcons: document.querySelectorAll('#modal .newrule .formula').length }; }, K)); }
+    const c2 = cards[0];
+    check(`R2d-${tag}`, '둘째 밤 카드: 오늘 메뉴에 안 쓰는 재료 칩은 철판처럼 흐리고, 한 줄 "흐린 재료는 오늘 못 써요". 그 뒤 카드도 칩은 흐리되 그 줄은 없음', cards.every(c => c.wrong === 0) && c2.off > 0 && c2.line && c2.lineTxt.includes('흐린 재료는 오늘 못 써요') && cards.slice(1).every(c => !c.line) && cards.slice(1).some(c => c.off > 0), cards.map(c => `${c.k}:off${c.off}${c.line ? '+line' : ''}`).join(' '));
+    const c3 = cards[1];
+    check(`R2c-${tag}`, '셋째 밤 카드: 떡꼬치 + 고추장과 함께 떡 + 꼬치 + 고추장 그림, "재료끼리만 붙어 있어도 돼요"', c3.rawIcons === 2 && c3.rule.includes('재료끼리'), c3.rule.replace(/\s+/g, ' '));
+    const c6 = cards[4];
+    check(`R2p-${tag}`, '마지막 밤 카드: 포차 한상도 재료끼리 모두 붙어 있어도 된다고 함', c6.rule.includes('재료끼리'), c6.rule.replace(/\s+/g, ' '));
+  }
+  { // one name for the tool: 다시 담기 (button, card, shop, coach)
+    await page.evaluate(() => { __qa.reset(9, 'market6', { noTips: true }); const s = __qa.st; s.shopOffers = [{ k: 'util', id: 'respin' }, { k: 'util', id: 'tongs' }, { k: 'util', id: 'warmer' }]; __qa.reopen(); }); await sleep(250);
+    const nm = await page.evaluate(() => ({ btn: document.querySelector('#tRespin .tl').innerHTML.replace(/<br>/g, ' '), shop: document.querySelector('#modal [data-buy="0"]').innerText }));
+    check(`N2-${tag}`, '"다시 담기" 한 이름: 버튼과 카드 설명 모두 "다시 담기"("다시 돌리기"나 "다시"만 쓰지 않음)', nm.btn === '다시 담기' && !/다시 돌리기/.test(nm.shop) && /다시 담기/.test(nm.shop), JSON.stringify(nm).replace(/\n/g, ' '));
+  }
   check(`M1-${tag}`, '밤 준비 카드의 메뉴 = 그 밤 장사 화면 위 메뉴판(필요한 요리 모두, 같은 순서. 여섯째 밤엔 떡볶이 포함)', menus.every(m => JSON.stringify(m.card) === JSON.stringify(m.strip)) && menus[4].card.includes('떡볶이'), menus.map(m => m.k + ':' + m.card.join('/')).join(' '));
   await page.evaluate(() => { __qa.reset(9, 'market6', { noTips: true }); __qa.st.fire = { eggbokki: 1 }; __qa.reopen(); }); await sleep(250);
   const fr = await page.evaluate(() => { const row = [...document.querySelectorAll('#modal .row')].find(r => r.textContent.includes('계란 떡볶이')); const h = row && row.querySelector('.h'); return h ? { t: h.textContent, fire: h.classList.contains('fire') } : null; });
@@ -274,7 +293,15 @@ async function phone(browser, W, Hh) {
       const pre9 = await page.evaluate(() => { const u = __qa.ui(); return JSON.stringify({ busy: u.busy, sel: u.sel, modal: u.modal, sheet: u.sheet, mode: u.mode, ph: __qa.st.phase, sl: __qa.sim.swapsLeft(__qa.st), coach: u.coach, tip: u.tip }); });
       await tapCell(page, di); const u9 = await ui(page);
       const nb = [di + 1, di - 1, di + 5, di - 5].find(j => j >= 0 && j < 20 && (Math.abs(j - di) === 5 || Math.floor(j / 5) === Math.floor(di / 5))), b9 = (await st(page)).board.slice();
-      await tapCell(page, nb); await idle(page); const b9b = (await st(page)).board;
+      await tapCell(page, nb); const tipAfter = (await ui(page)).tip; await idle(page); const b9b = (await st(page)).board;
+      check(`D3-${tag}`, '흐린 재료 말풍선은 다음 칸을 누르는 순간 사라짐(바꾼 결과를 가리지 않음)', !!u9.tip && tipAfter === null, `after the next tap: ${tipAfter}`);
+      { // after three different washed-out ingredients the reason no longer rides along a swap pick (an info tap still tells it)
+        await page.evaluate(() => __qa.tips({ dim_x1: 1, dim_x2: 1, dim_x3: 1 })); const bd = (await st(page)).board, ui0 = await page.evaluate(() => __qa.sim.usesOn(__qa.st.eve)), recs = await page.evaluate(() => Object.keys(__qa.sim.CFG.rec));
+        await page.evaluate(() => { __qa.st.swaps = 1; __qa.sync(); }); await sleep(150);
+        const dj = bd.findIndex(x => x && !ui0[x] && !recs.includes(x)); await tapCell(page, dj); const uq = await ui(page); await tapCell(page, dj); await sleep(150);
+        await page.evaluate(() => __qa.tips({ dim_x1: null, dim_x2: null, dim_x3: null }));
+        check(`D4-${tag}`, '흐린 재료 이유는 서로 다른 재료 셋을 본 뒤로는 바꾸기 고르기 때 다시 뜨지 않음', uq.sel === dj && uq.tip === null, `sel ${uq.sel}, tip ${uq.tip}`);
+      }
       check(`D2-${tag}`, '흐린 재료를 누르면 "오늘 메뉴에 안 써요"가 뜨고, 그 칸은 그대로 바꾸기에 쓸 수 있음', u9.sel === di && !!u9.tip && u9.tip.includes('오늘 메뉴에 안 써요') && b9b[di] === b9[nb] && b9b[nb] === b9[di], `sel ${u9.sel}, tip "${u9.tip}", cell ${di}->${nb}, before ${pre9}`);
     }
     // a cook that makes nothing says so in one line
