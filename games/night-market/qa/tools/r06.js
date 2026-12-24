@@ -7,6 +7,8 @@ let rs = SEED * 7919 + 1; const rnd = () => (rs = (rs * 1103515245 + 12345) % 21
 const GW = 5; const NB = i => { const o = []; const r = (i / GW) | 0, c = i % GW; if (c > 0) o.push(i - 1); if (c < GW - 1) o.push(i + 1); if (r > 0) o.push(i - GW); if (r < 3) o.push(i + GW); return o; };
 (async () => {
   const { page, browser, errors } = await H.open({ viewport: { width: W, height: Hh } });
+  // optional main-thread load: long tasks of 0..NM_LOAD ms every 37 ms (frames late, taps between late frames)
+  if (process.env.NM_LOAD) await page.evaluate(ms => { setInterval(() => { const t = performance.now(), d = Math.random() * ms; while (performance.now() - t < d); }, 37); }, +process.env.NM_LOAD);
   const read = () => page.evaluate(() => { const st = __qa.st, u = __qa.ui(); const ch = __qa.undoChip(); return { board: st.board.slice(), undo: (st.undo || []).map(x => ({ a: x.a, b: x.b, free: x.free })), swaps: st.swaps, tongs: st.tools.tongs, respin: st.tools.respin, sel: u.sel, mode: u.mode, busy: u.busy, phase: st.phase, chip: ch }; });
   const stats = { trials: 0, taps: 0, cellTaps: 0, swaps: 0, undos: 0, respins: 0, cooks: 0, duringBusy: 0, swapsDuringBusy: 0, ignoredInReels: 0, bad: [], endBad: [], pixBad: 0, pixChecks: 0 };
   const isDish = s => !!s && /bar|bungeo|tteokbokki|eggbread|tang|yangnyeom|eggbokki|hotteok|modum|pocha/.test(s);

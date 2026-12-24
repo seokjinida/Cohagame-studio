@@ -22,6 +22,8 @@ const log = (...a) => console.log(`[${W}x${Hh} ${POL}]`, ...a);
   const { page, errors, browser } = await H.open({ viewport: { width: W, height: Hh }, init: () => {
     window.__et = []; try { new PerformanceObserver(l => { for (const e of l.getEntries()) window.__et.push({ n: e.name, d: e.duration, q: e.processingStart - e.startTime, p: e.processingEnd - e.processingStart }); }).observe({ type: 'event', durationThreshold: 16, buffered: true }); } catch (e) {}
   } });
+  // optional main-thread load (B-21 recheck): long tasks of 0..NM_LOAD ms every 37 ms, so frames run late and taps land between late frames
+  if (process.env.NM_LOAD) await page.addInitScript(ms => { setInterval(() => { const t = performance.now(), d = Math.random() * ms; while (performance.now() - t < d); }, 37); }, +process.env.NM_LOAD);
   await page.evaluate(k => { localStorage.removeItem('night-market'); }, 0);
   await page.reload(); await page.waitForFunction(() => window.__nmReady === true);
   await page.evaluate(sp => __qa.speed(sp), SPEED);
@@ -128,9 +130,9 @@ const log = (...a) => console.log(`[${W}x${Hh} ${POL}]`, ...a);
           const p = pairs[(Rn() * pairs.length) | 0];
           if (p) { await tap(u.cells[p[0]].cx, u.cells[p[0]].cy); await sleep(Rn() * 200); await tap(u.cells[p[1]].cx, u.cells[p[1]].cy); await waitIdle(); const sA = await inspect('after-swap'); await once('swapped', `eve${s.eve + 1}-swapped`);
             const chip = await page.evaluate(() => __qa.undoChip());
-            if (Rn() < 0.5 && chip) { await tap(chip.x, chip.y); out.undo.chip++; } else { await tap(u.cells[p[0]].cx, u.cells[p[0]].cy); await sleep(60); await tap(u.cells[p[1]].cx, u.cells[p[1]].cy); out.undo.same++; }
+            let how = 'same'; if (Rn() < 0.5 && chip) { how = 'chip'; await tap(chip.x, chip.y); out.undo.chip++; } else { await tap(u.cells[p[0]].cx, u.cells[p[0]].cy); await sleep(60); await tap(u.cells[p[1]].cx, u.cells[p[1]].cy); out.undo.same++; }
             await waitIdle(); const sB = await inspect('after-undo');
-            if (sB.board.join() !== s.board.join() || sB.swaps !== s.swaps) out.undo.bad.push({ eve: s.eve, pair: p, chip: !!chip, swapsBefore: s.swaps, swapsAfter: sB.swaps, restored: sB.board.join() === s.board.join(), swappedOk: sA.board.join() !== s.board.join() });
+            if (sB.board.join() !== s.board.join() || sB.swaps !== s.swaps) out.undo.bad.push({ how, ring: await page.evaluate(() => window.__wd && window.__wd.ring.slice(-12)), selA: sA.sel, eve: s.eve, pair: p, chip: !!chip, swapsBefore: s.swaps, swapsAfter: sB.swaps, restored: sB.board.join() === s.board.join(), swappedOk: sA.board.join() !== s.board.join() });
           }
         }
         a = await page.evaluate(seed => { const S = __qa.sim, bot = window.__vb || (window.__vb = S.makeBot('smart', seed)); return bot.tool(JSON.parse(JSON.stringify(__qa.st))); }, SEED);
