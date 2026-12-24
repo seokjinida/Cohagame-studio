@@ -37,7 +37,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #hFill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:7px;background:linear-gradient(90deg,#FF7A8A,#FF4A62);box-shadow:0 0 8px rgba(255,90,110,.6);transition:width .25s}
 @keyframes hp{0%{filter:brightness(1)}40%{filter:brightness(1.8);transform:scaleY(1.5)}100%{filter:brightness(1)}}
 #hFill.pulse{animation:hp .5s}
-#hud.blank #hMain>*{visibility:hidden}   /* placeholders keep the HUD height; no numbers show before a run */
+#hud.blank .pan>*{visibility:hidden}   /* placeholders keep the HUD height; no numbers show before a run */
 #hLbl{font-size:13px;color:#FFD9A8;flex:none}
 #hFill.done{background:linear-gradient(90deg,#FFD36A,#F6A93C);box-shadow:0 0 10px rgba(255,200,90,.8)}
 #hNum{font-size:15px;color:#fff;flex:none;min-width:64px;text-align:right}
@@ -199,7 +199,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .row .h.mid{color:#8A6A50;font-size:13px}
 .btn.two{flex-direction:column;line-height:1.15;padding:4px 10px}
 .btn.two small{font-size:13px;opacity:.92;font-weight:700}
-.tools3 b{white-space:nowrap}.tools3{display:flex;gap:8px;font-size:13px;font-weight:800}.tools3>span{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center}.tools3 small{font-size:12px;font-weight:700;color:#8A5A2A;line-height:1.2}.tools3 .ic{width:32px;height:32px}
+.tools3 b{white-space:nowrap}.tools3{display:flex;gap:8px;font-size:13px;font-weight:800}.tools3>span{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center}.tools3 small{font-size:13px;font-weight:700;color:#8A5A2A;line-height:1.2}.tools3 .ic{width:32px;height:32px}
 .note{font-size:13px;color:#9A7A5A;margin:-2px 0 4px}
 .reason.ok{background:#E6F6E4;border-color:#A6D8A2;color:#2A5A22}
 /* title */
@@ -1066,6 +1066,7 @@ const FONT = '-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Got
 // Korean particle by the last syllable: josa('의자', '을', '를') → '의자를'
 // what a tool card or shop good does, in one line
 // 센 불 lasts to the end of the run: the card names the last evening, and every ♥ shown for the dish is the doubled one (hOf)
+const TOOLFX = { tongs: C.util.tongs.s, respin: '세로줄 다시 담기 2번', fire: '오늘 밤 한 요리 ♥ 두 배' };   // the evening-4 card: what each tool does, in the pick cards' words
 const UTXT = { respin: { d: '세로줄 다시 담기 2번 · 쓸 때까지 남아요', s: '세로줄 다시 담기 2번' } };   // one name for the tool everywhere: 다시 담기
 function utilText(o, shop) { const U = Object.assign({}, C.util[o.id], UTXT[o.id]); return o.id === 'fire' ? `${shop ? '' : '오늘 밤 · '}${R[o.r].n} ♥${R[o.r].h} → ♥${R[o.r].h * 2}` : shop && U.s ? U.s : U.d; }   // on the last-evening card the evening is the card's own
 function hOf(r) { return R[r].h * (st && st.fire[r] ? 2 : 1); }
@@ -1657,7 +1658,8 @@ function playEvents(evs) {
         if (e.novel) pop(q.cx, q.y - 22, e.why === 'cap' ? `남은 요리는 ${S.keepCap(st)}개까지만 남아서 ${josa(R[r].n, '은', '는')} 치워요` : `오늘 메뉴에 안 쓰는 ${josa(R[r].n, '은', '는')} 치워요`, 'msg', 2.4);
         snd('sell'); updHud(); }, null, null);
     } else if (e.type === 'wait') {
-      const s = e.seat, pat = e.pat; step(0, null, null, () => { const vs = vseats[s]; if (vs) { vs.c.pat = pat; vs.end = !!e.end; vs.mood = pat <= 1 && !e.end ? 'worry' : 'idle'; if (e.novel) { const sp = seatPos(s, vseats.length); pop(sp.x, sp.top + BUBH + 22, `이번 판에 못 받으면 떠나요 · ♥-${e.h}`, 'msg', 2.6); } } });
+      const s = e.seat, pat = e.pat; step(0, null, null, () => { const vs = vseats[s]; if (vs) { vs.c.pat = pat; vs.end = !!e.end; vs.mood = pat <= 1 && !e.end ? 'worry' : 'idle'; if (e.novel) { const sp = seatPos(s, vseats.length); pop(sp.x, sp.top + BUBH + 22, `이번 판에 못 받으면 떠나요 · ♥-${e.h}`, 'msg', 2.6); }
+        else if (!noTips && !tips().waitBar && pat < vs.c.max) { tips().waitBar = 1; save.save(); const sp = seatPos(s, vseats.length); pop(sp.x, sp.top + BUBH + 41, `줄이 다 줄면 손님이 떠나요 · ♥-${e.h}`, 'msg', 3.0); } } });   // the first time a bar drops: what it means, under the faces (no order covered)
     } else if (e.type === 'leave') {
       const s = e.seat;
       step(dur(e, 'leave'), () => { const vs = vseats[s]; if (vs) { vs.mood = 'angry'; vs.st = 'angry'; vs.t0 = clock; vs.c.pat = 0; } snd('angry'); vib([30, 40, 30]); hearts -= e.h; const sp = seatPos(s, vseats.length); pop(sp.x, sp.by + 44, `-${e.h}♥`, 'bad'); pop(sp.x, L.counterY + 4, e.novel ? `${josa(R[e.r].n, '을', '를')} 기다리다 떠났어요 · ♥-${e.h}` : `${josa(R[e.r].n, '이', '가')} 안 나와서…`, 'msg', e.novel ? 2.4 : 1.6); updHud(); }, null, () => { const vs = vseats[s]; if (vs) { vs.st = 'out'; vs.t0 = clock; } });
@@ -1765,7 +1767,7 @@ function render(now) {
   for (let i = pops.length - 1; i >= 0; i--) {
     const p = pops[i]; p.t += dtLast * TS; const k = p.t / p.d; if (k >= 1) { pops.splice(i, 1); continue; }
     const y = p.y - ease(Math.min(1, k * 1.4)) * 26; ctx.globalAlpha = k < 0.75 ? 1 : 1 - (k - 0.75) / 0.25;
-    if (p.cls === 'msg') { ctx.font = `800 14px ${FONT}`; const w = ctx.measureText(p.text).width + 18; p.x = Math.max(w / 2 + 4, Math.min(Wd - w / 2 - 4, p.x)); rr(ctx, p.x - w / 2, y - 13, w, 26, 12); ctx.fillStyle = 'rgba(40,20,30,.88)'; ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(p.text, p.x, y + 1); }
+    if (p.cls === 'msg') { ctx.font = `800 14px ${FONT}`; const w = ctx.measureText(p.text).width + 18; p.x = Math.max(w / 2 + 4, Math.min(Wd - w / 2 - 4, p.x)); p.rect = { x: p.x - w / 2, y: y - 13, w, h: 26 }; rr(ctx, p.x - w / 2, y - 13, w, 26, 12); ctx.fillStyle = 'rgba(40,20,30,.88)'; ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(p.text, p.x, y + 1); }
     else { ctx.font = `900 22px ${FONT}`; { const w = ctx.measureText(p.text).width / 2 + 6; p.x = Math.max(w, Math.min(Wd - w, p.x)); } ctx.lineWidth = 4; ctx.strokeStyle = p.cls === 'bad' ? '#3A0A0A' : '#3B2417'; ctx.strokeText(p.text, p.x, y); ctx.fillStyle = p.cls === 'bad' ? '#FF6A5A' : '#FFE0E6'; ctx.fillText(p.text, p.x, y); }
     ctx.globalAlpha = 1;
   }
@@ -1797,7 +1799,7 @@ function stripLayout() {
   return items.map((r, j) => { const col = j % cols, row = (j / cols) | 0; return { r, x: 8 + col * (cw + 6), y: L.stripY + 3 + row * rh, w: cw, h: rh - 2, ic }; });
 }
 function drawStrip(c) {
-  if (!st || st.eve < 0) return;
+  if (!st || st.eve < 0 || titleOn()) return;
   const want = {}; for (const vs of vseats) if (vs && vs.st !== 'out' && vs.st !== 'happy') want[vs.c.order] = (want[vs.c.order] || 0) + 1;
   c.save(); c.textAlign = 'center'; c.textBaseline = 'middle';
   for (const it of stripLayout()) {
@@ -1871,7 +1873,7 @@ function drawPreview(c) {   // the one mark on the board: groups that cook now, 
 const LAMP = () => icHTML('sign');
 function updHud() {
   if (!st) return;
-  $('hud').classList.remove('blank');
+  $('hud').classList.toggle('blank', titleOn());
   const E = C.eve[st.eve];
   $('eveName').textContent = `밤 ${st.eve + 1}/${C.eve.length} · ${E.n}`;
   $('spinsLeft').innerHTML = `남은 판 <b>${Math.max(0, st.spinsLeft)}</b>`;
@@ -1902,7 +1904,7 @@ function onIdle() {
   if (st.phase === 'pick') { const left = pops.filter(p => p.cls === 'msg').reduce((m, p) => Math.max(m, p.d - p.t), 0);   // a caption still up: the sheet waits for it
     if (left > 0.05) { pickWait = true; setTimeout(() => { pickWait = false; if (st.phase === 'pick' && !busy && !$('sheet').classList.contains('on')) openPick(); }, left * 1000 / TS); } else openPick(); }
   else if (st.phase === 'result') setTimeout(() => { if (st.phase === 'result' && !busy) openResult(); }, 250);
-  else if (st.phase === 'tool') { if (!hintDone()) toolT0 = clock; coachTool(); }
+  else if (st.phase === 'tool') { if (!hintDone()) toolT0 = clock; coachTool(); keptTip(); }
   else if (st.phase === 'ready') coachReady();
 }
 // the goal is met with spins left: tonight is passed for good. Once per evening a card says what each choice gives: more spins
@@ -1958,7 +1960,7 @@ function coachTool() {
 
 // ======================= pick sheet =======================
 let removeMode = null;
-function usesOf(ing) { return S.cookable(st).filter(r => R[r].in.includes(ing)); }   // tonight's dishes that use it
+function usesOf(ing) { return chainItems(st.eve).filter(r => S.leaves(r)[ing]); }   // every dish on tonight's strip it ends up in, chained ones too
 function basketHTML(pickable) { return st.ings.map(k => `<div class="bk ${pickable ? 'pickable' : ''} ${st.pool[k] ? '' : 'zero'}" data-ing="${k}">${icHTML(k)}${st.pool[k]}</div>`).join(''); }
 function openPick() {
   coachDone();
@@ -1968,7 +1970,7 @@ function openPick() {
   $('basket').innerHTML = basketHTML(false);
   { const kept = st.board.filter(x => x && R[x]); $('keptRow').innerHTML = kept.length ? `<span>철판에 남은 요리</span>${kept.map(r => icHTML(r, '', '').replace('<span class="ic ', `<span data-r="${r}" class="ic `)).join('')}` : ''; $('keptRow').classList.toggle('hidden', !kept.length); }   // what is warm on the griddle stays in view while picking
   $('cards').innerHTML = st.offers.map((o, i) => {
-    if (o.k === 'ing') return `<button class="card" data-i="${i}"><span class="add">+${o.n}</span><span class="big" style="background-image:url(${sprURL(o.id)})"></span><span class="nm">${C.ing[o.id].n}</span><span class="uses">${usesOf(o.id).map(r => icHTML(r)).join('')}</span></button>`;
+    if (o.k === 'ing') return `<button class="card" data-i="${i}"><span class="add">+${o.n}</span><span class="big" style="background-image:url(${sprURL(o.id)})"></span><span class="nm">${C.ing[o.id].n}</span><span class="uses" data-rs="${usesOf(o.id).join(',')}">${usesOf(o.id).map(r => icHTML(r)).join('')}</span></button>`;
     if (o.k === 'set') return `<button class="card set" data-i="${i}"><span class="add">세트</span><span class="big" style="background-image:url(${sprURL(o.r)})"></span><span class="nm">${R[o.r].n}</span><span class="uses">${Object.keys(o.add).map(k => `<span class="si">${icHTML(k)}+${o.add[k]}</span>`).join('')}</span></button>`;
     const U = C.util[o.id], d = utilText(o);
     return `<button class="card util" data-i="${i}"><span class="big" style="background-image:url(${sprURL(o.id)})"></span><span class="nm">${U.n}</span>${o.id === 'fire' ? `<span class="uses">${icHTML(o.r)}</span>` : ''}<span class="d">${d}</span></button>`;
@@ -2054,8 +2056,9 @@ const EVE_N = ['첫째', '둘째', '셋째', '넷째', '다섯째', '마지막']
 function openShop() {
   const ne = st.eve + 1, E = C.eve[ne], shop = S.shopOpen(st, ne), rc = RULECARD[E.rule], last = ne === C.eve.length - 1;
   const use = S.usesOn(ne), dim = st.ings.filter(k => st.pool[k] > 0 && !use[k]);   // what tonight's menu cannot use is washed out here as on the board
-  const add = E.add, basket = st.ings.filter(k => st.pool[k] > 0).map(k => `<span class="ad ${add[k] ? 'new' : ''} ${use[k] ? '' : 'off'}">${icHTML(k)}<b>${st.pool[k]}</b>${add[k] ? '<small>새로</small>' : ''}</span>`).join('');
-  const tools = E.rule === 'tools' ? `<span class="tools3">${['tongs', 'respin', 'fire'].map(k => `<span>${icHTML(k)}<b>${C.util[k].n}</b></span>`).join('')}</span>` : '';
+  const add = E.add, fresh = k => add[k] && st.pool[k] === add[k];   // 새로: not in the basket before tonight's delivery (a top-up keeps its plain chip)
+  const basket = st.ings.filter(k => st.pool[k] > 0).map(k => `<span class="ad ${fresh(k) ? 'new' : ''} ${use[k] ? '' : 'off'}">${icHTML(k)}<b>${st.pool[k]}</b>${fresh(k) ? '<small>새로</small>' : ''}</span>`).join('');
+  const tools = E.rule === 'tools' ? `<span class="tools3">${['tongs', 'respin', 'fire'].map(k => `<span>${icHTML(k)}<b>${C.util[k].n}</b><small>${TOOLFX[k]}</small></span>`).join('')}</span>` : '';
   // the goal of the evening in large type, with its number of spins; the halving note only on the first of these cards
   modal(`${EVE_N[ne]} 밤 · ${E.n}<small>${E.guest}</small>`,
     `<div class="goalline">${E.spins}판 안에 <b>♥${E.target}</b></div>
@@ -2166,9 +2169,11 @@ cv.addEventListener('pointerdown', ev => {
     feelStart('cell', performance.now()); if (st.phase === 'tool' && !(hint && (i === hint.a || i === hint.b) && mode !== 'respin')) hintOff();
     // 다시 mode: one column per tap of 다시, then the mode ends
     if (st.phase === 'tool' && !busy && mode === 'respin') { const col = i % C.W, had = st.undo && st.undo[st.undo.length - 1]; if (S.respin(st, col)) { if (had) { undoGone = Object.assign(chipAt(had), { t0: clock }); pop(undoGone.x, undoGone.y - 26, '다시 담기를 써서 되돌리기는 사라졌어요', 'msg', 1.8); } feelFx('respin'); vib(10); coachDone('respin'); const evs = st.events.splice(0); persist(); pv = null; mode = null; playEvents(evs); updCtrl(); } return; }
-    if (st.phase === 'tool' && !busy && (S.swapsLeft(st) > 0 || (st.undo && st.undo.length))) {   // swap: first cell, then a neighbour (the last swap's two tiles: undo)
+    // a swap tap counts even while the last swap (or the spin's settle) is still animating; only spinning reels just hurry
+    if (st.phase === 'tool' && busy && spinV) return;
+    if (st.phase === 'tool' && mode !== 'respin' && (S.swapsLeft(st) > 0 || (st.undo && st.undo.length))) {   // swap: first cell, then a neighbour (the last swap's two tiles: undo)
       if (sel < 0 || sel === i) { sel = sel === i ? -1 : i; feelFx('select'); snd('tap'); VB[i].bump = clock;
-        const sy = st.board[i]; if (sel === i && sy && !R[sy] && !usesNow()[sy] && dimTip(sy)) showTip(`${icHTML(sy)}<b>${C.ing[sy].n}</b><small>오늘 메뉴에 안 써요</small>`, cellRect(i));   // a washed-out tile says why, and stays swappable
+        const sy = st.board[i]; if (sel === i && sy && !R[sy] && !usesNow()[sy] && dimTip(sy)) showTip(`${icHTML(sy)}<b>${C.ing[sy].n}</b><small>오늘 메뉴에 안 써요</small>`, cellRect(i), 'board');   // a washed-out tile says why, and stays swappable
         return; }
       if (S.NB[sel].includes(i)) { const a = sel; sel = -1; if (S.swap(st, a, i)) { hint = null; feelFx('swap'); vib(10); coachDone('swap'); coachDone('tongs'); const evs = st.events.splice(0); persist(); pv = null; playEvents(evs); updCtrl(); } else { feelFx('nope'); snd('bad'); VB[i].nope = clock; const q = cellRect(i); pop(q.cx, q.y - 4, S.swapsLeft(st) > 0 ? '같은 것끼리는 바꿔도 그대로예요' : '바꾸기가 남지 않았어요', 'msg', 1.6); } return; }
       // not next to the selected cell: nothing swaps, and the player is told why, every time; the tapped cell becomes the selection
@@ -2176,7 +2181,7 @@ cv.addEventListener('pointerdown', ev => {
       feelFx('nope'); snd('bad'); vib(20); VB[i].nope = clock; sel = i; { const q = cellRect(i); pop(q.cx, q.y - 4, '붙어 있는 칸만 바꿀 수 있어요', 'msg', 1.6); } return;
     }
     // otherwise: show what this cell is
-    const s = st.board[i]; if (s && !spinV) { feelFx('tip'); snd('tap'); VB[i].bump = clock; showTip(R[s] ? formula(s) : `${icHTML(s)}<b>${C.ing[s].n}</b>${usesNow()[s] ? '' : '<small>오늘 메뉴에 안 써요</small>'}`, cellRect(i)); }
+    const s = st.board[i]; if (s && !spinV) { feelFx('tip'); snd('tap'); VB[i].bump = clock; showTip(R[s] ? formula(s) + (wanted(s) ? '<small>요리!를 누르면 함께 나가요</small>' : '') : `${icHTML(s)}<b>${C.ing[s].n}</b>${usesNow()[s] ? '' : '<small>오늘 메뉴에 안 써요</small>'}`, cellRect(i), 'board'); }
     return;
   }
   // recipe strip → the names
@@ -2190,16 +2195,24 @@ function dimTip(sy) {   // the washed-out reason rides along a swap pick for the
   if (seen.length >= 3) return false;
   if (!T['dim_' + sy]) { T['dim_' + sy] = 1; save.save(); } return true;
 }
+function wanted(r) { return st.seats.some(c => c && c.order === r); }   // a waiting customer orders this dish
+function keptTip() {   // once, the first time a kept dish waits on the griddle for a customer who wants it: it goes out with 요리!
+  if (noTips || tips().keptGo || !st || st.phase !== 'tool' || coach.key || !$('coach').classList.contains('hidden')) return;
+  const i = st.board.findIndex(x => x && R[x] && wanted(x)); if (i < 0) return;
+  tips().keptGo = 1; save.save(); showTip(`${formula(st.board[i])}<small>요리!를 누르면 함께 나가요</small>`, cellRect(i), 'board'); clearTimeout(showTip.t); showTip.t = setTimeout(hideTip, 4000);
+}
 function hideTip() { clearTimeout(showTip.t); $('tip').classList.add('hidden'); }
 function showTip(html, q, below) {
   const t = $('tip'); t.innerHTML = html; t.classList.remove('hidden');
-  const r = t.getBoundingClientRect(); const x = Math.max(8, Math.min(Wd - r.width - 8, q.cx - r.width / 2)); let y = below ? q.y + q.h + 14 : q.y - r.height - 8; if (y < L.hudB) y = q.y + q.h + 8;
+  const r = t.getBoundingClientRect(); const x = Math.max(8, Math.min(Wd - r.width - 8, q.cx - r.width / 2)); let y = below ? q.y + q.h + 14 : q.y - r.height - 8; if (y < L.hudB || (below === 'board' && y < cellRect(0).y - 4)) y = q.y + q.h + 8;   // a cell's tip stays on the griddle: no order is covered
   t.style.left = x + 'px'; t.style.top = y + 'px'; clearTimeout(showTip.t); showTip.t = setTimeout(() => t.classList.add('hidden'), 2200);
 }
 
 // ======================= title / run =======================
+function titleOn() { return !$('title').classList.contains('hidden'); }
+function hideTitle() { $('title').classList.add('hidden'); $('hud').classList.remove('blank'); }
 function showTitle() {
-  $('title').classList.remove('hidden');
+  $('title').classList.remove('hidden'); $('hud').classList.add('blank');   // the title never shows a run's HUD, strip or lamps
   const has = !!S.fromSave(save.data.run) && save.data.run.phase !== 'over' && save.data.run.phase !== 'won';
   $('bContinue').classList.toggle('hidden', !has);
   $('bNew').textContent = has ? '새로 시작' : '장사 시작';
@@ -2215,8 +2228,8 @@ function loadRun() {
   syncVisual(); updHud(); updCtrl(); bgDirty = true;
   if (st.phase === 'intro') openIntro(); else if (st.phase === 'pick') openPick(); else if (st.phase === 'result') openResult(); else if (st.phase === 'shop') openShop(); else if (st.phase === 'over' || st.phase === 'won') openEnd(); else if (st.phase === 'tool') coachTool(); else coachReady();
 }
-$('bNew').addEventListener('click', () => { feelStart('title', performance.now()); feelFx('btn'); audio(); snd('pick'); $('title').classList.add('hidden'); newRun(); });
-$('bContinue').addEventListener('click', () => { feelStart('title', performance.now()); feelFx('btn'); audio(); snd('pick'); $('title').classList.add('hidden'); loadRun(); });
+$('bNew').addEventListener('click', () => { feelStart('title', performance.now()); feelFx('btn'); audio(); snd('pick'); hideTitle(); newRun(); });
+$('bContinue').addEventListener('click', () => { feelStart('title', performance.now()); feelFx('btn'); audio(); snd('pick'); hideTitle(); loadRun(); });
 $('bBook2').addEventListener('click', () => { snd('tap'); const keep = st; if (!st) st = S.create(1); openBook(); st = keep; });
 GM.soundToggle({ button: $('bSnd'), get: () => soundOn, set: v => { soundOn = v; save.data.sound = v; save.save(); $('bSnd').textContent = v ? '소리 켜짐' : '소리 꺼짐'; } });
 $('bSnd').textContent = soundOn ? '소리 켜짐' : '소리 꺼짐';
@@ -2259,13 +2272,13 @@ window.__qa = {
       keptRow: rectOf($('keptRow')), kept: [...document.querySelectorAll('#keptRow [data-r]')].map(e => e.dataset.r),
       coach: $('coach').classList.contains('hidden') ? null : $('coach').textContent, coachRect: rectOf($('coach')), tip: $('tip').classList.contains('hidden') ? null : $('tip').textContent, banner: $('banner').classList.contains('on') ? $('banner').textContent : null, hearts };
   },
-  reset(seed, pre, opt) { opt = opt || {}; noTips = !!opt.noTips; closeModal(); closeSheet(); $('title').classList.add('hidden'); coachDone(); if (pre) { st = preset(pre, seed); persist(); syncVisual(); updHud(); updCtrl(); bgDirty = true; if (st.phase === 'shop') openShop(); else if (st.phase === 'result') openResult(); else if (st.phase === 'pick') openPick(); else if (st.phase === 'won' || st.phase === 'over') { recordEnd(); openEnd(); } } else newRun(seed); },
+  reset(seed, pre, opt) { opt = opt || {}; noTips = !!opt.noTips; closeModal(); closeSheet(); hideTitle(); coachDone(); if (pre) { st = preset(pre, seed); persist(); syncVisual(); updHud(); updCtrl(); bgDirty = true; if (st.phase === 'shop') openShop(); else if (st.phase === 'result') openResult(); else if (st.phase === 'pick') openPick(); else if (st.phase === 'won' || st.phase === 'over') { recordEnd(); openEnd(); } } else newRun(seed); },
   sprites() { const o = {}; for (const k in SPR) o[k] = sprURL(k); return o; },
   reopen() { if (st.phase === 'pick') openPick(); else if (st.phase === 'shop') openShop(); else if (st.phase === 'result') openResult(); else if (st.phase === 'won' || st.phase === 'over') openEnd(); },
   sync() { persist(); syncVisual(); updHud(); updCtrl(); bgDirty = true; },
   hint() { return hint && { a: hint.a, b: hint.b, spin: hint.spin, order: hint.order, cells: hint.steps.map(s => s.r) }; }, hintAt() { return { spin: hintSpin, idle: clock - toolT0, avail: !!findHint(), coach: coach.key, sel, mode, modal: $('modal').classList.contains('on') }; },
   vcells() { return VB.map(v => ({ s: v.s, sc: v.sc, a: v.a, dx: v.dx, dy: v.dy })); }, drawn() { return drawn.map(d => d && Object.assign({}, d)); },
-  pops() { return pops.map(p => p.text); }, hurry() { return hurry; }, tips(o) { Object.assign(save.data.tips, o || {}); for (const k in o || {}) if (o[k] === null) delete save.data.tips[k]; save.save(); return Object.assign({}, save.data.tips); },
+  pops() { return pops.map(p => p.text); }, idleNow() { onIdle(); }, popRects() { return pops.filter(p => p.rect).map(p => Object.assign({ text: p.text }, p.rect)); }, hurry() { return hurry; }, tips(o) { Object.assign(save.data.tips, o || {}); for (const k in o || {}) if (o[k] === null) delete save.data.tips[k]; save.save(); return Object.assign({}, save.data.tips); },
   chain(e) { return chainItems(e).map(r => R[r].n); }, cues() { return [...document.querySelectorAll('.cue')].map(b => b.id); }, slot() { return slotRect(); }, undoChip() { const u = undoChip(); return u && { x: u.x, y: u.y, r: u.r }; }, marks() { const P = st && st.phase === 'tool' ? S.preview(st) : null, cl = P ? groupColours(P.groups) : []; return { groups: P ? P.groups.length : 0, list: P ? P.groups.map((g, k) => ({ r: g.r, mask: g.mask, at: g.at, colour: cl[k] })) : [], hint: !!hint, undo: st && st.undo ? st.undo.length : 0 }; },
   speed(k) { TS = k; }, feel() { return feelLog.slice(); }, clearFeel() { feelLog.length = 0; }, save() { return JSON.parse(JSON.stringify(save.data)); }, layout() { layout(); return Object.assign({}, L); }, idle() { return !busy && !pickWait && !Q.length && !qCur; },
 };
