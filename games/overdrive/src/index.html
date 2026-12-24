@@ -77,23 +77,41 @@ h2{font-size:32px;line-height:1.2;letter-spacing:-1.3px;margin:11px 0}
 #info{font-size:15px}#msg{font-size:16px}
 #msg span{display:inline-block;max-width:350px}
 #count.done{color:#73ffd3}
+
+#home .brand{top:11%}
+#shop{position:absolute;top:12px;left:16px;border:1px solid #ffb34580;background:#121526e8;display:flex;gap:9px;align-items:center;padding:0 13px}
+#shop svg{width:20px;height:20px;fill:#ff8842}
+#balance,#cash,#earn{color:#ffd05b;font:bold 15px system-ui;font-variant-numeric:tabular-nums}
+#balance{border-left:1px solid #ffffff45;padding-left:10px}
+#cash{font-size:16px;text-shadow:0 2px 4px black}
+#earn{margin:6px 0}
+#popup{position:absolute;top:32%;width:100%;text-align:center;color:#ffef9a;font:1000 italic 24px system-ui;letter-spacing:-1px;text-shadow:0 2px 3px #130716,0 0 10px #d84c05}
+#combo.hot,#combo.hot strong{color:#ffe471;text-shadow:0 0 16px #ff4111}
+#pit{color:#ffbb64;margin-left:8px}
+#resultActions{display:flex;justify-content:center;align-items:baseline}
+#garageTune{color:#ffbe72;margin-left:8px}
+#info{margin:9px 0}
+#garage #unlock{margin:6px 0 10px}
+#garageBack{margin-top:10px}
+#home .brand{pointer-events:none}
 </style>
 <body><div id="view"><main id="game">
 <canvas id="road" aria-label="도로 위에서 좌우로 드래그해 운전"></canvas>
 <canvas id="flash"></canvas>
 <section class="screen" id="home"><div class="brand"><b>OVERDRIVE</b><h1>오버드라이브</h1><div class="stripe"></div></div>
+<button id="shop"><svg viewBox="0 0 24 24"><path d="M22 3l-5 5-3-3 5-5a7 7 0 0 0-9 9l-9 9a3.5 3.5 0 0 0 5 5l9-9a7 7 0 0 0 7-11Z"/></svg>튜닝<span id="balance"></span></button>
 <button id="sound" aria-label="효과음">♫</button>
 <div class="bottom">
 <div id="chip"><div class="label" id="site"></div><strong id="place"></strong><div id="hint"></div></div>
 <div class="row"><button id="start" class="cta">질주 시작</button><button id="mapBtn">구간 선택</button></div>
 <div id="extras" class="row"><button id="garageBtn">차고</button><button id="infinite">무한 질주</button></div></div></section>
 <section class="screen" id="garage" hidden><div class="label" id="carIndex"></div><h2 id="model"></h2><div id="perk"></div>
-<div class="bottom"><button id="paint"></button><div id="unlock"></div><div class="row"><button id="prevCar" aria-label="이전 차량">‹</button><button class="cta" id="equip"></button><button id="nextCar" aria-label="다음 차량">›</button></div><button id="garageBack">돌아가기</button></div></section>
+<div class="bottom"><button id="paint"></button><div id="unlock"></div><div class="row"><button id="prevCar" aria-label="이전 차량">‹</button><button class="cta" id="equip"></button><button id="nextCar" aria-label="다음 차량">›</button></div><button id="garageBack">돌아가기</button><button id="garageTune">장비 튜닝</button></div></section>
 <section class="screen" id="hud" hidden><div class="top"><div class="row between"><div><div id="stage"></div><span id="count"></span></div><button id="pause" aria-label="일시 정지">Ⅱ</button></div>
-<div id="track"><i></i></div><div class="row between"><span id="hp"></span><span id="dist"></span></div></div>
+<div id="track"><i></i></div><div class="row between"><span id="hp"></span><span id="cash"></span><span id="dist"></span></div></div>
 <div id="combo" hidden><strong></strong> COMBO<div style="width:100px;margin:auto"><i id="clock"></i></div></div>
-<div id="msg"></div><div class="bottom"><div class="row between"><div id="boost"></div><div id="speed"></div></div><div id="gauge"><i></i></div></div></section>
-<section id="panel" class="screen" hidden><div class="box"><div class="label" id="sub"></div><h2 id="headline"></h2><div id="stars"></div><p id="info"></p><div class="row"><button id="retry">재시도</button><button class="cta" id="next">다음 구간</button></div><button id="options">차고로</button></div></section>
+<div id="popup" hidden></div><div id="msg"></div><div class="bottom"><div class="row between"><div id="boost"></div><div id="speed"></div></div><div id="gauge"><i></i></div></div></section>
+<section id="panel" class="screen" hidden><div class="box"><div class="label" id="sub"></div><h2 id="headline"></h2><div id="stars"></div><div id="earn"></div><p id="info"></p><div class="row"><button id="retry">재시도</button><button class="cta" id="next">다음 구간</button></div><div id="resultActions"><button id="options">홈으로</button><button id="pit">장비 튜닝</button></div></div></section>
 <section id="map" class="screen" hidden><div class="box"><div class="label">ROUTE SELECT</div><h2>구간 선택</h2><div id="grid"></div><button id="back">돌아가기</button></div></section>
 <div class="screen" id="loading"><div>도로를 준비하고 있어요…</div></div>
 </main></div>
@@ -229,9 +247,10 @@ function mission(stage){
   }[type]
   return {type,goal,label,hint}
 }
-function newRun(stage,upgrade=0,seed=1,vehicle=0) {
+function newRun(stage,upgrade=0,seed=1,vehicle=0,gear=[0,0,0,0]) {
   const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v))
   stage=clamp(stage|0,0,12)
+  const [motor,bumper,boostKit,tire]=[0,1,2,3].map(i=>clamp(gear[i]|0,0,5))
   const task=mission(stage),maxHp=vehicle===3?4:3
   let level=stage||1
   upgrade=clamp(upgrade|0,0,4)
@@ -239,8 +258,8 @@ function newRun(stage,upgrade=0,seed=1,vehicle=0) {
   const cfg={
     length:[1760,1800,1840,1880,1900,1940,1980,2020,2050,2080,2110,2130],
     truckChance:[.14,.22,.3,.33,.37,.39,.43,.46,.47,.49,.5,.54],
-    normal:34+.7*(level-1), traffic:8, boosted:55, tick:1/120, horizon:205,
-    steer:15, turn:14, recovery:1.5, repairEvery:12
+    normal:34+motor+.7*(level-1), traffic:8, boosted:55+motor, tick:1/120, horizon:205,
+    steer:15*(1+.08*tire), turn:14*(1+.08*tire), recovery:1.5, repairEvery:12
   }
   let state=(seed|0)^Math.imul(stage,0x9E3779B9)
   const rand=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296)
@@ -249,9 +268,12 @@ function newRun(stage,upgrade=0,seed=1,vehicle=0) {
     goal:task.goal,hp:maxHp,maxHp,score:0,trucks:0,boss:0,gold:0,cells:0,
     get progress(){return r[{smash:'kills',combo:'best',gold:'gold',truck:'trucks',boss:'boss',endless:'score'}[task.type]]},
     combo:0,comboTime:0,comboMax:vehicle===1?3.25:2.7,best:0,kills:0,
-    charge:0,boost:0,boostMax:3+.4*upgrade,invuln:0,time:0,objects:[],events:[],
+    charge:0,boost:0,boostMax:3+.4*upgrade+.2*boostKit,invuln:0,time:0,objects:[],events:[],
+    coins:0,chains:0,fever:0,drift:0,jump:0,
     status:'run',reason:'',stars:0,step}
   let row=0,id=0,nextZ=25,lane=1,direction=1,acc=0,convoy=1
+  let air=0,slide=0,driftLock=0
+  const leap=.73
   function schedule(){
     while(nextZ<=cfg.horizon && nextZ<r.length-r.distance+4){
       const used=new Set()
@@ -316,13 +338,25 @@ function newRun(stage,upgrade=0,seed=1,vehicle=0) {
         else if((task.type==='truck'&&row%5===2)||(level>=5&&phase===3)||(level>=7&&phase===8)||row%5===3)put('cell',pick(free()))
         else if(!barrier&&rand()<.2)put('car',pick(level<=4?free().filter(l=>l!==1):free()))
       }
+      // Bonus lanes never replace a primary target or a convoy battery.
+      if(!hunt&&row>=5){
+        if((stage===1&&row===5)||(stage===1&&row===6)){
+          if(free().includes(1))put('car',1,1,0x29a8ff)
+        }else if((!stage||[8,9,11].includes(stage))&&row%21===7){
+          const l=free()[0]
+          if(l!=null){put('trailer',l,l,0xcd1743);r.objects[r.objects.length-1].hp=3}
+        }else if(row%7===1){
+          const l=free().filter(i=>i!==1).sort((a,b)=>Math.abs(a-lane)-Math.abs(b-lane))[0]
+          if(l!=null)put('ramp',l,l,0xff9425)
+        }
+      }
       nextZ+=row<3?25:((level>=6&&row%6<3)?Math.max(18,28-level):24)+rand()*6
       row++
     }
   }
-  function emit(kind,o){
+  function emit(kind,o,extra){
     r.events.push({kind,id:o?.id||0,source:o?.kind||'',x:o?.x??r.x,z:o?.z||0,
-      color:o?.color||0xffffff,kills:r.kills,combo:r.combo})
+      color:o?.color||0xffffff,kills:r.kills,combo:r.combo,...extra})
   }
   function charge(n,o){
     r.charge+=n
@@ -330,61 +364,137 @@ function newRun(stage,upgrade=0,seed=1,vehicle=0) {
       r.charge=0;r.boost=r.boostMax;emit('boost',o)
     }
   }
+  // One entry point for a scored hit, regardless of how the target broke.
+  // Precision objectives require intentional contact. Wrecks cannot clear them remotely.
+  const special=o=>o.color===0x9922ff||task.type==='gold'&&o.color===0xffcc00||task.type==='truck'&&o.kind==='truck'
+  const hittable=o=>!o.passed&&(o.kind==='car'||o.kind==='truck'||o.kind==='trailer')
+  function wave(radius,kind='wave',origin=null){
+    emit(kind,origin,{radius})
+    for(const o of [...r.objects]){
+      if(!hittable(o)||special(o)||o.z<-2)continue
+      if(Math.hypot(o.z-(origin?.z||0),o.x-(origin?.x??r.x))<=radius)destroy(o,true)
+    }
+  }
+  function destroy(o,chain=false){
+    const i=r.objects.indexOf(o)
+    if(i<0)return
+    if(o.kind==='trailer'&&o.hp>1){
+      o.hp--
+      o.kick=.4
+      emit('dent',o,{hp:o.hp})
+      r.comboTime=r.comboMax
+      return
+    }
+    r.objects.splice(i,1)
+    r.kills++;r.combo++;r.comboTime=r.comboMax;r.best=Math.max(r.best,r.combo)
+    if(o.kind==='truck')r.trucks++
+    if(o.color===0xffcc00)r.gold++
+    if(o.color===0x9922ff)r.boss++
+    const value=o.color===0x9922ff?750:o.color===0xffcc00?500:o.kind==='truck'?300:100
+    r.score+=value*(1+Math.min(9,Math.floor(r.combo/5)))
+    r.coins+=chain?5:3
+    if(chain)r.chains++
+    const launched=o.kind==='car'&&!chain&&(level!==1||r.time>=4)
+    if(launched){
+      // Resolve momentum relative to traffic. An off-centre strike pushes the wreck sideways.
+      const vx=clamp((o.x-r.x)*5+Math.sign(r.drift)*7,-14,14)
+      r.objects.push({id:++id,kind:'launched',color:o.color,x:o.x,z:o.z,y:0,vx,
+        vz:76+motor,spin:0,travel:0,range:32+bumper*4,passed:true})
+    }
+    emit('smash',o,{launched,chain})
+    if(r.boost<=0)charge(r.combo>=3?25:20,o)
+    const combo=r.combo
+    if(combo%30===0){
+      r.fever=5;r.boost=Math.max(5,r.boost);emit('fever',o)
+    }
+    if(combo%50===0)wave(78,'blast',o)
+    else if(combo>=20&&combo%10===0)wave(30,'wave',o)
+    else if(r.fever>0&&!chain)wave(10,'wave',o)
+  }
+  function fly(o,dt){
+    const stride=o.vz*dt
+    o.travel+=stride;o.z+=stride;o.x+=o.vx*dt
+    const t=Math.min(1,o.travel/o.range)
+    o.y=6*t*(1-t);o.spin=(o.vx>0?-1:1)*t*3*Math.PI
+    if(Math.abs(o.x)>5.5){o.x=Math.sign(o.x)*5.5;o.vx*=-.65}
+    const hit=r.objects.find(q=>hittable(q)&&!special(q)&&Math.abs(q.z-o.z)<(q.kind==='trailer'?6:4)&&Math.abs(q.x-o.x)<1.95+.18*bumper)
+    if(hit||t===1){
+      r.objects.splice(r.objects.indexOf(o),1)
+      emit('debris',o)
+      if(hit)destroy(hit,true)
+    }
+  }
   function collide(o){
-    if(o.kind==='repair'){
+    if(o.kind==='ramp'){
+      air=leap;emit('jump',o)
+    }else if(o.kind==='repair'){
       r.hp=Math.min(maxHp,r.hp+1);emit('repair',o)
     }else if(o.kind==='cell'){
       r.cells++;emit('cell',o)
-      if(r.boost>0)r.boost=Math.min(r.boostMax,r.boost+.65)
+      if(r.boost>0)r.boost=Math.max(r.boost,Math.min(r.boostMax,r.boost+.65))
       else charge(vehicle===2?60:40,o)
     }else if(o.kind==='truck'&&r.boost<=0){
       if(r.invuln<=0){
         r.hp--;r.speed=30;r.invuln=cfg.recovery;r.combo=r.comboTime=0;emit('hurt',o)
       }
     }else{
-      r.kills++;r.combo++;r.comboTime=r.comboMax;r.best=Math.max(r.best,r.combo)
-      if(o.kind==='truck')r.trucks++
-      if(o.color===0xffcc00)r.gold++
-      if(o.color===0x9922ff)r.boss++
-      const value=o.color===0x9922ff?750:o.color===0xffcc00?500:o.kind==='truck'?300:100
-      r.score+=value*(1+Math.min(9,Math.floor(r.combo/5)))
-      emit('smash',o)
-      if(r.boost<=0)charge(r.combo>=3?25:20,o)
+      destroy(o);return
     }
+    r.objects.splice(r.objects.indexOf(o),1)
   }
   function tick(x){
     const dt=cfg.tick
     r.time+=dt
     if(!stage){
       level=Math.min(12,1+Math.floor(r.distance/650))
-      cfg.normal=34+Math.min(14,r.distance/650)
-      cfg.boosted=55+Math.min(6,r.distance/1500)
+      cfg.normal=34+motor+Math.min(14,r.distance/650)
+      cfg.boosted=55+motor+Math.min(6,r.distance/1500)
     }
     r.boost=Math.max(0,r.boost-dt);r.invuln=Math.max(0,r.invuln-dt)
     r.comboTime=Math.max(0,r.comboTime-dt)
     if(!r.comboTime)r.combo=0
-    r.x+=clamp((x-r.x)*cfg.turn,-cfg.steer,cfg.steer)*dt
-    const desired=r.boost>0?cfg.boosted:cfg.normal
+    const dx=clamp((x-r.x)*cfg.turn,-cfg.steer,cfg.steer)*dt
+    r.x+=dx
+    r.fever=Math.max(0,r.fever-dt)
+    r.drift=Math.sign(r.drift)*Math.max(0,Math.abs(r.drift)-dt)
+    driftLock=Math.max(0,driftLock-dt)
+    slide=Math.abs(dx)<10*dt?0:(slide*dx>0?slide:0)+dx
+    if(!driftLock&&Math.abs(slide)>2.2&&!air){
+      driftLock=.85;r.drift=Math.sign(dx)*.32;emit('drift')
+    }
+    const desired=(r.boost>0?cfg.boosted:cfg.normal)+(r.combo>=10?3:0)
     r.speed+=clamp(desired-r.speed,-40*dt,(r.boost>0?62:13)*dt)
     r.distance=Math.min(r.length,r.distance+r.speed*dt)
     const dz=(r.speed-cfg.traffic)*dt
     nextZ-=dz
     for(const o of r.objects){
       o.z-=dz
+      if(o.kick>0){o.z+=85*dt;o.kick=Math.max(0,o.kick-dt)}
       if(o.from!==o.to){
         const f=clamp((72-o.z)/36,0,1)
         o.x=o.from+(o.to-o.from)*f*f*(3-2*f)
       }
     }
     for(let i=r.objects.length-1;i>=0;i--){
+      const f=r.objects[i]
+      if(f?.kind==='launched')fly(f,dt)
+    }
+    if(air>0){
+      air=Math.max(0,air-dt)
+      const t=air/leap
+      r.jump=11.2*t*(1-t)
+      if(!air)wave(26)
+    }
+    for(let i=r.objects.length-1;i>=0;i--){
       const o=r.objects[i]
       if(o.z < -12){r.objects.splice(i,1);continue}
-      if(o.passed)continue
+      if(o.passed||o.kick>0)continue
       const truck=o.kind==='truck',car=o.kind==='car'
-      if(o.z>(truck?4.7:car?3.7:2.4))continue
-      if(Math.abs(o.x-r.x)<(truck?1.72:car?1.61:1.39)){
-        r.objects.splice(i,1);collide(o)
-        for(const q of r.objects)if(Math.abs(o.z-q.z)<.01)q.passed=true
+      if(o.z>(truck?4.7:car?3.7:o.kind==='trailer'?6:2.4))continue
+      if(truck&&r.jump>1.3){if(o.z<=0)o.passed=true;continue}
+      if(Math.abs(o.x-r.x)<(truck?1.72:car&&r.drift?2.65:car?1.61:1.39)){
+        collide(o)
+        for(const q of r.objects)if(q!==o&&Math.abs(o.z-q.z)<.01)q.passed=true
         break
       }
       if(o.z<=0)o.passed=true
@@ -919,6 +1029,290 @@ function makeCrashFX(THREE,scene){
 }
 
 </script>
+<script>
+// World-space stunt and workshop rendering. All traffic positions come from the fixed-step sim.
+function makeAction(T,scene){
+ const PI=Math.PI,ink=0x101728,steel=0x8697ad,ice=0x81ffff,hot=0xff552b,yellow=0xffce26;
+ const cube=new T.BoxGeometry(),ring=new T.RingGeometry(.932,1,60).rotateX(-PI/2);
+ const temp=new T.Object3D(),tint=new T.Color(),sides=[-1,1];
+ function batch(parent,shape,capacity,material){
+  const mesh=new T.InstancedMesh(shape,material,capacity);
+  mesh.count=0;mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  parent.add(mesh);return mesh;
+ }
+ const lit=new T.MeshLambertMaterial(),bright=new T.MeshBasicMaterial();
+ const props=batch(scene,cube,450,lit),neon=batch(scene,cube,320,bright);
+ const gearRoot=new T.Group(),parts=batch(gearRoot,cube,84,lit),lights=batch(gearRoot,cube,64,bright);
+ const wheels=batch(gearRoot,new T.TorusGeometry(.35,.035,6,18).rotateY(PI/2),12,bright);
+ function box(m,x,y,z,w,h,d,c,rx=0,ry=0,rz=0){
+  if(m.count>=m.instanceMatrix.count)return;
+  temp.position.set(x,y,z);temp.scale.set(w,h,d);temp.rotation.set(rx,ry,rz);temp.updateMatrix();
+  m.setMatrixAt(m.count,temp.matrix);m.setColorAt(m.count++,tint.setHex(c));
+ }
+ function commit(m){
+  m.visible=m.count>0;
+  if(m.visible){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}
+ }
+ function equip(hero,gear=[0,0,0,0]){
+  const [engine,bumper,boost,tires]=gear;
+  hero.add(gearRoot);parts.count=lights.count=wheels.count=0;
+  const grade=n=>n===5?yellow:n>=3?0xc780ff:ice;
+  if(engine){
+   // Intake stacks on the hood, finned intercooler on the rear deck.
+   box(parts,0,.86,-1.46,.78,.41,.67,ink);
+   box(parts,0,1.082,-1.52,.87,.09,.61,steel);
+   box(parts,0,1.032,1.49,.86,.20,.47,ink);
+   for(let i=0;i<engine;i++){
+    const x=(i-(engine-1)/2)*.14;
+    box(lights,x,.98,-1.81,.086,.15,.04,grade(engine));
+    box(lights,x,1.142,1.49,.086,.025,.39,grade(engine));
+   }
+  }
+  if(bumper){
+   for(const s of sides){
+    box(parts,0,.38,s*2.28,2.12,.22,.18,ink);
+    box(lights,0,.36,s*2.379,1.72,.041,.028,grade(bumper));
+    for(const a of sides){
+     box(parts,a*.93,.43,s*2.28,.18,.44,.23,steel);
+     box(parts,a*1.023,.35,s*2.08,.14,.21,.58,ink);
+     if(bumper>2)box(lights,a*.9,.67,s*2.285,.17,.04,.18,grade(bumper));
+    }
+   }
+  }
+  for(const s of sides){
+   if(boost){
+    box(parts,s*.805,.559,2.23,.279,.288,.447,ink);
+    box(parts,s*.805,.559,2.44,.239,.242,.075,steel);
+    box(lights,s*.805,.559,2.49,.177,.174,.036,grade(boost));
+    box(parts,s*.81,.52,2.516,.204,.024,.018,ink);
+    if(boost>=3)box(lights,s*1.012,.35,.08,.04,.044,1.41,grade(boost));
+   }
+   if(tires)for(const z of [-1.35,1.36]){
+    box(wheels,s*1.044,.395,z,1,.96,.96,grade(tires));
+    box(parts,s*1.034,.77,z,.156,.096,.72,ink);
+    box(lights,s*1.034,.824,z,.09,.015,.55,grade(tires));
+    if(tires>=3)box(wheels,s*1.054,.395,z,1,.62,.62,steel);
+   }
+  }
+  [parts,lights,wheels].forEach(commit);
+ }
+ const waves=Array.from({length:12},()=>{
+  const mesh=new T.Mesh(ring,new T.MeshBasicMaterial({transparent:true,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending}));
+  scene.add(mesh);mesh.visible=false;return {mesh};
+ });
+ let cursor=0;
+ function pulse(x,z,size,c,delay=0){
+  const a=waves[cursor++%waves.length];a.mesh.visible=false;
+  a.mesh.position.set(x,.07,-z);a.mesh.material.color.setHex(c);
+  a.t=-delay;a.life=.24+size*.016;a.size=size;a.live=true;
+ }
+ function emit(e){
+  if(e.kind==='wave'||e.kind==='blast'||e.kind==='fever'){
+   const big=e.kind==='blast',color=big?hot:e.kind==='fever'?yellow:ice,size=e.radius||7;
+   pulse(e.x,e.z||0,size,color);pulse(e.x,e.z||0,size*.83,0xffffcc,.064);
+  }else if(e.kind==='dent'||e.chain)pulse(e.x,e.z||0,3.6,hot);
+ }
+ // Each type reuses the authored vehicle geometry, even across retries.
+ const cache=new Map(),used=new Map();
+ function vehicle(kind,color){
+  const k=kind+color,index=used.get(k)||0;
+  if(!cache.has(k))cache.set(k,[]);
+  const cars=cache.get(k);
+  if(!cars[index]){
+   const m=makeVehicle(T,kind,color);scene.add(m);cars.push(m);
+  }
+  used.set(k,index+1);cars[index].visible=true;return cars[index];
+ }
+ function reset(){
+  for(const [k,n] of used)for(let i=0;i<n;i++)cache.get(k)[i].visible=false;
+  used.clear();props.count=neon.count=0;
+ }
+ function ramp(x,z){
+  const slope=.255;
+  box(props,x,.46,z,2.48,.166,4.1,ink,slope);
+  for(let i=0;i<8;i++){
+   const dz=1.75-.5*i,h=.45-dz*Math.tan(slope);
+   if(h>.01)box(props,x,h*.5,z+dz,2.37,h,.51,0x076569);
+  }
+  for(const s of sides){
+   box(neon,x+s*1.128,.558,z,.10,.055,4.1,0x20ffcf,slope);
+   for(let k=-1;k<=1;k++){
+    const dz=k*1.19;
+    box(neon,x+s*.41,.572-dz*Math.tan(slope),z+dz,1.05,.05,.295,ice,slope,-s*.61);
+   }
+  }
+ }
+ function trailer(o){
+  const x=o.x,z=-o.z,truck=vehicle('truck',0xeb5519);
+  truck.scale.set(1,1,8/7);truck.position.set(x,0,z);
+  box(props,x,2.55,z+4.1,2.41,1.36,.173,ink);
+  for(const s of sides){
+   box(props,x+s*1.212,3.16,z+1.1,.135,.35,5.88,steel);
+   box(neon,x+s*1.212,3.37,z+1.1,.068,.08,5.88,hot);
+   for(let j=0;j<2;j++)box(neon,x+s*.48,2.30+j*.43,z+4.21,1.19,.2,.022,yellow,0,0,s*.5);
+  }
+  box(props,x,3.9,z+3.71,2.94,.69,.17,ink);
+  for(let i=0;i<3;i++)box(neon,x+.93*(i-1),3.9,z+3.81,.82,.435,.05,i<o.hp?hot:0x444753);
+ }
+ function flying(o){
+  const m=vehicle('car',o.color),a=o.spin||0;
+  m.getObjectByName('contact').visible=false;
+  // Rotate around the centre of mass instead of rolling around the bottom face.
+  m.rotation.z=a;m.position.set(o.x+.7*Math.sin(a),o.y+.7*(1-Math.cos(a)),-o.z);
+  box(props,o.x,.025,-o.z,1.64,.015,3.54,0x312939);
+  for(const s of sides)box(neon,o.x+.38*s,o.y+.82,-o.z+2.47,.064,.075,1.1,yellow);
+ }
+ const path=[];
+ let prevJump=0,contact;
+ function clear(){
+  if(contact)contact.visible=true;
+  reset();path.length=0;prevJump=0;
+  for(const a of waves)a.live=a.mesh.visible=false;
+ }
+ function step(r,dt,hero){
+  reset();
+  for(const o of r.objects){
+   if(o.z>139||o.z< -8)continue;
+   if(o.kind==='trailer')trailer(o);
+   if(o.kind==='ramp')ramp(o.x,-o.z);
+   if(o.kind==='launched')flying(o);
+  }
+  for(const a of waves)if(a.live){
+   const k=(a.t+=dt)/a.life;
+   if(k<0)continue;
+   if(k>=1){a.mesh.visible=a.live=false;continue}
+   a.mesh.visible=true;a.mesh.scale.setScalar(a.size*(1-(1-k)**2));
+   a.mesh.material.opacity=.93*(1-k);a.mesh.position.z+=dt*r.speed*.27;
+  }
+  const height=r.jump||0,swing=Math.sign(r.drift||0),x=r.x,fire=r.fever>0;
+  contact=hero.getObjectByName('contact');contact.visible=height<=0;
+  if(height>0){
+   hero.position.y+=height;hero.rotation.x=Math.min(.23,Math.max(-.19,(height-prevJump)/Math.max(.001,dt)*.018));
+   box(props,x,.03,.03,1.88,.02,3.88,0x252434);
+  }
+  prevJump=height;
+  if(swing&&!height){
+   hero.rotation.y-=swing*.29;hero.rotation.z-=swing*.084;
+   for(let i=0;i<11;i++){
+    const u=(i*.71+r.time*3.7)%1;
+    box(neon,x-swing*(1.27+u*1.24),.08+u*.74,1.03+u*2.12,.046,.044,.41,i%2?yellow:hot,-.32,-swing*.59);
+   }
+  }
+  if(r.combo>=5||fire)for(const s of sides){
+   const length=(fire?2.52:r.combo>=10?1.2:.72)*(.89+.15*Math.sin(r.time*58+s));
+   for(let j=0;j<4;j++){
+    const w=(4-j)*.057;
+    box(neon,x+s*.63+Math.sin(r.time*38+j)*.029,height+.46,2.24+length*(j+.5)/4,w,w,length*.28,j===0?0xffffe4:j===1?yellow:hot);
+   }
+  }
+  if(fire||r.combo>=10||swing){
+   path.unshift({x,height,d:r.distance});
+   while(path.length>30||r.distance-path[path.length-1].d>7)path.pop();
+   for(let i=1;i<path.length;i++){
+    const a=path[i-1],b=path[i],dz=a.d-b.d,dx=b.x-a.x,dy=b.height-a.height;
+    for(const s of sides)box(neon,(a.x+b.x)/2+s*.955,.12+(a.height+b.height)/2,1.54+r.distance-(a.d+b.d)/2,.12*(1-i/path.length)+.02,.036,Math.hypot(dx,dy,dz)+.025,fire?yellow:swing?hot:ice,-Math.atan2(dy,dz),Math.atan2(dx,dz));
+   }
+  }else path.length=0;
+  if(fire)for(const s of sides)for(let i=0;i<12;i++){
+   const u=(i*.37+r.time*2)%1;
+   box(neon,x+s*(1.16+u*.4),height+.2+u*.6,3*u-1.3,.074,.11,1.24,i%2?yellow:hot,-.32,s*.16);
+  }
+  commit(props);commit(neon);
+ }
+ return {step,emit,clear,equip};
+}
+
+</script>
+<script>
+// One shared set of parts. Each vehicle has an independent set of installed slots.
+function makeTuning(parent,d,save,onBack,onPreview){
+ const panel=document.createElement('section')
+ panel.id='tuning';panel.hidden=true;panel.setAttribute('aria-label','차량 튜닝')
+ const costs=[0,60,120,210,330],tier=['','일반','고급','희귀','영웅','전설']
+ const colors=['','#c8d3e9','#62e7b2','#64caff','#cc92ff','#ffbd54']
+ const vehicles=['아펙스 GT','랠리 RS','볼트 EV','타이탄 V8']
+ const parts=[
+  ['엔진','주행 속도',lv=>'+'+(3.6*lv).toFixed(1)+' km/h',
+   '<path d="M12 10h31v6h-7v6h11l5 5v9h5V22h6v23h-6v-4h-6v6H24l-6-7h-7V27h7v-6h6v-5H12z"/><path fill="#ff862d" d="M31 25h7l-5 7h6L27 45l4-10h-6z"/><path d="M4 23v22m0-12h7M24 16h12"/>'],
+  ['범퍼','차량 날리기 거리',lv=>(32+lv*4)+' m',
+   '<path d="M4 16l9 3h38l9-3-2 22-11 6H17L6 38z"/><path fill="#ff8b33" d="M6 22l11 3-4 8-6-2zm52 0-11 3 4 8 6-2z"/><path d="M16 39l6-11h20l6 11z" fill="#111b30"/><path d="M24 33h16m-18 4h20"/>'],
+  ['부스터','부스트 지속 시간',lv=>'+'+(lv*.2).toFixed(1)+'초',
+   '<g transform="rotate(25 32 27)"><path d="M25 4h14v6h-4v5c5 1 9 4 9 8v22q0 7-12 7t-12-7V23q0-6 9-8v-5h-4z"/><path d="M20 24h24v18H20z" fill="#0e5778"/><path d="M26 35l6-7 6 7m-12 5 6-7 6 7" fill="none"/><path d="M29 10h6"/></g><path d="M6 33l8-16M44 49l8-16" fill="none" stroke="#ff8b33"/>'],
+  ['타이어','좌우 이동 속도',lv=>'+'+lv*8+'%',
+   '<path d="M26 5h11a19 22 0 0 1 0 44H26a19 22 0 0 1 0-44z"/><path d="M10 16l11 1M7 24l11 1M8 32l11 1m-6 8 11 1"/><ellipse cx="37" cy="27" rx="19" ry="22" fill="#101827"/><ellipse cx="37" cy="27" rx="13" ry="16" fill="#233753"/><path d="M37 11v16l11-7m-11 7 8 12m-8-12-8 12m8-12-11-7"/><circle cx="37" cy="27" r="4" fill="#ff8b33"/>']
+ ]
+ panel.innerHTML=`<style>
+ #tuning{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;justify-content:center;gap:clamp(9px,2vh,16px);padding:14px 19px;background:radial-gradient(ellipse at 75% 0%,#303954,transparent 52%),repeating-linear-gradient(-48deg,#ffffff03 0 1px,transparent 1px 6px),#0a1020;color:#fff;container-type:size}
+ #tuning header,#tuneVehicle,#tuneStats,#tuneButtons,#tuning .tTop,#tuning .tBot{display:flex;align-items:center;justify-content:space-between}
+ #tuning header{gap:12px}#tuning header strong{font-size:26px;font-weight:950;flex:1;letter-spacing:-1.6px}
+ #tuneBack{width:46px;padding:0;font:32px Arial;line-height:42px}
+ #tuning #tuneWallet{display:flex;align-items:center;gap:8px;border-radius:30px;padding:7px 13px 7px 8px;background:#0c1126bd;box-shadow:inset 0 0 0 1px #ffffff20;color:#ffdb89;font:bold 18px Arial;letter-spacing:0}
+ #tuneWallet i{background:#ffbc3e;border:2px solid #ffdf79;color:#804315;line-height:18px;border-radius:50%;width:22px;text-align:center;font:900 italic 15px Arial}
+ #tuneVehicle{font-size:15px}#tuneVehicle small{font-size:13px;color:#a9bedb}
+ #tuneGrid{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:9px;flex:1;max-height:365px;min-height:210px}
+ #tuning .tPart{padding:9px 11px;border:1px solid #39415b;border-radius:14px;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;background:linear-gradient(145deg,#222d45,#12192b);min-height:0}
+ #tuning .tPart[aria-pressed=true]{border-color:#ff9143;box-shadow:0 0 0 1px #ff7830,inset 0 0 24px #ff670022;background:linear-gradient(145deg,#412939,#1a1929)}
+ #tuning .tTop{font-size:17px;font-weight:900}#tuning .tTop small{font-size:12px;color:#9aabc4}
+ #tuning .tTop small.active{color:#6df3ff}#tuning .tBot{font-size:13px}
+ #tuning .tBot b{font:bold italic 15px Arial;letter-spacing:0}
+ #tuning svg{width:100%;flex:1;min-height:0;max-height:94px;filter:drop-shadow(0 4px 2px #070a1499)}
+ #tuneDetails{background:#161f34;border-radius:14px;padding:14px;border-top:2px solid #49597d}
+ #tuneDesc{color:#c9d4ea;font-size:15px}#tuneStats{font-size:21px;letter-spacing:-.7px;margin-top:6px}
+ #tuneStats b{color:#61efff}#tuneStats i{color:#8190aa;font:22px Arial}
+ #tuneBars{display:flex;gap:5px;transform:skew(-13deg);margin:12px 0 15px}
+ #tuneBars i{height:6px;background:#3b4761;flex:1}
+ #tuneButtons{gap:10px}#tuneButtons button{height:54px;padding:0;flex:1;font-size:17px;background:#304362;border:1px solid #586f95}
+ #tuneButtons #tuneUpgrade{flex:1.55;background:linear-gradient(120deg,#ff7d2d,#ec4710);border-color:#ff9b5b;box-shadow:0 3px #962e11}
+ #tuneButtons #tuneUpgrade:disabled{opacity:1;color:#b3bed0;background:#253047;border-color:#3c465a;box-shadow:none}
+ #tuneNotice{text-align:center;font-size:14px;line-height:20px;color:#b6c6df;min-height:20px}
+ @container(max-height:610px){#tuning #tuneDetails{padding:11px 13px}#tuning #tuneButtons button{height:48px}}
+ </style>
+ <header><button id="tuneBack" aria-label="돌아가기">‹</button><strong>차량 튜닝</strong><div id="tuneWallet"><i>C</i><span id="tuneCoins"></span></div></header>
+ <div id="tuneVehicle"></div>
+ <div id="tuneGrid">${parts.map(([name,,,icon],i)=>`<button class="tPart" id="part${i}"><span class="tTop">${name}<small></small></span><svg viewBox="0 0 66 55" fill="#394763" stroke="#d3e8ff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg><span class="tBot"></span></button>`).join('')}</div>
+ <div id="tuneDetails"><div id="tuneDesc"></div><div id="tuneStats"></div><div id="tuneBars"></div>
+ <div id="tuneButtons"><button id="tuneEquip"></button><button id="tuneUpgrade"></button></div></div>
+ <div id="tuneNotice" role="status"></div>`
+ parent.append(panel)
+ const get=id=>panel.querySelector('#'+id),active=()=>d.loadouts[d.vehicle]
+ let selected=0
+ function draw(notice=''){
+  const car=active(),i=selected,lv=d.levels[i],price=costs[lv],max=lv===5
+  const [name,stat,value]=parts[i]
+  get('tuneCoins').textContent=d.coins.toLocaleString()
+  get('tuneVehicle').innerHTML='<b>'+vehicles[d.vehicle]+' · '+car.filter(Boolean).length+'/4 장착</b><small>강화 레벨은 모든 차량에 공유</small>'
+  parts.forEach((p,n)=>{
+   const btn=get('part'+n),level=d.levels[n],tag=btn.querySelector('small')
+   btn.setAttribute('aria-pressed',n===i)
+   tag.textContent=car[n]?'✓ 장착 중':'미장착';tag.className=car[n]?'active':''
+   btn.querySelector('.tBot').innerHTML='<span style="color:'+colors[level]+'">'+tier[level]+'</span><b>Lv.'+level+'</b>'
+  })
+  get('tuneDesc').textContent=name+' · '+stat+' '+(max?'':'(강화 전 → 후)')
+  get('tuneStats').innerHTML=value(lv)+'<i>→</i><b>'+(max?'최고 등급':value(lv+1))+'</b>'
+  get('tuneBars').innerHTML=Array.from({length:5},(_,j)=>j<lv?'<i style="background:'+colors[lv]+'"></i>':'<i></i>').join('')
+  get('tuneEquip').textContent=car[i]?'해제':'장착'
+  get('tuneUpgrade').disabled=max||d.coins<price
+  get('tuneUpgrade').textContent=max?'강화 완료':'강화  ·  '+price+' C'
+  get('tuneNotice').textContent=notice||(!max&&d.coins<price?(price-d.coins)+' C 부족 · 차량을 파괴해 코인을 모으세요':car[i]?'차량별로 원하는 부품을 장착할 수 있어요':'장착해야 주행에 효과가 적용돼요')
+  get('tuneNotice').style.color=notice?'#79f2fa':''
+ }
+ function commit(text){save.save();draw(text);onPreview()}
+ parts.forEach((_,i)=>get('part'+i).onclick=()=>{selected=i;draw()})
+ get('tuneEquip').onclick=()=>{
+  const car=active();car[selected]=!car[selected]
+  commit(parts[selected][0]+(car[selected]?' 장착 완료':' 해제 완료'))
+ }
+ get('tuneUpgrade').onclick=()=>{
+  const lv=d.levels[selected],cost=costs[lv]
+  if(!cost||d.coins<cost)return
+  d.coins-=cost;d.levels[selected]++
+  commit(parts[selected][0]+' Lv.'+(lv+1)+' 강화 완료'+(active()[selected]?'':' · 장착하면 적용돼요'))
+ }
+ get('tuneBack').onclick=()=>{panel.hidden=true;onBack()}
+ return function openTuning(){selected=0;draw();panel.hidden=false}
+}
+
+</script>
 <script type="module">
 const el=id=>document.getElementById(id);
 function fail(){const overlay=el('loading');document.body.append(overlay);overlay.style.cssText='position:fixed;padding:24px;line-height:1.7;background:#0b1020';overlay.hidden=false;el('loading').innerHTML='<div>3D 화면을 열 수 없어요.<br>인터넷 연결과 브라우저의 WebGL 설정을 확인하세요.<br><br><button onclick="location.reload()">다시 시도</button><br><a style="color:#58edff" href="../qa/evidence.html">주행 화면 보기</a></div>'}
@@ -933,7 +1327,7 @@ const renderer=new T.WebGLRenderer({canvas:road,antialias:true,alpha:false,power
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(60,.5,.1,260);
 let hero=makeVehicle(T,'player'),fx=makeCrashFX(T,scene);
 scene.add(hero);
-const save=GameMeta.createSave({key:'koha-overdrive-v1',version:1,defaults:{stars:[],stage:1,sound:true,vehicle:0,finish:0,record:0,meters:0,clears:[],personal:[],career:0}});save.load();const d=save.data;
+const save=GameMeta.createSave({key:'koha-overdrive-v1',version:1,defaults:{stars:[],stage:1,sound:true,vehicle:0,finish:0,record:0,meters:0,clears:[],personal:[],career:0,coins:90,levels:[1,1,1,1],loadouts:Array.from({length:4},()=>[false,false,false,false])}});save.load();const d=save.data;
 const sum=()=>d.stars.reduce((n,s)=>n+(s||0),0),lv=()=>[2,5,9,14].filter(n=>sum()>=n).length;
 const names=['선셋 브리지','오렌지 램프','서부 순환로','노을 분기점','코발트 만','해상 직선로','바람의 다리','클라우드 시티','네온 진입로','심야 특송','자정의 관문','라스트 스퍼트'];
 const pad=n=>('0'+n).slice(-2),cap=(n,l,h)=>Math.max(l,Math.min(h,n));
@@ -944,6 +1338,21 @@ for(let side of [-1,1]){
  plume.rotation.x=Math.PI/2;plume.position.set(.61*side,.45,2.45);hero.add(plume);flames.push(plume)
 }
 
+const action=makeAction(T,scene);
+const gear=(v=d.vehicle)=>d.levels.map((n,i)=>d.loadouts[v][i]?n:0);
+let paid=0,saveAt=0,calloutTime=0;
+function bank(force=false){
+ if(!r||(!force&&r.time<saveAt))return;
+ saveAt=r.time+1;
+ if(r.coins>paid){d.coins+=r.coins-paid;paid=r.coins;save.save()}
+}
+function pop(str,t=.72){
+ calloutTime=t;el('popup').textContent=str;el('popup').hidden=false;
+ el('popup').animate([{transform:'scale(1.24)',opacity:.35},{transform:'scale(1)',opacity:1}],{duration:170})
+}
+const openTuning=makeTuning(game,d,save,home,()=>action.equip(hero,gear()));
+function tune(){home();screen('tune');openTuning()}
+el('shop').onclick=el('pit').onclick=el('garageTune').onclick=tune;
 const models=[hero],cars=[
  ['아펙스 GT','균형 잡힌 기본형',0],
  ['랠리 RS','콤보 유지 시간 +0.55초',2],
@@ -960,6 +1369,7 @@ function selectCar(i){
  el('paint').textContent='도색  ·  '+finishes[finish][0]+'   ›';
  scene.remove(hero);hero=models[key];scene.add(hero);hero.visible=true;
  for(const f of flames)hero.add(f);
+ action.equip(hero,gear(preview));el('garageTune').hidden=preview!==d.vehicle;
  const [name,perk,n]=cars[preview],open=!n||d.clears[n];
  el('carIndex').textContent='GARAGE  /  0'+(preview+1)+' / 04';
  el('model').textContent=name;el('perk').textContent=perk;
@@ -1034,12 +1444,13 @@ function screen(id){
 function environment(){
  let ns=Math.floor(((stage||9)-1)/4);
  if(ns!==skin){if(route)route.dispose();route=makeRoute(T,scene,stage||9);skin=ns}
- sync([]);fx.clear();hero.visible=true;hero.rotation.set(0,0,0);flames.forEach(f=>f.visible=false);
+ sync([]);fx.clear();action.clear();hero.visible=true;hero.rotation.set(0,0,0);flames.forEach(f=>f.visible=false);
  hit=shake=red=boostHit=freeze=slow=film=tilt=0;prevBoost=false
 }
 function firstOpen(){for(let n=1;n<=d.stage;n++)if(!d.clears[n])return n;return d.stage}
 function home(){
  stage=firstOpen();finish=d.finish;selectCar(d.vehicle);environment();screen('home');
+ el('balance').textContent='● '+d.coins.toLocaleString();
  el('site').textContent='ROUTE '+pad(stage)+' / 12   ★ '+sum()+'  ·  '+cars[d.vehicle][0];el('place').textContent=names[stage-1]+' · '+objective(stage);
  el('hint').textContent=tip(stage);
  el('garageBtn').textContent='차고  '+cars.filter(c=>!c[2]||d.clears[c[2]]).length+'/4';
@@ -1051,7 +1462,7 @@ function map(){
  for(let i=1;i<=12;i++){let b=document.createElement('button');b.disabled=i>d.stage;b.innerHTML=pad(i)+'<em>'+objective(i)+'</em><small>'+(b.disabled?'잠김':'★'.repeat(d.stars[i-1]||0)+'☆'.repeat(3-(d.stars[i-1]||0)))+'</small>';b.onclick=()=>launch(i);el('grid').append(b)}
 }
 function launch(n){
- audio();stage=n;environment();r=newRun(n,lv(),n===1?1:1+Math.floor(Math.random()*999999),d.vehicle);steer=r.x;screen('hud');
+ audio();stage=n;environment();paid=saveAt=calloutTime=0;el('popup').hidden=true;r=newRun(n,lv(),n===1?1:1+Math.floor(Math.random()*999999),d.vehicle,gear());steer=r.x;screen('hud');
  el('stage').textContent=n?pad(n)+'  '+names[n-1]:'∞ 무한 질주  ·  최고 '+d.record.toLocaleString();
  message(tip(n),3.2);
  tone(310,850,.25,.11);hud()
@@ -1060,7 +1471,8 @@ function message(txt,duration){feedback=txt;flashTime=duration;el('msg').innerHT
 function showResult(){
  const win=r.status==='win',before=lv(),fresh=win&&!d.clears[stage],reward=cars.find(c=>c[2]===stage)||finishes.find(c=>c[1]===stage);
  const record=r.score>d.record;
- d.career+=r.kills;
+ bank(true);d.career+=r.kills;
+ el('pit').hidden=false;el('earn').textContent='● +'+r.coins+' 코인   ·   연쇄 파괴 '+r.chains+'대';
  if(!stage){d.record=Math.max(r.score,d.record);d.meters=Math.max(d.meters,Math.floor(r.distance))}
  if(win){d.clears[stage]=true;d.stars[stage-1]=Math.max(d.stars[stage-1]||0,r.stars);d.stage=Math.min(12,Math.max(d.stage,stage+1))}
  d.personal[stage]=Math.max(d.personal[stage]||0,r.score);save.save();
@@ -1068,7 +1480,7 @@ function showResult(){
  el('sub').textContent=stage?'ROUTE '+pad(stage)+'   /   '+names[stage-1]:'ENDLESS  /  '+Math.floor(r.distance)+' m';
  el('headline').textContent=!stage?(record?'최고 기록!':'질주 종료'):win?(stage===12?'전 구간 완주!':'구간 통과'):r.reason==='hp'?'차량 파손':'목표 미달';
  el('stars').textContent=win?'★'.repeat(r.stars)+'☆'.repeat(3-r.stars):'';
- const bonus=lv()>before?'부스터 강화 '+r.boostMax.toFixed(1)+' → '+(3+.4*lv()).toFixed(1)+'초\n':'';
+ const bonus=lv()>before?'부스터 강화 '+r.boostMax.toFixed(1)+' → '+(3+.4*lv()+gear()[2]*.2).toFixed(1)+'초\n':'';
  const nextCar=cars.find(c=>c[2]&&!d.clears[c[2]]);
  const nextPaint=finishes.find(c=>c[1]&&!d.clears[c[1]]);
  const gift=fresh&&reward?'차고에 '+reward[0]+' 입고!':nextCar?pad(nextCar[2])+' 통과 → '+nextCar[0]:nextPaint?pad(nextPaint[1])+' 통과 → '+nextPaint[0]:'차량 · 도색 수집 완료';
@@ -1080,13 +1492,15 @@ function showResult(){
 }
 function pause(){
  if(mode!=='hud'||r.status!=='run')return;
+ bank(true);el('pit').hidden=true;el('earn').textContent='● +'+r.coins+' 코인';
  screen('panel');el('sub').textContent='PAUSE';el('stars').textContent='';el('headline').textContent='일시 정지';
  el('info').textContent=tip(stage)+'\n'+(stage?'★★ 목표 '+Math.ceil(r.goal*1.25)+' · ★★★ 추가 8콤보':'트럭은 부스트 중에만 파괴할 수 있어요');
+ el('info').textContent+='\n\n빠르게 밀어 측면 공격 · 점프 후 착지 충격파\n10콤보 가속 · 20 충격파 · 30 피버 · 50 폭발';
  el('retry').hidden=false;el('next').textContent='계속 달리기';el('next').onclick=()=>{audio();screen('hud')}
 }
 el('start').onclick=()=>launch(firstOpen());el('mapBtn').onclick=map;el('back').onclick=el('options').onclick=home;el('retry').onclick=()=>launch(stage);el('pause').onclick=pause;
 el('sound').onclick=()=>{d.sound=!d.sound;save.save();el('sound').textContent=d.sound?'♫':'×';audio();tone(440,650,.2,.1)};
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(mode==='hud')bank(true);pause()}});
 road.onpointerdown=e=>{if(mode!=='hud'||!e.isPrimary)return;drag={id:e.pointerId,x:e.clientX};road.setPointerCapture(e.pointerId)};
 road.onpointermove=e=>{if(drag?.id===e.pointerId){steer=cap(steer+(e.clientX-drag.x)*.044/scale,-5.4,5.4);drag.x=e.clientX}};
 road.onpointercancel=road.onlostpointercapture=()=>drag=null;
@@ -1094,17 +1508,32 @@ window.onkeydown=e=>{pressed[e.key]=true;if(e.key==='Escape')pause()};window.onk
 function hud(){
  function txt(id,s){if(el(id).textContent!==s)el(id).textContent=s}
  txt('hp','♥'.repeat(r.hp)+'♡'.repeat(r.maxHp-r.hp));txt('dist',(stage?Math.ceil(r.length-r.distance):Math.floor(r.distance))+' m');
+ txt('cash','● '+r.coins+'   ·   연쇄 '+r.chains);
+ el('combo').classList.toggle('hot',r.fever>0);
  const v=r.progress;
  if(el('count').dataset.value!=v+':'+stage){el('count').dataset.value=v+':'+stage;el('count').classList.toggle('done',!!stage&&v>=r.goal);el('count').innerHTML=stage?v+' <small>/ '+r.goal+' '+mission(stage).label+(v>=r.goal?' ✓ 완주하세요':'')+'</small>':r.score.toLocaleString()+' <small>점</small>'}
  el('track').firstElementChild.style.width=(stage?100*r.distance/r.length:100*(r.distance%1000)/1000)+'%';
  el('combo').hidden=r.combo<2;el('combo').firstElementChild.nextSibling.nodeValue=' COMBO  ·  점수 ×'+Math.min(10,1+Math.floor(r.combo/5));el('combo').firstElementChild.textContent=r.combo;el('clock').style.transform='scaleX('+r.comboTime/r.comboMax+')';
- txt('boost',r.boost>0?'BOOST  '+r.boost.toFixed(1)+'s':'BOOST LV.'+(1+lv())+'   '+Math.floor(r.charge)+'%');
- el('gauge').firstElementChild.style.width=(r.boost?100*r.boost/r.boostMax:r.charge)+'%';txt('speed',Math.round(r.speed*3.6)+' km/h');
+ txt('boost',r.fever>0?'FEVER  '+r.fever.toFixed(1)+'s':r.boost>0?'BOOST  '+r.boost.toFixed(1)+'s':'BOOST LV.'+(1+lv())+'   '+Math.floor(r.charge)+'%');
+ el('gauge').firstElementChild.style.width=(r.boost?Math.min(100,100*r.boost/r.boostMax):r.charge)+'%';txt('speed',Math.round(r.speed*3.6)+' km/h');
  el('msg').hidden=flashTime<=0
 }
 function reaction(e){
  if(e.kind==='end')return;
- fx.emit(e);
+ action.emit(e);
+ if(e.kind==='debris'){fx.emit({...e,kind:'smash'});return}
+ if(e.kind==='dent'){fx.emit({...e,kind:'hurt'});shake=.2;tone(190,38,.32,.27);pop('트레일러 · '+e.hp+'회 남음');return}
+ if(e.kind==='drift'){tone(950,170,.18,.035,true);return}
+ if(e.kind==='jump'){pop('점프!',.44);tone(180,950,.34,.15);return}
+ if(['wave','blast','fever'].includes(e.kind)){
+  shake=.19;boostHit=1;pop(e.kind==='wave'?'충격파!':e.kind==='blast'?'대폭발!':'FEVER   ×   5초',1);
+  tone(118,32,.47,.35);tone(200,1700,.32,.1,true);navigator.vibrate?.(28);return
+ }
+ fx.emit(e.launched?{...e,kind:'boost'}:e);
+ if(e.kind==='smash'){
+  if(e.combo===10)pop('10 COMBO  ·  가속!');
+  else if(e.chain&&r.fever<=0&&calloutTime<.4)pop('연쇄 파괴   +5',.52);
+ }
  if(e.kind==='hurt'||e.kind==='smash'){
  const hurt=e.kind==='hurt';shake=hurt?.19:.09;freeze=hurt?.075:.038;hit=.75;red=hurt?1:0;
  tone(hurt?115:160,42,.35,.28);tone(4400,105,.32,.27,true);tone(7200,800,.14,.13,true,.05);
@@ -1121,12 +1550,15 @@ function run(dt){
  if(pressed.ArrowLeft||pressed.a)steer=cap(steer-dt*12,-5.4,5.4);
  if(pressed.ArrowRight||pressed.d)steer=cap(steer+dt*12,-5.4,5.4);
  const old=r.x;r.step(dt,steer);tilt+=((r.x-old)/Math.max(dt,.001)-tilt)*Math.min(1,dt*11);
+ bank();calloutTime-=dt;el('popup').hidden=calloutTime<=0;
+ if(r.time>=5.8&&r.time-dt<5.8&&stage===1)message('좌우로 빠르게 밀어 측면 공격!',2);
  flashTime-=dt;fx.step(dt,r.speed);
  for(const e of r.events.splice(0))reaction(e);
- if(prevBoost&&!r.boost)message('부스트 종료 · 트럭을 피하세요',1.25);
- prevBoost=r.boost>0;sync(r.objects.filter(o=>o.z<140));route(r.distance,time);
+ if(prevBoost&&!r.boost&&!r.fever)message('부스트 종료 · 트럭을 피하세요',1.25);
+ prevBoost=r.boost>0;sync(r.objects.filter(o=>o.z<140&&!["trailer","launched","ramp"].includes(o.kind)));route(r.distance,time);
  hero.position.set(r.x,.012*Math.sin(time*36),0);hero.rotation.set(0,-tilt*.017,-tilt*.006);hero.visible=r.invuln<=0||Math.sin(time*28)>.12;
- for(const f of flames){f.visible=!!r.boost;f.scale.y=1.3+.25*Math.sin(time*51);f.position.z=2.18+f.scale.y*.5}
+ for(const f of flames){f.visible=!!r.boost||r.combo>=5;f.scale.y=(r.boost?1.3:.48)+.16*Math.sin(time*51);f.position.z=2.18+f.scale.y*.5}
+ action.step(r,dt,hero);
  const j=shake*Math.sin(220*time);
  cam.position.set(r.x*.72+j,5.25+j*.64,10.4);cam.lookAt(.48*r.x,.05,-19);
  cam.fov=60+cap((r.speed-40)/15,0,1)*8;cam.updateProjectionMatrix();

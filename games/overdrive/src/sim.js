@@ -12,9 +12,10 @@ function mission(stage){
   }[type]
   return {type,goal,label,hint}
 }
-function newRun(stage,upgrade=0,seed=1,vehicle=0) {
+function newRun(stage,upgrade=0,seed=1,vehicle=0,gear=[0,0,0,0]) {
   const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v))
   stage=clamp(stage|0,0,12)
+  const [motor,bumper,boostKit,tire]=[0,1,2,3].map(i=>clamp(gear[i]|0,0,5))
   const task=mission(stage),maxHp=vehicle===3?4:3
   let level=stage||1
   upgrade=clamp(upgrade|0,0,4)
@@ -22,8 +23,8 @@ function newRun(stage,upgrade=0,seed=1,vehicle=0) {
   const cfg={
     length:[1760,1800,1840,1880,1900,1940,1980,2020,2050,2080,2110,2130],
     truckChance:[.14,.22,.3,.33,.37,.39,.43,.46,.47,.49,.5,.54],
-    normal:34+.7*(level-1), traffic:8, boosted:55, tick:1/120, horizon:205,
-    steer:15, turn:14, recovery:1.5, repairEvery:12
+    normal:34+motor+.7*(level-1), traffic:8, boosted:55+motor, tick:1/120, horizon:205,
+    steer:15*(1+.08*tire), turn:14*(1+.08*tire), recovery:1.5, repairEvery:12
   }
   let state=(seed|0)^Math.imul(stage,0x9E3779B9)
   const rand=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296)
@@ -32,9 +33,12 @@ function newRun(stage,upgrade=0,seed=1,vehicle=0) {
     goal:task.goal,hp:maxHp,maxHp,score:0,trucks:0,boss:0,gold:0,cells:0,
     get progress(){return r[{smash:'kills',combo:'best',gold:'gold',truck:'trucks',boss:'boss',endless:'score'}[task.type]]},
     combo:0,comboTime:0,comboMax:vehicle===1?3.25:2.7,best:0,kills:0,
-    charge:0,boost:0,boostMax:3+.4*upgrade,invuln:0,time:0,objects:[],events:[],
+    charge:0,boost:0,boostMax:3+.4*upgrade+.2*boostKit,invuln:0,time:0,objects:[],events:[],
+    coins:0,chains:0,fever:0,drift:0,jump:0,
     status:'run',reason:'',stars:0,step}
   let row=0,id=0,nextZ=25,lane=1,direction=1,acc=0,convoy=1
+  let air=0,slide=0,driftLock=0
+  const leap=.73
   function schedule(){
     while(nextZ<=cfg.horizon && nextZ<r.length-r.distance+4){
       const used=new Set()
@@ -99,13 +103,25 @@ function newRun(stage,upgrade=0,seed=1,vehicle=0) {
         else if((task.type==='truck'&&row%5===2)||(level>=5&&phase===3)||(level>=7&&phase===8)||row%5===3)put('cell',pick(free()))
         else if(!barrier&&rand()<.2)put('car',pick(level<=4?free().filter(l=>l!==1):free()))
       }
+      // Bonus lanes never replace a primary target or a convoy battery.
+      if(!hunt&&row>=5){
+        if((stage===1&&row===5)||(stage===1&&row===6)){
+          if(free().includes(1))put('car',1,1,0x29a8ff)
+        }else if((!stage||[8,9,11].includes(stage))&&row%21===7){
+          const l=free()[0]
+          if(l!=null){put('trailer',l,l,0xcd1743);r.objects[r.objects.length-1].hp=3}
+        }else if(row%7===1){
+          const l=free().filter(i=>i!==1).sort((a,b)=>Math.abs(a-lane)-Math.abs(b-lane))[0]
+          if(l!=null)put('ramp',l,l,0xff9425)
+        }
+      }
       nextZ+=row<3?25:((level>=6&&row%6<3)?Math.max(18,28-level):24)+rand()*6
       row++
     }
   }
-  function emit(kind,o){
+  function emit(kind,o,extra){
     r.events.push({kind,id:o?.id||0,source:o?.kind||'',x:o?.x??r.x,z:o?.z||0,
-      color:o?.color||0xffffff,kills:r.kills,combo:r.combo})
+      color:o?.color||0xffffff,kills:r.kills,combo:r.combo,...extra})
   }
   function charge(n,o){
     r.charge+=n
@@ -113,61 +129,137 @@ function newRun(stage,upgrade=0,seed=1,vehicle=0) {
       r.charge=0;r.boost=r.boostMax;emit('boost',o)
     }
   }
+  // One entry point for a scored hit, regardless of how the target broke.
+  // Precision objectives require intentional contact. Wrecks cannot clear them remotely.
+  const special=o=>o.color===0x9922ff||task.type==='gold'&&o.color===0xffcc00||task.type==='truck'&&o.kind==='truck'
+  const hittable=o=>!o.passed&&(o.kind==='car'||o.kind==='truck'||o.kind==='trailer')
+  function wave(radius,kind='wave',origin=null){
+    emit(kind,origin,{radius})
+    for(const o of [...r.objects]){
+      if(!hittable(o)||special(o)||o.z<-2)continue
+      if(Math.hypot(o.z-(origin?.z||0),o.x-(origin?.x??r.x))<=radius)destroy(o,true)
+    }
+  }
+  function destroy(o,chain=false){
+    const i=r.objects.indexOf(o)
+    if(i<0)return
+    if(o.kind==='trailer'&&o.hp>1){
+      o.hp--
+      o.kick=.4
+      emit('dent',o,{hp:o.hp})
+      r.comboTime=r.comboMax
+      return
+    }
+    r.objects.splice(i,1)
+    r.kills++;r.combo++;r.comboTime=r.comboMax;r.best=Math.max(r.best,r.combo)
+    if(o.kind==='truck')r.trucks++
+    if(o.color===0xffcc00)r.gold++
+    if(o.color===0x9922ff)r.boss++
+    const value=o.color===0x9922ff?750:o.color===0xffcc00?500:o.kind==='truck'?300:100
+    r.score+=value*(1+Math.min(9,Math.floor(r.combo/5)))
+    r.coins+=chain?5:3
+    if(chain)r.chains++
+    const launched=o.kind==='car'&&!chain&&(level!==1||r.time>=4)
+    if(launched){
+      // Resolve momentum relative to traffic. An off-centre strike pushes the wreck sideways.
+      const vx=clamp((o.x-r.x)*5+Math.sign(r.drift)*7,-14,14)
+      r.objects.push({id:++id,kind:'launched',color:o.color,x:o.x,z:o.z,y:0,vx,
+        vz:76+motor,spin:0,travel:0,range:32+bumper*4,passed:true})
+    }
+    emit('smash',o,{launched,chain})
+    if(r.boost<=0)charge(r.combo>=3?25:20,o)
+    const combo=r.combo
+    if(combo%30===0){
+      r.fever=5;r.boost=Math.max(5,r.boost);emit('fever',o)
+    }
+    if(combo%50===0)wave(78,'blast',o)
+    else if(combo>=20&&combo%10===0)wave(30,'wave',o)
+    else if(r.fever>0&&!chain)wave(10,'wave',o)
+  }
+  function fly(o,dt){
+    const stride=o.vz*dt
+    o.travel+=stride;o.z+=stride;o.x+=o.vx*dt
+    const t=Math.min(1,o.travel/o.range)
+    o.y=6*t*(1-t);o.spin=(o.vx>0?-1:1)*t*3*Math.PI
+    if(Math.abs(o.x)>5.5){o.x=Math.sign(o.x)*5.5;o.vx*=-.65}
+    const hit=r.objects.find(q=>hittable(q)&&!special(q)&&Math.abs(q.z-o.z)<(q.kind==='trailer'?6:4)&&Math.abs(q.x-o.x)<1.95+.18*bumper)
+    if(hit||t===1){
+      r.objects.splice(r.objects.indexOf(o),1)
+      emit('debris',o)
+      if(hit)destroy(hit,true)
+    }
+  }
   function collide(o){
-    if(o.kind==='repair'){
+    if(o.kind==='ramp'){
+      air=leap;emit('jump',o)
+    }else if(o.kind==='repair'){
       r.hp=Math.min(maxHp,r.hp+1);emit('repair',o)
     }else if(o.kind==='cell'){
       r.cells++;emit('cell',o)
-      if(r.boost>0)r.boost=Math.min(r.boostMax,r.boost+.65)
+      if(r.boost>0)r.boost=Math.max(r.boost,Math.min(r.boostMax,r.boost+.65))
       else charge(vehicle===2?60:40,o)
     }else if(o.kind==='truck'&&r.boost<=0){
       if(r.invuln<=0){
         r.hp--;r.speed=30;r.invuln=cfg.recovery;r.combo=r.comboTime=0;emit('hurt',o)
       }
     }else{
-      r.kills++;r.combo++;r.comboTime=r.comboMax;r.best=Math.max(r.best,r.combo)
-      if(o.kind==='truck')r.trucks++
-      if(o.color===0xffcc00)r.gold++
-      if(o.color===0x9922ff)r.boss++
-      const value=o.color===0x9922ff?750:o.color===0xffcc00?500:o.kind==='truck'?300:100
-      r.score+=value*(1+Math.min(9,Math.floor(r.combo/5)))
-      emit('smash',o)
-      if(r.boost<=0)charge(r.combo>=3?25:20,o)
+      destroy(o);return
     }
+    r.objects.splice(r.objects.indexOf(o),1)
   }
   function tick(x){
     const dt=cfg.tick
     r.time+=dt
     if(!stage){
       level=Math.min(12,1+Math.floor(r.distance/650))
-      cfg.normal=34+Math.min(14,r.distance/650)
-      cfg.boosted=55+Math.min(6,r.distance/1500)
+      cfg.normal=34+motor+Math.min(14,r.distance/650)
+      cfg.boosted=55+motor+Math.min(6,r.distance/1500)
     }
     r.boost=Math.max(0,r.boost-dt);r.invuln=Math.max(0,r.invuln-dt)
     r.comboTime=Math.max(0,r.comboTime-dt)
     if(!r.comboTime)r.combo=0
-    r.x+=clamp((x-r.x)*cfg.turn,-cfg.steer,cfg.steer)*dt
-    const desired=r.boost>0?cfg.boosted:cfg.normal
+    const dx=clamp((x-r.x)*cfg.turn,-cfg.steer,cfg.steer)*dt
+    r.x+=dx
+    r.fever=Math.max(0,r.fever-dt)
+    r.drift=Math.sign(r.drift)*Math.max(0,Math.abs(r.drift)-dt)
+    driftLock=Math.max(0,driftLock-dt)
+    slide=Math.abs(dx)<10*dt?0:(slide*dx>0?slide:0)+dx
+    if(!driftLock&&Math.abs(slide)>2.2&&!air){
+      driftLock=.85;r.drift=Math.sign(dx)*.32;emit('drift')
+    }
+    const desired=(r.boost>0?cfg.boosted:cfg.normal)+(r.combo>=10?3:0)
     r.speed+=clamp(desired-r.speed,-40*dt,(r.boost>0?62:13)*dt)
     r.distance=Math.min(r.length,r.distance+r.speed*dt)
     const dz=(r.speed-cfg.traffic)*dt
     nextZ-=dz
     for(const o of r.objects){
       o.z-=dz
+      if(o.kick>0){o.z+=85*dt;o.kick=Math.max(0,o.kick-dt)}
       if(o.from!==o.to){
         const f=clamp((72-o.z)/36,0,1)
         o.x=o.from+(o.to-o.from)*f*f*(3-2*f)
       }
     }
     for(let i=r.objects.length-1;i>=0;i--){
+      const f=r.objects[i]
+      if(f?.kind==='launched')fly(f,dt)
+    }
+    if(air>0){
+      air=Math.max(0,air-dt)
+      const t=air/leap
+      r.jump=11.2*t*(1-t)
+      if(!air)wave(26)
+    }
+    for(let i=r.objects.length-1;i>=0;i--){
       const o=r.objects[i]
       if(o.z < -12){r.objects.splice(i,1);continue}
-      if(o.passed)continue
+      if(o.passed||o.kick>0)continue
       const truck=o.kind==='truck',car=o.kind==='car'
-      if(o.z>(truck?4.7:car?3.7:2.4))continue
-      if(Math.abs(o.x-r.x)<(truck?1.72:car?1.61:1.39)){
-        r.objects.splice(i,1);collide(o)
-        for(const q of r.objects)if(Math.abs(o.z-q.z)<.01)q.passed=true
+      if(o.z>(truck?4.7:car?3.7:o.kind==='trailer'?6:2.4))continue
+      if(truck&&r.jump>1.3){if(o.z<=0)o.passed=true;continue}
+      if(Math.abs(o.x-r.x)<(truck?1.72:car&&r.drift?2.65:car?1.61:1.39)){
+        collide(o)
+        for(const q of r.objects)if(q!==o&&Math.abs(o.z-q.z)<.01)q.passed=true
         break
       }
       if(o.z<=0)o.passed=true
