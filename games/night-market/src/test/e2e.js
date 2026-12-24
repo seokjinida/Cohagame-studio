@@ -329,6 +329,19 @@ async function phone(browser, W, Hh) {
       check(`K3-${tag}`, '손님이 기다리는 요리가 철판에 남아 있으면 처음 한 번은 저절로, 그 뒤엔 누르면 "요리!를 누르면 함께 나가요"', !!auto && auto.includes('요리!를 누르면 함께 나가요') && again === 1 && !!tapTip && tapTip.includes('함께 나가요'), `auto "${auto}", tap "${tapTip}"`);
       await shot(page, `e2e-${tag}-10c-kept-go`);
     }
+    { // B-18: the line only when 요리! would really serve the kept dish as itself (not cook it into a bigger dish)
+      const caseOf = async (pre, kept, orders, other) => page.evaluate(([pre, kept, orders, other]) => {
+        __qa.reset(9, pre, { noTips: false }); __qa.tips({ keptGo: null, waitBar: 1, swap: 1, tongs: 1, respin: 1 }); const s = __qa.st;
+        s.phase = 'tool'; s.swaps = 0; s.tools.tongs = 0; s.tools.respin = 0; s.undo = [];
+        s.board = s.board.map((x, i) => (i % 2 ? 'banjuk' : 'pat')); s.board[7] = kept[0]; s.board[8] = kept[1];
+        s.seats = orders.map((o, i) => ({ id: 950 + i, look: i, order: o, pat: 3, max: 4 })); __qa.sync(); __qa.idleNow();
+        return { auto: __qa.ui().tip, used: !!__qa.tips().keptGo };
+      }, [pre, kept, orders, other]);
+      const a6 = await caseOf('late', ['eggbokki', 'eomuktang'], ['eggbokki', 'pocha']); await sleep(100); await tapCell(page, 7); const t6 = (await ui(page)).tip;
+      const a3 = await caseOf('tools', ['tteokbar', 'sauce'], ['tteokbar', 'yangnyeom']); await sleep(100); await tapCell(page, 7); const t3 = (await ui(page)).tip;
+      const ok = await caseOf('tools', ['tteokbar', 'pat'], ['tteokbar', 'eomuktang']);
+      check(`K4-${tag}`, '남은 요리가 더 큰 요리(포차 한상, 양념 떡꼬치)로 들어가면 "함께 나가요"가 저절로도 탭에도 안 뜨고 한 번짜리 안내도 남음. 그대로 나가는 경우엔 뜸', !a6.auto && !a6.used && !(t6 || '').includes('함께 나가요') && !a3.auto && !a3.used && !(t3 || '').includes('함께 나가요') && (ok.auto || '').includes('함께 나가요') && ok.used, JSON.stringify({ a6, t6, a3, t3, ok }));
+    }
     { // the first time a waiting bar drops, one line says what it means (under the faces, over no order)
       await page.evaluate(() => { __qa.reset(9, 'tools', { noTips: false }); __qa.tips({ waitBar: null, keptGo: 1 }); const s = __qa.st; s.phase = 'tool'; s.swaps = 0; s.board = 'banjuk pat banjuk pat banjuk pat banjuk pat banjuk pat banjuk pat banjuk pat banjuk pat banjuk pat banjuk pat'.split(' '); __qa.sync(); });
       await sleep(200); await tapEl(page, '#bSpin'); let seen = null, rects = null;

@@ -105,6 +105,44 @@ const inside = (a, W, H, m = 0) => a.x >= -m && a.y >= -m && a.x + a.w <= W + m 
       out(!!uk.tip && uk.tip.includes('함께 나가요') && inside(tipR, W, H) && others2.every(r => !ov(tipR, r)), `${tag} kept-dish tip: on screen, over no order, coach, HUD or button`, uk.tip ? `${Math.round(tipR.x)},${Math.round(tipR.y)} ${Math.round(tipR.w)}x${Math.round(tipR.h)}` : 'not shown');
       await snap('kept-tip');
     }
+    { // B-19: the tip of every cell (washed-out ingredients: the longest; a kept dish with its line) stays off the buttons, the guide line and the coach
+      await page.evaluate(() => { __qa.reset(5, 'tools', { noTips: true }); const s = __qa.st; s.phase = 'tool'; s.swaps = 0; s.tools.tongs = 0; s.tools.respin = 1; s.undo = [];
+        s.board = s.board.map((x, i) => (i % 2 ? 'banjuk' : 'pat')); __qa.sync(); });
+      await settle();
+      const hits = []; let worst = '';
+      for (let i = 0; i < 20; i++) {
+        if (i === 15) await page.evaluate(() => { const s = __qa.st; s.board[15] = s.seats.find(Boolean).order; __qa.sync(); });
+        const r = await page.evaluate(i => { const u = __qa.ui(), q = u.cells[i], cv = document.getElementById('cv'), fr = document.getElementById('frame').getBoundingClientRect();
+          cv.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: fr.left + q.cx, clientY: fr.top + q.cy }));
+          const t = document.getElementById('tip'), b = t.getBoundingClientRect(), f = fr; const v = __qa.ui();
+          return { shown: !t.classList.contains('hidden'), tip: { x: b.left - f.left, y: b.top - f.top, w: b.width, h: b.height }, ctl: [v.spin, v.book, v.basket, ...v.tools, ...(v.warmText ? [v.warmLbl] : []), ...(v.coach ? [v.coachRect] : [])], bub: v.seats.filter(Boolean).map(s => s.bub) }; }, i);
+        if (!r.shown) { hits.push(`${i}:none`); continue; }
+        const over = r.ctl.filter(c => c.w > 0 && ov(r.tip, c)).length + r.bub.filter(b => ov(r.tip, b)).length;
+        if (over || !inside(r.tip, W, H)) hits.push(`${i}:${over}`);
+        if (r.tip.h > (worst ? +worst.split('h')[1] : 0)) worst = `cell ${i} h${Math.round(r.tip.h)}`;
+      }
+      out(hits.length === 0, `${tag} cell tips of all 20 cells (washed-out and kept-dish ones too) cover no button, guide line, coach or order`, hits.join(' ') || worst);
+      await page.evaluate(() => { const s = __qa.st; const i = 17; const cv = document.getElementById('cv'), fr = document.getElementById('frame').getBoundingClientRect(), q = __qa.ui().cells[i]; cv.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: fr.left + q.cx, clientY: fr.top + q.cy })); });
+      await snap('cell-tip-low');
+    }
+    { // B-20: on the first evening-2 cook (the slow 떡 + 꼬치 → 떡꼬치 caption) with a waiting bar dropping, no two captions ever overlap
+      await page.evaluate(() => { __qa.reset(5, 'market2', { noTips: false }); __qa.sim.leaveShop(__qa.st); __qa.st.events.length = 0; __qa.tips({ waitBar: null, keptGo: 1, swap: 1, tongs: 1, respin: 1 }); const s = __qa.st;
+        s.phase = 'tool'; s.swaps = 0; s.undo = []; s.made = Object.assign({}, s.made); delete s.made.tteokbar;
+        s.board = 'tteok kkochi pat tteok kkochi banjuk pat banjuk pat banjuk pat banjuk pat banjuk pat banjuk pat banjuk pat banjuk'.split(' ');
+        s.seats = ['tteokbokki', 'tteokbar', 'tteokbokki', 'tteokbar'].map((o, i) => ({ id: 970 + i, look: i, order: o, pat: 4, max: 4 })); __qa.sync(); });
+      await page.waitForTimeout(300); await page.evaluate(() => document.getElementById('bSpin').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
+      // a tap during the cook speeds the steps up x3 while captions keep their length (how a quick player meets it)
+      await page.waitForTimeout(120); await page.evaluate(() => { const cv = document.getElementById('cv'), fr = document.getElementById('frame').getBoundingClientRect(); cv.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: fr.left + 6, clientY: fr.top + fr.height - 6 })); });
+      let clash = '', sawCook = false, sawWait = false;
+      for (let k = 0; k < 400; k++) {
+        const r = await page.evaluate(() => ({ p: __qa.popRects().filter(p => p.h === 26), idle: __qa.idle() }));
+        if (r.p.some(p => p.text.includes('→'))) sawCook = true; if (r.p.some(p => p.text.includes('줄이 다 줄면'))) sawWait = true;
+        for (let a = 0; a < r.p.length && !clash; a++) for (let b = a + 1; b < r.p.length; b++) if (ov(r.p[a], r.p[b])) { clash = `${r.p[a].text} / ${r.p[b].text}`; break; }
+        if (sawWait && r.idle && !r.p.length) break; await page.waitForTimeout(25);
+      }
+      out(sawCook && sawWait && !clash, `${tag} first evening-2 cook: the new-dish caption and the waiting-bar tip never overlap (the tip waits)`, clash || `cook caption ${sawCook}, wait tip ${sawWait}`);
+      await page.evaluate(() => { __qa.speed(8); }); await page.waitForFunction(() => __qa.idle(), null, { timeout: 20000 }); await page.evaluate(() => __qa.speed(1));
+    }
     // ---- modals: result, shop, end, book, basket ----
     for (const [pre, name] of [['result', 'result'], ['shop', 'market'], ['market5', 'market5'], ['market6', 'shop'], ['end', 'end']]) {
       await page.evaluate(p => __qa.reset(9, p, { noTips: true }), pre); await settle();
