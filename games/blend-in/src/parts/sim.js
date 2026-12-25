@@ -273,9 +273,10 @@ function makeSolver(bg, body, geo, turn) {
     return t.map((v, i) => v / r.area[i] * 100);
   });
   s.best = (pose, x, y, grain) => { s.prepare(); const t = s.table(pose, x, y, grain), pick = [0, 1, 2].map(q => { let b = 0; for (let k = 1; k < t.length; k++) if (t[k][q] > t[b][q]) b = k; return b; }), parts = pick.map((k, q) => t[k][q]); return { v: parts.reduce((a, p, q) => a + p * body.share[q], 0), pick, parts }; };
-  s.prepare = () => { if (pal) return; pal = s.pal = palette(bg, 12, 3); pre = pal.map(p => p.paint.kind === 'solid' ? prefix(p.paint) : null); };
+  function* prep() { if (pre && pre.length === pal.length) return; if (!pal) { pal = s.pal = palette(bg, 12, 3); pre = []; yield; } while (pre.length < pal.length) { const p = pal[pre.length].paint; pre.push(p.kind === 'solid' ? prefix(p) : null); yield; } }
+  s.prepare = () => { for (const _ of prep()); };
   function* work() {
-    s.prepare(); yield; const found = [];
+    yield* prep(); const found = [];
     for (const pose of poses) {
       const b = bounds(geo, pose), list = [];
       for (let y = b.y0; y <= b.y1; y += 7) { for (let x = b.x0; x <= b.x1; x += 7) if (reachable(geo, pose, x, y)) { const q = s.best(pose, x, y); if (q.v > 62) list.push({ v: q.v, x, y, pose }); } yield; }
