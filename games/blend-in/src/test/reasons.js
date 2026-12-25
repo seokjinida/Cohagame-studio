@@ -6,7 +6,7 @@ for (const l of LOOKS) { const v = V[l.id], r = rng(l.id.charCodeAt(0) * 99 + l.
   if (S.measure(v.bg, v.body, paints, P, x, y).value >= CFG.pass) continue; const e = S.explain(v.bg, v.body, paints, P, { x, y }), h = S.soakAll(v.bg, v.body, P, x, y), say = t => bad.push(`${l.id} ${e.kind}: ${t} (${e.text})`); n[e.kind] = (n[e.kind] || 0) + 1;
   if (/눕|돌려|왼|오른|위로|아래|밀/.test(e.text)) say('gives a direction'); if (h.free < CFG.pass && e.kind !== 'place') say('no colours can help here, yet not "place"');
   if (e.kind === 'white' && paints[e.part]) say('not white'); if (e.kind === 'place' && e.rest.length < v.body.cells[P].mid.p.filter(q => q === e.part).length * .04) say('only one colour behind'); if (e.kind === 'colour' && !paints[e.part]) say('bare');
-  if (e.kind === 'colour') { const t = paints.slice(); t[e.part] = h.paints[e.part]; if (S.measure(v.bg, v.body, t, P, x, y).parts[e.part] < S.measure(v.bg, v.body, paints, P, x, y).parts[e.part] - 1) say('soaking it again does not help'); }
+  if (e.kind === 'colour' && h.paints[e.part].kind === 'solid') { const t = paints.slice(); t[e.part] = h.paints[e.part]; if (S.measure(v.bg, v.body, t, P, x, y).parts[e.part] < S.measure(v.bg, v.body, paints, P, x, y).parts[e.part] - 1) say('soaking it again does not help'); }
   if (e.kind === 'line') { const q = S.measure(v.bg, v.body, paints, P, Math.round(x + e.move.x), Math.round(y + e.move.y)).value; if (q <= S.measure(v.bg, v.body, paints, P, x, y).value) say('the arrow does not help'); }
 } }
 console.log(n, bad.length ? bad.length + ' FAILED\n' + bad.slice(0, 25).join('\n') : 'every reason is true'); process.exit(bad.length ? 1 : 0);

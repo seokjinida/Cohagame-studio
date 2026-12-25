@@ -1,29 +1,35 @@
-# 감쪽같이 — 코드 안내 (회색 상자)
+# 감쪽같이 — 코드 안내
 
-`index.html` 하나로 실행된다(three.js r170 포함, 외부 요청 없음). 브라우저로 열면 된다. K1 → L1 → L2 → L4 → C1 → C5 → S1 → S5 여덟 자리를 차례로 한다. 방 보기, 나머지 자리, 선물, 사진첩, 아트는 없다.
+`index.html` 하나로 실행된다(three.js r170 포함, 외부 요청 없음). 브라우저로 열면 된다. 처음(타이틀)부터 끝 화면까지 21곳, 눈길 23개. 아트는 아직 입히지 않았다.
 
 ## 구조
 `parts/`를 고친 뒤 `node build.js`로 `index.html`을 만든다. `index.html`은 직접 고치지 않는다.
 | 파일 | 내용 |
 |---|---|
-| `parts/sim.js` | 규칙 계산: `CFG`(수치 한곳), OKLab, 몸 모양과 마스크, 색 집기, 안 보임 %, 두 자세(서기·눕기), 간식에서 갈 수 있는 범위, 자석, 맞는 자리 찾기(`makeSolver`), 들킨 이유(`explain`). DOM 없음 |
-| `parts/spots.js` | 숨을 곳 데이터(단위 H, design.md의 표와 같은 좌표): 간식, 시작 자리, 답(테스트용), 색 면 `faces`, 소품 `props`, 바닥 그림자 `blobs`. 아트는 이 셋을 바꾼다. 색 면 위 장식은 색 거리 3 안에서만 |
-| `parts/game.js` | 진행: 단계, 발소리, 안내, 조각. 시간은 `tick(dt)`로만 흐른다 |
+| `parts/sim.js` | 규칙 계산: `CFG`(수치 한곳), 몸 모양과 마스크, 스미기(`soak`), 안 보임 %, 자석, "착"(`slam`), 들킨 이유(`explain`). DOM 없음 |
+| `parts/look.js` | **아트가 바꾸는 곳**: 방별 색(`PAL`), 줄무늬(`STR`), 빛(`LIGHT`), 면 종류별 깊이와 겉장식(`KIND`, `DRESS`), 소품(`PROPS`, `PROP`), 간식 모형, 그림 글자(`ICON`) |
+| `parts/spots.js` | 숨을 곳 데이터(단위 H, design.md의 표와 같은 좌표): 방, 간식, 시작 자리, 색 면. `answer`는 테스트만 읽는다 |
+| `parts/game.js` | 진행: 방, 간식, 단계, 발소리, 안내, 선물. 시간은 `tick(dt)`로만 흐른다 |
 | `parts/audio.js` | WebAudio 합성음 |
-| `parts/main.js` | three.js 렌더, 배경 읽기, 입력, 손맛 연출, `window.__test`(`?test=1`일 때만) |
+| `parts/main.js` | three.js 렌더, 배경 읽기, 입력, 연출, 방 보기, 사진첩, 저장, `window.__test`(`?test=1`일 때만) |
 | `parts/shell.html` | 화면 요소와 CSS |
 | `parts/three.iife.min.js` | three.module.min.js(MIT)의 export만 `window.THREE`로 바꾼 것 |
 | `../../_common/meta.js` | 빌드할 때 바이트 그대로 들어간다 |
 
+색 면이나 소품을 바꾸면 `bake.js`와 `validate.js`를 다시 돌린다. 면의 겉장식은 색 거리 4 안에서만 하고, 소품은 맞는 자리와 가짜 자리 뒤에 두지 않는다.
+
 ## 테스트
-임시 파일은 `BLEND_TMP`(기본: OS 임시 폴더)에 둔다. `bake.js`를 먼저 한 번 돌린다.
+임시 파일은 `BLEND_TMP`(기본: OS 임시 폴더)에 둔다. 배경이 바뀌면 `bake.js`를 먼저 돌린다.
 | 명령 | 내용 |
 |---|---|
-| `node test/bake.js` | 실제 화면에서 자리별 배경 배열 저장 (390, 360) |
-| `node test/validate.js` | 배경 제작 규칙 8가지 |
-| `node test/meter.js` | 막대와 화면 읽기 비교(배율 1, 2, 3), 읽기 횟수, 첫 반응 시간 |
-| `node test/reasons.js` | 들킨 이유가 사실인지, 안내만 따라 해도 90%에 닿는지 (자리마다 틀린 상태 150개) |
-| `node test/bots.js [시드 수]` | 초보와 비교 봇의 첫 눈길. `CLOCK=30`으로 발소리 시간을 바꿔 볼 수 있다. 봇은 `test/players.js` |
-| `node test/pace.js [판 수]` | 초보 모델이 실제 페이지 안에서 여덟 자리를 한다. 자리별 시간, 통과한 뒤와 들킨 뒤의 공백 |
-| `node test/touch.js` | 실제 터치로 여덟 자리와 잘못 누른 입력 (390x844, 360x640) |
-| `node test/shots.js` | `test/shots/` 상태별 화면, `test/shots/sort/` 막대 80·87·90·97% 분류용 40장과 정답 `key.json` |
+| `node test/bake.js` | 실제 화면에서 눈길별 배경 배열 저장 (390, 360) |
+| `node test/validate.js [K3,L4]` | 배경 제작 규칙 8가지, 두 크기 |
+| `node test/meter.js` | 막대와 화면 읽기 비교(배율 1, 2, 3), "얼음!" 뒤 남은 픽셀, 읽기 횟수 |
+| `node test/reasons.js` | 들킨 이유 4가지가 사실인지 (눈길마다 400개 상태) |
+| `node test/bots.js [횟수]` | 견주는 17곳과 잔칫상의 첫 눈길: 초보, 무작위, 제자리, 한 자세, 늘 눕기, 막대만, 익숙함, 기다리기. 봇은 `test/players.js` |
+| `node test/runs.js [봇] [1-120]` | 초보의 전체 판(시간, 공백). 61부터는 조정에 쓰지 않는 시드. `unlucky`는 매번 들키는 판 |
+| `node test/pace.js [판 수]` | 같은 초보가 실제 페이지에서 하는 전체 판 (시드 201부터) |
+| `node test/gifts.js` | 선물을 얻기 전후 |
+| `node test/touch.js` | 실제 터치: 톡과 끌기, 1:1, 잘못 누른 입력 (390x844, 360x640) |
+| `node test/meta.js` | 들킴, 시간 초과, 새로 고침, 선물, 잔칫상, 끝, 사진 채우기, 멈춤, 탭 숨김, WebGL 끊김, 저장 막힘 |
+| `node test/shots.js` | `test/shots/`: 눈길 23개의 시작과 정답, 주요 장면 |

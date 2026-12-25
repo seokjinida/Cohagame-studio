@@ -283,7 +283,8 @@ function explain(bg, body, paints, pose, pos) {
   const lined = [0, 1, 2].filter(q => paints[q].kind === 'pattern' && !wrong.includes(q)).sort((a, b) => m.lost[b] - m.lost[a]);
   if (!wrong.length && !lined.length) return place();
   if (wrong.length) { r.kind = 'colour'; r.part = wrong[0]; r.text = NAME[r.part] + ' 색이 뒤와 달라요 · 톡!'; return r; }
-  r.kind = 'line'; r.part = lined[0]; r.text = '줄이 안 이어졌어요'; r.move = lineOff(bg, paints[lined[0]], pose, pos.x, pos.y, here.paints[lined[0]].id); return r;
+  const off = lineOff(bg, paints[lined[0]], pose, pos.x, pos.y, here.paints[lined[0]].id); if (Math.hypot(off.x, off.y) < 1) return place();      // the lines are joined: what shows is a border
+  r.kind = 'line'; r.part = lined[0]; r.text = '줄이 안 이어졌어요'; r.move = off; return r;
 }
 
 const api = { CFG, lab, dist, hex, mapUV, halfW, ROWS, PARTMID, makeBody, makeBg, groups, cutTile, solid, soak, soakAll, stamp, WHITE, tileAt, toScreen, toBody, bounds, clampPos, reachable, measure, partSum, cellScore, magnet, slam, cloth, explain, inside };

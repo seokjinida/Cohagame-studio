@@ -4,7 +4,7 @@ const { SP, load, solve, spread } = require('./lib.js'), P = require('./players.
 if (process.argv[2] === '-') {
   const who = process.argv[3], V = load(390), out = [], { createGame } = require('../parts/game.js'), key = (s, l) => s.id === 'T' ? 'T' + (l + 1) : s.id;
   for (const s of process.argv[4].split(',')) { const g = createGame({ view: (sp, l) => V[key(sp, l)] }); out.push(P.wholeRun(g, +s, who, dt => g.tick(dt), g => { const v = V[key(g.spot, g.look)]; solve(v); return v; })); }
-  process.send(out); process.exit(0);
+  process.send(out, () => process.exit(0)); return;
 }
 module.exports = (who, seeds) => { const k = Math.ceil(seeds.length / 4); return spread(__filename, [0, 1, 2, 3].map(i => ['-', who, seeds.slice(i * k, i * k + k).join()]).filter(j => j[2])).then(r => r.flat()); };
 if (require.main === module) (async () => {
