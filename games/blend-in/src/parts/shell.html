@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>감쪽같이</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#241c1a;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;font-family:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;color:#3A2E2A}
+#stage{position:fixed;inset:0;margin:auto;overflow:hidden;background:#241c1a;touch-action:none}
+canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:none}
+#ov{z-index:2}
+.ui{position:absolute;z-index:3;transition:opacity .25s,transform .25s}
+#top{left:0;right:0;top:0;height:var(--top);background:#FFF6E6;border-bottom:3px solid #3A2E2A;padding:8px 10px 0}
+#bot{left:0;right:0;bottom:0;height:var(--bot);background:#FFF6E6;border-top:3px solid #3A2E2A}
+.off #top{transform:translateY(-101%)}.off #bot{transform:translateY(101%)}.off #seen,.off #hint{opacity:0}
+.row{display:flex;align-items:center;gap:6px}
+#belly{height:44px;justify-content:center;font-weight:800;font-size:15px;padding:0 100px 0 6px;gap:8px;white-space:nowrap}
+#cells{display:flex;gap:3px}#cells i{width:13px;height:18px;border-radius:5px;border:2px solid #3A2E2A;background:#fff}#cells i.on{background:#F2907B}#cells i.pop{animation:pop .3s}
+.ic{position:absolute;top:8px;width:44px;height:44px;border:0;background:none;padding:4px}
+.ic svg{width:36px;height:36px}.ic.off{opacity:.4;transform:none}
+#snd{right:52px}#pause{right:6px}
+#steps{position:absolute;left:12px;right:12px;bottom:6px;height:30px;justify-content:space-between}
+#steps span{width:22px;height:26px;opacity:.16;transform:scale(.8);transition:opacity .15s}
+#steps span.on{opacity:1;animation:stamp .22s}#steps span.red{color:#D43A2A}
+#steps .door{width:26px;height:30px;opacity:1;transform:none}
+#steps.none span{visibility:hidden}#steps .free{display:none;position:absolute;left:0;right:0;text-align:center;font-size:14px;font-weight:700;color:#7A655A}
+#steps.none .free{display:block}
+#seen{left:8px;top:calc(var(--top) + 8px);background:rgba(58,46,42,.82);color:#fff;border-radius:14px;font-size:14px;font-weight:700;padding:3px 10px 3px 6px;display:flex;gap:5px;align-items:center;pointer-events:none}
+#seen svg{width:20px;height:20px}
+#hint{left:50%;bottom:calc(var(--bot) + 6px);transform:translateX(-50%);background:#3A2E2A;color:#fff;font-weight:800;font-size:16px;border-radius:17px;padding:5px 14px;white-space:nowrap;pointer-events:none;transition:opacity .15s}
+#hint.why{background:#C4301F}#hint.hide{opacity:0}
+#info{position:absolute;left:24px;right:24px;top:8px;height:24px;font-size:14px;font-weight:800;justify-content:space-between}
+#snack{display:flex;gap:4px;align-items:center}#snack i{width:16px;height:16px;border-radius:50%;border:2px solid #3A2E2A;background:var(--c)}#snack i.gone{background:none;border-style:dashed;opacity:.5}
+#pct{font-size:17px;font-variant-numeric:tabular-nums}
+#meter{position:absolute;left:24px;right:24px;top:34px;height:28px;border-radius:14px;border:3px solid #3A2E2A;background:#fff;overflow:hidden}
+#meter.gold{border-color:#E0A21C;box-shadow:0 0 0 3px #FFD76A}
+#fill{position:absolute;left:0;top:0;bottom:0;width:100%;transform-origin:0 0;transform:scaleX(0);background:#F08A2C}
+#meter.ok #fill{background:#35A867}
+#mark{position:absolute;left:85%;top:0;bottom:0;width:3px;margin-left:-1px;background:#3A2E2A}
+#meter svg{position:absolute;left:5px;top:1px;width:20px;height:20px}
+#lab{position:absolute;top:63px;font-size:14px;font-weight:700;right:24px;color:#35694A}
+#ice{position:absolute;right:16px;bottom:12px;width:172px;height:64px;border-radius:22px;border:3px solid #3A2E2A;background:#D9CFC4;color:#7A6A60;font-family:inherit;font-weight:900;font-size:24px;line-height:1;box-shadow:0 4px 0 #3A2E2A}
+#ice small{display:block;font-size:14px;font-weight:700;margin-top:4px}
+#ice.ok{background:#35A867;color:#fff;animation:boing .45s}
+#ice.call{animation:call .8s infinite}
+#ice:active{transform:translateY(3px);box-shadow:0 1px 0 #3A2E2A}
+#say{left:50%;top:calc(var(--top) + 38px);transform:translateX(-50%) scale(.6);opacity:0;background:#fff;border:3px solid #3A2E2A;border-radius:20px;font-weight:900;font-size:21px;padding:9px 18px;white-space:nowrap;pointer-events:none;transition:opacity .12s,transform .18s cubic-bezier(.3,1.8,.5,1)}
+#say.on{opacity:1;transform:translateX(-50%) scale(1)}
+.sheet{position:absolute;inset:0;z-index:6;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;background:rgba(36,28,26,.72);color:#fff;font-weight:700;font-size:16px;padding:20px}
+.sheet.on{display:flex}.sheet h1{font-size:46px;letter-spacing:-1px;text-shadow:0 4px 0 #3A2E2A}
+.sheet button{min-width:200px;height:64px;border-radius:22px;border:3px solid #3A2E2A;background:#35A867;color:#fff;font-family:inherit;font-weight:900;font-size:24px;line-height:1;box-shadow:0 4px 0 #3A2E2A}
+#title{background:none;justify-content:space-between;padding:15vh 20px 12vh}#title h1{color:#FFF6E6;-webkit-text-stroke:8px #3A2E2A;paint-order:stroke fill}
+#list{width:290px;background:#FFF6E6;color:#3A2E2A;border-radius:18px;padding:10px 16px;font-size:15px}#list div{display:flex;justify-content:space-between;padding:5px 0;gap:8px}
+#list .g{border-radius:8px;outline:3px solid #E0A21C;padding:5px 6px}
+#land{z-index:9;background:#241c1a;font-size:22px}
+@keyframes stamp{0%{transform:scale(1.9)}100%{transform:scale(1)}}
+@keyframes pop{0%{transform:scale(1.8)}100%{transform:scale(1)}}
+@keyframes boing{0%{transform:scale(1)}30%{transform:scale(1.14,.9)}60%{transform:scale(.95,1.08)}100%{transform:scale(1)}}
+@keyframes call{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+.small #steps{height:24px;bottom:3px}.small #belly{height:40px}.small #top{padding-top:4px}.small .ic{top:2px}.small #steps span{height:22px;width:18px}
+.small #info{top:4px}.small #meter{top:28px}.small #lab{top:57px}.small #ice{bottom:9px;height:62px}.small #belly{font-size:14px;gap:5px;padding-left:2px}.small #cells{gap:2px}.small #cells i{width:11px}.small #say{font-size:19px}
+/* a hair of transparency: fully opaque bars make Chromium cull the canvas behind them, and it culls the wrong (upside-down) strip */
+#top,#bot{opacity:.999}
+</style>
+</head>
+<body>
+<div id="stage" class="off">
+  <canvas id="gl"></canvas><canvas id="ov"></canvas>
+  <div id="top" class="ui"><div id="belly" class="row"><span id="bt">배를 채워요</span><span id="cells"></span><span id="bn"></span></div>
+    <button id="snd" class="ic" aria-label="소리"><svg viewBox="0 0 36 36"><path d="M5 13h7l9-7v24l-9-7H5z" fill="#3A2E2A"/><path d="M25 12q5 6 0 12M29 8q9 10 0 20" fill="none" stroke="#3A2E2A" stroke-width="3" stroke-linecap="round"/></svg></button>
+    <button id="pause" class="ic" aria-label="멈춤"><svg viewBox="0 0 36 36"><rect x="8" y="6" width="7" height="24" rx="3" fill="#3A2E2A"/><rect x="21" y="6" width="7" height="24" rx="3" fill="#3A2E2A"/></svg></button>
+    <div id="steps" class="row"></div></div>
+  <div id="seen" class="ui"><svg viewBox="0 0 24 24"><path d="M1 12Q12 1 23 12Q12 23 1 12z" fill="#fff"/><circle cx="12" cy="12" r="5" fill="#3A2E2A"/></svg>주인이 보는 모습</div>
+  <div id="say" class="ui"></div>
+  <div id="hint" class="ui hide"></div>
+  <div id="bot" class="ui"><div id="info" class="row"><span id="snack"></span><span>안 보임 <b id="pct">0%</b></span></div>
+    <div id="meter"><div id="fill"></div><div id="mark"></div><svg viewBox="0 0 24 24" id="eye"></svg></div><div id="lab">안 들켜요 ▲</div>
+    <button id="ice">얼음!<small id="ices"></small></button></div>
+  <div id="title" class="sheet on"><h1>감쪽같이</h1><button id="go">시작</button></div>
+  <div id="paused" class="sheet"><h1>멈춤</h1><button id="cont">이어 하기</button></div>
+  <div id="done" class="sheet"><h1 style="font-size:32px">다 먹었다!</h1><div id="list"></div><button id="again">다시 하기</button></div>
+  <div id="err" class="sheet" style="background:#241c1a">이 브라우저에서는 색을 읽을 수 없어요</div>
+  <div id="land" class="sheet">세로로 돌려 주세요</div>
+</div>
