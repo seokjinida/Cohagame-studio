@@ -1,0 +1,8 @@
+/* each gift: the same seeds with and without it. node test/gifts.js */
+const { LOOKS, load, solve, spread } = require('./lib.js'), P = require('./players.js'), G = ['none', 'socks', 'dough', 'wrap'];
+if (process.argv[2] === '-') {
+  const id = process.argv[3], V = load(390, [id])[id], { createGame } = require('../parts/game.js'), out = {}; solve(V);
+  for (const k of G) { const o = out[k] = { seen: 0, lost: 0, slides: 0, n: 0 }; for (let s = 0; s < 60; s++) { const g = createGame({ view: () => V }), r = P.rng(s * 977 + id.charCodeAt(1)); g.run = Object.assign(g.fresh(), { room: V.spot.room, gifts: k === 'none' ? [] : [k] }); g.goto(V.spot.id, V.i); const st = { g, r, V, person: r.log(1, .13), slides: 0, ice: () => g.ice(), alive: () => g.phase === 'paint', wait: t => { for (let q = 0; q < t && g.phase === 'paint'; q += .05) g.tick(.05); return g.phase === 'paint'; } }; let guard = 0; while (g.phase !== 'eat' && guard++ < 4000) { if (g.phase === 'paint') P.PLAYERS.novice(st); else g.tick(.05); } o.n++; o.seen += g.run.seen; o.lost += g.run.lost[V.spot.id] || 0; o.slides += st.slides; } }
+  process.send(out); process.exit(0);
+}
+spread(__filename, LOOKS.filter(l => !l.spot.teach && l.spot.room > 1).map(l => ['-', l.id])).then(R => { const t = {}; for (const k of G) { t[k] = { seen: 0, lost: 0, slides: 0, n: 0 }; for (const r of R) for (const q in t[k]) t[k][q] += r[k][q]; const o = t[k]; console.log(k.padEnd(6), `per 100 looks: seen ${(o.seen / o.n * 100).toFixed(1)}, pieces taken ${(o.lost / o.n * 100).toFixed(1)}, slides ${(o.slides / o.n * 100).toFixed(0)}`); } const b = t.none, ok = t.socks.seen < b.seen && t.dough.slides < b.slides && t.wrap.lost < b.lost; console.log(ok ? 'each gift helps' : 'FAILED'); process.exit(ok ? 0 : 1); });

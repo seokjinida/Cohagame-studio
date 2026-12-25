@@ -251,8 +251,8 @@ const CFG = {
   magnet: 8, magnetPattern: 10, magnetDough: 14, magnetPatternDough: 16,    // px
   slam: 0.12, tSlam: 0.12, tVanish: 0.25,       // "착": furthest pull (H), its time, time until the body is gone
   tSoak: 0.18, tTurn: 0.18,
-  step: 2.5, steps: 8, sockSteps: 3,  // s per footprint; footprints
-  tArrive: 1.2, tKnock: 1.0, tPass: 2.0, tSeen: 1.6, tAgain: 1.2, tCaught: 1.4, tRobbed: 0.8, tEat: 1.6, tChange: 1.8, tDoor: 0.8, tXray: 1.0,
+  step: 2.2, steps: 8, sockSteps: 3,  // s per footprint; footprints
+  tArrive: 1.35, tKnock: 1.0, tPass: 2.15, tSeen: 1.6, tAgain: 1.2, tCaught: 1.4, tRobbed: 0.8, tEat: 1.85, tChange: 1.8, tDoor: 0.8, tXray: 1.0,
   hint: 8, hintFirst: 3,              // s without progress; the very first lesson helps sooner
   frameW: 2.05, frameH: 2.4, reach: 1.05, bodyRatio: 0.83, bodyHMax: 200,   // in H
   seam1: 0.30, seam2: 0.70,
@@ -477,7 +477,11 @@ function painted(bg, body, paints, pose, x, y, grain) {
   for (let q = 0; q < 3; q++) if (paints[q]) { s += partSum(bg, cells, q, paints[q], x, y); n += cells.area[q]; }
   return n ? s / n * 100 : 0;
 }
+/* the gift reaches further, but only for a real fit: otherwise colours of the last place would drag the body off its way */
 function magnet(bg, body, paints, pose, geo, pos, dough) {
+  const a = pull(bg, body, paints, pose, geo, pos); if (!dough) return a; const b = pull(bg, body, paints, pose, geo, pos, true); return painted(bg, body, paints, pose, b.x, b.y, 'fine') >= CFG.pass ? b : a;
+}
+function pull(bg, body, paints, pose, geo, pos, dough) {
   const c = clampPos(geo, pose, pos.x, pos.y); if (!paints.some(Boolean)) return { x: c.x, y: c.y };
   const R = paints.some(p => p && p.kind === 'pattern') ? (dough ? CFG.magnetPatternDough : CFG.magnetPattern) : dough ? CFG.magnetDough : CFG.magnet;
   let best = null;
@@ -698,12 +702,12 @@ const SPOTS = [
       버터통 .8,.24~1.1,.55 jar / 냄비 1.2,.16~1.5,.55 jar / 국자 1.56,.6~2.02,1.1 ladle` }] },
 { id: 'K3', room: 0, name: '찬장 문', snack: 'candy', value: 1,
   looks: [{ snack: [1.30, 0.90], start: [1.02, 0.62], answer: [0, 1.11, 1.43],
-    faces: `틀 0,0~2.05,2.4 cabinet / 버터 .03,.06~1,.86 door / 민트 1.05,.06~2.02,.86 door / 다홍 .03,.91~.62,1.98 door / 연두 .71,.915~1.545,1.925 door /
+    faces: `틀 0,0~2.05,2.4 cabinet / 버터 .03,.06~1,.86 door / 민트 1.05,.06~2.02,.86 door / 다홍 .03,.91~.62,1.98 door / 연두 .715,.92~1.54,1.92 door /
       민트 1.63,.91~2.02,1.98 door / 남색 .03,2.04~1.1,2.37 door / 버터 1.16,2.04~2.02,2.37 door` }] },
 { id: 'K4', room: 0, name: '도마와 꽃병', snack: 'yakgwa', value: 2,
   looks: [{ snack: [1.02, 0.72], start: [0.52, 1.30], answer: [0, 1.25, 1.35],
-    faces: `선반 0,0~2.05,.6 shelf / 타일 0,.6~2.05,1.15 tile / 조리대 0,1.15~2.05,1.87 counter / 바닥 0,1.87~2.05,2.4 floor / 도마 .67,.72~.84,1.78 plank /
-      꽃병 1.69,.8~1.89,1.6 front / 접시 .1,.12~.52,.6 jar / 냄비 1.2,.2~1.74,.6 jar / 쌀통 1.1,1.92~1.48,2.4 front / 쌀통 .12,1.92~.46,2.4 front` }] },
+    faces: `선반 0,0~2.05,.61 shelf / 타일 0,.61~2.05,1.15 tile / 조리대 0,1.15~2.05,1.87 counter / 바닥 0,1.87~2.05,2.4 floor / 도마 .67,.72~.84,1.78 plank /
+      꽃병 1.69,.8~1.89,1.6 front / 접시 .1,.12~.52,.61 jar / 냄비 1.2,.2~1.74,.61 jar / 쌀통 1.1,1.92~1.48,2.4 front / 쌀통 .12,1.92~.46,2.4 front` }] },
 { id: 'K5', room: 0, name: '통 한 더미', snack: 'yakgwa', value: 2,
   looks: [{ snack: [1.72, 1.02], start: [1.00, 1.62], answer: [0, 1, 0.66],
     faces: `벽 0,0~2.05,2.4 wall / 버터 .58,.1~1.45,.46 tub / 빨강 .58,.46~1.45,.86 tub / 남색 .58,.86~1.45,1.17 tub / 민트 .58,1.17~1.45,1.39 tub / 빨강 .58,1.39~1.45,1.68 tub /
@@ -1130,7 +1134,9 @@ function frontTexture(F, i) {
   const t = new T3.CanvasTexture(c); t.colorSpace = T3.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 /* faces that touch the frame go on beyond it: for the strip above, small margins and the wider camera moves */
-const extend = F => [F[1] <= 0 ? -.8 : F[1], F[2] <= 0 ? -2.2 : F[2], F[3] >= 2.05 ? 2.85 : F[3], F[4] >= 2.4 ? 3.9 : F[4]];
+/* edges are laid on whole pixels, so every screen density shows (and reads) the same border */
+let snapG = null; const snap = (v, o) => snapG ? (Math.round(snapG[o] + v * snapG.H) - snapG[o]) / snapG.H : v;
+const extend = F => [F[1] <= 0 ? -.8 : snap(F[1], 'fx'), F[2] <= 0 ? -2.2 : snap(F[2], 'fy'), F[3] >= 2.05 ? 2.85 : snap(F[3], 'fx'), F[4] >= 2.4 ? 3.9 : snap(F[4], 'fy')];
 const at = (x, y, z) => { const E = SP.EYE, q = (E.d - z) / E.d; return [E.x + (x - E.x) * q, -(E.y + (y - E.y) * q), z, q]; };   // the frame point (x, y), standing at depth z
 function mesh(geom, mat, p, cast) { const m = new T3.Mesh(geom, mat); m.position.set(p[0], p[1], p[2]); m.castShadow = !!cast; m.receiveShadow = true; setGroup.add(m); return m; }
 const pieceX = (spot, i) => spot.feast ? 0 : (i - (spot.value - 1) / 2) * K.SNACK_GAP;
@@ -1138,7 +1144,7 @@ let builtFor = null, dropping = [];
 /* old: the look whose table is being laid again: whatever was not there before drops in */
 function buildSet(spot, look, old) {
   if (setGroup) { scene.remove(setGroup); setGroup.traverse(o => { if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { if (m.map) m.map.dispose(); m.dispose(); } }); }
-  setGroup = new T3.Group(); scene.add(setGroup); pieces3d = []; dropping = []; const L = spot.looks[look], ids = SP.patterns(L, { H: 1, fx: 0, fy: 0 }), had = old ? spot.looks[old - 1].faces.map(String) : null;
+  setGroup = new T3.Group(); scene.add(setGroup); pieces3d = []; dropping = []; const L = spot.looks[look]; snapG = SP.geometry(L, W, SH, bodyH); const ids = SP.patterns(L, { H: 1, fx: 0, fy: 0 }), had = old ? spot.looks[old - 1].faces.map(String) : null;
   scene.background = new T3.Color(K.STR[L.faces[0][0]] ? '#fff' : L.faces[0][0]);
   L.faces.forEach((F, i) => {
     const [z, deep, , loose] = K.KIND[F[5]], f = extend(F), p = at((f[0] + f[2]) / 2, (f[1] + f[3]) / 2, z), w = (f[2] - f[0]) * p[3], h = (f[3] - f[1]) * p[3], parts = [];
@@ -1240,7 +1246,7 @@ function readBackground(spot, look) {
   stats.reads++; stats.readMs.push(Math.round(performance.now() - t0)); if (stats.readMs.length > 60) stats.readMs.shift(); return bg;
 }
 function openView(spot, look, pieces) {
-  const key = spot.id + look; if (builtFor !== key) { buildSet(spot, look); builtFor = key; } for (const d of dropping) d.m.position.y = d.y;
+  const key = [spot.id, look, W, SH].join(); if (builtFor !== key) { buildSet(spot, look); builtFor = key; } for (const d of dropping) d.m.position.y = d.y;
   showPieces(spot, look, pieces); geo = SP.geometry(spot.looks[look], W, SH, bodyH); const bg = readBackground(spot, look) || curView && curView.bg; return curView = { bg, body, geo };
 }
 
@@ -1301,7 +1307,7 @@ function event(type, d) {
   if (type === 'saved') { A.play('boing'); say('보자기가 막아 줬어요!', 1.0); hud(); }
   if (type === 'back') { fx.xray = 0; A.musicOn(true); }
   if (type === 'photo') photo(d);
-  if (type === 'change') { buildSet(g.spot, d, d); builtFor = g.spot.id + d; showPieces(g.spot, d, 1); for (const q of dropping) q.m.position.y = q.y + 4; say('주인이 상을 더 차려요', 1.5); fx.cue = {}; fx.slid = true; $('steps').classList.add('none'); }
+  if (type === 'change') { buildSet(g.spot, d, d); builtFor = [g.spot.id, d, W, SH].join(); showPieces(g.spot, d, 1); for (const q of dropping) q.m.position.y = q.y + 4; say('주인이 상을 더 차려요', 1.5); fx.cue = {}; fx.slid = true; $('steps').classList.add('none'); }
 }
 const GIFT = { socks: ['방울 양말', '주인이 세 걸음 늦게 와요'], dough: ['쫀득 반죽', '몸이 더 멀리서도 딱 붙어요'], wrap: ['찰떡 보자기', '방마다 한 번, 들켜도 간식을 안 뺏겨요'] };
 function goldCheck() { const now = g.score.shown >= CFG.gold; if (now && !fx.wasGold && g.phase === 'paint') { fx.goldT = 0; $('gold').innerHTML = ICON.frame(26, true); $('gold').classList.add('on'); A.play('photo'); } else if (!now && fx.wasGold) { $('gold').innerHTML = ICON.frame(26, false); $('gold').classList.remove('on'); } fx.wasGold = now; }
@@ -1348,7 +1354,7 @@ function openRoom() {
 let from = null;                         // the cell the camera grows out of
 $('room').addEventListener('pointerdown', e => { if (!e.target.closest('.cell:not(:disabled)')) for (const c of cells) if (!c.b.disabled) { c.b.classList.remove('hop'); void c.b.offsetWidth; c.b.classList.add('hop'); } });
 function thumb([cell, key]) {
-  const { sp, x, y, w, h, G, pcs } = cell, v = { k: cell.v.k, tx: cell.v.tx - x, ty: cell.v.ty - TOP - y }; buildSet(sp, 0); builtFor = sp.id + 0; showPieces(sp, 0, pcs); bodyMesh.visible = false; applyCamera(v, G); renderer.render(scene, camera); bodyMesh.visible = true;
+  const { sp, x, y, w, h, G, pcs } = cell, v = { k: cell.v.k, tx: cell.v.tx - x, ty: cell.v.ty - TOP - y }; buildSet(sp, 0); builtFor = [sp.id, 0, W, SH].join(); showPieces(sp, 0, pcs); bodyMesh.visible = false; applyCamera(v, G); renderer.render(scene, camera); bodyMesh.visible = true;
   const c = el('canvas'); c.width = Math.round(w * pr); c.height = Math.round(h * pr); const q = c.getContext('2d'); q.drawImage($('gl'), 0, 0, c.width, c.height, 0, 0, c.width, c.height); q.setTransform(pr, 0, 0, pr, 0, 0);
   if (pcs) { q.translate(G.start.x * v.k + v.tx, (G.start.y + TOP) * v.k + v.ty); q.scale(v.k, v.k); q.beginPath(); outline().forEach((p, i) => i ? q.lineTo(p[0], p[1]) : q.moveTo(p[0], p[1])); q.closePath(); q.fillStyle = 'rgba(255,255,255,.22)'; q.fill(); q.lineWidth = 9; q.strokeStyle = 'rgba(58,46,42,.55)'; q.stroke(); q.setLineDash([15, 11]); q.lineWidth = 6; q.strokeStyle = '#fff'; q.stroke(); }
   thumbs.set(key, c); if (thumbs.size > 24) thumbs.delete(thumbs.keys().next().value); cell.b.prepend(c);

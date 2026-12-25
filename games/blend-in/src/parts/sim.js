@@ -11,8 +11,8 @@ const CFG = {
   magnet: 8, magnetPattern: 10, magnetDough: 14, magnetPatternDough: 16,    // px
   slam: 0.12, tSlam: 0.12, tVanish: 0.25,       // "착": furthest pull (H), its time, time until the body is gone
   tSoak: 0.18, tTurn: 0.18,
-  step: 2.5, steps: 8, sockSteps: 3,  // s per footprint; footprints
-  tArrive: 1.2, tKnock: 1.0, tPass: 2.0, tSeen: 1.6, tAgain: 1.2, tCaught: 1.4, tRobbed: 0.8, tEat: 1.6, tChange: 1.8, tDoor: 0.8, tXray: 1.0,
+  step: 2.2, steps: 8, sockSteps: 3,  // s per footprint; footprints
+  tArrive: 1.35, tKnock: 1.0, tPass: 2.15, tSeen: 1.6, tAgain: 1.2, tCaught: 1.4, tRobbed: 0.8, tEat: 1.85, tChange: 1.8, tDoor: 0.8, tXray: 1.0,
   hint: 8, hintFirst: 3,              // s without progress; the very first lesson helps sooner
   frameW: 2.05, frameH: 2.4, reach: 1.05, bodyRatio: 0.83, bodyHMax: 200,   // in H
   seam1: 0.30, seam2: 0.70,
@@ -237,7 +237,11 @@ function painted(bg, body, paints, pose, x, y, grain) {
   for (let q = 0; q < 3; q++) if (paints[q]) { s += partSum(bg, cells, q, paints[q], x, y); n += cells.area[q]; }
   return n ? s / n * 100 : 0;
 }
+/* the gift reaches further, but only for a real fit: otherwise colours of the last place would drag the body off its way */
 function magnet(bg, body, paints, pose, geo, pos, dough) {
+  const a = pull(bg, body, paints, pose, geo, pos); if (!dough) return a; const b = pull(bg, body, paints, pose, geo, pos, true); return painted(bg, body, paints, pose, b.x, b.y, 'fine') >= CFG.pass ? b : a;
+}
+function pull(bg, body, paints, pose, geo, pos, dough) {
   const c = clampPos(geo, pose, pos.x, pos.y); if (!paints.some(Boolean)) return { x: c.x, y: c.y };
   const R = paints.some(p => p && p.kind === 'pattern') ? (dough ? CFG.magnetPatternDough : CFG.magnetPattern) : dough ? CFG.magnetDough : CFG.magnet;
   let best = null;
