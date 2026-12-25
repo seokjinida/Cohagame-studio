@@ -1,26 +1,16 @@
-/* first looks of every player on every spot from room 2 on: real rules (game.js), baked real backgrounds. Lesson spots are timed (30 s) here, as the design asks.
- * node test/bots.js [seeds=120] [player]    each player runs in its own process */
-const { S, SP, load } = require('./lib.js'), { createGame } = require('../parts/game.js'), { PLAYERS, rng } = require('./players.js'), CFG = S.CFG;
-const N = +process.argv[2] || 120, ONLY = process.argv[3], IDS = ['L1', 'L2', 'L4', 'C1', 'C5', 'S1', 'S5'], HARD = ['L4', 'C5', 'S5'], NAMES = Object.keys(PLAYERS), pc = v => (v * 100).toFixed(1) + '%';
-if (process.env.CLOCK) SP.SPOTS.forEach(s => { if (s.clock) s.clock = +process.env.CLOCK; });
-function play(V, seed, name) {
-  const human = /novice|slow|quick|noTurn/.test(name), spot = Object.assign({}, V.spot); if (!human) spot.teach = null; if (!human || name === 'noTurn') spot.clock = spot.clock || 30;
-  const looks = [], r = rng(seed * 97 + spot.id.charCodeAt(0) * 7 + spot.id.charCodeAt(1)); let T = 0;
-  const g = createGame({ spots: [spot], view: () => V, blind: !human, on: (t, d) => { if (t === 'verdict') looks.push({ pass: d, shown: g.score.shown, t: T, knock: g.knock }); } });
-  g.start(); const step = dt => { g.tick(dt); T += dt; }; while (g.phase === 'arrive') step(.05); const t0 = T;
-  const st = { V, r, g, looks, slides: 0, paints: 0, turns: 0, wait: s => { const n = looks.length; for (let t = 0; t < s && g.phase === 'paint'; t += .05) step(.05); return looks.length === n && g.phase === 'paint'; }, ice: () => { g.ice(); }, alive: () => g.phase === 'paint' && !looks.length && T < 200 };
-  PLAYERS[name](st); while (!looks.length && g.phase === 'gaze') step(.05);
-  return { pass: !!(looks[0] && looks[0].pass), shown: looks[0] ? looks[0].shown : 0, t: looks[0] ? looks[0].t - t0 : NaN, turns: st.turns, slides: st.slides, reason: g.reason && g.reason.kind };
+/* the comparison bots on the first look of the 17 places one compares and the 3 looks of the feast: how often is the first look passed?
+ * node test/bots.js [tries=200] */
+const { S, LOOKS, load, solve, spread } = require('./lib.js'), P = require('./players.js'), WHO = ['novice', 'keen', 'clumsy', 'random', 'stay', 'oneStance', 'alwaysLying', 'meterOnly', 'skilled', 'waiting'];
+if (process.argv[2] === '-') {
+  const N = +process.argv[3], { createGame } = require('../parts/game.js'), out = {};
+  for (const id of process.argv[4].split(',')) { const V = load(390, [id])[id]; solve(V); out[id] = {}; for (const who of WHO) { const M = { novice: N, random: N, oneStance: N / 2, alwaysLying: N / 2, stay: 4, waiting: 1 }[who] || N / 4; let n = 0, skip = !V.spot.turn && (who === 'alwaysLying' || who === 'oneStance'); for (let s = 0; s < M && !skip; s++) {
+    const g = createGame({ view: () => V, blind: who !== 'novice' }), r = P.rng(s * 977 + id.charCodeAt(0) * 31 + id.charCodeAt(1)); let first = null; g.run = Object.assign(g.fresh(), { room: V.spot.room }); g.goto(V.spot.id, V.i); while (g.phase !== 'paint') g.tick(.05);
+    const st = { g, r, V, person: r.log(1, .13), slides: 0, ice: () => { g.ice(); }, alive: () => g.phase === 'paint', wait: t => { for (let q = 0; q < t && g.phase === 'paint'; q += .05) g.tick(.05); return g.phase === 'paint'; } }; P.PLAYERS[who](st); if (g.verdict) n++;
+  } out[id][who] = skip ? null : n / M * 100; } } process.send(out); process.exit(0);
 }
-if (ONLY) { const views = load(390), out = {}; for (const id of IDS) { const V = views[id]; V.solver = S.makeSolver(V.bg, V.body, V.geo, !!V.spot.turn); if (ONLY !== 'waiting') V.solver.step(); out[id] = []; for (let s = 1; s <= N; s++) out[id].push(play(V, s, ONLY)); } process.send(out); process.exit(0); }
-const { fork } = require('child_process'), med = a => a.sort((x, y) => x - y)[a.length >> 1]; let bad = 0;
-Promise.all(NAMES.map(b => new Promise(ok => fork(__filename, [N, b]).on('message', m => ok([b, m]))))).then(all => {
-  const R = Object.fromEntries(all), rate = (n, id) => R[n][id].filter(q => q.pass).length / N, avg = (n, l = IDS) => l.reduce((a, id) => a + rate(n, id), 0) / l.length, ok = (c, n, v) => { if (!c) bad++; console.log(`${c ? 'ok  ' : 'FAIL'} ${n}: ${v}`); };
-  console.log(`first looks passed, ${N} seeds\n` + 'player'.padEnd(11) + IDS.map(i => i.padStart(7)).join('') + '   mean'); for (const n of NAMES) console.log(n.padEnd(11) + IDS.map(id => (rate(n, id) * 100).toFixed(1).padStart(7)).join('') + (avg(n) * 100).toFixed(1).padStart(7));
-  console.log('novice: median s to the first verdict ' + IDS.map(id => `${id} ${med(R.novice[id].map(q => q.t)).toFixed(0)}`).join('  ')); const why = {}; HARD.forEach(id => R.novice[id].forEach(q => { if (q.reason) { why[id] = why[id] || {}; why[id][q.reason] = (why[id][q.reason] || 0) + 1; } })); console.log('novice: reasons when seen ' + JSON.stringify(why));
-  ok(avg('random') <= .05, 'random: mean <= 5%', pc(avg('random'))); ok(IDS.filter(i => HARD.includes(i)).every(id => rate('random', id) <= .15), 'random: no other spot above 15%', HARD.map(id => id + ' ' + pc(rate('random', id))).join(' ')); ok(IDS.every(id => rate('random', id) <= .15), 'random: lesson spots above 15% (timed only for this test)', IDS.filter(id => rate('random', id) > .15).map(id => id + ' ' + pc(rate('random', id))).join(' ') || 'none');
-  ok(rate('novice', 'L4') >= .45 && rate('novice', 'L4') <= .80, 'novice: L4 45-80%', pc(rate('novice', 'L4'))); for (const id of ['C5', 'S5']) ok(rate('novice', id) >= .35 && rate('novice', id) <= .55, `novice: ${id} 35-55%`, pc(rate('novice', id)));
-  ok(avg('oneColour') === 0, 'one colour: 0%', pc(avg('oneColour'))); ok(avg('noSearch', IDS.slice(1)) === 0, 'no searching: 0% except L1', pc(avg('noSearch', IDS.slice(1)))); ok(avg('noTurn', ['C1', 'C5', 'S5']) === 0, 'never turning: 0% on C1 C5 S5', pc(avg('noTurn', ['C1', 'C5', 'S5'])));
-  ok(avg('meterOnly') <= avg('novice') / 2, 'meter only <= half of the novice', `${pc(avg('meterOnly'))} vs ${pc(avg('novice'))}`); ok(avg('skilled') >= .95, 'skilled >= 95%', pc(avg('skilled'))); ok(avg('waiting') === 0, 'waiting: 0%', pc(avg('waiting')));
-  process.exit(bad ? 1 : 0);
-});
+(async () => {
+  const N = +process.argv[2] || 200, ids = LOOKS.filter(l => !l.spot.teach).map(l => l.id), R = Object.assign({}, ...await spread(__filename, Array.from({ length: 10 }, (_, i) => ['-', N, ids.filter((_, k) => k % 10 === i).join()]))), bad = []; const ok = (c, t) => { if (!c) bad.push(t); };
+  console.log('look '.padEnd(6) + WHO.map(w => w.slice(0, 9).padStart(10)).join('')); for (const id of ids) console.log(id.padEnd(6) + WHO.map(w => (R[id][w] === null ? '-' : R[id][w].toFixed(1)).padStart(10)).join('')); const mean = w => { const a = ids.map(i => R[i][w]).filter(v => v !== null); return a.reduce((x, y) => x + y, 0) / a.length; }; console.log('mean'.padEnd(6) + WHO.map(w => mean(w).toFixed(1).padStart(10)).join(''));
+  ok(mean('novice') >= 60 && mean('novice') <= 75, 'novice mean 60-75'); for (const id of ids) { const r = R[id]; ok(r.novice >= 50 && r.novice <= 85, `novice ${id} 50-85: ${r.novice}`); ok(r.random <= 15, `random ${id} <= 15: ${r.random}`); ok(r.stay === 0, 'stay ' + id); ok(r.meterOnly <= r.novice / 3, `meterOnly ${id} <= novice/3: ${r.meterOnly}`); ok(r.skilled >= 95, `skilled ${id} >= 95: ${r.skilled}`); ok(r.waiting === 0, 'waiting ' + id); if ('C2 C3 C5 S2 S4 S5 T2'.split(' ').includes(id)) ok(r.oneStance === 0, `one stance ${id}: ${r.oneStance}`); if ('C4 S3 T1 T3'.split(' ').includes(id)) ok(r.alwaysLying === 0, `always lying ${id}: ${r.alwaysLying}`); }
+  ok(mean('random') <= 5, 'random mean <= 5'); ok(mean('meterOnly') <= 10, 'meter only mean <= 10'); console.log(bad.length ? 'outside the range:\n  ' + bad.join('\n  ') : 'all in range'); process.exit(bad.length ? 1 : 0);
+})();

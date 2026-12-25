@@ -1,75 +1,60 @@
 /* the players of design.md ("봇 검증"). They run in Node on the baked backgrounds (bots.js) and inside the real page (pace.js).
- * st: { g, V: {bg, body, geo, solver}, r (random), wait(s) -> still painting?, alive(), looks } */
+ * st: { g, V: {bg, body, geo, solver, start}, r (random), wait(s) -> still painting?, alive() } */
 (function (root) {
 'use strict';
-const S = root.BlendSim || require('../parts/sim.js'), CFG = S.CFG, DECOY = { S5: .20 };
+const S = root.BlendSim || require('../parts/sim.js'), CFG = S.CFG;
 function rng(seed) { let a = seed * 0x9E3779B1 >>> 0; const r = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; r.n = () => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(6.283185 * r()); r.log = (m, s) => m * Math.exp(s * r.n()); return r; }
-/* every visible point of the picture with its colour, once per background */
-function grid(V) {
-  if (V.grid) return V.grid; const pal = [], pts = [];
-  for (let y = 12; y < V.bg.h - 30; y += 9) for (let x = 12; x < V.bg.w - 12; x += 9) { const p = S.pickAt(V.bg, x, y); let k = pal.findIndex(q => q.kind === p.kind && (p.kind === 'pattern' ? q.id === p.id : S.dist(q.lab, p.lab) < 2.5)); if (k < 0) k = pal.push(p) - 1; pts.push({ x, y, k }); }
-  return V.grid = { pal, pts };
-}
-const ok = st => st.g.score.shown >= CFG.pass, over = (st, x, y) => st.V.body.contains(x - st.g.pos.x, y - st.g.pos.y, st.g.pose);
-/* the visible colour that suits this part here, as near as possible */
-function beside(st, part) {
-  const { V, g } = st, G = grid(V), c = V.body.cells[g.pose].coarse, o = S.toScreen(g.pose, 0, [-.35, 0, .35][part] * V.body.H), val = G.pal.map(p => S.partSum(V.bg, c, part, S.stamp(p, g.pose), g.pos.x, g.pos.y) / c.area[part] * 100);
-  let b = null; for (const q of G.pts) { const v = val[q.k] - Math.hypot(q.x - g.pos.x - o[0], q.y - g.pos.y - o[1]) * .04; if (b && v <= b.v || over(st, q.x, q.y) || over(st, q.x + 12, q.y) || over(st, q.x - 12, q.y)) continue; b = { v, x: q.x, y: q.y, best: val[q.k] }; } return b;
-}
-const press = (st, p, s) => { for (let k = 0; k < 9; k++) { const x = p.x + st.r.n() * s, y = p.y + st.r.n() * s; if (x > 2 && y > 2 && x < st.V.bg.w - 2 && y < st.V.bg.h - 2 && !over(st, x, y)) return [x, y]; } return [p.x, p.y]; };
-const paint = (st, x, y, part) => { const { g } = st, o = S.toScreen(g.pose, 0, [-.35, 0, .35][part] * st.V.body.H); g.pick(x, y); st.paints++; return g.apply(part, g.pos.x + o[0], g.pos.y + o[1]); };
-const slide = (st, x, y) => { st.g.slide(x, y); st.g.slideEnd(); st.slides++; }, turn = st => { st.g.turn(); st.turns++; };
+const ok = st => st.g.score.shown >= CFG.pass, H = st => st.V.body.H;
+const slide = (st, x, y) => { st.g.slide(x, y); st.g.slideEnd(); st.slides++; }, soak3 = st => { for (let q = 0; q < 3; q++) st.g.soak(q); }, turn = st => { st.g.turn(); st.turns = (st.turns || 0) + 1; };
+const worst = g => g.score.lost.indexOf(Math.max(...g.score.lost));
 
-const novice = (pace, noTurn) => st => {
-  const { r, g, V } = st, f = pace * r.log(1, .13), id = g.spot.id, gold = r() < .2, lesson = g.spot.teach || []; let blind = false, plan = null, here = false, tried = 0;
-  const parts = () => g.score.parts, worst = () => { let w = 0; parts().forEach((p, i) => { if (p * 1 < parts()[w]) w = i; }); return w; };
-  const paintPart = (part, free) => {
-    if (!free && !st.wait(3.0 * f * r.log(1, .25))) return false;
-    let [x, y] = press(st, beside(st, part), 9), to = part;
-    if (g.whole) { paint(st, x, y, 0); return true; }
-    if (r() < .06) to = (part + 1 + (r() * 2 | 0)) % 3;
-    if (r() < (DECOY[id] || .05)) { const G = grid(V), q = G.pts[r() * G.pts.length | 0]; if (!over(st, q.x, q.y)) { paint(st, q.x, q.y, to); if (!st.wait(1.5 * f)) return false; if (ok(st)) return true; to = part; [x, y] = press(st, beside(st, part), 9); } }
-    paint(st, x, y, to); if (to !== part && !ok(st)) { if (!st.wait(1.5 * f)) return false; paint(st, ...press(st, beside(st, part), 9), part); } return true;
-  };
-  const makePlan = () => { V.solver.step(); const l = V.solver.places.filter(p => p.v >= 70 && !(noTurn && p.pose)).map(p => ({ p, v: p.v + r.n() * 12 })).sort((a, b) => b.v - a.v).map(q => q.p); return l; };
-  const go = p => { if (p.pose !== g.pose) { if (!st.wait(1.6 * f)) return false; turn(st); } if (Math.hypot(p.x - g.pos.x, p.y - g.pos.y) > 8) { if (!st.wait(2.2 * f)) return false; slide(st, p.x + r.n() * 7, p.y + r.n() * 7); } return true; };
-  st.wait(4.0 * f * r.log(1, .3) + (lesson.length ? 4 : 0));
-  if (!lesson.length && r() < .12 || g.whole) here = true;             // starts painting where it stands
+/* o: pace; eye = how far off a guess at a place is (%p); here = how often the first try is where it stands; poses: which ways round it knows */
+const novice = (o = {}) => st => {
+  const { r, g, V } = st, f = (st.person || 1) * (o.pace || 1), eye = o.eye || 12, T = g.spot.teach, poses = o.poses || [0, 1], tried = [], w = (m, s) => st.wait(r.log(m, s || .3) * f), aim = (p, s) => slide(st, p.x + r.n() * s * H(st), p.y + r.n() * s * H(st));
+  V.solver.step(); if (!w(4.0) || T && !st.wait((3 + r()) * f)) return;
+  const rank = () => V.solver.places.filter(p => p.v >= 62 && poses.includes(p.pose) && !(tried.includes(p) && r() < .8)).map(p => ({ p, v: p.v + r.n() * eye })).sort((a, b) => b.v - a.v).map(q => q.p);
+  const near = (x, y, z) => V.solver.places.find(p => p.pose === z && Math.hypot(p.x - x, p.y - y) < H(st) * .12), nearest = () => { const p = near(g.pos.x, g.pos.y, g.pose); return p && p.v >= 88 ? p : null; };
+  const go = (p, s) => { if (p.pose !== g.pose) { if (!w(1.6, .2)) return; turn(st); } if (Math.hypot(p.x - g.pos.x, p.y - g.pos.y) > 6) { if (!w(2.2, .2)) return; aim(p, s || .037); } return true; };
+  let plan = null, cur = null, fresh = true;                 // fresh: at a new place, not soaked here yet
+  if (T || r() < (o.here === undefined ? .12 : o.here)) { cur = { x: g.pos.x, y: g.pos.y, pose: g.pose, stay: true }; if (T === 'turn') { if (!w(1.6, .2)) return; turn(st); } if (T === 'slide') { const p = V.solver.places[0]; if (!go(p)) return; cur = p; } }
+  if (!poses.includes(0) && g.pose === 0) { if (!w(1.6, .2)) return; turn(st); }
+  const gold = r() < .2, last = { n: 0 };
   while (st.alive()) {
-    if (ok(st)) { if (st.wait(1.2 * r.log(1, .4) * f + (gold ? 4 : 0)) && ok(st)) st.ice(); continue; }
+    if (ok(st)) { if (w(1.1, .4) && (!gold || g.score.shown >= CFG.gold || st.wait(2.5 * f)) && ok(st)) st.ice(); continue; }
     const R = g.reason;
-    if (R && !blind) {
-      if (!st.wait(5.0 * f * r.log(1, .25))) continue; if (r() < .1) { blind = true; plan = null; here = false; continue; }
-      const q = g.reason; if (!q) continue;
-      if (q.kind === 'bare') { const p = q.target || { x: g.pos.x, y: g.pos.y, pose: g.pose }; if (!go(p)) continue; here = true; blind = true; continue; }
-      if (q.turn && !noTurn) turn(st); if (q.arrow || q.target) { const t = q.target || { x: g.pos.x + q.arrow.x, y: g.pos.y + q.arrow.y }; slide(st, t.x + r.n() * 7, t.y + r.n() * 7); }
-      if (q.kind === 'place') { if (!ok(st) && st.wait(4.0 * f)) for (let k = 0; k < 3 && !ok(st); k++) { const w = worst(); if (parts()[w] > 85) break; paintPart(w, true); } }
-      else if (q.ring) paint(st, ...press(st, q.ring, 6), q.part);
-      continue;
+    if (R && R !== last.r) { last.r = R; if (!w(2.6)) continue; plan = null; if (R.kind === 'place' && !nearest()) { if (cur) tried.push(cur); cur = null; } }
+    if (!cur) { if (!plan || !plan.length) { plan = rank(); if (!plan.length) { tried.length = 0; plan = rank(); if (!plan.length) { st.wait(1); continue; } } } const p = plan.shift(); if (!go(p)) continue; cur = p; fresh = true; last.n = 0; }
+    if (fresh) { if (!w(2.1, .25)) continue; soak3(st); fresh = false; continue; }
+    const p = nearest();
+    if (p && last.n < 5) {                                  // right place, a little off
+      last.n++; if (!w(1.3, .4) || !st.wait(1.7 * f)) continue; aim(p, .025);
+      if (ok(st)) continue; const free = S.soakAll(V.bg, V.body, g.pose, g.pos.x, g.pos.y).soaks[worst(g)].share, own = g.score.parts[worst(g)]; if (r() < .3 || free > own + 12) { if (st.wait(1.2 * f)) g.soak(worst(g)); } continue;
     }
-    const L = g.lesson;
-    if (L && L.type === 'turn' && !noTurn) { if (st.wait(1.6 * f)) turn(st); here = true; continue; }
-    if (L && L.type === 'slide' && L.to) { if (st.wait(2.2 * f)) slide(st, g.pos.x + L.to.x + r.n() * 7, g.pos.y + L.to.y + r.n() * 7); here = true; continue; }
-    if (lesson.length && !lesson.includes('slide')) here = true;
-    if (!here) { if (!plan || !plan.length) { plan = makePlan(); if (!plan.length) { here = true; continue; } } if (!go(plan.shift())) continue; here = true; tried = 0; }
-    const bare = g.paints.findIndex(p => !p); if (bare >= 0) { paintPart(bare); continue; }
-    const s = S.bestShift(V.bg, V.body, g.paints, g.pose, V.geo, g.pos), w = worst();
-    if (s && s.v >= CFG.pass) { if (!st.wait(2.0 * f * r.log(1, .4))) continue; if (r() < .15) { paintPart(w); continue; } if (st.wait(2.2 * f)) slide(st, s.x + r.n() * 7, s.y + r.n() * 7); continue; }
-    if (tried < 3 && parts()[w] < beside(st, w).best - 15) { tried++; paintPart(w); continue; }       // a colour left over from the last place
-    if (!st.wait(1.0 * f)) continue; here = false; tried = 0; blind = false;                                      // nothing more to win here: the next place
+    if (!w(1.6, .4)) continue; tried.push(cur); cur = null; if (R && tried.length % 3 === 0) plan = null;       // after a few misses, looks at the whole picture again
   }
 };
-const any = st => { const { V, r } = st; for (;;) { const x = 4 + r() * (V.bg.w - 8), y = 4 + r() * (V.bg.h - 8); if (!over(st, x, y)) return [x, y]; } };
 const place = st => { const { V, r, g } = st, b = S.bounds(V.geo, g.pose); for (;;) { const x = b.x0 + r() * (b.x1 - b.x0), y = b.y0 + r() * (b.y1 - b.y0); if (S.reachable(V.geo, g.pose, x, y)) return [x, y]; } };
 const PLAYERS = {
-  novice: novice(1), slow: novice(1.15), quick: novice(.8), noTurn: novice(1, true),
-  random: st => { while (st.alive()) { if (!st.wait(2)) continue; paint(st, ...any(st), st.r() * 3 | 0); if (st.g.spot.turn && st.r() < .25) turn(st); slide(st, ...place(st)); if (ok(st)) st.ice(); } },
-  oneColour: st => { while (st.alive()) { if (!st.wait(2)) continue; const p = beside(st, st.r() * 3 | 0); for (let q = 0; q < 3; q++) paint(st, p.x, p.y, q); if (st.g.spot.turn && st.r() < .25) turn(st); slide(st, ...place(st)); if (ok(st)) st.ice(); } },
-  noSearch: st => { while (st.alive()) { for (let q = 0; q < 3 && st.wait(1.5); q++) { const p = beside(st, q); paint(st, p.x, p.y, q); } if (ok(st)) st.ice(); } },
-  meterOnly: st => { while (st.alive()) { if (!st.wait(1.5)) continue; const { g } = st, v = g.score.value, P = g.paints.slice(), o = g.pos, z = g.pose, k = st.r(); if (k < .5) paint(st, ...any(st), st.r() * 3 | 0); else { if (g.spot.turn && k < .65) turn(st); slide(st, ...place(st)); } if (g.score.value <= v) { g.paints = P; g.pose = z; g.slide(o.x, o.y); } if (ok(st)) st.ice(); } },
-  skilled: st => { const { g, V, r } = st, [z, x, y] = g.spot.looks[0].answer[0], A = { x: V.geo.fx + x * V.body.H, y: V.geo.fy + y * V.body.H }; while (st.alive()) { if (!st.wait(1.2)) continue; if (g.pose !== z) turn(st); slide(st, A.x + r.n() * 4, A.y + r.n() * 4); for (let q = 0; q < 3 && st.wait(.9); q++) paint(st, ...press(st, beside(st, q), 4), q); if (!ok(st)) { st.wait(.8); slide(st, A.x + r.n() * 4, A.y + r.n() * 4); } if (ok(st)) st.ice(); } },
+  novice: novice(), keen: novice({ eye: 10 }), clumsy: novice({ eye: 15, here: .25 }), oneStance: novice({ poses: [0] }), alwaysLying: novice({ poses: [1] }),
+  random: st => { while (st.alive()) { if (!st.wait(3)) continue; if (st.g.spot.turn && st.r() < .25) turn(st); slide(st, ...place(st)); soak3(st); if (ok(st)) st.ice(); } },
+  stay: st => { if (!st.wait(2)) return; soak3(st); if (ok(st)) st.ice(); if (!st.g.spot.turn || !st.wait(2)) { while (st.alive()) st.wait(5); return; } turn(st); if (!st.wait(1)) return; if (ok(st)) st.ice(); soak3(st); if (ok(st)) st.ice(); while (st.alive()) st.wait(5); },
+  meterOnly: st => { while (st.alive()) { if (!st.wait(3)) continue; const { g } = st, v = g.score.value, P = g.paints.slice(), o = g.pos, z = g.pose; if (g.spot.turn && st.r() < .25) turn(st); slide(st, ...place(st)); soak3(st); if (g.score.value <= v) { g.paints = P; g.pose = z; g.slide(o.x, o.y); g.sliding = false; } if (ok(st)) st.ice(); } },
+  skilled: st => { const { g, V, r } = st, f = st.person || 1, p = V.solver.places[0], s = .02 * H(st); st.wait(2.2 * r.log(1, .2) * f); while (st.alive()) { if (g.pose !== p.pose) { turn(st); if (!st.wait(.7 * f)) return; } slide(st, p.x + r.n() * s, p.y + r.n() * s); if (!st.wait(1.2 * f)) return; soak3(st); if (!st.wait(.9 * f)) return; for (let k = 0; k < 4 && !ok(st); k++) { slide(st, p.x + r.n() * s, p.y + r.n() * s); if (!st.wait(.8 * f)) return; if (k === 2) soak3(st); } if (ok(st)) st.ice(); } },
   waiting: st => { while (st.alive()) st.wait(5); }
 };
-root.BlendPlayers = { PLAYERS, rng };
+/* one whole run. tick(dt) moves the game; returns what happened with the times */
+function wholeRun(g, seed, who, tick, view) {
+  const r = rng(seed * 131 + 7), person = r.log(1, .13), log = [], play = PLAYERS[who || 'novice'], dt = .05; let cur = null; const step = () => { const p = g.phase, l = g.spot && g.spot.id + g.look; tick(dt); if (g.phase !== p) log.push([+g.run.time.toFixed(2), g.phase, g.spot ? g.spot.id : '', g.look, g.score.shown, g.run.room]); };
+  const st = { g, r, person, slides: 0, get V() { return view(g); }, ice: () => { const s = g.spot; g.ice(); log.push([+g.run.time.toFixed(2), 'gaze', s.id, g.look, g.score.shown, g.run.room]); }, wait: s => { for (let t = 0; t < s && g.phase === 'paint'; t += dt) step(); return g.phase === 'paint'; }, alive: () => g.phase === 'paint' && g.spot.id + g.look === cur && g.run.time < 3000 };
+  g.start(); let next = 0;
+  while (g.phase !== 'done' && g.run.time < 3000) {
+    if (g.phase === 'paint') { cur = g.spot.id + g.look; play(st); continue; }
+    if (g.phase === 'room') { const l = g.left(), S0 = root.BlendSpots || require('../parts/spots.js'), t = r.log(3.2, .3) * person; for (let q = 0; q < t; q += dt) step(); const wt = l.map(id => [0, 1.1, 1.1, .9][S0.spot(id).value]); let k = r() * wt.reduce((a, b) => a + b, 0), i = 0; while (i < l.length - 1 && (k -= wt[i]) > 0) i++; g.choose(l[i]); log.push([+g.run.time.toFixed(2), 'arrive', l[i], 0, 0, g.run.room]); continue; }
+    if (g.phase === 'gift') { const t = 3 * person; for (let q = 0; q < t; q += dt) step(); const o = g.offers(); g.gift(st.gift && o.includes(st.gift) ? st.gift : o[r() * o.length | 0]); log.push([+g.run.time.toFixed(2), g.phase, '', 0, 0, g.run.room]); continue; }
+    step();
+  }
+  return { log, done: g.phase === 'done', time: g.run.time, seen: g.run.seen, refilled: g.run.refilled, slides: st.slides, got: g.run.got, gifts: g.run.gifts };
+}
+root.BlendPlayers = { PLAYERS, rng, wholeRun };
 if (typeof module !== 'undefined' && module.exports) module.exports = root.BlendPlayers;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

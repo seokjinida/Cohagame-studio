@@ -41,7 +41,9 @@ function frontTexture(F, i) {
   const t = new T3.CanvasTexture(c); t.colorSpace = T3.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 /* faces that touch the frame go on beyond it: for the strip above, small margins and the wider camera moves */
-const extend = F => [F[1] <= 0 ? -.8 : F[1], F[2] <= 0 ? -2.2 : F[2], F[3] >= 2.05 ? 2.85 : F[3], F[4] >= 2.4 ? 3.9 : F[4]];
+/* edges are laid on whole pixels, so every screen density shows (and reads) the same border */
+let snapG = null; const snap = (v, o) => snapG ? (Math.round(snapG[o] + v * snapG.H) - snapG[o]) / snapG.H : v;
+const extend = F => [F[1] <= 0 ? -.8 : snap(F[1], 'fx'), F[2] <= 0 ? -2.2 : snap(F[2], 'fy'), F[3] >= 2.05 ? 2.85 : snap(F[3], 'fx'), F[4] >= 2.4 ? 3.9 : snap(F[4], 'fy')];
 const at = (x, y, z) => { const E = SP.EYE, q = (E.d - z) / E.d; return [E.x + (x - E.x) * q, -(E.y + (y - E.y) * q), z, q]; };   // the frame point (x, y), standing at depth z
 function mesh(geom, mat, p, cast) { const m = new T3.Mesh(geom, mat); m.position.set(p[0], p[1], p[2]); m.castShadow = !!cast; m.receiveShadow = true; setGroup.add(m); return m; }
 const pieceX = (spot, i) => spot.feast ? 0 : (i - (spot.value - 1) / 2) * K.SNACK_GAP;
@@ -49,7 +51,7 @@ let builtFor = null, dropping = [];
 /* old: the look whose table is being laid again: whatever was not there before drops in */
 function buildSet(spot, look, old) {
   if (setGroup) { scene.remove(setGroup); setGroup.traverse(o => { if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { if (m.map) m.map.dispose(); m.dispose(); } }); }
-  setGroup = new T3.Group(); scene.add(setGroup); pieces3d = []; dropping = []; const L = spot.looks[look], ids = SP.patterns(L, { H: 1, fx: 0, fy: 0 }), had = old ? spot.looks[old - 1].faces.map(String) : null;
+  setGroup = new T3.Group(); scene.add(setGroup); pieces3d = []; dropping = []; const L = spot.looks[look]; snapG = SP.geometry(L, W, SH, bodyH); const ids = SP.patterns(L, { H: 1, fx: 0, fy: 0 }), had = old ? spot.looks[old - 1].faces.map(String) : null;
   scene.background = new T3.Color(K.STR[L.faces[0][0]] ? '#fff' : L.faces[0][0]);
   L.faces.forEach((F, i) => {
     const [z, deep, , loose] = K.KIND[F[5]], f = extend(F), p = at((f[0] + f[2]) / 2, (f[1] + f[3]) / 2, z), w = (f[2] - f[0]) * p[3], h = (f[3] - f[1]) * p[3], parts = [];
@@ -151,7 +153,7 @@ function readBackground(spot, look) {
   stats.reads++; stats.readMs.push(Math.round(performance.now() - t0)); if (stats.readMs.length > 60) stats.readMs.shift(); return bg;
 }
 function openView(spot, look, pieces) {
-  const key = spot.id + look; if (builtFor !== key) { buildSet(spot, look); builtFor = key; } for (const d of dropping) d.m.position.y = d.y;
+  const key = [spot.id, look, W, SH].join(); if (builtFor !== key) { buildSet(spot, look); builtFor = key; } for (const d of dropping) d.m.position.y = d.y;
   showPieces(spot, look, pieces); geo = SP.geometry(spot.looks[look], W, SH, bodyH); const bg = readBackground(spot, look) || curView && curView.bg; return curView = { bg, body, geo };
 }
 
@@ -212,7 +214,7 @@ function event(type, d) {
   if (type === 'saved') { A.play('boing'); say('보자기가 막아 줬어요!', 1.0); hud(); }
   if (type === 'back') { fx.xray = 0; A.musicOn(true); }
   if (type === 'photo') photo(d);
-  if (type === 'change') { buildSet(g.spot, d, d); builtFor = g.spot.id + d; showPieces(g.spot, d, 1); for (const q of dropping) q.m.position.y = q.y + 4; say('주인이 상을 더 차려요', 1.5); fx.cue = {}; fx.slid = true; $('steps').classList.add('none'); }
+  if (type === 'change') { buildSet(g.spot, d, d); builtFor = [g.spot.id, d, W, SH].join(); showPieces(g.spot, d, 1); for (const q of dropping) q.m.position.y = q.y + 4; say('주인이 상을 더 차려요', 1.5); fx.cue = {}; fx.slid = true; $('steps').classList.add('none'); }
 }
 const GIFT = { socks: ['방울 양말', '주인이 세 걸음 늦게 와요'], dough: ['쫀득 반죽', '몸이 더 멀리서도 딱 붙어요'], wrap: ['찰떡 보자기', '방마다 한 번, 들켜도 간식을 안 뺏겨요'] };
 function goldCheck() { const now = g.score.shown >= CFG.gold; if (now && !fx.wasGold && g.phase === 'paint') { fx.goldT = 0; $('gold').innerHTML = ICON.frame(26, true); $('gold').classList.add('on'); A.play('photo'); } else if (!now && fx.wasGold) { $('gold').innerHTML = ICON.frame(26, false); $('gold').classList.remove('on'); } fx.wasGold = now; }
@@ -259,7 +261,7 @@ function openRoom() {
 let from = null;                         // the cell the camera grows out of
 $('room').addEventListener('pointerdown', e => { if (!e.target.closest('.cell:not(:disabled)')) for (const c of cells) if (!c.b.disabled) { c.b.classList.remove('hop'); void c.b.offsetWidth; c.b.classList.add('hop'); } });
 function thumb([cell, key]) {
-  const { sp, x, y, w, h, G, pcs } = cell, v = { k: cell.v.k, tx: cell.v.tx - x, ty: cell.v.ty - TOP - y }; buildSet(sp, 0); builtFor = sp.id + 0; showPieces(sp, 0, pcs); bodyMesh.visible = false; applyCamera(v, G); renderer.render(scene, camera); bodyMesh.visible = true;
+  const { sp, x, y, w, h, G, pcs } = cell, v = { k: cell.v.k, tx: cell.v.tx - x, ty: cell.v.ty - TOP - y }; buildSet(sp, 0); builtFor = [sp.id, 0, W, SH].join(); showPieces(sp, 0, pcs); bodyMesh.visible = false; applyCamera(v, G); renderer.render(scene, camera); bodyMesh.visible = true;
   const c = el('canvas'); c.width = Math.round(w * pr); c.height = Math.round(h * pr); const q = c.getContext('2d'); q.drawImage($('gl'), 0, 0, c.width, c.height, 0, 0, c.width, c.height); q.setTransform(pr, 0, 0, pr, 0, 0);
   if (pcs) { q.translate(G.start.x * v.k + v.tx, (G.start.y + TOP) * v.k + v.ty); q.scale(v.k, v.k); q.beginPath(); outline().forEach((p, i) => i ? q.lineTo(p[0], p[1]) : q.moveTo(p[0], p[1])); q.closePath(); q.fillStyle = 'rgba(255,255,255,.22)'; q.fill(); q.lineWidth = 9; q.strokeStyle = 'rgba(58,46,42,.55)'; q.stroke(); q.setLineDash([15, 11]); q.lineWidth = 6; q.strokeStyle = '#fff'; q.stroke(); }
   thumbs.set(key, c); if (thumbs.size > 24) thumbs.delete(thumbs.keys().next().value); cell.b.prepend(c);
