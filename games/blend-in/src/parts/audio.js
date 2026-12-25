@@ -24,17 +24,24 @@ function noise(type, f0, f1, q, t, a, peak, d, out) {
 }
 const bell = (f, t, p, d) => { tone('sine', f, f, t, 0.004, p, d); tone('sine', f * 2.76, f * 2.76, t, 0.002, p * 0.3, d * 0.4); };
 const S = {
-  /* "쪽": a kiss, higher for bright colours */
-  pick(light) { const t = T(), f = 300 + light * 9; noise('bandpass', 2600, 3400, 3, t, 0.003, 0.35, 0.03); tone('sine', f, f * 2.5, t, 0.004, 0.42, 0.075); tone('triangle', f * 2.2, f * 3.2, t + 0.055, 0.002, 0.16, 0.05); },
-  /* "철썩": slap + body thump + wet tail, four variations */
-  splat() {
-    const t = T(), k = [1, 1.12, 0.9, 1.05][variant = (variant + 1) % 4];
-    noise('highpass', 1500, 900, 0.7, t, 0.001, 0.55, 0.035); noise('lowpass', 3200 * k, 260, 2, t, 0.002, 0.8, 0.15);
-    tone('sine', 210 * k, 62, t, 0.002, 0.75, 0.16);
-    noise('bandpass', 480 * k, 1500 * k, 7, t + 0.035, 0.02, 0.6, 0.10); noise('bandpass', 1300 * k, 420 * k, 9, t + 0.13, 0.02, 0.32, 0.12);
-    for (let i = 0; i < 3; i++) { const f = 700 + Math.random() * 900; tone('sine', f, f * 1.7, t + 0.12 + i * 0.045 + Math.random() * 0.02, 0.002, 0.07, 0.035); }
+  /* the finger sinks into the dough */
+  press() { const t = T(); noise('lowpass', 900, 260, 3, t, 0.002, 0.26, 0.05); tone('sine', 190, 120, t, 0.002, 0.2, 0.06); },
+  /* "쪽-퐁": suction, then a wet pop that opens up; head, belly and feet are one note apart (0, 1, 2) */
+  soak(part) {
+    const t = T(), n = [784, 659, 523][part] || 659, k = [1, 1.05, 0.95, 1.02][variant = (variant + 1) % 4];
+    noise('bandpass', 1900 * k, 3300 * k, 5, t, 0.004, 0.5, 0.035); tone('sine', n * 0.45, n * 1.2, t, 0.003, 0.3, 0.05);
+    const p = t + 0.055; tone('sine', n * 0.42 * k, n * 1.02, p, 0.003, 0.62, 0.11); noise('lowpass', 1500 * k, 320, 4, p, 0.002, 0.42, 0.10); tone('triangle', n, n, p + 0.05, 0.004, 0.17, 0.28); tone('sine', n * 2, n * 2, p + 0.05, 0.003, 0.06, 0.2);
+    for (let i = 0; i < 4; i++) { const f = n * (1.4 + Math.random()); tone('sine', f, f * 1.6, p + 0.07 + i * 0.032 + Math.random() * 0.015, 0.002, 0.07, 0.03); }
   },
-  whoosh() { noise('bandpass', 600, 2200, 1.5, T(), 0.05, 0.12, 0.12); },
+  /* "착": the body slaps flat onto the wall and is gone; then the ice */
+  slam() { const t = T(); noise('highpass', 2600, 1400, .8, t, .001, .8, .022); noise('lowpass', 2600, 240, 1.5, t, .001, .9, .07); tone('sine', 230, 58, t, .001, .9, .13); const v = t + .09; noise('bandpass', 5200, 900, 3, v, .02, .22, .2); [1568, 1175, 784].forEach((f, i) => tone('sine', f, f * .5, v + i * .03, .004, .10, .16)); },
+  socks() { const t = T(); for (let i = 0; i < 3; i++) bell(2600 + i * 180, t + i * .07, .05, .22); },
+  rattle() { const t = T(); for (let i = 0; i < 4; i++) noise('bandpass', 700 + (i & 1) * 260, 420, 4, t + i * .07, .002, .5, .04); },
+  place() { const t = T(); noise('lowpass', 1200, 260, 1, t, .001, .7, .06); tone('sine', 160, 70, t, .002, .6, .12); },
+  photo() { const t = T(); noise('highpass', 3200, 5000, 1, t, .001, .5, .02); noise('bandpass', 1500, 2400, 2, t + .06, .001, .4, .03); bell(1976, t + .1, .06, .4); },
+  gift() { const t = T(); [659, 784, 988, 1319, 1568].forEach((f, i) => bell(f, t + i * .06, .12, .5)); },
+  drop() { const t = T(); tone('sine', 620, 240, t, .002, .35, .12); },
+  hungry() { const t = T(), o = tone('sawtooth', 95, 70, t, .05, .09, .6), w = ac.createOscillator(), wg = ac.createGain(); w.frequency.value = 13; wg.gain.value = 26; w.connect(wg).connect(o.frequency); w.start(t); w.stop(t + .8); noise('lowpass', 420, 180, 6, t, .08, .3, .5); },
   /* "딱" + chord */
   snap() { const t = T(); noise('bandpass', 2400, 1800, 2, t, 0.001, 0.8, 0.025); tone('square', 1250, 620, t, 0.001, 0.22, 0.03); [523, 659, 784, 1047].forEach((f, i) => bell(f, t + 0.025 + i * 0.018, 0.13, 0.55)); },
   tick() { const t = T(); noise('bandpass', 1700, 1300, 2, t, 0.001, 0.3, 0.02); tone('sine', 420, 300, t, 0.001, 0.12, 0.04); },

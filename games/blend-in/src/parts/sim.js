@@ -6,17 +6,18 @@
 const CFG = {
   pass: 90, gold: 97,                 // %
   dFull: 4, dZero: 12,                // OKLab x100 distance: full score / zero
-  magnet: 10, magnetPattern: 12,      // px
-  stepS: 2.5, stepsGlasses: 14,       // s: one footprint; footsteps after being seen
-  tArrive: 1.2, tGlance: 2.0, tGaze: 2.8, tSeen: 2.5, tGazeAgain: 1.5, tKnock: 1.0, tEat: 2.0, tCaught: 2.0, tXray: 1.0, tTurn: 0.18,
-  hintAgain: 8,                       // s without progress
-  frameW: 2.05, frameH: 2.4, reach: 1.05, bodyRatio: 0.83, bodyHMin: 162, bodyHMax: 200,   // in H
+  // tap or drag (px, s): a press that stays within `tap` soaks. A quick poke may roll a little further, a slow push is a drag a little sooner.
+  tap: 10, tapQuick: 12, quickS: 0.12, tapSlow: 8, slowS: 0.35, bodyPad: 6, rubber: 12, catchUp: 0.07,
+  magnet: 8, magnetPattern: 10, magnetDough: 14, magnetPatternDough: 16,    // px
+  slam: 0.12, tSlam: 0.12, tVanish: 0.25,       // "착": furthest pull (H), its time, time until the body is gone
+  tSoak: 0.18, tTurn: 0.18,
+  step: 2.5, steps: 8, sockSteps: 3,  // s per footprint; footprints
+  tArrive: 1.2, tKnock: 1.0, tPass: 2.0, tSeen: 1.6, tAgain: 1.2, tCaught: 1.4, tRobbed: 0.8, tEat: 1.6, tChange: 1.8, tDoor: 0.8, tXray: 1.0,
+  hint: 8, hintFirst: 3,              // s without progress; the very first lesson helps sooner
+  frameW: 2.05, frameH: 2.4, reach: 1.05, bodyRatio: 0.83, bodyHMax: 200,   // in H
   seam1: 0.30, seam2: 0.70,
-  pickR: 10, pickMerge: 4,            // px, OKLab
-  tapSlop: 10, rubber: 12,            // px
-  dropLift: 48, dropLiftOnBody: 14,   // px the carried drop floats above the finger
-  dragAlpha: 0.55, dragAlphaBare: 0.30, restAlphaBare: 0.62,   // see-through body: painted parts / white parts while sliding / white parts at rest once it has been slid
-  freeFails: 2,                       // after this many in a row there is no time limit and a fitting place is shown
+  merge: 4,                           // OKLab: what counts as one colour behind a part
+  slideWhite: 0.30, slideSoaked: 0.55, restWhite: 0.62,                     // opacity
   white: [251, 248, 242]
 };
 
@@ -104,7 +105,8 @@ function makeBody(H) {
   body.runs = [0, 1].map(p => { const c = body.cells[p].fine, m = {}; for (let i = 0; i < c.n; i++) { const k = c.y[i] + '|' + c.p[i]; (m[k] = m[k] || []).push(c.x[i]); } const out = []; for (const k in m) { const [y, q] = k.split('|').map(Number), xs = m[k].sort((a, b) => a - b); let s = xs[0]; for (let i = 1; i <= xs.length; i++) if (xs[i] !== xs[i - 1] + 2) { out.push([q, y, s, xs[i - 1] + 1]); s = xs[i]; } } const area = [0, 0, 0]; out.forEach(r => { area[r[0]] += r[3] - r[2] + 1; }); return { list: Int16Array.from(out.flat()), n: out.length, area }; });
   body.share = body.cells[0].fine.area.map(a => a / L.fine.length);
   body.contains = (x, y, pose) => { const q = toBody(pose, x, y); return inside(poly, q[0], q[1]); };
-  body.partAt = (x, y, pose) => { const q = toBody(pose, x, y); return inside(poly, q[0], q[1]) ? part(q[1]) : -1; };
+  /* the part under a finger; `pad` px around the outline still count as the body */
+  body.partAt = (x, y, pose, pad) => { const q = toBody(pose, x, y); if (inside(poly, q[0], q[1])) return part(q[1]); if (pad) for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8; if (inside(poly, q[0] + Math.cos(a) * pad, q[1] + Math.sin(a) * pad)) return part(q[1]); } return -1; };
   return body;
 }
 
@@ -119,25 +121,36 @@ function makeBg(w, h, rgb, pat, patterns) {
   return { w, h, rgb, lab: L, pat, patterns };
 }
 
-/* ---------- picking a colour ---------- */
-const DISC = (() => { const a = [], R = CFG.pickR; for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) if (x * x + y * y <= R * R) a.push([x, y, x * x + y * y]); return a.sort((p, q) => p[2] - q[2]); })();
+/* ---------- soaking: the widest single colour (or pattern) right behind a part ---------- */
 function solid(r, g, b) { return { kind: 'solid', rgb: [r, g, b], lab: lab(r, g, b), px: 1e6, py: 1e6, nx: 1, ny: 1, tile: Float32Array.from([r, g, b]), tileLab: Float32Array.from(lab(r, g, b)) }; }
-function pickAt(bg, x, y) {
-  x = Math.floor(x); y = Math.floor(y);
-  let n = 0; const pc = {};
-  for (const d of DISC) { const X = x + d[0], Y = y + d[1]; if (X < 0 || Y < 0 || X >= bg.w || Y >= bg.h) continue; n++; const id = bg.pat[Y * bg.w + X]; if (id) pc[id] = (pc[id] || 0) + 1; }
-  for (const id in pc) if (pc[id] * 2 > n) return cutTile(bg, +id, x, y);
-  const cl = [];
-  for (const d of DISC) {
-    const X = x + d[0], Y = y + d[1]; if (X < 0 || Y < 0 || X >= bg.w || Y >= bg.h) continue;
-    const o = (Y * bg.w + X) * 3, a = bg.lab[o], b = bg.lab[o + 1], c = bg.lab[o + 2];
-    let hit = null;
-    for (const k of cl) if (Math.hypot(k.l[0] - a, k.l[1] - b, k.l[2] - c) < CFG.pickMerge) { hit = k; break; }
-    if (!hit) cl.push(hit = { l: [a, b, c], n: 0, s: [0, 0, 0] });
-    hit.n++; hit.s[0] += bg.rgb[o]; hit.s[1] += bg.rgb[o + 1]; hit.s[2] += bg.rgb[o + 2];
-  }
-  let best = cl[0]; for (const k of cl) if (k.n > best.n) best = k;
-  return solid(best.s[0] / best.n, best.s[1] / best.n, best.s[2] / best.n);
+/* groups the given pixels: patterned pixels by pattern (both colours together), the rest by colour. Widest first; `of[i]` = group of pixel i */
+function groups(bg, px) {
+  const cl = [], of = new Int16Array(px.length).fill(-1), L = bg.lab;
+  const run = learn => { for (let i = 0; i < px.length; i++) {
+    const k = px[i]; if (k < 0) continue; const id = bg.pat[k], a = L[k * 3], b = L[k * 3 + 1], c = L[k * 3 + 2]; let hit = -1, hd = CFG.merge;
+    for (let j = 0; j < cl.length; j++) { const q = cl[j]; if (id || q.id) { if (q.id === id) { hit = j; break; } continue; } const d = Math.hypot(q.l[0] - a, q.l[1] - b, q.l[2] - c); if (d < hd) { hd = d; hit = j; } }
+    if (hit < 0) { if (!learn) continue; hit = cl.push({ id, l: [a, b, c], n: 0, m: 0, s: [0, 0, 0] }) - 1; }
+    const q = cl[hit]; if (learn) { q.m++; const w = 1 / Math.min(q.m, 60); q.l[0] += (a - q.l[0]) * w; q.l[1] += (b - q.l[1]) * w; q.l[2] += (c - q.l[2]) * w; } else { q.n++; of[i] = hit; q.s[0] += bg.rgb[k * 3]; q.s[1] += bg.rgb[k * 3 + 1]; q.s[2] += bg.rgb[k * 3 + 2]; }
+  } };
+  run(true); run(false); return { cl, of };
+}
+const pixels = (bg, cells, part, x, y) => { const px = []; for (let i = 0; i < cells.n; i++) if (part < 0 || cells.p[i] === part) { const X = x + cells.x[i], Y = y + cells.y[i]; px.push(X < 0 || Y < 0 || X >= bg.w || Y >= bg.h ? -1 : Y * bg.w + X); } return px; };
+/* {paint, kinds: clearly different colours behind the part, rest: cells (index among the part's cells) the paint does not cover} */
+function soak(bg, body, pose, x, y, part, grain) {
+  const cells = body.cells[pose][grain || 'mid'], px = pixels(bg, cells, part, x, y), { cl, of } = groups(bg, px); if (!cl.length) return { paint: WHITE, kinds: 1, rest: [] };
+  let b = 0; for (let j = 1; j < cl.length; j++) if (cl[j].n > cl[b].n) b = j;
+  const o = toScreen(pose, 0, PARTMID[part] * body.H), mid = px.indexOf(Math.round(y + o[1]) * bg.w + Math.round(x + o[0])); if (mid >= 0 && of[mid] >= 0 && cl[of[mid]].n === cl[b].n) b = of[mid];
+  const q = cl[b]; let paint;
+  if (q.id) { let sx = 0, sy = 0, n = 0; px.forEach((k, i) => { if (of[i] === b) { sx += k % bg.w; sy += Math.floor(k / bg.w); n++; } }); paint = cutTile(bg, q.id, Math.round(sx / n), Math.round(sy / n)); }
+  else paint = solid(q.s[0] / q.n, q.s[1] / q.n, q.s[2] / q.n);
+  return { paint: stamp(paint, pose), kinds: cl.filter(c => c.n > px.length * .07).length, share: q.n / px.length, rest: of.reduce((a, j, i) => (j !== b && a.push(i), a), []) };
+}
+const PARTMID = [-0.35, 0, 0.35];
+/* all three parts soaked right here: the paints, the real value, and the value if every stripe were joined up */
+function soakAll(bg, body, pose, x, y, grain) {
+  const s = [0, 1, 2].map(q => soak(bg, body, pose, x, y, q, grain)), cells = body.cells[pose][grain || 'mid']; let free = 0;
+  const parts = s.map((k, q) => k.paint.kind === 'solid' ? partSum(bg, cells, q, k.paint, x, y) / cells.area[q] : k.share); parts.forEach((v, q) => { free += v * body.share[q]; });
+  return { soaks: s, paints: s.map(k => k.paint), free: free * 100, parts: parts.map(v => v * 100) };
 }
 /* exactly one period of the pattern, whose origin will sit on the body centre */
 function cutTile(bg, id, x, y) {
@@ -224,9 +237,9 @@ function painted(bg, body, paints, pose, x, y, grain) {
   for (let q = 0; q < 3; q++) if (paints[q]) { s += partSum(bg, cells, q, paints[q], x, y); n += cells.area[q]; }
   return n ? s / n * 100 : 0;
 }
-function magnet(bg, body, paints, pose, geo, pos) {
+function magnet(bg, body, paints, pose, geo, pos, dough) {
   const c = clampPos(geo, pose, pos.x, pos.y); if (!paints.some(Boolean)) return { x: c.x, y: c.y };
-  const R = paints.some(p => p && p.kind === 'pattern') ? CFG.magnetPattern : CFG.magnet;
+  const R = paints.some(p => p && p.kind === 'pattern') ? (dough ? CFG.magnetPatternDough : CFG.magnetPattern) : dough ? CFG.magnetDough : CFG.magnet;
   let best = null;
   const at = (dx, dy, grain) => {
     if (dx * dx + dy * dy > R * R || !reachable(geo, pose, c.x + dx, c.y + dy)) return;
@@ -239,130 +252,37 @@ function magnet(bg, body, paints, pose, geo, pos) {
   for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) at(b.dx + i, b.dy + j, 'mid');
   return painted(bg, body, paints, pose, c.x + best.dx, c.y + best.dy, 'fine') > painted(bg, body, paints, pose, c.x, c.y, 'fine') ? { x: c.x + best.dx, y: c.y + best.dy } : { x: c.x, y: c.y };
 }
-/* a place in this pose where the paint, exactly as it is, passes: the nearest one, or the best one if none passes */
-function bestShift(bg, body, paints, pose, geo, from) {
-  const b = bounds(geo, pose), list = [], val = (x, y, g) => measure(bg, body, paints, pose, x, y, g).value;
-  for (let y = b.y0; y <= b.y1; y += 7) for (let x = b.x0; x <= b.x1; x += 7) if (reachable(geo, pose, x, y)) list.push({ v: val(x, y, 'coarse'), x, y });
-  list.sort((p, q) => q.v - p.v); const peaks = [];
-  for (const c of list) { if (peaks.length >= 5 || c.v < list[0].v - 25) break; if (peaks.every(p => Math.hypot(p.x - c.x, p.y - c.y) > 24)) peaks.push(c); }
-  const near = c => from ? Math.hypot(c.x - from.x, c.y - from.y) : 0;
-  for (const c of peaks) for (const st of [4, 2, 1]) { let m = null; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const x = c.x + i * st, y = c.y + j * st; if (!reachable(geo, pose, x, y)) continue; const v = val(x, y, st > 1 ? 'coarse' : 'mid'), w = v - near({ x, y }) * 0.03; if (!m || w > m.w) m = { w, x, y }; } if (m) { c.x = m.x; c.y = m.y; } }
-  for (const c of peaks) c.v = val(c.x, c.y);
-  const good = peaks.filter(c => c.v >= CFG.pass).sort((p, q) => near(p) - near(q));
-  return good[0] || peaks.sort((p, q) => q.v - p.v)[0];
+/* "착": the best place for the body exactly as it is painted, not further than CFG.slam */
+function slam(bg, body, paints, pose, geo, pos) {
+  const R = Math.floor(CFG.slam * geo.H), val = (x, y, g) => measure(bg, body, paints, pose, x, y, g).value - Math.hypot(x - pos.x, y - pos.y) * .02; let b = { x: pos.x, y: pos.y, v: val(pos.x, pos.y, 'coarse') };
+  const go = (cx, cy, r, st, g) => { let m = null; for (let j = -r; j <= r; j += st) for (let i = -r; i <= r; i += st) { const x = cx + i, y = cy + j; if ((x - pos.x) ** 2 + (y - pos.y) ** 2 > R * R || !reachable(geo, pose, x, y) && (i || j)) continue; const v = val(x, y, g); if (!m || v > m.v) m = { v, x, y }; } return m || b; };
+  b = go(pos.x, pos.y, R - R % 4, 4, 'coarse'); b = go(b.x, b.y, 2, 2, 'mid'); b = go(b.x, b.y, 1, 1, 'mid');
+  return measure(bg, body, paints, pose, b.x, b.y).value >= measure(bg, body, paints, pose, pos.x, pos.y).value ? { x: b.x, y: b.y } : { x: pos.x, y: pos.y };
 }
 
-/* ---------- the solver: which places can work at all, with any colours one can pick ---------- */
-function palette(bg, step, merge) {
-  const out = [];
-  for (let y = 12; y < bg.h - 12; y += step) for (let x = 12; x < bg.w - 12; x += step) {
-    const p = pickAt(bg, x, y), same = out.find(o => o.paint.kind === p.kind && (p.kind === 'pattern' ? cloth(bg, o.paint.id, p.id) : dist(o.paint.lab, p.lab) < merge));
-    if (same) same.n++; else out.push({ paint: p, x, y, n: 1 });
-  }
-  return out.sort((a, b) => b.n - a.n).filter(o => o.n > 2).slice(0, 18);
-}
-function makeSolver(bg, body, geo, turn) {
-  const s = { places: null }, poses = turn ? [0, 1] : [0]; let pal = null, pre = null;
-  const w = bg.w, h = bg.h, f2 = CFG.dFull ** 2, z2 = CFG.dZero ** 2;
-  const prefix = p => { const a = new Float32Array((w + 1) * h), [l0, l1, l2] = p.lab, L = bg.lab; for (let y = 0; y < h; y++) { let t = 0; for (let x = 0, o = y * w * 3; x < w; x++, o += 3) { const q = (L[o] - l0) ** 2 + (L[o + 1] - l1) ** 2 + (L[o + 2] - l2) ** 2; t += q <= f2 ? 1 : q >= z2 ? 0 : cellScore(Math.sqrt(q)); a[y * (w + 1) + x + 1] = t; } } return a; };
-  /* % each paint would give each part here */
-  s.table = (pose, x, y, grain) => pal.map((p, k) => {
-    const r = body.runs[pose], t = [0, 0, 0], l = r.list, a = pre[k];
-    if (!a) { const c = body.cells[pose][grain || 'coarse'], q = stamp(p.paint, pose); return [0, 1, 2].map(i => partSum(bg, c, i, q, x, y) / c.area[i] * 100); }
-    for (let i = 0; i < l.length; i += 4) { const o = (y + l[i + 1]) * (w + 1) + x; if (y + l[i + 1] < h && y + l[i + 1] >= 0) t[l[i]] += a[o + l[i + 3] + 1] - a[o + l[i + 2]]; }
-    return t.map((v, i) => v / r.area[i] * 100);
-  });
-  s.best = (pose, x, y, grain) => { s.prepare(); const t = s.table(pose, x, y, grain), pick = [0, 1, 2].map(q => { let b = 0; for (let k = 1; k < t.length; k++) if (t[k][q] > t[b][q]) b = k; return b; }), parts = pick.map((k, q) => t[k][q]); return { v: parts.reduce((a, p, q) => a + p * body.share[q], 0), pick, parts }; };
-  function* prep() { if (pre && pre.length === pal.length) return; if (!pal) { pal = s.pal = palette(bg, 12, 3); pre = []; yield; } while (pre.length < pal.length) { const p = pal[pre.length].paint; pre.push(p.kind === 'solid' ? prefix(p) : null); yield; } }
-  s.prepare = () => { for (const _ of prep()); };
-  function* work() {
-    yield* prep(); const found = [];
-    for (const pose of poses) {
-      const b = bounds(geo, pose), list = [];
-      for (let y = b.y0; y <= b.y1; y += 7) { for (let x = b.x0; x <= b.x1; x += 7) if (reachable(geo, pose, x, y)) { const q = s.best(pose, x, y); if (q.v > 62) list.push({ v: q.v, x, y, pose }); } yield; }
-      list.sort((p, q) => q.v - p.v); const peaks = [];
-      for (const c of list) if (peaks.every(p => Math.hypot(p.x - c.x, p.y - c.y) > geo.H * 0.10) && peaks.length < 16) peaks.push(c);
-      for (const c of peaks) {
-        for (const st of [5, 3, 2, 1, 1]) { let m = null; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const x = c.x + i * st, y = c.y + j * st; if (!reachable(geo, pose, x, y)) continue; const v = s.best(pose, x, y, st > 1 ? 'coarse' : 'mid').v - (i || j ? 0.05 : 0); if (!m || v > m.v) m = { v, x, y }; } c.x = m.x; c.y = m.y; c.v = m.v; }
-        const q = s.best(pose, c.x, c.y, 'fine'); c.v = q.v; c.pick = q.pick; c.parts = q.parts; yield;
-      }
-      peaks.sort((p, q) => q.v - p.v); for (const c of peaks) if (!found.some(f => f.pose === c.pose && Math.hypot(f.x - c.x, f.y - c.y) < geo.H * 0.09)) found.push(c);
-    }
-    s.places = found.sort((p, q) => q.v - p.v); s.fits = found.filter(f => f.v >= CFG.pass);
-  }
-  const gen = work();
-  s.step = ms => { if (s.places) return true; const t = Date.now(); while (!s.places) { gen.next(); if (ms !== undefined && Date.now() - t >= ms) break; } return !!s.places; };
-  s.nearest = (pose, x, y) => { s.step(); let b = null, bd = 1e9; for (const f of s.fits) { const d = Math.hypot(f.x - x, f.y - y) + (f.pose !== pose ? geo.H * 0.15 : 0); if (d < bd) { bd = d; b = f; } }
-    if (b && b.pose === pose) for (const c of [{ x, y: b.y }, { x: b.x, y }]) if (reachable(geo, pose, c.x, c.y) && s.best(pose, c.x, c.y, 'fine').v >= Math.max(CFG.pass + 1, Math.min(b.v, CFG.gold) - 0.5)) return Object.assign({}, b, c);   // one straight move is easier to show
-    return b; };
-  return s;
-}
-
-/* ---------- why was it seen ---------- */
-const NAME = ['머리', '배', '발'], OBJ = ['머리를', '배를', '발을'], SUBJ = ['머리가', '배가', '발이'];
+/* ---------- why was it seen: the first of the four that is true ---------- */
+const SUBJ = ['머리가', '배가', '발이'], NAME = ['머리', '배', '발'];
 const cloth = (bg, a, b) => a === b || !!(a && b && bg.patterns[a].name && bg.patterns[a].name === bg.patterns[b].name);   // the same cloth hanging in two places
-/* what lies behind one part: pattern id (0 = none), mean colour, number of clearly different colours */
-function behind(bg, body, pose, x, y, part) {
-  const c = body.cells[pose].mid, ids = {}, m = [0, 0, 0], cl = []; let n = 0;
-  for (let i = 0; i < c.n; i++) if (part < 0 || c.p[i] === part) {
-    const X = x + c.x[i], Y = y + c.y[i]; if (X < 0 || Y < 0 || X >= bg.w || Y >= bg.h) continue;
-    const k = Y * bg.w + X, id = bg.pat[k], l = [bg.lab[k * 3], bg.lab[k * 3 + 1], bg.lab[k * 3 + 2]]; n++; ids[id] = (ids[id] || 0) + 1; for (let j = 0; j < 3; j++) m[j] += l[j];
-    let hit = cl.find(q => id ? q.id === id : !q.id && dist(q.l, l) < 8); if (!hit) cl.push(hit = { id, l, n: 0 }); hit.n++;
-  }
-  let id = 0; for (const k in ids) if (ids[k] * 2 > n) id = +k;
-  return { id, mean: m.map(v => v / n), kinds: cl.filter(q => q.n > n * 0.07).length };
-}
-/* the visible place whose colour suits this part best (part < 0: the whole body) */
-function ringFor(bg, body, pose, x, y, part, geo) {
-  let best = null; const cells = body.cells[pose].coarse, c = toScreen(pose, 0, part < 0 ? 0 : [-0.35, 0, 0.35][part] * body.H), seen = [];
-  for (let Y = Math.max(20, geo.fy + 8 - 60); Y < bg.h - 26; Y += 12) for (let X = 20; X < bg.w - 20; X += 12) {
-    let near = false; for (const [a, b] of [[0, 0], [20, 0], [-20, 0], [0, 20], [0, -20]]) if (body.contains(X + a - x, Y + b - y, pose)) near = true; if (near) continue;
-    const p = pickAt(bg, X, Y); let e = seen.find(q => q.p.kind === p.kind && (p.kind === 'pattern' ? q.p.id === p.id : dist(q.p.lab, p.lab) < 1.5));
-    if (!e) { const q = stamp(p, pose); let v = 0, n = 0; for (let k = 0; k < 3; k++) if (part < 0 || k === part) { v += partSum(bg, cells, k, q, x, y); n += cells.area[k]; } seen.push(e = { p, v: v / n * 100 }); }
-    // a comfortable patch: the same colour all around the point
-    let room = 0; if (e.v > 40) for (const [a, b] of [[14, 0], [-14, 0], [0, 14], [0, -14]]) { const k = (Y + b) * bg.w + X + a; if (p.kind === 'pattern' ? bg.pat[k] === p.id : dist(p.lab, [bg.lab[k * 3], bg.lab[k * 3 + 1], bg.lab[k * 3 + 2]]) < 4) room++; }
-    const v = e.v + room * 2 - Math.hypot(X - x - c[0], Y - y - c[1]) * 0.012; if (!best || v > best.v) best = { v, x: X, y: Y, score: e.v };
-  }
-  return best && { x: best.x, y: best.y, score: best.score };
-}
-/* pos = body centre. whole = first room, one colour for the whole body.
- * returns {part, kind, text, arrow (px, towards a place that works), turn (that place needs the other pose), ring, target} */
-function explain(bg, body, paints, pose, geo, pos, solver, whole) {
-  const m = measure(bg, body, paints, pose, pos.x, pos.y), r = { part: 0, whole: !!whole, value: m.value, kind: '', text: '', arrow: null, turn: false, ring: null, target: null };
-  for (let i = 1; i < 3; i++) if (m.lost[i] > m.lost[r.part]) r.part = i;
-  if (paints.every(p => !p)) r.part = 0;
-  const P = r.part, ring = () => { r.ring = ringFor(bg, body, pose, pos.x, pos.y, whole ? -1 : P, geo); };
-  const go = f => { r.target = { x: f.x, y: f.y, pose: f.pose === undefined ? pose : f.pose }; r.turn = r.target.pose !== pose; const d = { x: f.x - pos.x, y: f.y - pos.y }; if (Math.hypot(d.x, d.y) > 5) r.arrow = d; };
-  if (!paints[P]) { r.kind = 'bare'; r.text = (whole ? '몸을' : OBJ[P]) + ' 안 칠했어요'; ring(); if (!whole) { const f = solver.nearest(pose, pos.x, pos.y); if (f && solver.best(pose, pos.x, pos.y).v < CFG.pass) r.target = { x: f.x, y: f.y, pose: f.pose }; } return r; }
-  const pat = paints.some(p => p && p.kind === 'pattern'), s = bestShift(bg, body, paints, pose, geo, pos);
-  if (s && s.v >= CFG.pass) { r.kind = pat ? 'shiftPattern' : 'shift'; go(s); r.text = (pat ? '줄이' : '경계가') + ' 어긋났어요 · 몸을 밀어 맞춰요'; return r; }
-  if (!whole) {
-    const here = solver.best(pose, pos.x, pos.y, 'fine');
-    if (here.v < CFG.pass) {
-      const f = solver.nearest(pose, pos.x, pos.y);
-      if (f && (f.pose !== pose || Math.hypot(f.x - pos.x, f.y - pos.y) > CFG.magnetPattern + 2)) {   // a few px from a place that fits it is the colours that are wrong: the border comes last
-        let w = 0, wl = -1; for (let q = 0; q < 3; q++) { const l = (100 - here.parts[q]) * body.share[q]; if (l > wl) { wl = l; w = q; } }   // the part no colour can hide here
-        r.part = w; r.kind = 'place'; go(f); const k = behind(bg, body, pose, pos.x, pos.y, w).kinds, two = k > 2 ? '여럿이에요' : '둘이에요';
-        r.text = k < 2 ? NAME[w] + ' 뒤와 안 맞는 자리예요 · ' + (r.turn ? '돌려서 옮겨요' : '몸을 옮겨요') : NAME[w] + ' 뒤에 색이 ' + two + ' · ' + (!r.turn ? '딱 맞는 자리로 가요' : r.arrow && Math.hypot(r.arrow.x, r.arrow.y) > 24 ? '돌려서 맞는 자리로 가요' : '돌리면 맞아요'); return r;
-      }
-    }
-  }
-  const B = behind(bg, body, pose, pos.x, pos.y, whole ? -1 : P), p = paints[P], who = whole ? '몸이' : SUBJ[P], nm = whole ? '몸' : NAME[P];
-  if (B.id && p.kind === 'pattern' && cloth(bg, p.id, B.id)) {
-    if (p.at !== pose) { r.kind = 'patternTurned'; r.text = nm + '의 줄 방향이 달라요 · 다시 집어 발라요'; ring(); return r; }
-    const q = bg.patterns[B.id], near = (d, per) => d - Math.round(d / per) * per; r.kind = 'patternOff'; r.text = nm + '의 줄이 어긋났어요 · 몸을 밀어 이어요';
-    r.arrow = { x: q.axis !== 'y' ? near(q.ox - pos.x, q.px) : 0, y: q.axis !== 'x' ? near(q.oy - pos.y, q.py) : 0 }; if (Math.hypot(r.arrow.x, r.arrow.y) > 3) return r; r.arrow = null;
-  }
-  ring();
-  if (B.id && p.kind === 'pattern') { r.kind = 'otherPattern'; r.text = nm + ' 뒤는 다른 줄무늬예요'; return r; }
-  if (B.id) { r.kind = 'solidOnPattern'; r.text = nm + ' 뒤는 줄무늬예요'; return r; }
-  if (p.kind === 'pattern') { r.kind = 'patternOnSolid'; r.text = nm + ' 뒤에는 줄이 없어요'; return r; }
-  const dl = p.lab[0] - B.mean[0], dab = Math.hypot(p.lab[1] - B.mean[1], p.lab[2] - B.mean[2]);
-  if (dab < 4 && Math.abs(dl) > 4) { r.kind = 'light'; r.text = who + ' 뒤보다 ' + (dl < 0 ? '어두워요' : '밝아요'); return r; }
-  r.kind = 'colour'; r.text = who + ' 뒤와 다른 색이에요'; return r;
+/* how far the lines of a striped part are from the lines behind it (px, the short way round) */
+function lineOff(bg, paint, pose, x, y, id) { const q = bg.patterns[id], near = (d, per) => d - Math.round(d / per) * per; return { x: q.axis !== 'y' ? near(q.ox - x, q.px) : 0, y: q.axis !== 'x' ? near(q.oy - y, q.py) : 0 }; }
+/* {kind: place|white|colour|line, part, text, rest: cells of the part no single colour can cover, move: only for `line`} */
+function explain(bg, body, paints, pose, pos) {
+  const m = measure(bg, body, paints, pose, pos.x, pos.y), here = soakAll(bg, body, pose, pos.x, pos.y), r = { kind: '', part: 0, text: '', value: m.value, rest: null, move: null };
+  const place = () => {
+    let w = 0, wl = -1; here.parts.forEach((v, q) => { const l = (100 - v) * body.share[q]; if (l > wl) { wl = l; w = q; } }); const k = here.soaks[w];
+    r.kind = 'place'; r.part = w; r.rest = k.rest; r.text = NAME[w] + ' 뒤에 색이 ' + (k.kinds > 2 ? '여럿이에요' : '둘이에요'); return r;
+  };
+  if (here.free < CFG.pass) return place();
+  const bare = [0, 1, 2].filter(q => !paints[q]).sort((a, b) => m.lost[b] - m.lost[a]);
+  if (bare.length) { r.kind = 'white'; r.part = bare[0]; r.text = SUBJ[bare[0]] + ' 아직 하얘요'; return r; }
+  const wrong = [0, 1, 2].filter(q => { const a = paints[q], b = here.paints[q]; return a.kind !== b.kind || (a.kind === 'pattern' ? !cloth(bg, a.id, b.id) || a.at !== b.at : dist(a.lab, b.lab) > CFG.dFull); }).sort((a, b) => m.lost[b] - m.lost[a]);
+  const lined = [0, 1, 2].filter(q => paints[q].kind === 'pattern' && !wrong.includes(q)).sort((a, b) => m.lost[b] - m.lost[a]);
+  if (!wrong.length && !lined.length) return place();
+  if (wrong.length) { r.kind = 'colour'; r.part = wrong[0]; r.text = NAME[r.part] + ' 색이 뒤와 달라요 · 톡!'; return r; }
+  r.kind = 'line'; r.part = lined[0]; r.text = '줄이 안 이어졌어요'; r.move = lineOff(bg, paints[lined[0]], pose, pos.x, pos.y, here.paints[lined[0]].id); return r;
 }
 
-const api = { CFG, lab, dist, hex, mapUV, halfW, ROWS, makeBody, makeBg, pickAt, solid, stamp, WHITE, tileAt, toScreen, toBody, bounds, clampPos, reachable, measure, partSum, cellScore, magnet, bestShift, palette, makeSolver, behind, ringFor, explain, inside };
+const api = { CFG, lab, dist, hex, mapUV, halfW, ROWS, PARTMID, makeBody, makeBg, groups, cutTile, solid, soak, soakAll, stamp, WHITE, tileAt, toScreen, toBody, bounds, clampPos, reachable, measure, partSum, cellScore, magnet, slam, cloth, explain, inside };
 root.BlendSim = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
