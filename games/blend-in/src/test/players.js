@@ -56,7 +56,7 @@ const novice = (pace, noTurn) => st => {
     const s = S.bestShift(V.bg, V.body, g.paints, g.pose, V.geo, g.pos), w = worst();
     if (s && s.v >= CFG.pass) { if (!st.wait(2.0 * f * r.log(1, .4))) continue; if (r() < .15) { paintPart(w); continue; } if (st.wait(2.2 * f)) slide(st, s.x + r.n() * 7, s.y + r.n() * 7); continue; }
     if (tried < 3 && parts()[w] < beside(st, w).best - 15) { tried++; paintPart(w); continue; }       // a colour left over from the last place
-    if (!st.wait(1.0 * f)) continue; here = false; blind = false;                                      // nothing more to win here: the next place
+    if (!st.wait(1.0 * f)) continue; here = false; tried = 0; blind = false;                                      // nothing more to win here: the next place
   }
 };
 const any = st => { const { V, r } = st; for (;;) { const x = 4 + r() * (V.bg.w - 8), y = 4 + r() * (V.bg.h - 8); if (!over(st, x, y)) return [x, y]; } };
