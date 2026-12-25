@@ -116,7 +116,7 @@ function buildSet(spot) {
   SP.patterns(L, { H: 1, fx: 0, fy: 0 }); // numbers the patterned fronts
   L.faces.forEach((F, i) => {
     const [z, deep] = KIND[F[5]], f = extend(F), jit = F[5] === 'bookH' && F[6] || [0, 0], x0 = f[0] + jit[0], x1 = f[2] + jit[1], p = at((x0 + x1) / 2, (f[1] + f[3]) / 2, z), w = (x1 - x0) * p[3], h = (f[3] - f[1]) * p[3], loose = F[5] === 'towel' || F[5] === 'quilt';
-    const m = mesh(new T3.PlaneGeometry(w, h), new T3.MeshLambertMaterial({ map: frontTexture(L, i), color: albedo('#ffffff') }), [p[0], p[1], z + i * .0004], loose, F.id); m.receiveShadow = z < -.25 && !SP.STR[F[0]] && (F[2] <= 0 || F[5] === 'glass');   // no shadow ever falls where the body can fit if (loose) m.material.side = T3.DoubleSide;
+    const m = mesh(new T3.PlaneGeometry(w, h), new T3.MeshLambertMaterial({ map: frontTexture(L, i), color: albedo('#ffffff') }), [p[0], p[1], z + i * .0004], loose, F.id); m.receiveShadow = z < -.25 && !SP.STR[F[0]] && F[2] <= 0 && F[5] !== 'glass';   // no shadow ever falls where the body can fit if (loose) m.material.side = T3.DoubleSide;
     if (deep) mesh(new T3.BoxGeometry(w, h, deep), new T3.MeshLambertMaterial({ color: albedo(F[0]).multiplyScalar(.86) }), [p[0], p[1], z - deep / 2 - .002], true);
     if (F[5] === 'bookH' || F[5] === 'bookV') { const c = new T3.MeshLambertMaterial({ color: albedo('#FFF6E0') }); if (F[5] === 'bookH') mesh(new T3.BoxGeometry(w * .96, h * .8, deep), c, [p[0], p[1], z - deep / 2 - .03], false); }
   });
@@ -223,7 +223,7 @@ let builtFor = null;
 function openView(spot) {
   if (builtFor !== spot) { buildSet(spot); builtFor = spot; renderer.shadowMap.needsUpdate = true; }
   geo = SP.geometry(spot.looks[0], W, SH, bodyH);
-  const bg = readBackground(spot); curView = { bg, body, geo, solver: S.makeSolver(bg, body, geo, !!spot.turn) }; return curView;
+  const bg = readBackground(spot); curView = { bg, body, geo, solver: S.makeSolver(bg, body, geo, !!spot.turn) }; curView.solver.step(0); return curView;   // its longest single step runs here, not under the first touch
 }
 
 /* ---------------- feel state ---------------- */
@@ -244,7 +244,7 @@ function event(type, d) {
     stage.classList.toggle('off', d === 'gaze' || d === 'caught' || d === 'title' || d === 'done' || d === 'arrive');
     if (d !== 'paint') { ptr = null; fx.loupe = null; fx.fly = null; A.slide(0); }
     if (d === 'arrive') { setPaints('a', [null, null, null], U.pa); setPaints('b', [null, null, null], U.pb); fx.hops = 0; fx.eaten = 0; fx.fade = 0; fx.shown = 0; fx.puff = 0; fx.meter = 0; lastShown = 0; fx.over = { x: 0, y: 0 }; fx.snap = null; fx.turnT = 9; fx.turnA = 0; fx.queued = false; fx.tied = false; fx.see = 0; stage.classList.remove('off'); A.musicOn(true); A.tense(0); }
-    if (d === 'gaze') { A.musicOn(false); A.play('ice'); fx.cue = {}; if (g.knock) A.play('knob'); }
+    if (d === 'gaze') { say(''); A.musicOn(false); A.play('ice'); fx.cue = {}; if (g.knock) A.play('knob'); }
     if (d === 'caught') { A.play('gasp'); say('어? 저게 뭐지?', 1.0); fx.cue = {}; }
     if (d === 'eat') { say(PASS[passN++ % PASS.length], 1.3); A.play('safe'); if (g.score.shown >= CFG.gold) { A.play('gold'); fx.flash = 0; } fx.cue = {}; A.musicOn(true); A.tense(0); }
     if (d === 'paint' && g.fails) { fx.xray = 0; A.musicOn(true); say('뒤는 이랬어요', 1.0); }
@@ -395,7 +395,7 @@ function frame(now) {
   const old = g.lesson; if (dt) g.tick(dt); if (g.lesson !== old) hud();
   if (!g.spot) return;
   if (sayT > 0 && (sayT -= dt) <= 0) say('');
-  if (g.phase === 'paint' && !ptr && dt) curView.solver.step(3);   // finds the places that fit, a little per frame
+  if ((g.phase === 'paint' && !ptr || g.phase === 'caught') && dt) curView.solver.step(5);   // finds the places that fit, a little per frame
   animate(dt); draw();
   if (stats.pending) { stats.latency.push(performance.now() - stats.pending); stats.pending = 0; if (stats.latency.length > 200) stats.latency.shift(); }
   stats.frames++;
@@ -603,7 +603,7 @@ function gazeFx(t) {
   if (g.glance) { lid(1 - seg(u, .1, .4)); lid(seg(u, 1.8, 2) * .3); return; }
   const b = g.again ? .75 : 1.5; lid(Math.sin(seg(u, b, b + .2) * Math.PI)); lid(1.0 * (1 - seg(u, g.again ? 0 : .28, g.again ? .25 : .55)) * (u > (g.again ? 0 : .12) ? 1 : 0) * (u < .28 && !g.again ? seg(u, .12, .28) : 1));
   if (u < 0) { c2.fillStyle = '#fff'; c2.font = '900 30px system-ui'; c2.textAlign = 'center'; c2.lineWidth = 8; c2.strokeStyle = INK; const x = W / 2 + Math.sin(t * 60) * 3; c2.strokeText('철컥…', x, TOP + 60); c2.fillText('철컥…', x, TOP + 60); }
-  const q = g.again ? .7 : 1.45; if (u > q) { const s = Math.min(1, (u - q) / .12); c2.save(); c2.translate(W / 2, TOP + 56); c2.scale(s, s); c2.rotate(Math.sin(u * 6) * .1); c2.font = '900 70px system-ui'; c2.textAlign = 'center'; c2.lineWidth = 12; c2.lineJoin = 'round'; c2.strokeStyle = INK; c2.strokeText('?', 0, 20); c2.fillStyle = '#fff'; c2.fillText('?', 0, 20); c2.restore(); }
+  const q = g.again ? .7 : 1.45; if (u > q) { const s = Math.min(1, (u - q) / .12); c2.save(); c2.translate(W / 2, TOP + 128); c2.scale(s, s); c2.rotate(Math.sin(u * 6) * .1); c2.font = '900 70px system-ui'; c2.textAlign = 'center'; c2.lineWidth = 12; c2.lineJoin = 'round'; c2.strokeStyle = INK; c2.strokeText('?', 0, 20); c2.fillStyle = '#fff'; c2.fillText('?', 0, 20); c2.restore(); }
 }
 function caughtFx(t) {
   const gr = U.grab.value, pl = fx.hand || 0;

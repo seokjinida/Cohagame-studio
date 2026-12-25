@@ -24,7 +24,7 @@ function createGame(opt) {
   g.goto = i => {
     if (i >= spots.length) { g.spot = null; enter('done'); return; }
     g.i = i; g.spot = spots[i]; g.whole = !!g.spot.whole;
-    g.paints = [null, null, null]; g.pose = 0; g.held = null; g.reason = null; g.shift = null; g.wasPass = false; g.slid = g.sliding = false;
+    g.paints = [null, null, null]; g.pose = 0; g.held = null; g.reason = null; g.shift = null; g.wasPass = false; g.slid = g.sliding = g.stale = false;
     g.pieces = g.spot.value; g.fails = 0; g.idle = 0; g.lesson = null; g.taught = {}; g.prints = 0; g.look = 0;
     v = opt.view(g.spot); g.v = v; g.pos = { x: v.geo.start.x, y: v.geo.start.y }; rescore();
     enter('arrive', CFG.tArrive);
@@ -119,6 +119,7 @@ function createGame(opt) {
     switch (g.phase) {
       case 'arrive': if (g.t >= g.dur) { enter('paint'); setClock(g.spot.clock, Math.max(10, Math.round(g.spot.clock / CFG.stepS))); setLesson(); } break;
       case 'paint': {
+        if (g.stale && v.solver.places) { g.stale = false; if (g.reason && !passes()) { g.reason = why(); on('reason'); } }
         g.idle += dt;
         if (g.idle >= CFG.hintAgain && !opt.blind) {
           // in a lesson nobody comes to say what is wrong: after a while without progress the same reasons are shown
@@ -140,7 +141,7 @@ function createGame(opt) {
         }
       } break;
       case 'caught':
-        if (g.loses && !g.robbed && g.t >= 1.35) { g.robbed = true; g.pieces--; on('robbed', g.pieces); if (!opt.blind) g.reason = why(); }
+        if (g.loses && !g.robbed && g.t >= 1.35) { g.robbed = true; g.pieces--; on('robbed', g.pieces); g.stale = !opt.blind; }   // the picture is a little different now: the reason is worked out again as soon as the places are known
         if (g.t >= g.dur) { enter('paint'); g.idle = 0; g.wasPass = false; const free = g.fails >= CFG.freeFails || !g.spot.clock; setClock(free ? 0 : CFG.stepsGlasses, 7); }
         break;
       case 'eat': if (g.t >= g.dur) g.goto(g.i + 1); break;
