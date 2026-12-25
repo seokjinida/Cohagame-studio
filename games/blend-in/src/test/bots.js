@@ -6,7 +6,7 @@ if (process.argv[2] === '-') {
   for (const id of process.argv[4].split(',')) { const V = load(390, [id])[id]; solve(V); out[id] = {}; for (const who of WHO) { const M = { novice: N, random: N, oneStance: N / 2, alwaysLying: N / 2, stay: 4, waiting: 1 }[who] || N / 4; let n = 0, skip = !V.spot.turn && (who === 'alwaysLying' || who === 'oneStance'); for (let s = 0; s < M && !skip; s++) {
     const g = createGame({ view: () => V, blind: who !== 'novice' }), r = P.rng(s * 977 + id.charCodeAt(0) * 31 + id.charCodeAt(1)); let first = null; g.run = Object.assign(g.fresh(), { room: V.spot.room }); g.goto(V.spot.id, V.i); while (g.phase !== 'paint') g.tick(.05);
     const st = { g, r, V, person: r.log(1, .13), slides: 0, ice: () => { g.ice(); }, alive: () => g.phase === 'paint', wait: t => { for (let q = 0; q < t && g.phase === 'paint'; q += .05) g.tick(.05); return g.phase === 'paint'; } }; P.PLAYERS[who](st); if (g.verdict) n++;
-  } out[id][who] = skip ? null : n / M * 100; } } process.send(out); process.exit(0);
+  } out[id][who] = skip ? null : n / M * 100; } } process.send(out, () => process.exit(0)); return;
 }
 (async () => {
   const N = +process.argv[2] || 200, ids = LOOKS.filter(l => !l.spot.teach).map(l => l.id), R = Object.assign({}, ...await spread(__filename, Array.from({ length: 10 }, (_, i) => ['-', N, ids.filter((_, k) => k % 10 === i).join()]))), bad = []; const ok = (c, t) => { if (!c) bad.push(t); };
