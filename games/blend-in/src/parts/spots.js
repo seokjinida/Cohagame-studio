@@ -1,108 +1,146 @@
-/* blend-in: hiding spots as data. GREY BOX: simple clay shapes, final colours and measures.
- * Everything is in H (body height). Frame: x 0..2.05 to the right, y 0..2.4 downwards, as in design.md.
- * z is towards the owner's eye. A face or prop at any z is scaled so that it is SEEN exactly at its frame coordinates.
- *   faces: [colour, x0,y0,x1,y1, kind, extra]  later ones are drawn on top; kind only chooses how the front is dressed
- *          (all dressing stays within OKLab 4 of the colour, so it never costs score) and how deep the box behind it is
- *   props: real 3D pieces outside the places where the body fits
- *   blobs: [x, y, r] soft contact shadows
- * answer: for tests only. The rules find every place that works from the rendered picture. */
+/* blend-in: rooms and hiding spots as data (design.md, "배경 자료"). Everything is in H (body height).
+ * Frame: x 0..2.05 to the right, y 0..2.4 downwards.
+ *   faces: `colour x0,y0~x1,y1 kind @origin / ...`  later ones are drawn on top. Colour names, what a kind looks like,
+ *          props, light: all in look.js (the art side). A face is exactly as big as the owner SEES it.
+ *   start: where the body lands; by: the push the K2 lesson shows. answer [pose, x, y] is for tests only.
+ * No spot has rules of its own: teach only chooses which hint is shown and when the footsteps begin. */
 (function (root) {
 'use strict';
+const LOOK = root.BlendLook || require('./look.js'), { PAL, STR, PERIOD } = LOOK;
 const EYE = { x: 1.025, y: 0.35, d: 6 };        // looks straight along -z: fronts are exactly perpendicular to the view
-const STR = { A: ['#E9BBC2', '#4B77AC'], C: ['#E9DF91', '#AB4A65'] }, PERIOD = 0.36;
 
-const C2 = { glass: '#90F2F2', wall: '#9DC0E3', floor: '#B88144', rug: '#61805A', pot: '#186141', shelf: '#5A4636', pink: '#E79AB3', wood: '#C89058', lamp: '#F4D06F', green: '#6BA25A', red: '#C4453F', blue: '#3F5B9C', cream: '#F0CF85' };
-const C3 = { wall: '#9CC6E6', shelf: '#5A4636', floor: '#97734A', red: '#B5354A', yellow: '#F0B714', blue: '#3F5B9C', wood: '#C79765', green: '#74A34E' };
-const C4 = { shelf: '#653F17', mat: '#B88752', rug: '#62835F', pot: '#196443', navy: '#1B4EA8', yellow: '#E3AC38', purple: '#8F53B3', cloth: '#937F77', teal: '#149C91' };
-
-const SPOTS = [
-{ id: 'K1', room: '부엌', name: '냉장고 문', snack: 'candy', value: 1, whole: true, teach: ['pick'], clock: 0,
-  looks: [{ snack: [1.66, 0.50], start: [1.02, 1.25], answer: [[0, 1.02, 1.25]], teachAt: [1.68, 1.42],
-    faces: [['#F3E3C3', 0, 0, 2.05, 2.4, 'wall'], ['#8FD3BE', .07, -.5, 1.98, 2.5, 'fridge']],
-    props: [['rbox', .185, .92, .10, .07, .78, .06, '#F4F1EA'], ['box', .30, 1.98, .02, .20, .24, .01, '#FFF9EC'], ['ball', .30, 1.88, .05, .028, '#D9483B'], ['ball', 1.80, 1.96, .05, .045, '#F2C14E'], ['ball', 1.70, 2.08, .05, .035, '#D9483B'],
-      ['bowl', .55, -.42, .2, .16, '#F2C14E'], ['ball', .55, -.52, .2, .12, '#E98F6B'], ['cyl', 1.50, -.50, .2, .10, .24, '#D9705F']] }] },
-
-{ id: 'L1', room: '거실', name: '창가 화분 옆', snack: 'candy', value: 1, teach: ['part'], clock: 0,
-  looks: [{ snack: [1.60, .42], start: [1.10, 1.05], answer: [[0, 1.10, 1.05]],
-    faces: [[C2.glass, 0, 0, 2.05, .55, 'glass'], [C2.wall, 0, .55, 2.05, 1.25, 'wall'], [C2.floor, 0, 1.25, 2.05, 1.95, 'floor'], [C2.rug, 0, 1.95, 2.05, 2.40, 'rug']],
-    blobs: [[.22, 1.46, .20], [1.80, 1.62, .11]],
-    props: [['box', 1.025, .515, .05, 2.8, .05, .12, '#F4F1EA'], ['box', .98, .0, .03, .035, 1.0, .05, '#F4F1EA'], ['curtain', .10, -.1, .10, .26, 1.2, '#F0CF85'], ['curtain', 1.98, -.1, .10, .24, 1.2, '#F0CF85'],
-      ['pot', .22, 1.30, .22, .17, .30, '#B5523B'], ['ball', .20, .98, .22, .20, C2.pot], ['ball', .33, .84, .30, .13, '#20704D'], ['ball', .10, .80, .26, .15, '#134F35'], ['ball', .23, .70, .20, .11, C2.pot],
-      ['frame', 1.76, .86, .02, .24, .28, '#C89058', '#F4F1EA'], ['ball', 1.80, 1.52, .3, .10, '#D9705F'], ['rbox', 1.86, 1.36, -.1, .3, .10, .2, '#E79AB3']] }] },
-
-{ id: 'L2', room: '거실', name: '스탠드 옆', snack: 'candy', value: 1, teach: ['slide'], clock: 0,
-  looks: [{ snack: [1.72, .42], start: [1.10, 1.25], answer: [[0, 1.10, 1.05]],
-    faces: [[C2.shelf, 0, 0, 2.05, .55, 'shelf'], [C2.pink, 0, .55, 2.05, 1.25, 'wall'], [C2.wood, 0, 1.25, 2.05, 1.95, 'floor'], [C2.rug, 0, 1.95, 2.05, 2.40, 'rug']],
-    blobs: [[.20, 1.47, .22], [1.82, 1.44, .15]],
-    props: [['rbox', .12, .32, .12, .08, .38, .2, C2.red], ['rbox', .21, .35, .12, .08, .32, .2, C2.cream], ['rbox', .30, .30, .12, .09, .42, .2, C2.blue], ['rbox', .42, .36, .12, .09, .34, .2, C2.green, .22], ['jar', .78, .38, .15, .10, .22, '#7FC3AF'], ['ball', 1.12, .40, .15, .09, '#EB4D37'], ['bowl', 1.12, .45, .18, .13, '#F4F1EA'],
-      ['cone', 1.82, .70, .20, .09, .17, .26, C2.lamp, 1], ['cyl', 1.82, 1.08, .20, .018, .56, '#8A6A3A'], ['cyl', 1.82, 1.41, .20, .12, .05, '#8A6A3A'],
-      ['bowl', .20, 1.36, .25, .20, '#A8743F'], ['ball', .12, 1.20, .28, .10, '#EB4D37'], ['ball', .27, 1.18, .25, .11, '#F4F1EA'], ['ball', .19, 1.08, .25, .08, '#7FC3AF']] }] },
-
-{ id: 'L4', room: '거실', name: '책 두 더미', snack: 'yakgwa', value: 2, clock: 34,
-  looks: [{ snack: [1.02, .42], start: [.50, 1.05], answer: [[0, 1.54, 1.30]],
-    faces: [[C2.wall, 0, 0, 2.05, 2.4, 'wall'],
-      [C2.green, .04, .30, .98, .54, 'bookH', [0, .02]], [C2.red, .04, .54, .98, .90, 'bookH', [.015, 0]], [C2.blue, .04, .90, .98, 1.12, 'bookH', [-.02, .02]], [C2.cream, .04, 1.12, .98, 1.48, 'bookH', [.02, -.01]], [C2.green, .04, 1.48, .98, 1.72, 'bookH', [0, .025]], [C2.floor, .04, 1.72, .98, 2.40, 'crate'],
-      [C2.green, 1.06, .62, 2.02, .78, 'bookH', [-.01, 0]], [C2.red, 1.06, .78, 2.02, 1.10, 'bookH', [0, .02]], [C2.blue, 1.06, 1.10, 2.02, 1.50, 'bookH', [.01, -.02]], [C2.cream, 1.06, 1.50, 2.02, 1.84, 'bookH', [-.015, .015]], [C2.green, 1.06, 1.84, 2.02, 2.04, 'bookH', [.01, 0]], [C2.floor, 1.06, 2.04, 2.02, 2.40, 'crate']],
-    props: [['ball', .30, .17, -.2, .13, '#F4F1EA'], ['cone', .23, .05, -.2, .0, .05, .10, '#F4F1EA'], ['cone', .37, .05, -.2, .0, .05, .10, '#F4F1EA'], ['ball', .50, .22, -.2, .09, '#F4F1EA'], ['jar', 1.82, .50, -.2, .09, .20, '#EB4D37'], ['torus', 1.93, .50, -.2, .05, '#EB4D37'],
-      ['frame', .42, -.38, -.4, .38, .30, '#C89058', '#F4D06F'], ['frame', 1.62, -.34, -.4, .30, .38, '#C89058', '#E79AB3']] }] },
-
-{ id: 'C1', room: '아이 방', name: '걸린 수건', snack: 'candy', value: 1, turn: true, teach: ['turn'], clock: 0,
-  looks: [{ snack: [1.60, .50], start: [1.02, 1.24], answer: [[1, 1.02, 1.24]],
-    faces: [[C3.wall, 0, 0, 2.05, 2.4, 'wall'], [C3.floor, 0, 2.10, 2.05, 2.4, 'floor'], [C3.shelf, 0, .14, 2.05, .34, 'board'],
-      [C3.red, .42, .62, .82, 1.95, 'towel'], [C3.yellow, .82, .62, 1.22, 1.95, 'towel'], [C3.blue, 1.22, .62, 1.62, 1.95, 'towel']],
-    blobs: [[1.81, 2.18, .13], [.20, 2.19, .17]],
-    props: [['rod', 1.02, .60, .06, .022, 1.42, '#F4F1EA'], ['ball', .31, .60, .06, .04, '#F4F1EA'], ['ball', 1.73, .60, .06, .04, '#F4F1EA'], ['peg', .50, .62, .10], ['peg', .74, .62, .10], ['peg', .90, .62, .10], ['peg', 1.14, .62, .10], ['peg', 1.30, .62, .10], ['peg', 1.54, .62, .10],
-      ['jar', .20, .02, .0, .09, .22, '#EA99B9'], ['cyl', .46, .05, .0, .07, .16, '#F4F1EA'], ['rbox', .78, .02, .0, .16, .22, .2, '#DF5B2A'], ['ball', 1.20, .03, .0, .10, '#279393'], ['jar', 1.84, .0, .0, .10, .26, '#F4F1EA'],
-      ['ball', 1.80, 2.08, .25, .10, '#F0B714'], ['ball', 1.88, 1.96, .28, .065, '#F0B714'], ['cone', 1.95, 1.97, .30, .0, .03, .06, '#DF5B2A'], ['bowl', .20, 2.10, .3, .17, '#EA99B9']] }] },
-
-{ id: 'C5', room: '아이 방', name: '장난감 벽장', snack: 'cake', value: 3, turn: true, clock: 32,
-  looks: [{ snack: [1.02, 1.22], start: [.55, .85], answer: [[1, .58, 1.87]],
-    faces: [[C3.wood, 0, 0, 2.05, 2.4, 'cabinet'],
-      [C3.red, .05, .16, .95, .50, 'toybox'], [C3.yellow, .05, .50, .95, .72, 'toybox'], [C3.blue, .05, .72, .95, 1.06, 'toybox'], [C3.green, .05, 1.06, .95, 1.26, 'toybox'],
-      [C3.green, 1.02, .20, 1.32, 1.08, 'bookV'], [C3.red, 1.32, .20, 1.56, 1.08, 'bookV'], [C3.blue, 1.56, .20, 2.00, 1.08, 'bookV'],
-      [C3.yellow, .05, 1.44, .38, 2.30, 'block'], [C3.green, .38, 1.44, .78, 2.30, 'block'], [C3.red, .78, 1.44, 1.12, 2.30, 'block'], [C3.blue, 1.12, 1.44, 1.28, 2.30, 'block'], [C3.yellow, 1.28, 1.44, 1.56, 2.30, 'block'], [C3.green, 1.56, 1.44, 1.96, 2.30, 'block']],
-    blobs: [[1.60, 1.385, .20]],
-    props: [['rbox', 1.60, 1.28, .10, .30, .09, .16, '#EA99B9'], ['rbox', 1.60, 1.21, .10, .16, .08, .14, '#F4F1EA'], ['wheel', 1.51, 1.345, .20, .04, '#4A3A33'], ['wheel', 1.69, 1.345, .20, .04, '#4A3A33'],
-      ['ball', .42, -.22, .0, .16, '#C98F6A'], ['ball', .30, -.34, .0, .06, '#C98F6A'], ['ball', .54, -.34, .0, .06, '#C98F6A'], ['ball', .42, -.19, .14, .06, '#F3D9B8'], ['rbox', 1.02, -.12, .0, .22, .22, .2, '#279393'], ['ball', 1.55, -.15, .0, .15, '#DF5B2A'], ['cone', 1.88, -.16, .0, .0, .11, .28, '#EA99B9'], ['slab', 1.025, .02, .08, 2.6, .07, .2, '#A97B4C']] }] },
-
-{ id: 'S1', room: '할머니 방', name: '줄무늬 벽지', snack: 'candy', value: 1, turn: true, teach: ['pattern'], clock: 0,
-  looks: [{ snack: [1.86, .62], start: [1.02, .80], answer: [[0, 1.08, .76], [0, 1.08, 1.16]], teachAt: [1.70, .82],
-    faces: [[C4.shelf, 0, 0, 2.05, .30, 'shelf'], ['A', 0, .30, 2.05, .96, 'paper', 0], [C4.mat, 0, .96, 2.05, 1.36, 'floor'], [C4.rug, 0, 1.36, 2.05, 1.76, 'rug'], [C4.mat, 0, 1.76, 2.05, 2.40, 'floor']],
-    blobs: [[.15, 1.20, .17], [1.76, 1.80, .14]],
-    props: [['pot', .15, 1.06, .18, .14, .26, '#8E3A5C'], ['ball', .14, .78, .18, .17, C4.pot], ['ball', .24, .64, .22, .11, '#217A54'], ['ball', .07, .60, .2, .12, '#134F35'],
-      ['bowl', .55, .20, .12, .12, '#F4F1EA'], ['jar', .88, .14, .12, .09, .24, '#8E3A5C'], ['cyl', 1.18, .19, .12, .06, .14, '#D8A93F'], ['jar', 1.45, .15, .12, .08, .22, '#149C91'], ['slab', 1.025, .285, .10, 2.8, .035, .2, '#7D5426'],
-      ['bowl', 1.76, 1.72, .3, .15, '#D8A93F'], ['ball', 1.76, 1.62, .3, .09, '#E9DF91']] }] },
-
-{ id: 'S5', room: '할머니 방', name: '조각보', snack: 'cake', value: 3, turn: true, clock: 35,
-  looks: [{ snack: [1.02, 1.20], start: [1.45, .60], answer: [[1, .83, 1.85]],
-    faces: [[C4.cloth, 0, 0, 2.05, 2.4, 'cloth'],
-      [C4.yellow, .05, .12, .35, .98, 'quilt'], ['C', .35, .12, .59, .98, 'quilt', .11], [C4.navy, .59, .12, .99, .98, 'quilt'],
-      [C4.purple, 1.09, .08, 2.00, .42, 'quilt'], [C4.yellow, 1.09, .42, 2.00, .66, 'quilt'], [C4.navy, 1.09, .66, 2.00, 1.00, 'quilt'], [C4.teal, 1.09, 1.00, 2.00, 1.20, 'quilt'],
-      [C4.navy, .05, 1.42, .29, 2.28, 'quilt'], [C4.purple, .29, 1.42, .63, 2.28, 'quilt'], ['A', .63, 1.42, 1.03, 2.28, 'quilt', .11], [C4.yellow, 1.03, 1.42, 1.37, 2.28, 'quilt'], [C4.teal, 1.37, 1.42, 1.52, 2.28, 'quilt'], [C4.navy, 1.52, 1.42, 1.99, 2.28, 'quilt'],
-      ['A', .12, 1.09, .60, 1.32, 'quilt', .12]],
-    props: [['rod', 1.025, -.02, .04, .018, 2.8, '#D8A93F'], ['peg', .12, .10, .06], ['peg', .92, .10, .06], ['peg', .17, 1.10, .06], ['peg', .55, 1.10, .06], ['peg', 1.16, .05, .06], ['peg', 1.93, .05, .06], ['rod', 1.025, 1.335, .04, .012, 2.8, '#D8A93F'], ['peg', .10, 1.395, .06], ['peg', .34, 1.395, .06], ['peg', 1.42, 1.395, .06], ['peg', 1.92, 1.395, .06],
-      ['ball', .40, -.24, .2, .10, '#AB4A65'], ['cone', .40, -.12, .2, .02, .08, .14, '#AB4A65'], ['ball', 1.55, -.30, .2, .09, '#D8A93F'], ['cone', 1.55, -.18, .2, .02, .07, .14, '#D8A93F']] }] }
+const ROOMS = [
+  { name: '부엌', belly: 6, teach: ['K1', 'K2'], pick: ['K3', 'K4', 'K5'], candy: 'K3' },
+  { name: '거실', belly: 8, teach: [], pick: ['L1', 'L2', 'L3', 'L4', 'L5'], candy: 'L1' },
+  { name: '아이 방', belly: 7, teach: ['C1'], pick: ['C2', 'C3', 'C4', 'C5'], candy: 'C2' },
+  { name: '할머니 방', belly: 7, teach: ['S1'], pick: ['S4', 'S3', 'S2', 'S5'], candy: 'S4' },
+  { name: '잔칫상', belly: 3, teach: [], pick: ['T'], feast: true }
 ];
+const SPOTS = [
+{ id: 'K1', room: 0, name: '냉장고', snack: 'candy', value: 1, teach: 'tap',
+  looks: [{ snack: [1.66, 0.50], start: [1.02, 1.25], answer: [0, 1.02, 1.25],
+    faces: `민트 0,0~2.05,1.45 fridge / 버터 0,1.45~2.05,2.4 fridge` }] },
+{ id: 'K2', room: 0, name: '조리대', snack: 'candy', value: 1, teach: 'slide', by: [0, -.2],
+  looks: [{ snack: [1.74, 0.36], start: [1.20, 1.25], answer: [0, 1.2, 1.05],
+    faces: `선반 0,0~2.05,.55 shelf / 타일 0,.55~2.05,1.25 tile / 조리대 0,1.25~2.05,1.95 counter / 바닥 0,1.95~2.05,2.4 floor / 유리병 .44,.1~.68,.55 jar /
+      버터통 .8,.24~1.1,.55 jar / 냄비 1.2,.16~1.5,.55 jar / 국자 1.56,.6~2.02,1.1 ladle` }] },
+{ id: 'K3', room: 0, name: '찬장 문', snack: 'candy', value: 1,
+  looks: [{ snack: [1.30, 0.90], start: [1.02, 0.62], answer: [0, 1.11, 1.43],
+    faces: `틀 0,0~2.05,2.4 cabinet / 버터 .03,.06~1,.86 door / 민트 1.05,.06~2.02,.86 door / 다홍 .03,.91~.62,1.98 door / 연두 .71,.915~1.545,1.925 door /
+      민트 1.63,.91~2.02,1.98 door / 남색 .03,2.04~1.1,2.37 door / 버터 1.16,2.04~2.02,2.37 door` }] },
+{ id: 'K4', room: 0, name: '도마와 꽃병', snack: 'yakgwa', value: 2,
+  looks: [{ snack: [1.02, 0.72], start: [0.52, 1.30], answer: [0, 1.25, 1.35],
+    faces: `선반 0,0~2.05,.6 shelf / 타일 0,.6~2.05,1.15 tile / 조리대 0,1.15~2.05,1.87 counter / 바닥 0,1.87~2.05,2.4 floor / 도마 .67,.72~.84,1.78 plank /
+      꽃병 1.69,.8~1.89,1.6 front / 접시 .1,.12~.52,.6 jar / 냄비 1.2,.2~1.74,.6 jar / 쌀통 1.1,1.92~1.48,2.4 front / 쌀통 .12,1.92~.46,2.4 front` }] },
+{ id: 'K5', room: 0, name: '통 한 더미', snack: 'yakgwa', value: 2,
+  looks: [{ snack: [1.72, 1.02], start: [1.00, 1.62], answer: [0, 1, 0.66],
+    faces: `벽 0,0~2.05,2.4 wall / 버터 .58,.1~1.45,.46 tub / 빨강 .58,.46~1.45,.86 tub / 남색 .58,.86~1.45,1.17 tub / 민트 .58,1.17~1.45,1.39 tub / 빨강 .58,1.39~1.45,1.68 tub /
+      버터 .58,1.68~1.45,1.92 tub / 초록 .58,1.92~1.45,2.18 tub` }] },
+{ id: 'L1', room: 1, name: '쿠션 두 더미', snack: 'candy', value: 1,
+  looks: [{ snack: [1.02, 1.05], start: [0.55, 0.80], answer: [0, 1.56, 1.32],
+    faces: `벽 0,0~2.05,2.4 wall / 스탠드 .8,.1~1.02,2.3 plank / 분홍 .08,.16~.66,.68 cushion / 크림 .08,.68~.66,1.14 cushion / 초록 .08,1.14~.66,1.86 cushion /
+      분홍 .08,1.86~.66,2.36 cushion / 빨강 1.14,.12~1.99,.47 cushion / 파랑 1.14,.47~1.99,.61 cushion / 크림 1.14,.61~1.99,1.12 cushion /
+      초록 1.14,1.12~1.99,1.84 cushion / 빨강 1.14,1.84~1.99,1.99 cushion / 크림 1.14,1.99~1.99,2.3 cushion` }] },
+{ id: 'L2', room: 1, name: '빨간 의자들', snack: 'yakgwa', value: 2,
+  looks: [{ snack: [1.02, 0.62], start: [0.62, 1.42], answer: [0, 1.54, 1.1],
+    faces: `유리창 0,0~2.05,.6 glass / 벽 0,.6~2.05,1.22 wall / 마루 0,1.22~2.05,1.82 floor / 깔개 0,1.82~2.05,2.06 rug / 마루 0,2.06~2.05,2.4 floor / 빨강 .05,.9~.5,1.3 chair /
+      빨강 .63,.62~.98,1.3 chair / 빨강 1.14,.9~2,1.3 chair / 액자 1.4,.06~1.84,.52 frame` }] },
+{ id: 'L3', room: 1, name: '서랍장', snack: 'cake', value: 3,
+  looks: [{ snack: [1.04, 1.20], start: [1.55, 0.80], answer: [0, 0.47, 1.45],
+    faces: `벽 0,0~2.05,2.4 wall / 초록 .05,.13~.95,.51 drawer / 파랑 .05,.51~.95,.75 drawer / 크림 .05,.75~.95,.95 drawer / 빨강 .05,.95~.95,1.25 drawer /
+      파랑 .05,1.25~.95,1.41 drawer / 파랑 .05,1.41~.95,1.65 drawer / 초록 .05,1.65~.95,1.95 drawer / 크림 .05,1.95~.95,2.16 drawer / 파랑 1.13,.13~2,.7 drawer /
+      빨강 1.13,.7~2,.91 drawer / 초록 1.13,.91~2,1.48 drawer / 크림 1.13,1.48~2,1.68 drawer / 빨강 1.13,1.68~2,2.18 drawer` }] },
+{ id: 'L4', room: 1, name: '책 두 더미', snack: 'yakgwa', value: 2,
+  looks: [{ snack: [1.02, 0.42], start: [0.50, 1.05], answer: [0, 1.54, 1.3],
+    faces: `벽 0,0~2.05,2.4 wall / 초록 .04,.3~.98,.54 bookH / 빨강 .04,.54~.98,.9 bookH / 파랑 .04,.9~.98,1.12 bookH / 크림 .04,1.12~.98,1.48 bookH /
+      초록 .04,1.48~.98,1.72 bookH / 마루 .04,1.72~.98,2.4 crate / 초록 1.12,.62~1.99,.78 bookH / 빨강 1.12,.78~1.99,1.1 bookH / 파랑 1.12,1.1~1.99,1.5 bookH /
+      크림 1.12,1.5~1.99,1.84 bookH / 초록 1.12,1.84~1.99,2.04 bookH / 마루 1.12,2.04~1.99,2.4 crate` }] },
+{ id: 'L5', room: 1, name: '네 칸 장식장', snack: 'yakgwa', value: 2,
+  looks: [{ snack: [1.02, 1.16], start: [1.02, 0.75], answer: [0, 0.47, 1.77],
+    faces: `나무 0,0~2.05,2.4 cabinet / 크림 .06,.08~.96,.44 tub / 빨강 .06,.44~.96,.69 tub / 초록 .06,.69~.96,1.08 tub / 초록 1.24,.08~1.8,.4 tub / 크림 1.24,.4~1.8,.8 tub /
+      파랑 1.24,.8~1.8,1.12 tub / 빨강 .07,1.26~.94,1.57 tub / 초록 .07,1.57~.94,1.97 tub / 파랑 .07,1.97~.94,2.3 tub / 파랑 1.08,1.26~1.99,1.42 tub /
+      크림 1.08,1.42~1.99,2 tub / 빨강 1.08,2~1.99,2.18 tub / 파랑 1.08,2.18~1.99,2.28 tub` }] },
+{ id: 'C1', room: 2, name: '걸린 수건', snack: 'candy', value: 1, turn: true, teach: 'turn',
+  looks: [{ snack: [1.52, 0.50], start: [0.80, 1.24], answer: [1, 1.02, 1.24],
+    faces: `벽 0,0~2.05,2.4 wall / 선반 0,.14~2.05,.34 shelf / 마루 0,2.1~2.05,2.4 floor / 빨강 .42,.7~.82,1.78 towel / 노랑 .82,.7~1.22,1.78 towel /
+      파랑 1.22,.7~1.62,1.78 towel` }] },
+{ id: 'C2', room: 2, name: '책꽂이', snack: 'candy', value: 1, turn: true,
+  looks: [{ snack: [1.02, 0.40], start: [1.36, 1.21], answer: [1, 0.64, 1.2],
+    faces: `벽 0,0~2.05,2.4 wall / 나무 0,.68~2.05,.78 board / 나무 0,1.63~2.05,1.73 board / 초록 0,.78~.1,1.63 bookV / 빨강 .1,.78~.44,1.63 bookV / 노랑 .44,.78~.84,1.63 bookV /
+      파랑 .84,.78~1.2,1.63 bookV / 초록 1.2,.78~1.32,1.63 bookV / 빨강 1.32,.78~1.74,1.63 bookV / 노랑 1.74,.78~2.05,1.63 bookV` }] },
+{ id: 'C3', room: 2, name: '옷걸이', snack: 'cake', value: 3, turn: true,
+  looks: [{ snack: [0.54, 1.12], start: [1.40, 1.50], answer: [1, 1.26, 0.78],
+    faces: `벽 0,0~2.05,2.4 wall / 나무 0,.3~2.05,.36 board / 마루 0,2.05~2.05,2.4 floor / 빨강 .02,.36~.34,1.9 garment / 파랑 .34,.36~.74,.88 garment /
+      노랑 .74,.36~1.06,1.3 garment / 초록 1.06,.36~1.46,1.95 garment / 분홍 1.46,.36~1.8,1.62 garment / 빨강 1.8,.36~2.03,1.8 garment / 상자 .4,1.36~.72,2.05 box` }] },
+{ id: 'C4', room: 2, name: '책과 상자', snack: 'yakgwa', value: 2, turn: true,
+  looks: [{ snack: [1.02, 1.05], start: [0.55, 0.62], answer: [0, 1.5, 1.64],
+    faces: `나무 0,0~2.05,2.4 cabinet / 노랑 .05,.1~.58,.96 bookV / 파랑 .58,.1~.89,.96 bookV / 초록 .89,.1~1.07,.96 bookV / 빨강 1.07,.1~1.61,.96 bookV /
+      노랑 1.61,.1~1.97,.96 bookV / 빨강 .05,1.2~.38,2.06 bookV / 노랑 .38,1.2~.6,2.06 bookV / 파랑 .6,1.2~.97,2.06 bookV / 초록 1.08,1.12~1.98,1.44 box /
+      노랑 1.08,1.44~1.98,1.84 box / 파랑 1.08,1.84~1.98,2.18 box / 빨강 1.08,2.18~1.98,2.36 box` }] },
+{ id: 'C5', room: 2, name: '장난감 벽장', snack: 'cake', value: 3, turn: true,
+  looks: [{ snack: [1.02, 1.22], start: [0.55, 0.85], answer: [1, 0.58, 1.86],
+    faces: `나무 0,0~2.05,2.4 cabinet / 빨강 .05,.16~.95,.5 box / 노랑 .05,.5~.95,.72 box / 파랑 .05,.72~.95,1.06 box / 초록 .05,1.06~.95,1.26 box / 초록 1.02,.2~1.32,1.08 block /
+      빨강 1.32,.2~1.56,1.08 block / 파랑 1.56,.2~2,1.08 block / 노랑 .05,1.44~.38,2.3 block / 초록 .38,1.44~.78,2.3 block / 빨강 .78,1.44~1.12,2.3 block /
+      파랑 1.12,1.44~1.28,2.3 block / 노랑 1.28,1.44~1.56,2.3 block / 초록 1.56,1.44~1.96,2.3 block` }] },
+{ id: 'S1', room: 3, name: '줄무늬 벽지', snack: 'candy', value: 1, turn: true, teach: 'stripe',
+  looks: [{ snack: [1.86, 0.62], start: [0.94, 0.80], answer: [0, 1.08, 0.76],
+    faces: `선반 0,0~2.05,.3 shelf / A 0,.3~2.05,.96 paper @0 / 장판 0,.96~2.05,1.36 floor / 깔개 0,1.36~2.05,1.76 rug / 장판 0,1.76~2.05,2.4 floor / 화분 0,.45~.34,1.2 pot` }] },
+{ id: 'S4', room: 3, name: '창가의 빛기둥', snack: 'candy', value: 1, turn: true,
+  looks: [{ snack: [1.02, 0.40], start: [0.80, 1.20], answer: [1, 1.34, 1],
+    faces: `어두운_벽 0,0~2.05,2.4 wall / 선반 0,0~2.05,.36 shelf / 밝은_빛 .08,.36~.3,1.62 light / 밝은_빛 1.14,.6~1.54,1.45 light / 장판 0,1.62~2.05,2.4 floor /
+      문갑 .36,1.1~.82,1.62 box / 액자 .38,.52~.8,.84 frame` }] },
+{ id: 'S3', room: 3, name: '이불장', snack: 'yakgwa', value: 2, turn: true,
+  looks: [{ snack: [1.72, 1.00], start: [1.00, 1.62], answer: [0, 0.98, 1.24],
+    faces: `장롱 0,0~2.05,2.4 cabinet / 남색 .5,.1~1.46,.46 cushion / B .5,.46~1.46,.7 cushion @.1 / 보라 .5,.7~1.46,1.04 cushion / A .5,1.04~1.46,1.44 cushion @.26 /
+      남색 .5,1.44~1.46,1.78 cushion / 노랑 .5,1.78~1.46,2 cushion / 보라 .5,2~1.46,2.28 cushion` }] },
+{ id: 'S2', room: 3, name: '가로줄 담요', snack: 'yakgwa', value: 2, turn: true,
+  looks: [{ snack: [1.72, 0.50], start: [1.02, 1.25], answer: [1, 1, 1.13],
+    faces: `어두운_벽 0,0~2.05,2.4 wall / 선반 0,0~2.05,.3 shelf / 장판 0,2~2.05,2.4 floor / 남색 .46,.58~.8,1.68 quilt / D .8,.58~1.2,1.68 quilt @.05 /
+      노랑 1.2,.58~1.51,1.68 quilt / 초록상자 1.62,1.2~1.98,2 box / 초록상자 .04,.9~.34,2 box` }] },
+{ id: 'S5', room: 3, name: '조각보', snack: 'cake', value: 3, turn: true,
+  looks: [{ snack: [1.02, 1.20], start: [1.45, 0.60], answer: [1, 0.84, 1.83],
+    faces: `천_바탕 0,0~2.05,2.4 cloth / 노랑 .05,.12~.35,.98 quilt / C .35,.12~.59,.98 quilt @.11 / 남색 .59,.12~.99,.98 quilt / 보라 1.09,.08~2,.42 quilt /
+      노랑 1.09,.42~2,.66 quilt / 남색 1.09,.66~2,1 quilt / 청록 1.09,1~2,1.2 quilt / 남색 .05,1.42~.29,2.28 quilt / 보라 .29,1.42~.63,2.28 quilt /
+      A .63,1.42~1.03,2.28 quilt @.11 / 노랑 1.03,1.42~1.37,2.28 quilt / 청록 1.37,1.42~1.52,2.28 quilt / 남색 1.52,1.42~1.99,2.28 quilt /
+      A .12,1.09~.6,1.32 quilt @.12` }] },
+{ id: 'T', room: 4, name: '잔칫상 케이크', snack: 'feast', value: 1, turn: true, feast: true,
+  looks: [{ snack: [1.02, 0.98], start: [1.50, 1.45], answer: [0, 0.48, 1.52],
+    faces: `밤_벽 0,0~2.05,2.4 wall / 선반 0,0~2.05,.34 shelf / 상 0,2.26~2.05,2.4 table / 분홍천 0,.5~1,.84 quilt / 빨강 1.3,.46~1.74,.8 box / 남색 .05,1.01~.96,1.32 box /
+      노랑 .05,1.32~.96,1.72 box / 보라 .05,1.72~.96,2.02 box / 상 .05,2.02~.96,2.26 box / 빨강 1.02,1.28~1.34,2.22 bottle / 청록 1.34,1.28~1.56,2.22 bottle /
+      노랑 1.56,1.28~1.86,2.22 bottle / 보라 1.86,1.28~2.05,2.22 bottle` },
+   { snack: [1.02, 0.98], start: [0.52, 1.48], answer: [1, 1.53, 1.71],
+    faces: `밤_벽 0,0~2.05,2.4 wall / 선반 0,0~2.05,.34 shelf / 상 0,2.26~2.05,2.4 table / 분홍천 0,.5~1,.84 quilt / 빨강 1.3,.46~1.74,.8 box / 남색 .05,1.01~.96,1.32 box /
+      노랑 .05,1.32~.96,1.72 box / 보라 .05,1.72~.96,2.02 box / 상 .05,2.02~.96,2.26 box / 꽃병 .36,1.2~.66,2.06 front / 빨강 1.02,1.28~1.33,2.22 bottle /
+      청록 1.33,1.28~1.73,2.22 bottle / 노랑 1.73,1.28~2.05,2.22 bottle` },
+   { snack: [1.02, 0.98], start: [1.53, 1.60], answer: [0, 1.53, 0.66],
+    faces: `밤_벽 0,0~2.05,2.4 wall / 선반 0,0~2.05,.34 shelf / 상 0,2.26~2.05,2.4 table / 분홍천 0,.5~1,.84 quilt / 빨강 1.06,.12~2,.46 box / F 1.06,.46~2,.86 quilt @.09 /
+      청록 1.06,.86~2,1.2 box / 남색 .05,1.01~.96,1.32 box / 노랑 .05,1.32~.96,1.72 box / 보라 .05,1.72~.96,2.02 box / 상 .05,2.02~.96,2.26 box /
+      꽃병 .36,1.2~.66,2.06 front / 빨강 1.02,1.28~1.33,2.22 bottle / 청록 1.33,1.28~1.73,2.22 bottle / 노랑 1.73,1.28~2.05,2.22 bottle / 선물 1.2,1.45~1.62,2.22 front` }] }
+];
+const SNACKS = { candy: { name: '사탕', unit: '알' }, yakgwa: { name: '약과', unit: '조각' }, cake: { name: '케이크', unit: '조각' }, feast: { name: '큰 케이크', unit: '층' } };
 
-const SNACKS = {
-  candy: { name: '사탕', unit: '알', color: '#E8506B' },
-  yakgwa: { name: '약과', unit: '조각', color: '#B8702E' },
-  cake: { name: '케이크', unit: '조각', color: '#F7D9DF' }
-};
+/* text -> [colour, x0, y0, x1, y1, kind, origin]; a pattern keeps its letter as its colour */
+for (const s of SPOTS) for (const l of s.looks) l.faces = l.faces.split('/').map(t => {
+  const m = /^(\S+) ([\d.]+),([\d.]+)~([\d.]+),([\d.]+) (\w+)(?: @([\d.]+))?$/.exec(t.trim()); if (!m) throw new Error(s.id + ': ' + t);
+  const c = STR[m[1]] ? m[1] : PAL[s.room][m[1]]; if (!c || !LOOK.KIND[m[6]]) throw new Error(s.id + ': unknown ' + t);
+  return [c, +m[2], +m[3], +m[4], +m[5], m[6], m[7] === undefined ? undefined : +m[7]];
+});
+const spot = id => SPOTS.find(s => s.id === id);
 
 /* px geometry of a look in a scene area of w x h: the frame sits at the bottom, centred */
 function geometry(look, w, h, H) {
   const fx = Math.round((w - 2.05 * H) / 2), fy = Math.round(h - 2.4 * H), px = p => ({ x: Math.round(fx + p[0] * H), y: Math.round(fy + p[1] * H) });
   return { H, w, h, fx, fy, snack: px(look.snack), start: px(look.start), R: Math.round(1.05 * H) };
 }
-/* frame coordinates -> px */
-const project = (geo, x, y) => [geo.fx + x * geo.H, geo.fy + y * geo.H];
+const project = (geo, x, y) => [geo.fx + x * geo.H, geo.fy + y * geo.H];      // frame coordinates -> px
 /* patterned faces, as the measure needs them (px); the index is the pattern id */
 function patterns(look, geo) {
-  const out = [null]; for (const f of look.faces) if (STR[f[0]]) { const per = PERIOD * geo.H, o = project(geo, f[6] || 0, f[6] || 0); f.id = out.length; out.push({ axis: 'x', px: per, py: per, ox: o[0], oy: o[1], name: f[0] }); }
+  const out = [null]; look.faces.forEach((f, i) => { const q = STR[f[0]]; if (q) { const per = PERIOD * geo.H, o = project(geo, f[6], f[6]); out.push({ axis: q.axis || 'x', px: per, py: per, ox: o[0], oy: o[1], name: f[0], face: i }); } });
   return out;
 }
-const api = { EYE, SPOTS, SNACKS, STR, PERIOD, geometry, project, patterns };
+/* every look of the game, for tests: K1 .. S5, T1 T2 T3 */
+const LOOKS = SPOTS.flatMap(s => s.looks.map((look, i) => ({ id: s.looks.length > 1 ? s.id + (i + 1) : s.id, spot: s, i, look })));
+const api = { EYE, ROOMS, SPOTS, SNACKS, LOOKS, spot, geometry, project, patterns };
 root.BlendSpots = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
