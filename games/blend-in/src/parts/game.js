@@ -24,7 +24,7 @@ function createGame(opt) {
   g.goto = i => {
     if (i >= spots.length) { g.spot = null; enter('done'); return; }
     g.i = i; g.spot = spots[i]; g.whole = !!g.spot.whole;
-    g.paints = [null, null, null]; g.pose = 0; g.held = null; g.reason = null; g.shift = null; g.wasPass = false; g.slid = false;
+    g.paints = [null, null, null]; g.pose = 0; g.held = null; g.reason = null; g.shift = null; g.wasPass = false; g.slid = g.sliding = false;
     g.pieces = g.spot.value; g.fails = 0; g.idle = 0; g.lesson = null; g.taught = {}; g.prints = 0; g.look = 0;
     v = opt.view(g.spot); g.v = v; g.pos = { x: v.geo.start.x, y: v.geo.start.y }; rescore();
     enter('arrive', CFG.tArrive);
@@ -85,14 +85,14 @@ function createGame(opt) {
   g.slide = (x, y) => {
     if (g.phase !== 'paint') return null;
     const c = S.clampPos(v.geo, g.pose, x, y), dx = x - c.x, dy = y - c.y, d = Math.hypot(dx, dy), k = d > 1 ? CFG.rubber * (1 - Math.exp(-d / 24)) / d : 0;
-    g.pos = { x: c.x, y: c.y }; g.idle = 0; g.slid = true; rescore();
+    g.pos = { x: c.x, y: c.y }; g.idle = 0; g.slid = g.sliding = true; rescore();
     on('slide', { over: { x: dx * k, y: dy * k }, tied: d > 1 && Math.hypot(c.x - v.geo.snack.x, c.y - v.geo.snack.y) >= v.geo.R - 3 });
     return g.pos;
   };
   const settle = () => { g.pos = S.magnet(v.bg, v.body, g.paints, g.pose, v.geo, g.pos); };
   g.slideEnd = () => {
     if (g.phase !== 'paint') return;
-    const from = g.pos; settle(); rescore(); on('snap', { from, to: g.pos }); changed('snap');
+    const from = g.pos; g.sliding = false; settle(); rescore(); on('snap', { from, to: g.pos }); changed('snap');
   };
   g.turn = () => {
     if (g.phase !== 'paint' || !g.spot.turn) return false;
@@ -119,12 +119,16 @@ function createGame(opt) {
     switch (g.phase) {
       case 'arrive': if (g.t >= g.dur) { enter('paint'); setClock(g.spot.clock, Math.max(10, Math.round(g.spot.clock / CFG.stepS))); setLesson(); } break;
       case 'paint': {
-        g.idle += dt; if (g.idle >= CFG.hintAgain && !g.lesson) setLesson();
+        g.idle += dt;
+        if (g.idle >= CFG.hintAgain && !opt.blind) {
+          // in a lesson nobody comes to say what is wrong: after a while without progress the same reasons are shown
+          if (!g.reason && g.spot.teach && g.paints.every(Boolean) && !passes() && !g.shift) { g.reason = why(); setLesson(); on('reason'); } else if (!g.lesson || g.lesson.type === 'tapPart') setLesson();
+        }
         if (!g.clockOn || g.hold) break;
         g.clock -= dt;
         const n = Math.min(g.printsMax, Math.floor((1 - g.clock / g.clockMax) * g.printsMax + 1e-6));
         while (g.prints < n) { g.prints++; on('print', g.prints); }
-        if (g.clock <= 0) { settle(); rescore(); freeze(true); }
+        if (g.clock <= 0) { if (g.sliding) { g.sliding = false; settle(); } freeze(true); }   // caught in the middle of a slide: the magnet still helps
         break;
       }
       case 'gaze': if (g.t >= g.dur) {

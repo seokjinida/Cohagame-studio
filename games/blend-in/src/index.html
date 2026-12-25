@@ -233,7 +233,7 @@ const CFG = {
   seam1: 0.30, seam2: 0.70,
   pickR: 10, pickMerge: 4,            // px, OKLab
   tapSlop: 10, rubber: 12,            // px
-  dropLift: 48, dropLiftOnBody: 22,   // px the carried drop floats above the finger
+  dropLift: 48, dropLiftOnBody: 14,   // px the carried drop floats above the finger
   dragAlpha: 0.55, dragAlphaBare: 0.30, restAlphaBare: 0.62,   // see-through body: painted parts / white parts while sliding / white parts at rest once it has been slid
   freeFails: 2,                       // after this many in a row there is no time limit and a fitting place is shown
   white: [251, 248, 242]
@@ -511,7 +511,7 @@ function makeSolver(bg, body, geo, turn) {
   const gen = work();
   s.step = ms => { if (s.places) return true; const t = Date.now(); while (!s.places) { gen.next(); if (ms !== undefined && Date.now() - t >= ms) break; } return !!s.places; };
   s.nearest = (pose, x, y) => { s.step(); let b = null, bd = 1e9; for (const f of s.fits) { const d = Math.hypot(f.x - x, f.y - y) + (f.pose !== pose ? geo.H * 0.15 : 0); if (d < bd) { bd = d; b = f; } }
-    if (b && b.pose === pose) for (const c of [{ x, y: b.y }, { x: b.x, y }]) if (reachable(geo, pose, c.x, c.y) && s.best(pose, c.x, c.y, 'mid').v >= Math.min(b.v, CFG.gold) - 0.5) return Object.assign({}, b, c);   // one straight move is easier to show
+    if (b && b.pose === pose) for (const c of [{ x, y: b.y }, { x: b.x, y }]) if (reachable(geo, pose, c.x, c.y) && s.best(pose, c.x, c.y, 'fine').v >= Math.max(CFG.pass + 1, Math.min(b.v, CFG.gold) - 0.5)) return Object.assign({}, b, c);   // one straight move is easier to show
     return b; };
   return s;
 }
@@ -539,7 +539,7 @@ function ringFor(bg, body, pose, x, y, part, geo) {
     if (!e) { const q = stamp(p, pose); let v = 0, n = 0; for (let k = 0; k < 3; k++) if (part < 0 || k === part) { v += partSum(bg, cells, k, q, x, y); n += cells.area[k]; } seen.push(e = { p, v: v / n * 100 }); }
     // a comfortable patch: the same colour all around the point
     let room = 0; if (e.v > 40) for (const [a, b] of [[14, 0], [-14, 0], [0, 14], [0, -14]]) { const k = (Y + b) * bg.w + X + a; if (p.kind === 'pattern' ? bg.pat[k] === p.id : dist(p.lab, [bg.lab[k * 3], bg.lab[k * 3 + 1], bg.lab[k * 3 + 2]]) < 4) room++; }
-    const v = e.v + room * 3 - Math.hypot(X - x - c[0], Y - y - c[1]) * 0.05; if (!best || v > best.v) best = { v, x: X, y: Y, score: e.v };
+    const v = e.v + room * 2 - Math.hypot(X - x - c[0], Y - y - c[1]) * 0.012; if (!best || v > best.v) best = { v, x: X, y: Y, score: e.v };
   }
   return best && { x: best.x, y: best.y, score: best.score };
 }
@@ -555,10 +555,10 @@ function explain(bg, body, paints, pose, geo, pos, solver, whole) {
   const pat = paints.some(p => p && p.kind === 'pattern'), s = bestShift(bg, body, paints, pose, geo, pos);
   if (s && s.v >= CFG.pass) { r.kind = pat ? 'shiftPattern' : 'shift'; go(s); r.text = (pat ? '줄이' : '경계가') + ' 어긋났어요 · 몸을 밀어 맞춰요'; return r; }
   if (!whole) {
-    const here = solver.best(pose, pos.x, pos.y, 'mid');
+    const here = solver.best(pose, pos.x, pos.y, 'fine');
     if (here.v < CFG.pass) {
       const f = solver.nearest(pose, pos.x, pos.y);
-      if (f) {
+      if (f && (f.pose !== pose || Math.hypot(f.x - pos.x, f.y - pos.y) > CFG.magnetPattern + 2)) {   // a few px from a place that fits it is the colours that are wrong: the border comes last
         let w = 0, wl = -1; for (let q = 0; q < 3; q++) { const l = (100 - here.parts[q]) * body.share[q]; if (l > wl) { wl = l; w = q; } }   // the part no colour can hide here
         r.part = w; r.kind = 'place'; go(f); const k = behind(bg, body, pose, pos.x, pos.y, w).kinds, two = k > 2 ? '여럿이에요' : '둘이에요';
         r.text = k < 2 ? NAME[w] + ' 뒤와 안 맞는 자리예요 · ' + (r.turn ? '돌려서 옮겨요' : '몸을 옮겨요') : NAME[w] + ' 뒤에 색이 ' + two + ' · ' + (!r.turn ? '딱 맞는 자리로 가요' : r.arrow && Math.hypot(r.arrow.x, r.arrow.y) > 24 ? '돌려서 맞는 자리로 가요' : '돌리면 맞아요'); return r;
@@ -627,7 +627,7 @@ const SPOTS = [
       ['cone', 1.82, .70, .20, .09, .17, .26, C2.lamp, 1], ['cyl', 1.82, 1.08, .20, .018, .56, '#8A6A3A'], ['cyl', 1.82, 1.41, .20, .12, .05, '#8A6A3A'],
       ['bowl', .20, 1.36, .25, .20, '#A8743F'], ['ball', .12, 1.20, .28, .10, '#EB4D37'], ['ball', .27, 1.18, .25, .11, '#F4F1EA'], ['ball', .19, 1.08, .25, .08, '#7FC3AF']] }] },
 
-{ id: 'L4', room: '거실', name: '책 두 더미', snack: 'yakgwa', value: 2, clock: 30,
+{ id: 'L4', room: '거실', name: '책 두 더미', snack: 'yakgwa', value: 2, clock: 34,
   looks: [{ snack: [1.02, .42], start: [.50, 1.05], answer: [[0, 1.54, 1.30]],
     faces: [[C2.wall, 0, 0, 2.05, 2.4, 'wall'],
       [C2.green, .04, .30, .98, .54, 'bookH', [0, .02]], [C2.red, .04, .54, .98, .90, 'bookH', [.015, 0]], [C2.blue, .04, .90, .98, 1.12, 'bookH', [-.02, .02]], [C2.cream, .04, 1.12, .98, 1.48, 'bookH', [.02, -.01]], [C2.green, .04, 1.48, .98, 1.72, 'bookH', [0, .025]], [C2.floor, .04, 1.72, .98, 2.40, 'crate'],
@@ -644,7 +644,7 @@ const SPOTS = [
       ['jar', .20, .02, .0, .09, .22, '#EA99B9'], ['cyl', .46, .05, .0, .07, .16, '#F4F1EA'], ['rbox', .78, .02, .0, .16, .22, .2, '#DF5B2A'], ['ball', 1.20, .03, .0, .10, '#279393'], ['jar', 1.84, .0, .0, .10, .26, '#F4F1EA'],
       ['ball', 1.80, 2.08, .25, .10, '#F0B714'], ['ball', 1.88, 1.96, .28, .065, '#F0B714'], ['cone', 1.95, 1.97, .30, .0, .03, .06, '#DF5B2A'], ['bowl', .20, 2.10, .3, .17, '#EA99B9']] }] },
 
-{ id: 'C5', room: '아이 방', name: '장난감 벽장', snack: 'cake', value: 3, turn: true, clock: 35,
+{ id: 'C5', room: '아이 방', name: '장난감 벽장', snack: 'cake', value: 3, turn: true, clock: 32,
   looks: [{ snack: [1.02, 1.22], start: [.55, .85], answer: [[1, .58, 1.87]],
     faces: [[C3.wood, 0, 0, 2.05, 2.4, 'cabinet'],
       [C3.red, .05, .16, .95, .50, 'toybox'], [C3.yellow, .05, .50, .95, .72, 'toybox'], [C3.blue, .05, .72, .95, 1.06, 'toybox'], [C3.green, .05, 1.06, .95, 1.26, 'toybox'],
@@ -724,7 +724,7 @@ function createGame(opt) {
   g.goto = i => {
     if (i >= spots.length) { g.spot = null; enter('done'); return; }
     g.i = i; g.spot = spots[i]; g.whole = !!g.spot.whole;
-    g.paints = [null, null, null]; g.pose = 0; g.held = null; g.reason = null; g.shift = null; g.wasPass = false; g.slid = false;
+    g.paints = [null, null, null]; g.pose = 0; g.held = null; g.reason = null; g.shift = null; g.wasPass = false; g.slid = g.sliding = false;
     g.pieces = g.spot.value; g.fails = 0; g.idle = 0; g.lesson = null; g.taught = {}; g.prints = 0; g.look = 0;
     v = opt.view(g.spot); g.v = v; g.pos = { x: v.geo.start.x, y: v.geo.start.y }; rescore();
     enter('arrive', CFG.tArrive);
@@ -785,14 +785,14 @@ function createGame(opt) {
   g.slide = (x, y) => {
     if (g.phase !== 'paint') return null;
     const c = S.clampPos(v.geo, g.pose, x, y), dx = x - c.x, dy = y - c.y, d = Math.hypot(dx, dy), k = d > 1 ? CFG.rubber * (1 - Math.exp(-d / 24)) / d : 0;
-    g.pos = { x: c.x, y: c.y }; g.idle = 0; g.slid = true; rescore();
+    g.pos = { x: c.x, y: c.y }; g.idle = 0; g.slid = g.sliding = true; rescore();
     on('slide', { over: { x: dx * k, y: dy * k }, tied: d > 1 && Math.hypot(c.x - v.geo.snack.x, c.y - v.geo.snack.y) >= v.geo.R - 3 });
     return g.pos;
   };
   const settle = () => { g.pos = S.magnet(v.bg, v.body, g.paints, g.pose, v.geo, g.pos); };
   g.slideEnd = () => {
     if (g.phase !== 'paint') return;
-    const from = g.pos; settle(); rescore(); on('snap', { from, to: g.pos }); changed('snap');
+    const from = g.pos; g.sliding = false; settle(); rescore(); on('snap', { from, to: g.pos }); changed('snap');
   };
   g.turn = () => {
     if (g.phase !== 'paint' || !g.spot.turn) return false;
@@ -819,12 +819,16 @@ function createGame(opt) {
     switch (g.phase) {
       case 'arrive': if (g.t >= g.dur) { enter('paint'); setClock(g.spot.clock, Math.max(10, Math.round(g.spot.clock / CFG.stepS))); setLesson(); } break;
       case 'paint': {
-        g.idle += dt; if (g.idle >= CFG.hintAgain && !g.lesson) setLesson();
+        g.idle += dt;
+        if (g.idle >= CFG.hintAgain && !opt.blind) {
+          // in a lesson nobody comes to say what is wrong: after a while without progress the same reasons are shown
+          if (!g.reason && g.spot.teach && g.paints.every(Boolean) && !passes() && !g.shift) { g.reason = why(); setLesson(); on('reason'); } else if (!g.lesson || g.lesson.type === 'tapPart') setLesson();
+        }
         if (!g.clockOn || g.hold) break;
         g.clock -= dt;
         const n = Math.min(g.printsMax, Math.floor((1 - g.clock / g.clockMax) * g.printsMax + 1e-6));
         while (g.prints < n) { g.prints++; on('print', g.prints); }
-        if (g.clock <= 0) { settle(); rescore(); freeze(true); }
+        if (g.clock <= 0) { if (g.sliding) { g.sliding = false; settle(); } freeze(true); }   // caught in the middle of a slide: the magnet still helps
         break;
       }
       case 'gaze': if (g.t >= g.dur) {
@@ -1232,6 +1236,7 @@ function event(type, d) {
   if (type === 'notyet') { fx.no = 0; fx.blinkPart = { part: d.part, t: 0 }; A.play('no'); $('ices').textContent = '아직 보여요'; clearTimeout(event.n); event.n = setTimeout(hud, 1300); }
   if (type === 'print') { const s = $('steps').children[d - 1]; if (s) s.classList.add('on'); A.play('step', d / g.printsMax); A.tense(d / g.printsMax); if (d === 1 && !event.told) { event.told = 1; say('발소리가 끝나면 주인이 와요', 2.2); } }
   if (type === 'clock') { footprints(g.printsMax); A.tense(0); hud(); }
+  if (type === 'reason') hud();
   if (type === 'robbed') { pieces3d[d].visible = false; A.play('robbed'); g.refreshView(); hud(); }
 }
 

@@ -276,6 +276,7 @@ function event(type, d) {
   if (type === 'notyet') { fx.no = 0; fx.blinkPart = { part: d.part, t: 0 }; A.play('no'); $('ices').textContent = '아직 보여요'; clearTimeout(event.n); event.n = setTimeout(hud, 1300); }
   if (type === 'print') { const s = $('steps').children[d - 1]; if (s) s.classList.add('on'); A.play('step', d / g.printsMax); A.tense(d / g.printsMax); if (d === 1 && !event.told) { event.told = 1; say('발소리가 끝나면 주인이 와요', 2.2); } }
   if (type === 'clock') { footprints(g.printsMax); A.tense(0); hud(); }
+  if (type === 'reason') hud();
   if (type === 'robbed') { pieces3d[d].visible = false; A.play('robbed'); g.refreshView(); hud(); }
 }
 

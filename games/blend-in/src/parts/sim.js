@@ -14,7 +14,7 @@ const CFG = {
   seam1: 0.30, seam2: 0.70,
   pickR: 10, pickMerge: 4,            // px, OKLab
   tapSlop: 10, rubber: 12,            // px
-  dropLift: 48, dropLiftOnBody: 22,   // px the carried drop floats above the finger
+  dropLift: 48, dropLiftOnBody: 14,   // px the carried drop floats above the finger
   dragAlpha: 0.55, dragAlphaBare: 0.30, restAlphaBare: 0.62,   // see-through body: painted parts / white parts while sliding / white parts at rest once it has been slid
   freeFails: 2,                       // after this many in a row there is no time limit and a fitting place is shown
   white: [251, 248, 242]
@@ -292,7 +292,7 @@ function makeSolver(bg, body, geo, turn) {
   const gen = work();
   s.step = ms => { if (s.places) return true; const t = Date.now(); while (!s.places) { gen.next(); if (ms !== undefined && Date.now() - t >= ms) break; } return !!s.places; };
   s.nearest = (pose, x, y) => { s.step(); let b = null, bd = 1e9; for (const f of s.fits) { const d = Math.hypot(f.x - x, f.y - y) + (f.pose !== pose ? geo.H * 0.15 : 0); if (d < bd) { bd = d; b = f; } }
-    if (b && b.pose === pose) for (const c of [{ x, y: b.y }, { x: b.x, y }]) if (reachable(geo, pose, c.x, c.y) && s.best(pose, c.x, c.y, 'mid').v >= Math.min(b.v, CFG.gold) - 0.5) return Object.assign({}, b, c);   // one straight move is easier to show
+    if (b && b.pose === pose) for (const c of [{ x, y: b.y }, { x: b.x, y }]) if (reachable(geo, pose, c.x, c.y) && s.best(pose, c.x, c.y, 'fine').v >= Math.max(CFG.pass + 1, Math.min(b.v, CFG.gold) - 0.5)) return Object.assign({}, b, c);   // one straight move is easier to show
     return b; };
   return s;
 }
@@ -320,7 +320,7 @@ function ringFor(bg, body, pose, x, y, part, geo) {
     if (!e) { const q = stamp(p, pose); let v = 0, n = 0; for (let k = 0; k < 3; k++) if (part < 0 || k === part) { v += partSum(bg, cells, k, q, x, y); n += cells.area[k]; } seen.push(e = { p, v: v / n * 100 }); }
     // a comfortable patch: the same colour all around the point
     let room = 0; if (e.v > 40) for (const [a, b] of [[14, 0], [-14, 0], [0, 14], [0, -14]]) { const k = (Y + b) * bg.w + X + a; if (p.kind === 'pattern' ? bg.pat[k] === p.id : dist(p.lab, [bg.lab[k * 3], bg.lab[k * 3 + 1], bg.lab[k * 3 + 2]]) < 4) room++; }
-    const v = e.v + room * 3 - Math.hypot(X - x - c[0], Y - y - c[1]) * 0.05; if (!best || v > best.v) best = { v, x: X, y: Y, score: e.v };
+    const v = e.v + room * 2 - Math.hypot(X - x - c[0], Y - y - c[1]) * 0.012; if (!best || v > best.v) best = { v, x: X, y: Y, score: e.v };
   }
   return best && { x: best.x, y: best.y, score: best.score };
 }
@@ -336,10 +336,10 @@ function explain(bg, body, paints, pose, geo, pos, solver, whole) {
   const pat = paints.some(p => p && p.kind === 'pattern'), s = bestShift(bg, body, paints, pose, geo, pos);
   if (s && s.v >= CFG.pass) { r.kind = pat ? 'shiftPattern' : 'shift'; go(s); r.text = (pat ? '줄이' : '경계가') + ' 어긋났어요 · 몸을 밀어 맞춰요'; return r; }
   if (!whole) {
-    const here = solver.best(pose, pos.x, pos.y, 'mid');
+    const here = solver.best(pose, pos.x, pos.y, 'fine');
     if (here.v < CFG.pass) {
       const f = solver.nearest(pose, pos.x, pos.y);
-      if (f) {
+      if (f && (f.pose !== pose || Math.hypot(f.x - pos.x, f.y - pos.y) > CFG.magnetPattern + 2)) {   // a few px from a place that fits it is the colours that are wrong: the border comes last
         let w = 0, wl = -1; for (let q = 0; q < 3; q++) { const l = (100 - here.parts[q]) * body.share[q]; if (l > wl) { wl = l; w = q; } }   // the part no colour can hide here
         r.part = w; r.kind = 'place'; go(f); const k = behind(bg, body, pose, pos.x, pos.y, w).kinds, two = k > 2 ? '여럿이에요' : '둘이에요';
         r.text = k < 2 ? NAME[w] + ' 뒤와 안 맞는 자리예요 · ' + (r.turn ? '돌려서 옮겨요' : '몸을 옮겨요') : NAME[w] + ' 뒤에 색이 ' + two + ' · ' + (!r.turn ? '딱 맞는 자리로 가요' : r.arrow && Math.hypot(r.arrow.x, r.arrow.y) > 24 ? '돌려서 맞는 자리로 가요' : '돌리면 맞아요'); return r;
