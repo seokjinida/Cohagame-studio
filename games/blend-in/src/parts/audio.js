@@ -41,6 +41,10 @@ const S = {
   up() { const t = T(); tone('triangle', 660, 660, t, 0.004, 0.2, 0.12); tone('triangle', 990, 990, t + 0.09, 0.004, 0.22, 0.2); },
   ice() { const t = T(); [2093, 2637, 3136, 4186].forEach((f, i) => bell(f, t + i * 0.012, 0.09, 0.7)); noise('highpass', 5000, 8000, 1, t, 0.002, 0.2, 0.25); },
   no() { const t = T(); tone('triangle', 300, 250, t, 0.005, 0.25, 0.08); tone('triangle', 240, 190, t + 0.11, 0.005, 0.25, 0.12); },
+  /* "데굴": a wooden roll */
+  turn() { const t = T(); [0, .05, .095, .135, .17].forEach((d, i) => { noise('bandpass', 900 + i * 160, 700, 4, t + d, .001, .42 - i * .04, .03); tone('triangle', 210 + i * 34, 150 + i * 30, t + d, .002, .3, .05); }); tone('sine', 170, 95, t + .18, .002, .4, .1); },
+  /* "찌잉": the mochi strand is stretched to its end */
+  taut() { const t = T(), o = tone('sawtooth', 330, 470, t, .02, .09, .3), w = ac.createOscillator(), wg = ac.createGain(); w.frequency.value = 31; wg.gain.value = 22; w.connect(wg).connect(o.frequency); w.start(t); w.stop(t + .4); tone('sine', 660, 930, t, .02, .12, .28); noise('bandpass', 1400, 2400, 9, t, .03, .2, .2); },
   wobble() { const t = T(); tone('sine', 260, 420, t, 0.01, 0.2, 0.06); tone('sine', 380, 230, t + 0.07, 0.01, 0.18, 0.1); },
   hop() { const t = T(); tone('sine', 230, 480, t, 0.008, 0.25, 0.09); },
   slap() { const t = T(); noise('lowpass', 2400, 400, 1, t, 0.001, 0.5, 0.07); tone('sine', 170, 80, t, 0.002, 0.5, 0.1); },
