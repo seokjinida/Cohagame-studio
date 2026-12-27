@@ -8,7 +8,8 @@ const CFG = {
   dFull: 4, dZero: 12,                // OKLab x100 distance: full score / zero
   // tap or drag (px, s): a press that stays within `tap` soaks. A quick poke may roll a little further, a slow push is a drag a little sooner.
   tap: 10, tapQuick: 12, quickS: 0.12, tapSlow: 8, slowS: 0.35, bodyPad: 6, rubber: 12, catchUp: 0.07,
-  magnet: 8, magnetPattern: 10, magnetDough: 14, magnetPatternDough: 16,    // px
+  magnet: 8, magnetPattern: 10, helpSnap: 16,    // px
+  help: 25, single: 0.95,             // s without passing before one right place is dotted; share of a part that counts as one single colour (gift)
   slam: 0.12, tSlam: 0.12, tVanish: 0.25,       // "착": furthest pull (H), its time, time until the body is gone
   tSoak: 0.18, tTurn: 0.18,
   step: 2.2, steps: 8, sockSteps: 3,  // s per footprint; footprints
@@ -111,14 +112,12 @@ function makeBody(H) {
 }
 
 /* ---------- background: {w,h,rgb:Uint8,lab:Float32,pat:Uint8,patterns:[null,{axis,px,py,ox,oy}]} ---------- */
-function makeBg(w, h, rgb, pat, patterns) {
-  const L = new Float32Array(w * h * 3); let pk = -1; const t = [0, 0, 0];
-  for (let i = 0; i < w * h; i++) {     // neighbours are mostly equal: reuse the last conversion
-    const o = i * 3, k = (rgb[o] << 16) | (rgb[o + 1] << 8) | rgb[o + 2];
-    if (k !== pk) { lab(rgb[o], rgb[o + 1], rgb[o + 2], t, 0); pk = k; }
-    L[o] = t[0]; L[o + 1] = t[1]; L[o + 2] = t[2];
+function makeBg(w, h, rgb, pat, patterns, later) { const bg = { w, h, rgb, lab: new Float32Array(w * h * 3), pat, patterns }; if (!later) bgRows(bg, 0, h); return bg; }
+function bgRows(bg, y0, y1) {            // neighbours are mostly equal: reuse the last conversion
+  const { w, rgb, lab: L } = bg, t = [0, 0, 0]; let pk = -1;
+  for (let i = y0 * w; i < y1 * w; i++) {
+    const o = i * 3, k = (rgb[o] << 16) | (rgb[o + 1] << 8) | rgb[o + 2]; if (k !== pk) { lab(rgb[o], rgb[o + 1], rgb[o + 2], t, 0); pk = k; } L[o] = t[0]; L[o + 1] = t[1]; L[o + 2] = t[2];
   }
-  return { w, h, rgb, lab: L, pat, patterns };
 }
 
 /* ---------- soaking: the widest single colour (or pattern) right behind a part ---------- */
@@ -237,13 +236,9 @@ function painted(bg, body, paints, pose, x, y, grain) {
   for (let q = 0; q < 3; q++) if (paints[q]) { s += partSum(bg, cells, q, paints[q], x, y); n += cells.area[q]; }
   return n ? s / n * 100 : 0;
 }
-/* the gift reaches further, but only for a real fit: otherwise colours of the last place would drag the body off its way */
-function magnet(bg, body, paints, pose, geo, pos, dough) {
-  const a = pull(bg, body, paints, pose, geo, pos); if (!dough) return a; const b = pull(bg, body, paints, pose, geo, pos, true); return painted(bg, body, paints, pose, b.x, b.y, 'fine') >= CFG.pass ? b : a;
-}
-function pull(bg, body, paints, pose, geo, pos, dough) {
+function magnet(bg, body, paints, pose, geo, pos) {
   const c = clampPos(geo, pose, pos.x, pos.y); if (!paints.some(Boolean)) return { x: c.x, y: c.y };
-  const R = paints.some(p => p && p.kind === 'pattern') ? (dough ? CFG.magnetPatternDough : CFG.magnetPattern) : dough ? CFG.magnetDough : CFG.magnet;
+  const R = paints.some(p => p && p.kind === 'pattern') ? CFG.magnetPattern : CFG.magnet;
   let best = null;
   const at = (dx, dy, grain) => {
     if (dx * dx + dy * dy > R * R || !reachable(geo, pose, c.x + dx, c.y + dy)) return;
@@ -287,7 +282,7 @@ function explain(bg, body, paints, pose, pos) {
   r.kind = 'line'; r.part = lined[0]; r.text = '줄이 안 이어졌어요'; r.move = off; return r;
 }
 
-const api = { CFG, lab, dist, hex, mapUV, halfW, ROWS, PARTMID, makeBody, makeBg, groups, cutTile, solid, soak, soakAll, stamp, WHITE, tileAt, toScreen, toBody, bounds, clampPos, reachable, measure, partSum, cellScore, magnet, slam, cloth, explain, inside };
+const api = { CFG, lab, dist, hex, mapUV, halfW, ROWS, PARTMID, makeBody, makeBg, bgRows, groups, cutTile, solid, soak, soakAll, stamp, WHITE, tileAt, toScreen, toBody, bounds, clampPos, reachable, measure, partSum, cellScore, magnet, slam, cloth, explain, inside };
 root.BlendSim = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
