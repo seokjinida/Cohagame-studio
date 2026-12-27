@@ -1,0 +1,61 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>파이어윙 · 코하 게임 스튜디오</title>
+<style>
+*{box-sizing:border-box;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none}
+body{margin:0;overflow:hidden;background:radial-gradient(#345c58,#081e26);color:#fffdf0;font:800 15px system-ui,sans-serif;letter-spacing:-.6px}
+#safe{position:fixed;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{position:absolute;transform-origin:0 0;width:360px;height:660px;background:#6da359;overflow:hidden;box-shadow:0 0 70px #001c27}
+canvas,section{position:absolute;inset:0;width:100%;height:100%}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;letter-spacing:inherit;cursor:pointer;background:#132e38;border:1px solid #fff3;border-radius:10px;min-height:46px;padding:0 14px;box-shadow:0 4px #071e29}
+button:active{transform:translateY(2px);box-shadow:none}
+button:disabled{opacity:.53}
+.cta{background:linear-gradient(#ffdf66,#ffb229);border-color:#fff2b1;color:#202419;width:100%;font-size:21px;font-weight:1000;min-height:58px;box-shadow:0 5px #ba5714,0 7px 14px #00142087}
+.row{display:flex;gap:10px;margin-top:14px}
+.row button{flex:1;padding:0 6px}
+#home{background:linear-gradient(#12384b88,transparent 40%,transparent 57%,#062635f7);text-align:center}
+header{display:flex;align-items:center;justify-content:space-between;padding:12px 15px}
+#cash{background:#0a2a39df;border:1px solid #fff3;color:#ffdb65;padding:8px 15px;border-radius:25px}
+#sound{font-size:19px}
+.logo{margin-top:9px;transform:skew(-9deg) rotate(-4deg);filter:drop-shadow(0 5px #092a35)}
+.logo b{font:1000 14px Arial;letter-spacing:4px;color:#ffde6b}
+h1{font:1000 66px/1.14 system-ui;letter-spacing:-5px;margin:0;color:#fff6db;-webkit-text-stroke:8px #092a35;paint-order:stroke fill;text-shadow:0 4px #de5520}
+h1 i{color:#ffbe2e;font-style:normal}
+.logo:after{content:'';display:block;margin:8px auto;width:65%;height:6px;background:linear-gradient(90deg,#fa4b18 76%,transparent 76% 78%,#ffd53b 78% 85%,transparent 85% 87%,#ffd53b 87% 94%,transparent 94%)}
+footer{position:absolute;bottom:21px;left:21px;right:21px}
+#mission{font-size:21px;text-shadow:0 2px 3px #001521;margin-bottom:12px}
+small{display:block;font:800 12px/1.6 system-ui;letter-spacing:.4px;color:#ffdf80}
+#hud{pointer-events:none;text-align:center;background:linear-gradient(#041c2ccf,transparent 18%,transparent 80%,#031924ec)}
+#hud button{pointer-events:auto}
+#hud header{padding:9px 12px;font-size:17px;text-shadow:0 2px 3px #062138;text-align:left}
+#timer{font:900 22px monospace}
+#hud footer{bottom:12px;left:15px;right:15px}
+#help{display:inline-block;font-size:14px;border-radius:8px;background:#072636e0;padding:7px 10px;margin-bottom:10px}
+#meter{display:flex;align-items:center;gap:9px;color:#9ef7ff;font-size:14px}
+#meter div{flex:1;background:#102b3d;height:13px;border:1px solid #fff7;border-radius:4px;overflow:hidden}
+#fill{display:block;height:100%;background:linear-gradient(90deg,#028ae7,#47edff)}
+#modal,#load{display:grid;place-items:center;background:#041926a8}
+#box{width:322px;text-align:center;border:1px solid #d2e5cb66;border-top:5px solid #ffb823;box-shadow:0 9px 22px #00152285;border-radius:16px;background:linear-gradient(130deg,#1c4650,#081e2a);padding:22px 16px}
+#box small{letter-spacing:1px}
+h2{margin:6px 0 12px;font-size:27px}
+p{font-size:14px;color:#d2e8e7;line-height:1.7}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.grid button{min-height:67px;padding:0 2px}
+.grid small{font-size:11px}
+.item{display:flex;text-align:left;align-items:center;justify-content:space-between;border-radius:10px;background:#00162088;padding:10px;margin-top:9px}
+.item button{min-width:80px;color:#ffde78}
+.item small{font-size:12px;color:#bddbd9;letter-spacing:0!important}
+#box .cta{margin-top:5px;font-size:19px;min-height:51px}
+.stars{font-size:36px;color:#ffca37}
+#burst{position:absolute;right:10px;bottom:84px;font-size:12px;padding:3px 9px;background:#073c50df;border-color:#8efaff}
+#burst.lit{background:#ffce3c;color:#0f3445;border-color:white}
+</style>
+<body><div id="safe"><main id="game">
+<canvas id="world"></canvas><canvas id="ink" width="720" height="1320"></canvas>
+<section id="home"><header><span id="cash"></span><button id="sound" aria-label="효과음">♪</button></header>
+<div class="logo"><b>FIREWING</b><h1>파이어<i>윙</i></h1></div>
+<footer><div id="mission"></div><button class="cta" id="start">출동하기　›</button><div class="row"><button id="map">임무 선택</button><button id="shop">격납고</button></div></footer></section>
+<section id="hud" hidden><header><div><small id="name"></small><span id="target"></span></div><span id="timer"></span><button id="pause" aria-label="일시 정지">Ⅱ</button></header>
+<button id="burst" hidden>일제 살수</button><footer><div id="help"></div><div id="meter">물탱크<div><i id="fill"></i></div><span id="water"></span></div></footer></section>
+<section id="modal" hidden><div id="box"></div></section>
+<section id="load">출동 준비 중…</section>
+</main></div>
