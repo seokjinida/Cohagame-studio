@@ -53,7 +53,9 @@ const at = (x, y, z) => { const E = SP.EYE, q = (E.d - z) / E.d; return [E.x + (
 const pieceX = (spot, i) => spot.feast ? 0 : (i - (spot.value - 1) / 2) * K.SNACK_GAP;
 let builtFor = null, dropping = [], doorG = null;
 const lightOf = spot => spot.light || K.ROOM_LIGHT[spot.room];
-const drop3d = G => G && G.traverse(o => { if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { if (m.map) m.map.dispose(); m.dispose(); } });
+/* one material of every kind is never freed: its shader stays, so the next set needs no compiling */
+const kept = new Map(); function freeMat(m) { const P = renderer.properties.get(m).currentProgram; if (P && !kept.has(P.cacheKey)) { kept.set(P.cacheKey, m); m.map = null; } else m.dispose(); }
+const drop3d = G => G && G.traverse(o => { if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { if (m.map) m.map.dispose(); freeMat(m); } });
 /* old: the look whose table is being laid again: whatever was not there before drops in.
  * A generator: every yield is a place where the work may go on in the next frame. The old set stays until the new one is whole */
 function* setSteps(spot, look, old) {
@@ -68,7 +70,7 @@ function* setSteps(spot, look, old) {
     if (deep) parts.push(mesh(new T3.BoxGeometry(w - .004, h - .004, deep), new T3.MeshLambertMaterial({ color: albedo(K.STR[F[0]] ? K.STR[F[0]].c[0] : F[0]).multiplyScalar(.86) }), [p[0], p[1], z - deep / 2 - .002], true));
     if (i === back) for (const [y0, y1, op] of [[-1.7, 0, .34], [0, 3.9, .026]]) { const q = at(1.025, (y0 + y1) / 2, z), s = mesh(new T3.PlaneGeometry(6 * q[3], (y1 - y0) * q[3]), new T3.ShadowMaterial({ color: '#2A1722', opacity: op, transparent: true, depthWrite: false }), [q[0], q[1], z + .02]); s.userData.veil = true; }   // shadows of the props: strong above the frame, a breath inside it
     if (had && !had.includes(String(F))) for (const q of parts) falling.push({ m: q, y: q.position.y, x: (f[0] + f[2]) / 2, top: f[1] });
-    renderer.initTexture(tex); yield;
+    if (i < 3) yield 'next'; renderer.initTexture(tex); yield i < 3 ? 'next' : 0;     // the big walls: painted in one frame, handed over in the next
   }
   for (const P of K.PROPS[spot.id] || spot.props || []) {
     const [t, x, y, z, ...a] = P, p = at(x, y, z), G = new T3.Group(); G.position.set(p[0], p[1], z); G.scale.setScalar(p[3]); set.add(G);
@@ -188,12 +190,17 @@ function* readSteps(V, spot, look, sync) {
   const gl = renderer.getContext(), y0 = VH - TOP - SH, pats = SP.patterns(spot.looks[look], V.geo), n = W * SH * 4, buf = new Uint8Array(n), ids = pats.length > 1 ? new Uint8Array(n) : null;
   const shoot = out => { const b = gl.createBuffer(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, b); gl.bufferData(gl.PIXEL_PACK_BUFFER, n, gl.STREAM_READ); gl.readPixels(0, y0, W, SH, gl.RGBA, gl.UNSIGNED_BYTE, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); return () => { gl.bindBuffer(gl.PIXEL_PACK_BUFFER, b); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, out); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.deleteBuffer(b); }; };
   for (let tries = 0; ; tries++) {
-    const vis = bodyMesh.visible, was = pieces3d.map(p => p.visible), falls = dropping.map(d => d.m.position.y); bodyMesh.visible = false; for (const d of dropping) d.m.position.y = d.y; showPieces(spot, look, V.pieces); applyCamera(BASE); renderer.setRenderTarget(null); renderer.setViewport(0, 0, W / pr, VH / pr); renderer.render(scene, camera); const take = [shoot(buf)];
-    if (ids) {                           // which pixels belong to a patterned face
+    /* one pass into the corner of the canvas; afterwards everything is as it was. The frame itself draws the view over it */
+    const pass = (out, prep) => {
+      const vis = bodyMesh.visible, was = pieces3d.map(p => p.visible), falls = dropping.map(d => d.m.position.y); bodyMesh.visible = false; for (const d of dropping) d.m.position.y = d.y; showPieces(spot, look, V.pieces); applyCamera(BASE); renderer.setRenderTarget(null); renderer.setViewport(0, 0, W / pr, VH / pr);
+      const undo = prep && prep(); renderer.render(scene, camera); const take = shoot(out); if (undo) undo(); renderer.setViewport(0, 0, W, VH); bodyMesh.visible = vis; pieces3d.forEach((p, i) => { p.visible = was[i]; }); dropping.forEach((d, i) => { d.m.position.y = falls[i]; }); applyCamera(view); if (sync()) renderer.render(scene, camera); glDirty = true; return take;
+    };
+    const take = [pass(buf)]; yield 'next';
+    if (ids) take.push(pass(ids, () => {      // which pixels belong to a patterned face
       const keep = [], bgc = scene.background, black = new T3.MeshBasicMaterial({ color: 0, side: T3.DoubleSide }); scene.background = new T3.Color(0); const mats = pats.map((_, i) => { const m = new T3.MeshBasicMaterial(); m.color.setRGB(i * 40 / 255, i * 40 / 255, i * 40 / 255, T3.SRGBColorSpace); return m; });
-      setGroup.traverse(o => { if (o.isMesh) { keep.push([o, o.material, o.visible]); if (o.userData.veil) o.visible = false; o.material = o.userData.pat ? mats[o.userData.pat] : black; } }); renderer.render(scene, camera); take.push(shoot(ids)); for (const [o, m, v] of keep) { o.material = m; o.visible = v; } scene.background = bgc; black.dispose(); mats.forEach(m => m.dispose());
-    }
-    const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); renderer.setViewport(0, 0, W, VH); bodyMesh.visible = vis; pieces3d.forEach((p, i) => { p.visible = was[i]; }); dropping.forEach((d, i) => { d.m.position.y = falls[i]; }); applyCamera(view); renderer.render(scene, camera); yield;
+      setGroup.traverse(o => { if (o.isMesh) { keep.push([o, o.material, o.visible]); if (o.userData.veil) o.visible = false; o.material = o.userData.pat ? mats[o.userData.pat] : black; } }); return () => { for (const [o, m, v] of keep) { o.material = m; o.visible = v; } scene.background = bgc; black.dispose(); mats.forEach(m => m.dispose()); };
+    }));
+    const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); yield 'next';
     if (!sync()) for (let i = 0; i < 40; i++) { const s = gl.clientWaitSync(fence, 0, 0); if (s === gl.ALREADY_SIGNALED || s === gl.CONDITION_SATISFIED || s === gl.WAIT_FAILED || sync()) break; yield 'wait'; } gl.deleteSync(fence); for (const f of take) { f(); yield; }
     let any = 0; for (let i = 0; i < n; i += 997 * 4) any |= buf[i] | buf[i + 1] | buf[i + 2]; if (any) break; if (tries) { if (!gl.isContextLost()) { $('err').classList.add('on'); hold('err', true); } return null; }
   }
@@ -206,7 +213,7 @@ function openView(spot, look, pieces) {
   const key = [spot.id, look, W, SH, bodyH, pieces].join(); if (job && job.key === key && !job.dead) { geo = job.V.geo; showPieces(spot, look, pieces); return curView = job.V; }
   let bg = null, sync = false; const V = { body, geo: SP.geometry(spot.looks[look], W, SH, bodyH), pieces, ready: false, building: builtFor !== [spot.id, look, W, SH].join(), get bg() { if (!bg) { sync = true; J.run(1e9); } return bg || (curView && curView !== V ? curView.bg : null); } };
   const steps = (function* () { if (V.building) { yield* setSteps(spot, look); V.building = false; geo = V.geo; showPieces(spot, look, pieces); yield; } return yield* readSteps(V, spot, look, () => sync); })();
-  const J = { key, V, dead: false, ms: 0, worst: 0, run(budget) { const t0 = performance.now(); try { for (;;) { const s = steps.next(); if (s.done) { bg = s.value; V.ready = !!bg; J.dead = !bg; stats.reads++; if (bg) { stats.readMs.push(Math.round(J.ms + performance.now() - t0)); if (stats.readMs.length > 60) stats.readMs.shift(); } break; } if (s.value === 'wait' && !sync || performance.now() - t0 > budget) break; } } finally { const d = performance.now() - t0; J.ms += d; J.worst = Math.max(J.worst, d); } glDirty = true; } };
+  const J = { key, V, dead: false, ms: 0, worst: 0, run(budget) { const t0 = performance.now(); try { for (;;) { const s = steps.next(); if (s.done) { bg = s.value; V.ready = !!bg; J.dead = !bg; stats.reads++; if (bg) { stats.readMs.push(Math.round(J.ms + performance.now() - t0)); if (stats.readMs.length > 60) stats.readMs.shift(); } break; } if (s.value && !sync || performance.now() - t0 > budget) break; } } finally { const d = performance.now() - t0; J.ms += d; J.worst = Math.max(J.worst, d); } glDirty = true; } };
   J.cancel = () => { if (!V.ready) { try { steps.return(); } catch (e) {} J.dead = true; } }; if (job && job.V !== V) job.cancel(); work = null;
   if (!V.building) { geo = V.geo; showPieces(spot, look, pieces); } job = J; return curView = V;
 }
@@ -400,8 +407,8 @@ function unrot(x, y) { const c = Math.cos(fx.turnA), s = Math.sin(fx.turnA); ret
 const pose = { x: 0, y: 0, hop: 0 };     // body centre in base px (stage)
 const PLACELESS = new Set(['title', 'door', 'gift', 'done', 'album']);
 function frame(now) {
-  requestAnimationFrame(frame); const real = Math.min(.1, (now - last) / 1000 || 0); last = now; stats.frames++; if (!glOK) return;
-  if (work) { const w = work, t0 = performance.now(); while (work === w && performance.now() - t0 < 6) if (w.next().done) { if (work === w) work = null; break; } glDirty = true; if (work && g.phase !== 'room') return; }
+  requestAnimationFrame(frame); const began = performance.now(); if (stats.cpu) queueMicrotask(() => { stats.cpu.push(performance.now() - began); }); const real = Math.min(.1, (now - last) / 1000 || 0); last = now; stats.frames++; if (!glOK) return;
+  if (work) { const w = work, t0 = performance.now(); while (work === w && performance.now() - t0 < 6) { const q = w.next(); if (q.done) { if (work === w) work = null; } if (q.done || q.value) break; } glDirty = true; if (work && g.phase !== 'room') return; }
   if (job && !job.V.ready && !job.dead) { job.run(5); if (job.V.building) return; }                  // the picture before stays until the new one is whole
   if (PLACELESS.has(g.phase)) { if ((g.phase === 'door' || g.phase === 'gift') && !heldBy.size) g.tick(real * speed); if (PLACELESS.has(g.phase)) drawStage(now / 1000); else clear(); return; }
   const dt = heldBy.size ? 0 : real * speed, was = g.phase; if (dt) g.tick(dt); if (sayT > 0 && (sayT -= dt) <= 0) say('');
@@ -662,7 +669,7 @@ function initGL() {
   renderer = new T3.WebGLRenderer({ canvas: $('gl'), antialias: true, alpha: false, powerPreference: 'high-performance' }); renderer.outputColorSpace = T3.SRGBColorSpace; renderer.toneMapping = T3.NoToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = T3.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
   scene = new T3.Scene(); camera = new T3.PerspectiveCamera(); hemi = new T3.HemisphereLight(0xffffff, 0xffffff, Math.PI); scene.add(hemi); sun = new T3.DirectionalLight(0xffffff, Math.PI); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.target.position.set(1, -1.1, 0); scene.add(sun.target); const q = sun.shadow.camera; q.left = -2.6; q.right = 2.6; q.top = 3; q.bottom = -3; q.near = 1; q.far = 45; sun.shadow.bias = -.0008; sun.shadow.normalBias = .012; sun.shadow.radius = 5; scene.add(sun);
   $('gl').addEventListener('webglcontextlost', e => { e.preventDefault(); glOK = false; hold('gl', true); if (ptr) { const p = ptr; ptr = null; if (p.moved) g.slideEnd(); } });
-  $('gl').addEventListener('webglcontextrestored', () => setTimeout(() => { glOK = true; hold('gl', false); builtFor = null; job = work = null; if (setGroup) { scene.remove(setGroup); setGroup = null; } $('err').classList.remove('on'); hold('err', false); if (g.phase === 'room') { thumbs.clear(); openRoom(); } else if (g.spot) g.refreshView(); glDirty = true; }, 0));
+  $('gl').addEventListener('webglcontextrestored', () => setTimeout(() => { glOK = true; hold('gl', false); kept.clear(); builtFor = null; job = work = null; if (setGroup) { scene.remove(setGroup); setGroup = null; } $('err').classList.remove('on'); hold('err', false); if (g.phase === 'room') { thumbs.clear(); openRoom(); } else if (g.spot) g.refreshView(); glDirty = true; }, 0));
 }
 /* the screen changed: the place in the frame and the soaked colours stay */
 function relayout() {
@@ -687,6 +694,8 @@ if (TEST) window.__test = {
   setPaint(paints, pos, pz) { g.paints = paints; if (pos) g.pos = { x: pos.x, y: pos.y }; g.pose = pz || 0; g.reason = null; g.off = null; g.still = 0; g.turning = 0; fx.turnFrom = fx.turnA = g.pose * Math.PI / 2; fx.turnT = 9; fx.snap = null; setPaints('a', g.paints, U.pa); setPaints('b', g.paints, U.pb); for (const s of U.sp.value) s.z = 1; fx.soakT = fx.glossT = fx.jellyT = fx.squashT = fx.xray = 9; g.score = S.measure(curView.bg, body, g.paints, g.pose, g.pos.x, g.pos.y); g.wasPass = g.score.shown >= CFG.pass; g.idle = 0; hud(); glDirty = true; alive(.2); },
   exportBg() { const b = curView.bg, enc = a => { let s = ''; for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode.apply(null, a.subarray(i, i + 8192)); return btoa(s); }; return { w: b.w, h: b.h, bodyH, rgb: enc(b.rgb), pat: enc(b.pat), patterns: b.patterns }; },
   /* the screen read back from the canvas: same formula, but the body colour comes from the real frame */
+  /* what the last frame cost: draw calls, triangles, textures; ms of script per frame; the last picture read: total and longest single frame */
+  perf: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, tex: renderer.info.memory.textures, geos: renderer.info.memory.geometries, read: job && { ms: job.ms, worst: job.worst, ready: job.V.ready } }),
   readScreen() {
     const gl = renderer.getContext(), pw = Math.round(W * pr), ph = Math.round(SH * pr), y0 = Math.round(VH * pr) - Math.round(TOP * pr) - ph, b = new Uint8Array(pw * ph * 4), keep = Object.assign({}, view);
     bodyMesh.visible = true; placeBody(g.pos.x, g.pos.y + TOP, g.pose * Math.PI / 2); U.squash.value.set(1, 1); U.shear.value.set(0, 0); U.pull.value.set(0, 0); U.jelly.value.z = U.dent.value.z = U.shade.value = U.gloss.value = U.gone.value = 0; U.al.value.set(1, 1, 1); applyCamera(BASE); renderer.render(scene, camera); gl.readPixels(0, y0, pw, ph, gl.RGBA, gl.UNSIGNED_BYTE, b); applyCamera(keep);
