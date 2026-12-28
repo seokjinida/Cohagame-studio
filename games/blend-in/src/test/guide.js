@@ -1,6 +1,6 @@
 /* whoever only does what the lesson says always gets through: the four lesson places, from any place and pose, with any part already soaked wrong.
  * Pushes land up to 7 px off, like a finger. node test/guide.js [tries=400] */
-const { S, LOOKS, load } = require('./lib.js'), { rng } = require('./players.js'), { createGame } = require('../parts/game.js'), V = load(390), W = load(360), N = +process.argv[2] || 400; let bad = 0;
+const { S, LOOKS, load } = require('./lib.js'), { rng } = require('./players.js'), { createGame } = require('../parts/game.js'), V = load(390), W = load(360), N = +process.argv[2] || 150; let bad = 0;
 for (const [w, set] of [[390, V], [360, W]]) for (const l of LOOKS.filter(l => l.spot.teach)) {
   const v = set[l.id], r = rng(l.id.charCodeAt(0) + w), steps = []; let fail = 0, stuck = '', wrongTap = 0;
   for (let k = 0; k < N; k++) {

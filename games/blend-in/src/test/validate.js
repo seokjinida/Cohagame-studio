@@ -1,6 +1,6 @@
 /* the 8 background rules of design.md on the real render, both poses, every reachable place (run bake.js first).
  * All values: the three parts soaked right there. node test/validate.js [K3,L4]  */
-const { S, LOOKS, load, solve, spread } = require('./lib.js'), f1 = v => v.toFixed(1), K = require('../parts/look.js');
+const { S, SP, LOOKS, load, solve, spread } = require('./lib.js'), f1 = v => v.toFixed(1), K = require('../parts/look.js');
 if (process.argv[2] === '-') {
   const [, , , w, id] = process.argv, V = load(+w, [id])[id], { spot, look, bg, body, geo } = V, H = body.H, lesson = !!spot.teach, poses = spot.turn ? [0, 1] : [0], rows = [], ok = (c, n, v) => rows.push([!!c, n, v]);
   const s = solve(V), pal = s.pal, top = s.places[0], st = geo.start, start = s.real(0, st.x, st.y).value, tp = S.clampPos(geo, 1, st.x, st.y), turned = spot.turn ? s.real(1, tp.x, tp.y).value : 0;
@@ -10,6 +10,7 @@ if (process.argv[2] === '-') {
   ok(top.v >= 97, '1 best >= 97', f1(top.v)); ok(fit, '  the listed place is right', fit ? f1(fit.v) : `none near; best ${top.pose} ${((top.x - geo.fx) / H).toFixed(2)},${((top.y - geo.fy) / H).toFixed(2)}`);
   if (!lesson) { ok(orders.length <= (id === 'T1' ? 2 : 1), '2 right places by colour order', orders.length + ' [' + orders.join(' | ') + ']'); ok(m <= 89.99 && near.length >= 1, '3 best fake <= 89, one at 75-89', near.map(f => f1(f.v)).join(' ') || f1(m)); }
   if (id !== 'K1') ok(start <= 80 && turned <= 80, '4 at the start / only turned <= 80', f1(start) + ' / ' + f1(turned));
+  if (look.again) { const q = SP.project(geo, ...look.again).map(Math.round), a = s.real(0, ...q).value, c = S.clampPos(geo, 1, ...q), t = spot.turn ? s.real(1, c.x, c.y).value : 0; ok(S.reachable(geo, 0, ...q) && a <= 80 && t <= 80 && Math.hypot(q[0] - st.x, q[1] - st.y) >= .4 * H, '4 the second start: also <= 80, elsewhere', f1(a) + ' / ' + f1(t)); }
   const area = poses.map(p => { const b = S.bounds(geo, p); let n = 0, k = 0; for (let y = b.y0; y <= b.y1; y += 3) for (let x = b.x0; x <= b.x1; x += 3) { if (!S.reachable(geo, p, x, y)) continue; n++; if (s.best(p, x, y, 'fine').v >= 90) k++; } return k / n * 100; }), mean = area.reduce((a, b) => a + b) / area.length; if (!lesson) ok(mean <= 2.8, '5 area of the right places <= 2.8%', mean.toFixed(2));
   const labs = p => p.kind === 'solid' ? [p.lab] : [.25, .75].map(i => { const k = Math.floor(i * p.nx * p.ny) * 3; return [...p.tileLab.slice(k, k + 3)]; }), cols = [...new Set(look.faces.flatMap(f => K.STR[f[0]] ? K.STR[f[0]].c : [f[0]]))].map(c => [c, S.lab(...S.hex(c))]);
   const used = fit ? s.real(fit.pose, fit.x, fit.y).paints.flatMap(labs) : []; let dmin = 99, wmin = 99; used.forEach((a, i) => { wmin = Math.min(wmin, S.dist(a, S.WHITE.lab)); used.forEach((b, j) => { if (j > i && S.dist(a, b) > 3) dmin = Math.min(dmin, S.dist(a, b)); }); }); let cm = 99, cn = ''; cols.forEach(([a, p], i) => cols.forEach(([b, q], j) => { const d = S.dist(p, q); if (j > i && d < cm) { cm = d; cn = a + ' ' + b; } }));
