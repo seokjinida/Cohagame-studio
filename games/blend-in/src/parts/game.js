@@ -15,7 +15,7 @@ function createGame(opt) {
     clock: 0, clockMax: 0, prints: 0, printsMax: CFG.steps, free: false, knock: false, again: false,
     reason: null, lesson: null, idle: 0, best: 0, fits: false, sliding: false, turning: 0, queue: { turn: false, part: -1 },
     score: { value: 0, shown: 0, parts: [0, 0, 0], lost: [1, 1, 1] }, wasPass: false, v: null, verdict: false,
-    stuck: 0, help: null, clear: null, stale: false      // stuck: s without passing where no footsteps run; help: the dotted place; clear: parts with one single colour behind them (gift)
+    stuck: 0, still: 0, off: null, goal: null, help: null, clear: null, stale: false      // stuck: s without passing where no footsteps run; help: the dotted place; clear: parts with one single colour behind them (gift)
   };
   let v = null;
   const enter = (p, d) => { g.phase = p; g.t = 0; g.dur = d || 0; g.fast = false; if (p !== 'paint') g.lesson = null; on('phase', p); };
@@ -27,22 +27,29 @@ function createGame(opt) {
   g.start = run => { g.run = run || g.fresh(); g.run.gifts = g.run.gifts.map(k => k === 'dough' ? 'keen' : k).filter(k => GIFTS.includes(k)); g.spot = null; on('save'); begin(); };
   /* filling the empty places of the album: every snack of one room, no belly */
   g.fill = (r, gifts) => { g.run = Object.assign(g.fresh(), { room: r, fill: true, gifts: gifts || [] }); g.spot = null; if (rooms[r].feast) go('T', 0); else enter('room'); };
-  g.left = () => room().teach.concat(room().pick).filter(id => !g.run.eaten.includes(id));
+  /* the snacks of a room. extra: put out when they ran out, a place from before that was never solved */
+  g.ids = () => { const l = room().teach.concat(room().pick); return g.run.extra ? l.map(id => id === room().candy ? g.run.extra : id) : l; };
+  /* the room's candy put out again: the body starts somewhere else */
+  g.startOf = (spot, look, geo) => { const a = spot.looks[look].again; if (!a || !g.run || g.run.fill || !g.run.moved || room().candy !== spot.id) return geo.start; const q = SP.project(geo, a[0], a[1]); return { x: Math.round(q[0]), y: Math.round(q[1]) }; };
+  g.left = () => g.ids().filter(id => !g.run.eaten.includes(id));
   function begin() {
     const R = room(); if (g.run.done || g.run.feast >= 3) { g.run.done = true; g.spot = null; enter('done'); return; }
     if (!R.feast && g.run.belly >= R.belly) return roomDone();
     const next = R.teach.find(id => !g.run.eaten.includes(id));
     if (next) return go(next, 0); if (R.feast) return go('T', g.run.feast);
-    let note = null; if (!g.left().length) { g.run.eaten = g.run.eaten.filter(id => id !== R.candy); g.run.lost[R.candy] = 0; g.run.refilled++; note = '주인이 사탕을 또 꺼내 놨어요'; }
+    let note = null; if (!g.left().length) {
+      const r = g.run, id = rooms.slice(0, r.room).flatMap(q => q.pick).find(q => !(q in r.got) && SP.spot(q)); r.refilled++; r.extra = id || null;
+      if (id) { r.eaten = r.eaten.filter(q => q !== id); r.lost[id] = 0; note = '주인이 다른 간식을 꺼내 놨어요'; } else { r.eaten = r.eaten.filter(q => q !== R.candy); r.lost[R.candy] = 0; r.moved = !r.moved; note = '주인이 사탕을 또 꺼내 놨어요'; }
+    }
     g.spot = null; enter('room'); if (note) on('note', note);
   }
-  g.choose = id => { if (g.phase !== 'room' || !(g.run.fill ? room().teach.concat(room().pick) : g.left()).includes(id)) return false; go(id, 0); return true; };
+  g.choose = id => { if (g.phase !== 'room' || !(g.run.fill ? g.ids() : g.left()).includes(id)) return false; go(id, 0); return true; };
   g.canLeave = () => g.phase === 'paint' && !g.spot.feast && (g.run.fill || !g.spot.teach);
   g.leave = () => { if (!g.canLeave() || g.turning > 0) return false; g.spot = null; g.reason = null; if (g.run.fill) enter('room'); else begin(); return true; };
   function go(id, look) {
     g.spot = SP.spot(id); g.look = look; g.paints = [null, null, null]; g.pose = 0; g.reason = null; g.wasPass = g.sliding = g.free = g.again = false; g.pieces = g.spot.value - (g.run.lost[id] || 0);
     g.clock = g.clockMax = g.prints = 0; g.idle = g.best = g.turning = 0; g.queue = { turn: false, part: -1 }; g.fits = false;
-    v = g.v = opt.view(g.spot, look, g.pieces); g.pos = { x: v.geo.start.x, y: v.geo.start.y }; g.score = { value: 0, shown: 0, parts: [0, 0, 0], lost: [1, 1, 1] }; g.stale = true; g.stuck = 0; g.help = g.clear = null; enter('arrive', CFG.tArrive);
+    v = g.v = opt.view(g.spot, look, g.pieces); { const s = g.startOf(g.spot, look, v.geo); g.pos = { x: s.x, y: s.y }; } g.goal = g.off = null; g.still = 0; g.score = { value: 0, shown: 0, parts: [0, 0, 0], lost: [1, 1, 1] }; g.stale = true; g.stuck = 0; g.help = g.clear = null; enter('arrive', CFG.tArrive);
   }
   g.goto = go;
   /* the picture changed (piece taken, table laid again, new size): the caller keeps the place, colours stay */
@@ -57,25 +64,31 @@ function createGame(opt) {
   function roomDone() { const n = g.run.room; if ((n === 1 || n === 2) && g.run.gifts.length < n) { g.spot = null; enter('gift'); } else nextRoom(); }
   g.offers = () => GIFTS.filter(k => !has(k));
   g.gift = k => { if (g.phase !== 'gift' || !g.offers().includes(k)) return false; g.run.gifts.push(k); on('gift', k); nextRoom(); return true; };
-  function nextRoom() { Object.assign(g.run, { room: g.run.room + 1, belly: 0, eaten: [], lost: {}, wrapUsed: false }); on('save'); enter('door', CFG.tDoor); }
+  function nextRoom() { Object.assign(g.run, { room: g.run.room + 1, belly: 0, eaten: [], lost: {}, wrapUsed: false, extra: null, moved: false }); on('save'); enter('door', CFG.tDoor); }
 
   /* ---------- lessons: one at a time, exactly when needed ---------- */
   function lessonNow() {
-    if (g.phase !== 'paint' || g.reason && !g.help || opt.blind) return null;
-    const T = g.spot.teach, p = passes(), any = g.paints.some(Boolean), stuck = g.idle >= CFG.hint, bare = g.paints.findIndex(q => !q);
+    const T = g.spot && g.spot.teach; if (g.phase !== 'paint' || g.reason && !g.help && !T || opt.blind) return null; if (g.sliding && g.lesson) return g.lesson;
+    const p = passes(), stuck = g.idle >= CFG.hint;
     if (p) return T === 'tap' || stuck ? { type: 'ice' } : null;
     if (g.help) return atHelp() ? { type: 'tap', part: worst(), text: '톡!' } : g.help.pose !== g.pose ? { type: 'turn', text: '점선처럼 돌려요' } : { type: 'place', text: '점선 자리로 밀어요' };
-    if (T === 'tap' && bare >= 0 && (!any || g.idle >= CFG.hintFirst)) return { type: 'tap', part: bare, text: '톡!' };
-    if (T === 'slide' && !g.fits) return { type: 'slide', by: g.spot.by, text: '경계에 맞춰 밀어요' };
-    if (T === 'turn' && g.pose === 0 && !g.clockMax) return { type: 'turn', text: '눕혀 볼까요?' };
-    if (T === 'stripe' && !g.clockMax) return { type: 'tap', part: 0, text: '줄무늬도 스며요' };
-    if (stuck && T && bare >= 0 && g.fits) return { type: 'tap', part: bare, text: '톡!' };
+    if (T) return follow(T);
+    if (g.off && !g.reason && g.still >= CFG.lineHint && g.still < CFG.lineHint + CFG.lineShow) return { type: 'line', move: g.off, text: '밀어서 줄을 이어요' };
     return null;
   }
-  const setLesson = () => { const n = lessonNow(), o = g.lesson; if (!n !== !o || n && (n.type !== o.type || n.part !== o.part)) { g.lesson = n; on('lesson'); } };
+  /* a lesson place: the next step from wherever the body is now. Whoever only does what it says always gets through */
+  let seenAt = '', step = null;
+  function follow(T) {
+    const key = [g.pose, g.pos.x, g.pos.y, g.score.value].join(); if (key === seenAt) return step; seenAt = key;
+    const at = S.soakAll(v.bg, v.body, g.pose, g.pos.x, g.pos.y), bare = g.paints.findIndex(q => !q), slide = text => { const t = g.goal = g.goal || rightPlace(); return !t ? null : t.pose !== g.pose ? { type: 'turn', text: t.pose ? '눕혀 볼까요?' : '다시 세워요' } : (t.x !== g.pos.x || t.y !== g.pos.y) ? { type: 'slide', move: { x: t.x - g.pos.x, y: t.y - g.pos.y }, text } : null; };
+    return step = T === 'turn' && g.pose === 0 ? { type: 'turn', text: '눕혀 볼까요?' } : at.free < CFG.pass + 1 ? slide('경계에 맞춰 밀어요')
+      : g.off ? { type: 'line', move: g.off, text: '밀어서 줄을 이어요' } : bare >= 0 ? { type: 'tap', part: bare, text: T === 'stripe' && !g.paints.some(Boolean) ? '줄무늬도 스며요' : '톡!' }
+      : (q => q >= 0 ? { type: 'tap', part: q, text: '톡!' } : slide('조금 더 밀어요'))([0, 1, 2].findIndex(q => !S.settled(v.bg, v.body, g.paints, g.pose, g.pos, q)));
+  }
+  const setLesson = () => { const n = lessonNow(), o = g.lesson; if (!n !== !o || n && (n.type !== o.type || n.part !== o.part || n.text !== o.text || n.move !== o.move)) { g.lesson = n; on('lesson'); } };
   /* striped and only the lines are off: after a while a small arrow shows which way they join */
-  g.lineArrow = () => { if (opt.blind || g.phase !== 'paint' || g.idle < CFG.hint || passes() || !g.paints.some(p => p && p.kind === 'pattern')) return null; const e = g.reason || why(); return e.kind === 'line' ? e.move : null; };
-  const why = () => S.explain(v.bg, v.body, g.paints, g.pose, g.pos);
+  g.lineArrow = () => { if (opt.blind || g.phase !== 'paint' || g.sliding || passes() || !g.off || g.still < CFG.lineHint) return null; return g.off; };
+  const why = () => S.explain(v.bg, v.body, g.paints, g.pose, g.pos, !!g.spot.teach);
   const placeFits = () => { if (!g.fits && S.soakAll(v.bg, v.body, g.pose, g.pos.x, g.pos.y).free >= CFG.pass) { g.fits = true; g.idle = 0; } return g.fits; };
   /* stuck: seen before, or in a lesson without footsteps, and not hidden for CFG.help seconds: one right place is drawn dotted (never its colours) */
   function rightPlace() {
@@ -91,12 +104,15 @@ function createGame(opt) {
   /* the footsteps of a lesson begin once the lesson is done */
   function maybeClock() { const T = g.spot.teach; if (g.clockMax || g.free || T === 'tap') return; if (!T || T === 'slide' && (g.fits || passes()) || T === 'turn' && g.pose === 1 || T === 'stripe' && g.paints.some(p => p && p.kind === 'pattern')) setClock(CFG.steps + (has('socks') ? CFG.sockSteps : 0)); }
   function changed(kind) {              // after soaking, sliding or turning has settled
+    g.still = 0; g.off = S.broken(v.bg, v.body, g.paints, g.pose, g.pos, v.geo); seenAt = '';
     const before = g.wasPass; rescore(); const p = passes(); if (g.score.value > g.best + 1 || p && !before) { g.best = g.score.value; g.idle = 0; g.nodded = false; }
     if (g.spot.teach) placeFits(); if (g.reason) g.reason = p ? null : why(); g.wasPass = p; maybeClock(); setLesson(); on('score', { kind, pass: p, crossed: p && !before });
   }
 
   /* ---------- input (px in the scene area) ---------- */
   g.partAt = (x, y) => v.body.partAt(x - g.pos.x, y - g.pos.y, g.pose, CFG.bodyPad);
+  /* pressing this part again changes nothing: there even a drag of 3 px is a drag */
+  g.settledAt = part => part >= 0 && S.settled(v.bg, v.body, g.paints, g.pose, g.pos, part);
   g.soak = (part, x, y) => {            // x,y: where the finger was
     if (g.phase !== 'paint' || part < 0) return false; if (g.turning > 0) { g.queue.part = part; return true; }
     const prev = g.paints.slice(), k = S.soak(v.bg, v.body, g.pose, g.pos.x, g.pos.y, part, 'fine'); g.paints[part] = k.paint; if (x === undefined) { const o = S.toScreen(g.pose, 0, S.PARTMID[part] * v.body.H); x = g.pos.x + o[0]; y = g.pos.y + o[1]; }
@@ -105,11 +121,18 @@ function createGame(opt) {
   /* x,y: wanted centre, may be out of reach; `over` is the rubber beyond the limit */
   g.slide = (x, y) => {
     if (g.phase !== 'paint' || g.turning > 0) return null;
-    const c = S.clampPos(v.geo, g.pose, x, y), dx = x - c.x, dy = y - c.y, d = Math.hypot(dx, dy), k = d > 1 ? CFG.rubber * (1 - Math.exp(-d / 24)) / d : 0;
+    if (!g.sliding) { g.from0 = g.want = g.pos; g.stops = false; }
+    /* the arm holds: along the way of the finger, the body stops where it can go no further and waits there until the finger comes back */
+    const n = Math.max(1, Math.ceil(Math.hypot(x - g.want.x, y - g.want.y) / 6)), w0 = g.want; let c = { x: g.pos.x, y: g.pos.y };
+    for (let i = 1; i <= n; i++) { const X = w0.x + (x - w0.x) * i / n, Y = w0.y + (y - w0.y) * i / n, k = S.clampPos(v.geo, g.pose, X, Y); g.stops = k.tied && Math.hypot(X - k.x, Y - k.y) > 2; if (!k.tied || Math.hypot(X - k.x, Y - k.y) <= CFG.holdOut * v.geo.H) c = k; }
+    g.want = { x, y }; const dx = x - c.x, dy = y - c.y, d = Math.hypot(dx, dy), k = d > 1 ? CFG.rubber * (1 - Math.exp(-d / 24)) / d : 0;
     g.pos = { x: c.x, y: c.y }; g.sliding = true; rescore(); g.clear = has('keen') ? single() : null; if (g.spot.teach === 'slide' && !g.fits && placeFits()) { maybeClock(); setLesson(); }
-    on('slide', { over: { x: dx * k, y: dy * k }, tied: d > 1 && Math.hypot(c.x - v.geo.snack.x, c.y - v.geo.snack.y) >= v.geo.R - 3 }); return g.pos;
+    on('slide', { over: { x: dx * k, y: dy * k }, tied: g.stops }); return g.pos;
   };
-  const settle = () => { const h = g.help; if (h && h.pose === g.pose && Math.hypot(g.pos.x - h.x, g.pos.y - h.y) <= CFG.helpSnap) g.pos = { x: h.x, y: h.y }; else g.pos = S.magnet(v.bg, v.body, g.paints, g.pose, v.geo, g.pos); };
+  const settle = () => {
+    const h = g.help, long = Math.hypot(g.pos.x - g.from0.x, g.pos.y - g.from0.y), t = g.spot.teach && !opt.blind && g.goal; if (g.stops) return;          // at the end of the arm the body stays where it was let go
+    if (t && t.pose === g.pose && !g.paints.some(Boolean) && Math.hypot(g.pos.x - t.x, g.pos.y - t.y) <= Math.min(CFG.magnet, long / 2)) { g.pos = { x: t.x, y: t.y }; return; }
+    if (h && h.pose === g.pose && Math.hypot(g.pos.x - h.x, g.pos.y - h.y) <= CFG.helpSnap) g.pos = { x: h.x, y: h.y }; else g.pos = S.magnet(v.bg, v.body, g.paints, g.pose, v.geo, g.pos, long / 2); };
   /* the gift: which parts have one single colour (or one pattern) right behind them */
   const single = () => [0, 1, 2].map(q => S.soak(v.bg, v.body, g.pose, g.pos.x, g.pos.y, q, 'coarse').share >= CFG.single);
   g.slideEnd = from0 => {               // from0: a press that turned out to be a tap goes back
@@ -118,7 +141,7 @@ function createGame(opt) {
   };
   g.turn = () => {
     if (g.phase !== 'paint' || !g.spot.turn || g.sliding) return false; if (g.turning > 0) { g.queue.turn = true; return true; }
-    const from = g.pos, c = S.clampPos(v.geo, 1 - g.pose, from.x, from.y); g.pose = 1 - g.pose; g.pos = { x: c.x, y: c.y }; g.turning = CFG.tTurn; rescore(); on('turn', { from, to: g.pos, pose: g.pose }); changed('turn'); return true;
+    const from = g.pos, c = S.clampPos(v.geo, 1 - g.pose, from.x, from.y); g.pose = 1 - g.pose; g.pos = { x: c.x, y: c.y }; g.turning = CFG.tTurn; rescore(); on('turn', { from, to: g.pos, pose: g.pose }); g.goal = null; changed('turn'); return true;
   };
   const worst = () => g.score.lost.indexOf(Math.max(...g.score.lost));
   g.ice = () => { if (g.phase !== 'paint') return false; if (g.sliding) g.slideEnd(); if (!passes()) { on('notyet', { part: worst() }); return false; } freeze(false); return true; };
@@ -139,7 +162,7 @@ function createGame(opt) {
       case 'arrive': if (g.t >= g.dur) { rescore(); g.best = g.score.value; enter('paint'); maybeClock(); setLesson(); } break;
       case 'paint': {
         if (g.turning > 0 && (g.turning -= dt) <= 0) { g.turning = 0; const q = g.queue; if (q.turn) { q.turn = false; g.turn(); } else if (q.part >= 0) { const p = q.part; q.part = -1; g.soak(p); } }
-        g.idle += dt; helpTick(dt); setLesson(); if (g.reason && g.spot.turn && g.idle >= CFG.hint && !g.nodded) { g.nodded = true; on('nod'); }
+        g.idle += dt; if (!g.sliding) g.still += dt; helpTick(dt); setLesson(); if (g.reason && g.spot.turn && g.idle >= CFG.hint && !g.nodded) { g.nodded = true; on('nod'); }
         if (!g.clockMax || g.hold) break;
         g.clock -= dt; const n = Math.min(g.printsMax, Math.floor((1 - g.clock / g.clockMax) * g.printsMax + 1e-6)); while (g.prints < n) { g.prints++; on('print', g.prints); }
         if (g.clock <= 0) { if (g.sliding) { g.sliding = false; settle(); } if (g.queue.part >= 0) { const p = g.queue.part; g.turning = 0; g.soak(p); } freeze(true); }   // caught in the middle of a slide: the magnet still helps
@@ -159,7 +182,7 @@ function createGame(opt) {
         if (g.t >= g.dur) { if (g.stale) { rescore(); g.reason = why(); } g.free = true; g.clockMax = 0; enter('paint'); g.idle = 0; g.nodded = false; g.best = g.score.value; g.wasPass = false; on('back'); }   // no time limit from here on
         break;
       case 'eat': if (g.t >= g.dur) finishSnack(); break;
-      case 'change': if (g.t >= g.dur) { g.reason = null; g.free = g.again = g.wasPass = g.fits = false; g.stuck = 0; g.help = null; g.refreshView(); g.wasPass = passes(); g.idle = 0; g.best = g.score.value; enter('paint'); maybeClock(); } break;
+      case 'change': if (g.t >= g.dur) { g.reason = null; g.free = g.again = g.wasPass = g.fits = false; g.stuck = 0; g.help = null; g.refreshView(); g.wasPass = passes(); g.idle = g.still = 0; g.off = S.broken(v.bg, v.body, g.paints, g.pose, g.pos, v.geo); on('changed', g.look); g.best = g.score.value; enter('paint'); maybeClock(); } break;
     }
   };
   return g;

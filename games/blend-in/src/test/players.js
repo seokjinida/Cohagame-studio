@@ -8,6 +8,9 @@ const ok = st => st.g.score.shown >= CFG.pass, H = st => st.V.body.H;
 const slide = (st, x, y) => { st.g.slide(x, y); st.g.slideEnd(); st.slides++; }, soak3 = st => { for (let q = 0; q < 3; q++) st.g.soak(q); }, turn = st => { st.g.turn(); st.turns = (st.turns || 0) + 1; };
 const worst = g => g.score.lost.indexOf(Math.max(...g.score.lost));
 
+/* the "sharp eyes" gift: parts over one single colour glitter while the body is pushed. An assumption, not a measurement of people: 8 slides of 10 the
+ * player heeds it, feels about within .07 H of a likely place, and as long as not all three parts glitter keeps the finger down and goes on to the next one. */
+const glitter = (st, p) => { const { g, r } = st, R = H(st) * .07; let b = null; for (let k = 0; k < 14; k++) { const x = p.x + (k ? (r() * 2 - 1) * R : 0), y = p.y + (k ? (r() * 2 - 1) * R : 0); g.slide(x, y); const n = g.clear ? g.clear.filter(Boolean).length : 0; if (!b || n > b.n) b = { n, x, y }; if (n === 3) break; } g.slide(b.x, b.y); return b.n; };
 /* o: pace; eye = how far off a guess at a place is (%p); here = how often the first try is where it stands; poses: which ways round it knows */
 const novice = (o = {}) => st => {
   const { r, g, V } = st, f = (st.person || 1) * (o.pace || 1), eye = o.eye || 12, T = g.spot.teach, poses = o.poses || [0, 1], tried = [], w = (m, s) => st.wait(r.log(m, s || .3) * f), aim = (p, s) => slide(st, p.x + r.n() * s * H(st), p.y + r.n() * s * H(st));
@@ -21,9 +24,14 @@ const novice = (o = {}) => st => {
   const gold = r() < .2, last = { n: 0 };
   while (st.alive()) {
     if (ok(st)) { if (w(1.1, .4) && (!gold || g.score.shown >= CFG.gold || st.wait(2.5 * f)) && ok(st)) st.ice(); continue; }
+    if (g.help && !st.blindHelp) { if (last.h !== g.help) { last.h = g.help; if (!w(1.5)) continue; } if (g.pose !== g.help.pose) { if (!w(1.2, .2)) continue; turn(st); } if (Math.hypot(g.pos.x - g.help.x, g.pos.y - g.help.y) > 3) { if (!w(1.8, .2)) continue; aim(g.help, .04); continue; } if (!w(1.6, .25)) continue; soak3(st); continue; }          // the dotted place: turn, push there, tap the three parts
     const R = g.reason;
     if (R && R !== last.r) { last.r = R; if (!w(2.6)) continue; plan = null; if (R.kind === 'place' && !nearest()) { if (cur) tried.push(cur); cur = null; } }
-    if (!cur) { if (!plan || !plan.length) { plan = rank(); if (!plan.length) { tried.length = 0; plan = rank(); if (!plan.length) { st.wait(1); continue; } } } const p = plan.shift(); if (!go(p)) continue; cur = p; fresh = true; last.n = 0; }
+    if (!cur) { if (!plan || !plan.length) { plan = rank(); if (!plan.length) { tried.length = 0; plan = rank(); if (!plan.length) { st.wait(1); continue; } } } if (g.run.gifts.includes('keen') && r() < .8) {
+        const z = plan[0].pose, l = plan.filter(p => p.pose === z); if (z !== g.pose) { if (!w(1.6, .2)) continue; turn(st); } if (!w(2.2, .2)) continue; let hit = null; st.slides++;
+        for (const p of l) { plan.splice(plan.indexOf(p), 1); const e = .037 * H(st), n = glitter(st, { x: p.x + r.n() * e, y: p.y + r.n() * e }); if (!w(1.3, .25)) break; if (n === 3) { hit = p; break; } tried.push(p); } if (g.phase !== 'paint') continue; g.slideEnd(); if (!hit) continue; cur = hit; fresh = true; last.n = 0; continue;
+      }
+      const p = plan.shift(); if (!go(p)) continue; cur = p; fresh = true; last.n = 0; }
     if (fresh) { if (!w(2.1, .25)) continue; soak3(st); fresh = false; continue; }
     const p = nearest();
     if (p && last.n < 5) {                                  // right place, a little off
