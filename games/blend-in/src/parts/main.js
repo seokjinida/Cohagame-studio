@@ -279,7 +279,7 @@ function event(type, d) {
   if (type === 'changed') { fx.newT = 0; A.play('place'); }
   if (type === 'help') { A.play('photo'); buzz(15); hud(); }
 }
-const GIFT = { socks: ['방울 양말', '주인이 세 걸음 늦게 와요'], keen: ['눈썰미', '밀 때 뒤가 한 색인 칸이 반짝여요'], wrap: ['찰떡 보자기', '방마다 한 번, 들켜도 간식을 안 뺏겨요'] };
+const GIFT = { socks: ['방울 양말', '주인이 세 걸음 늦게 와요'], keen: ['눈썰미', '밀 때 뒤가 한 색인 칸이 반짝여요'], wrap: ['찰떡 보자기', '방마다 한 번, 들켜도 간식을 안\u00a0뺏겨요'] };
 function goldCheck() { const now = g.score.shown >= CFG.gold; if (now && !fx.wasGold && g.phase === 'paint') { fx.goldT = 0; $('gold').innerHTML = ICON.frame(26, true); $('gold').classList.add('on'); A.play('photo'); } else if (!now && fx.wasGold) { $('gold').innerHTML = ICON.frame(26, false); $('gold').classList.remove('on'); } fx.wasGold = now; }
 
 /* ---------------- HUD (DOM) ---------------- */
@@ -408,7 +408,7 @@ const pose = { x: 0, y: 0, hop: 0 };     // body centre in base px (stage)
 const PLACELESS = new Set(['title', 'door', 'gift', 'done', 'album']);
 function frame(now) {
   requestAnimationFrame(frame); const began = performance.now(); if (stats.cpu) queueMicrotask(() => { stats.cpu.push(performance.now() - began); }); const real = Math.min(.1, (now - last) / 1000 || 0); last = now; stats.frames++; if (!glOK) return;
-  if (work) { const w = work, t0 = performance.now(); while (work === w && performance.now() - t0 < 6) { const q = w.next(); if (q.done) { if (work === w) work = null; } if (q.done || q.value) break; } glDirty = true; if (work && g.phase !== 'room') return; }
+  if (work) { const w = work, t0 = performance.now(); const still = g.phase === 'room'; while (work === w && performance.now() - t0 < (still ? 12 : 6)) { const q = w.next(); if (q.done) { if (work === w) work = null; } if (q.done || q.value && !still) break; } glDirty = true; if (work && g.phase !== 'room') return; }
   if (job && !job.V.ready && !job.dead) { job.run(5); if (job.V.building) return; }                  // the picture before stays until the new one is whole
   if (PLACELESS.has(g.phase)) { if ((g.phase === 'door' || g.phase === 'gift') && !heldBy.size) g.tick(real * speed); if (PLACELESS.has(g.phase)) drawStage(now / 1000); else clear(); return; }
   const dt = heldBy.size ? 0 : real * speed, was = g.phase; if (dt) g.tick(dt); if (sayT > 0 && (sayT -= dt) <= 0) say('');
@@ -650,8 +650,8 @@ function changeFx(t) { const i = dropping.findIndex((d, i) => { const at = .15 +
 function showStage(spot) { if (builtFor !== [spot.id, 0, W, SH].join()) { buildSet(spot, 0); } geo = SP.geometry(spot.looks[0], W, SH, bodyH); setLight('title'); bare(); fx = fx0(); fx.turnA = 0; glDirty = true; }
 function drawStage(now) {
   const P = g.phase, hall = P === 'door' || P === 'gift', spot = hall ? SP.HALL : SP.TITLE; if (builtFor !== [spot.id, 0, W, SH].join() || geo.start.x !== SP.geometry(spot.looks[0], W, SH, bodyH).start.x) showStage(spot);
-  const book = $('end').classList.contains('on'), full = P === 'done' || P === 'album', t = g.t; let k = 1.22 * Math.min(1, VH / 844 * 1.04), X = W / 2, Y = VH * .575, mode = 'hungry', jarK = 0, b = Math.sin(now * 2.6) * .015, sway = Math.sin(now * 1.3) * .03, open = .24, sx = 1, sy = 1 + b, lx = -5, ly = -5, ang = 0;
-  if (book) { k = Math.min(1, VH / 844); Y = VH * .355; mode = 'full'; jarK = full ? .94 : .94 * have() / albumIds.length; if (jarK < .3) mode = 'hungry'; }
+  const book = $('end').classList.contains('on'), full = P === 'done' || P === 'album', t = g.t; let k = 1.05 * Math.min(1, VH / 844 * 1.04), X = W / 2, Y = VH * .575, mode = 'hungry', jarK = 0, b = Math.sin(now * 2.6) * .015, sway = Math.sin(now * 1.3) * .03, open = .24, sx = 1, sy = 1 + b, lx = -5, ly = -5, ang = 0;
+  if (book) { k = VH < 740 ? .74 : 1; Y = VH * (VH < 740 ? .285 : .355); mode = 'full'; jarK = full ? .94 : .94 * have() / albumIds.length; if (jarK < .3) mode = 'hungry'; }
   if (P === 'gift') { X = W * .37; k = .84 * Math.min(1, VH / 844); Y = VH * .235; mode = 'focus'; ly = 4; lx = 0; open = 0; jarK = -1; }
   if (P === 'door') { const u = clamp(t / CFG.tDoor, 0, 1), a = u * 3 % 1; k = .92 * Math.min(1, VH / 844); Y = VH * .60; X = lerp(-W * .22, W / 2, ease(u * 1.05)); Y -= Math.sin(a * Math.PI) * 34 * (u < 1 ? 1 : 0); sy = 1 + Math.sin(a * Math.PI) * .08 - .03; mode = 'normal'; lx = 6; ly = 0; open = .5 * ease(seg(u, .35, 1)); sway = 0; jarK = -1; ang = (a - .5) * .1; }
   sx = 2 - sy; pose.x = geo.start.x; pose.y = geo.start.y + TOP; pose.hop = 0; fx.turnA = ang;
