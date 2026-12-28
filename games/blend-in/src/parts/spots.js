@@ -2,7 +2,7 @@
  * Frame: x 0..2.05 to the right, y 0..2.4 downwards.
  *   faces: `colour x0,y0~x1,y1 kind @origin / ...`  later ones are drawn on top. Colour names, what a kind looks like,
  *          props, light: all in look.js (the art side). A face is exactly as big as the owner SEES it.
- *   start: where the body lands; by: the push the K2 lesson shows. answer [pose, x, y] is for tests only.
+ *   start: where the body lands; again: where it lands when the candy is put out a second time. answer [pose, x, y] is for tests only.
  * No spot has rules of its own: teach only chooses which hint is shown and when the footsteps begin. */
 (function (root) {
 'use strict';
@@ -20,12 +20,12 @@ const SPOTS = [
 { id: 'K1', room: 0, name: '냉장고', snack: 'candy', value: 1, teach: 'tap',
   looks: [{ snack: [1.66, 0.50], start: [1.02, 1.25], answer: [0, 1.02, 1.25],
     faces: `민트 0,0~2.05,1.45 fridge / 버터 0,1.45~2.05,2.4 fridge` }] },
-{ id: 'K2', room: 0, name: '조리대', snack: 'candy', value: 1, teach: 'slide', by: [0, -.2],
+{ id: 'K2', room: 0, name: '조리대', snack: 'candy', value: 1, teach: 'slide',
   looks: [{ snack: [1.74, 0.36], start: [1.20, 1.25], answer: [0, 1.2, 1.05],
     faces: `선반 0,0~2.05,.55 shelf / 타일 0,.55~2.05,1.25 tile / 조리대 0,1.25~2.05,1.95 counter / 바닥 0,1.95~2.05,2.4 floor / 유리병 .44,.1~.68,.55 jar /
       버터통 .8,.24~1.1,.55 jar / 냄비 1.2,.16~1.5,.55 jar / 국자 1.56,.6~2.02,1.1 ladle` }] },
 { id: 'K3', room: 0, name: '찬장 문', snack: 'candy', value: 1,
-  looks: [{ snack: [1.30, 0.90], start: [1.02, 0.62], answer: [0, 1.11, 1.43],
+  looks: [{ snack: [1.30, 0.90], start: [1.02, 0.62], again: [1.55, 1.85], answer: [0, 1.11, 1.43],
     faces: `틀 0,0~2.05,2.4 cabinet / 버터 .03,.06~1,.86 door / 민트 1.05,.06~2.02,.86 door / 다홍 .03,.91~.62,1.98 door / 연두 .715,.92~1.54,1.92 door /
       민트 1.63,.91~2.02,1.98 door / 남색 .03,2.04~1.1,2.37 door / 버터 1.16,2.04~2.02,2.37 door` }] },
 { id: 'K4', room: 0, name: '도마와 꽃병', snack: 'yakgwa', value: 2,
@@ -37,7 +37,7 @@ const SPOTS = [
     faces: `벽 0,0~2.05,2.4 wall / 버터 .58,.1~1.45,.46 tin / 빨강 .58,.46~1.45,.86 tin / 남색 .58,.86~1.45,1.17 tin / 민트 .58,1.17~1.45,1.39 tin / 빨강 .58,1.39~1.45,1.68 tin /
       버터 .58,1.68~1.45,1.92 tin / 초록 .58,1.92~1.45,2.18 tin` }] },
 { id: 'L1', room: 1, name: '쿠션 두 더미', snack: 'candy', value: 1,
-  looks: [{ snack: [1.02, 1.05], start: [0.55, 0.80], answer: [0, 1.56, 1.32],
+  looks: [{ snack: [1.02, 1.05], start: [0.55, 0.80], again: [.46, 1.85], answer: [0, 1.56, 1.32],
     faces: `벽 0,0~2.05,2.4 wall / 스탠드 .8,.1~1.02,2.3 plank / 분홍 .08,.16~.66,.68 cushion / 크림 .08,.68~.66,1.14 cushion / 초록 .08,1.14~.66,1.86 cushion /
       분홍 .08,1.86~.66,2.36 cushion / 빨강 1.14,.12~1.99,.47 cushion / 파랑 1.14,.47~1.99,.61 cushion / 크림 1.14,.61~1.99,1.12 cushion /
       초록 1.14,1.12~1.99,1.84 cushion / 빨강 1.14,1.84~1.99,1.99 cushion / 크림 1.14,1.99~1.99,2.3 cushion` }] },
@@ -65,7 +65,7 @@ const SPOTS = [
     faces: `벽 0,0~2.05,2.4 wall / 선반 0,.14~2.05,.34 board / 마루 0,2.1~2.05,2.4 floor / 빨강 .42,.7~.82,1.78 towel / 노랑 .82,.7~1.22,1.78 towel /
       파랑 1.22,.7~1.62,1.78 towel` }] },
 { id: 'C2', room: 2, name: '책꽂이', snack: 'candy', value: 1, turn: true,
-  looks: [{ snack: [1.02, 0.40], start: [1.36, 1.21], answer: [1, 0.64, 1.2],
+  looks: [{ snack: [1.02, 0.40], start: [1.36, 1.21], again: [.46, .60], answer: [1, 0.64, 1.2],
     faces: `벽 0,0~2.05,2.4 wall / 나무 0,.68~2.05,.78 board / 나무 0,1.63~2.05,1.73 board / 초록 0,.78~.1,1.63 bookV / 빨강 .1,.78~.44,1.63 bookV / 노랑 .44,.78~.84,1.63 bookV /
       파랑 .84,.78~1.2,1.63 bookV / 초록 1.2,.78~1.32,1.63 bookV / 빨강 1.32,.78~1.74,1.63 bookV / 노랑 1.74,.78~2.05,1.63 bookV` }] },
 { id: 'C3', room: 2, name: '옷걸이', snack: 'cake', value: 3, turn: true,
@@ -86,7 +86,7 @@ const SPOTS = [
   looks: [{ snack: [1.86, 0.62], start: [0.94, 0.80], answer: [0, 1.08, 0.76],
     faces: `선반 0,0~2.05,.3 shelf / A 0,.3~2.05,.96 paper @0 / 장판 0,.96~2.05,1.36 floor / 깔개 0,1.36~2.05,1.76 rug / 장판 0,1.76~2.05,2.4 floor / 화분 0,.45~.34,1.2 pot` }] },
 { id: 'S4', room: 3, name: '창가의 빛기둥', snack: 'candy', value: 1, turn: true,
-  looks: [{ snack: [1.02, 0.40], start: [0.80, 1.20], answer: [1, 1.34, 1],
+  looks: [{ snack: [1.02, 0.40], start: [0.80, 1.20], again: [.46, .54], answer: [1, 1.34, 1],
     faces: `어두운_벽 0,0~2.05,2.4 wall / 선반 0,0~2.05,.36 shelf / 밝은_빛 .08,.36~.3,1.62 light / 밝은_빛 1.14,.6~1.54,1.45 light / 장판 0,1.62~2.05,2.4 floor /
       문갑 .36,1.1~.82,1.62 crate / 액자 .38,.52~.8,.84 frame` }] },
 { id: 'S3', room: 3, name: '이불장', snack: 'yakgwa', value: 2, turn: true,

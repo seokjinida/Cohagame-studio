@@ -284,18 +284,19 @@ const CFG = {
   pass: 90, gold: 97,                 // %
   dFull: 4, dZero: 12,                // OKLab x100 distance: full score / zero
   // tap or drag (px, s): a press that stays within `tap` soaks. A quick poke may roll a little further, a slow push is a drag a little sooner.
-  tap: 10, tapQuick: 12, quickS: 0.12, tapSlow: 8, slowS: 0.35, bodyPad: 6, rubber: 12, catchUp: 0.07,
+  tap: 10, tapQuick: 12, quickS: 0.12, tapSlow: 8, slowS: 0.35, fine: 3, bodyPad: 6, rubber: 9, catchUp: 0.07,
   magnet: 8, magnetPattern: 10, helpSnap: 16,    // px
-  help: 25, single: 0.95,             // s without passing before one right place is dotted; share of a part that counts as one single colour (gift)
+  help: 25, single: 0.85,             // s without passing before one right place is dotted; share of a part that counts as one single colour (gift)
   slam: 0.12, tSlam: 0.12, tVanish: 0.25,       // "착": furthest pull (H), its time, time until the body is gone
   tSoak: 0.18, tTurn: 0.18,
   step: 2.2, steps: 8, sockSteps: 3,  // s per footprint; footprints
   tArrive: 1.35, tKnock: 1.0, tPass: 2.15, tSeen: 1.6, tAgain: 1.2, tCaught: 1.4, tRobbed: 0.8, tEat: 1.85, tChange: 1.8, tDoor: 0.8, tXray: 1.0,
+  lineHint: 3, lineShow: 2.5, holdOut: 0.3,     // s at rest with broken stripes before the hint, its time; how far (H) the finger may be past the arm's reach before the body stops following
   hint: 8, hintFirst: 3,              // s without progress; the very first lesson helps sooner
   frameW: 2.05, frameH: 2.4, reach: 1.05, bodyRatio: 0.83, bodyHMax: 200,   // in H
   seam1: 0.30, seam2: 0.70,
   merge: 4,                           // OKLab: what counts as one colour behind a part
-  slideWhite: 0.30, slideSoaked: 0.55, restWhite: 0.62,                     // opacity
+  slideWhite: 0.30, slideStripe: 0.80, slideSoaked: 0.55, restWhite: 0.62,                     // opacity
   white: [251, 248, 242]
 };
 
@@ -513,16 +514,17 @@ function painted(bg, body, paints, pose, x, y, grain) {
   for (let q = 0; q < 3; q++) if (paints[q]) { s += partSum(bg, cells, q, paints[q], x, y); n += cells.area[q]; }
   return n ? s / n * 100 : 0;
 }
-function magnet(bg, body, paints, pose, geo, pos) {
-  const c = clampPos(geo, pose, pos.x, pos.y); if (!paints.some(Boolean)) return { x: c.x, y: c.y };
-  const R = paints.some(p => p && p.kind === 'pattern') ? CFG.magnetPattern : CFG.magnet;
+/* most: a short drag is never undone (half its length at most) */
+function magnet(bg, body, paints, pose, geo, pos, most) {
+  const c = clampPos(geo, pose, pos.x, pos.y); if (!paints.some(Boolean) || most < 1) return { x: c.x, y: c.y };
+  const R = Math.min(most === undefined ? 99 : most, paints.some(p => p && p.kind === 'pattern') ? CFG.magnetPattern : CFG.magnet);
   let best = null;
   const at = (dx, dy, grain) => {
     if (dx * dx + dy * dy > R * R || !reachable(geo, pose, c.x + dx, c.y + dy)) return;
     const v = painted(bg, body, paints, pose, c.x + dx, c.y + dy, grain) - Math.hypot(dx, dy) * 0.02;
     if (!best || v > best.v) best = { v, dx, dy };
   };
-  for (let dy = -R; dy <= R; dy += 2) for (let dx = -R; dx <= R; dx += 2) at(dx, dy, 'coarse');
+  const E = Math.floor(R / 2) * 2; for (let dy = -E; dy <= E; dy += 2) for (let dx = -E; dx <= E; dx += 2) at(dx, dy, 'coarse');
   if (!best) return { x: c.x, y: c.y };
   const b = best; best = null;
   for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) at(b.dx + i, b.dy + j, 'mid');
@@ -541,25 +543,34 @@ const SUBJ = ['머리가', '배가', '발이'], NAME = ['머리', '배', '발'];
 const cloth = (bg, a, b) => a === b || !!(a && b && bg.patterns[a].name && bg.patterns[a].name === bg.patterns[b].name);   // the same cloth hanging in two places
 /* how far the lines of a striped part are from the lines behind it (px, the short way round) */
 function lineOff(bg, paint, pose, x, y, id) { const q = bg.patterns[id], near = (d, per) => d - Math.round(d / per) * per; return { x: q.axis !== 'y' ? near(q.ox - x, q.px) : 0, y: q.axis !== 'x' ? near(q.oy - y, q.py) : 0 }; }
-/* {kind: place|white|colour|line, part, text, rest: cells of the part no single colour can cover, move: only for `line`} */
-function explain(bg, body, paints, pose, pos) {
-  const m = measure(bg, body, paints, pose, pos.x, pos.y), here = soakAll(bg, body, pose, pos.x, pos.y), r = { kind: '', part: 0, text: '', value: m.value, rest: null, move: null };
+/* a striped part whose lines do not meet the lines behind it: {part, x, y} = the shortest push within reach that joins them, or null */
+function broken(bg, body, paints, pose, pos, geo) {
+  for (let q = 0; q < 3; q++) { const a = paints[q]; if (!a || a.kind !== 'pattern') continue; const b = soak(bg, body, pose, pos.x, pos.y, q, 'coarse').paint; if (b.kind !== 'pattern' || !cloth(bg, a.id, b.id) || a.at !== b.at) continue; const o = lineOff(bg, a, pose, pos.x, pos.y, b.id); if (Math.hypot(o.x, o.y) < 2) continue; const P = bg.patterns[b.id], cut = v => Math.abs(v) >= 1e5 ? 0 : v, to = [0, -1, 1].map(k => ({ part: q, x: o.x + k * (P.axis === 'y' ? 0 : cut(P.px)), y: o.y + k * (P.axis === 'x' ? 0 : cut(P.py)) })).sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y)); return geo && to.find(t => reachable(geo, pose, Math.round(pos.x + t.x), Math.round(pos.y + t.y))) || to[0]; }
+  return null;
+}
+/* soaking this part again would change nothing: it already has what is behind it */
+function settled(bg, body, paints, pose, pos, q) { const a = paints[q]; if (!a) return false; const b = soak(bg, body, pose, pos.x, pos.y, q, 'coarse').paint; return a.kind === b.kind && (a.kind === 'pattern' ? cloth(bg, a.id, b.id) && a.at === b.at : dist(a.lab, b.lab) <= CFG.dFull); }
+/* bare: all parts that are still white. placeFirst: in a lesson the place comes before the white
+ * {kind: place|white|colour|line, part, text, rest: cells of the part no single colour can cover, move: only for `line`} */
+function explain(bg, body, paints, pose, pos, placeFirst) {
+  const m = measure(bg, body, paints, pose, pos.x, pos.y), here = soakAll(bg, body, pose, pos.x, pos.y), r = { kind: '', part: 0, text: '', value: m.value, rest: null, move: null, bare: [0, 1, 2].filter(q => !paints[q]) };
   const place = () => {
     let w = 0, wl = -1; here.parts.forEach((v, q) => { const l = (100 - v) * body.share[q]; if (l > wl) { wl = l; w = q; } }); const k = here.soaks[w];
-    r.kind = 'place'; r.part = w; r.rest = k.rest; r.text = NAME[w] + ' 뒤에 색이 ' + (k.kinds > 2 ? '여럿이에요' : '둘이에요'); return r;
+    r.kind = 'place'; r.part = w; r.rest = k.rest; r.text = NAME[w] + ' 뒤에 색이 ' + (k.kinds > 2 ? '여럿이에요' : '둘이에요') + ' · 몸을 옮겨요'; return r;
   };
+  if (r.bare.length === 3 && !(placeFirst && here.free < CFG.pass)) { r.kind = 'white'; r.part = m.lost.indexOf(Math.max(...m.lost)); r.text = '온몸이 하얘요 · 하얀 칸을 눌러요'; return r; }
   if (here.free < CFG.pass) return place();
   const bare = [0, 1, 2].filter(q => !paints[q]).sort((a, b) => m.lost[b] - m.lost[a]);
-  if (bare.length) { r.kind = 'white'; r.part = bare[0]; r.text = SUBJ[bare[0]] + ' 아직 하얘요'; return r; }
+  if (bare.length) { r.kind = 'white'; r.part = bare[0]; r.text = SUBJ[bare[0]] + ' 아직 하얘요 · 하얀 칸을 눌러요'; return r; }
   const wrong = [0, 1, 2].filter(q => { const a = paints[q], b = here.paints[q]; return a.kind !== b.kind || (a.kind === 'pattern' ? !cloth(bg, a.id, b.id) || a.at !== b.at : dist(a.lab, b.lab) > CFG.dFull); }).sort((a, b) => m.lost[b] - m.lost[a]);
   const lined = [0, 1, 2].filter(q => paints[q].kind === 'pattern' && !wrong.includes(q)).sort((a, b) => m.lost[b] - m.lost[a]);
   if (!wrong.length && !lined.length) return place();
   if (wrong.length) { r.kind = 'colour'; r.part = wrong[0]; r.text = NAME[r.part] + ' 색이 뒤와 달라요 · 톡!'; return r; }
   const off = lineOff(bg, paints[lined[0]], pose, pos.x, pos.y, here.paints[lined[0]].id); if (Math.hypot(off.x, off.y) < 1) return place();      // the lines are joined: what shows is a border
-  r.kind = 'line'; r.part = lined[0]; r.text = '줄이 안 이어졌어요'; r.move = off; return r;
+  r.kind = 'line'; r.part = lined[0]; r.text = '줄이 끊겼어요 · 밀어서 이어요'; r.move = off; return r;
 }
 
-const api = { CFG, lab, dist, hex, mapUV, halfW, ROWS, PARTMID, makeBody, makeBg, bgRows, groups, cutTile, solid, soak, soakAll, stamp, WHITE, tileAt, toScreen, toBody, bounds, clampPos, reachable, measure, partSum, cellScore, magnet, slam, cloth, explain, inside };
+const api = { CFG, lab, dist, hex, mapUV, halfW, ROWS, PARTMID, makeBody, makeBg, bgRows, groups, cutTile, solid, soak, soakAll, stamp, WHITE, tileAt, toScreen, toBody, bounds, clampPos, reachable, measure, partSum, cellScore, magnet, slam, cloth, broken, settled, explain, inside };
 root.BlendSim = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
@@ -865,7 +876,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = api;
  * Frame: x 0..2.05 to the right, y 0..2.4 downwards.
  *   faces: `colour x0,y0~x1,y1 kind @origin / ...`  later ones are drawn on top. Colour names, what a kind looks like,
  *          props, light: all in look.js (the art side). A face is exactly as big as the owner SEES it.
- *   start: where the body lands; by: the push the K2 lesson shows. answer [pose, x, y] is for tests only.
+ *   start: where the body lands; again: where it lands when the candy is put out a second time. answer [pose, x, y] is for tests only.
  * No spot has rules of its own: teach only chooses which hint is shown and when the footsteps begin. */
 (function (root) {
 'use strict';
@@ -883,12 +894,12 @@ const SPOTS = [
 { id: 'K1', room: 0, name: '냉장고', snack: 'candy', value: 1, teach: 'tap',
   looks: [{ snack: [1.66, 0.50], start: [1.02, 1.25], answer: [0, 1.02, 1.25],
     faces: `민트 0,0~2.05,1.45 fridge / 버터 0,1.45~2.05,2.4 fridge` }] },
-{ id: 'K2', room: 0, name: '조리대', snack: 'candy', value: 1, teach: 'slide', by: [0, -.2],
+{ id: 'K2', room: 0, name: '조리대', snack: 'candy', value: 1, teach: 'slide',
   looks: [{ snack: [1.74, 0.36], start: [1.20, 1.25], answer: [0, 1.2, 1.05],
     faces: `선반 0,0~2.05,.55 shelf / 타일 0,.55~2.05,1.25 tile / 조리대 0,1.25~2.05,1.95 counter / 바닥 0,1.95~2.05,2.4 floor / 유리병 .44,.1~.68,.55 jar /
       버터통 .8,.24~1.1,.55 jar / 냄비 1.2,.16~1.5,.55 jar / 국자 1.56,.6~2.02,1.1 ladle` }] },
 { id: 'K3', room: 0, name: '찬장 문', snack: 'candy', value: 1,
-  looks: [{ snack: [1.30, 0.90], start: [1.02, 0.62], answer: [0, 1.11, 1.43],
+  looks: [{ snack: [1.30, 0.90], start: [1.02, 0.62], again: [1.55, 1.85], answer: [0, 1.11, 1.43],
     faces: `틀 0,0~2.05,2.4 cabinet / 버터 .03,.06~1,.86 door / 민트 1.05,.06~2.02,.86 door / 다홍 .03,.91~.62,1.98 door / 연두 .715,.92~1.54,1.92 door /
       민트 1.63,.91~2.02,1.98 door / 남색 .03,2.04~1.1,2.37 door / 버터 1.16,2.04~2.02,2.37 door` }] },
 { id: 'K4', room: 0, name: '도마와 꽃병', snack: 'yakgwa', value: 2,
@@ -900,7 +911,7 @@ const SPOTS = [
     faces: `벽 0,0~2.05,2.4 wall / 버터 .58,.1~1.45,.46 tin / 빨강 .58,.46~1.45,.86 tin / 남색 .58,.86~1.45,1.17 tin / 민트 .58,1.17~1.45,1.39 tin / 빨강 .58,1.39~1.45,1.68 tin /
       버터 .58,1.68~1.45,1.92 tin / 초록 .58,1.92~1.45,2.18 tin` }] },
 { id: 'L1', room: 1, name: '쿠션 두 더미', snack: 'candy', value: 1,
-  looks: [{ snack: [1.02, 1.05], start: [0.55, 0.80], answer: [0, 1.56, 1.32],
+  looks: [{ snack: [1.02, 1.05], start: [0.55, 0.80], again: [.46, 1.85], answer: [0, 1.56, 1.32],
     faces: `벽 0,0~2.05,2.4 wall / 스탠드 .8,.1~1.02,2.3 plank / 분홍 .08,.16~.66,.68 cushion / 크림 .08,.68~.66,1.14 cushion / 초록 .08,1.14~.66,1.86 cushion /
       분홍 .08,1.86~.66,2.36 cushion / 빨강 1.14,.12~1.99,.47 cushion / 파랑 1.14,.47~1.99,.61 cushion / 크림 1.14,.61~1.99,1.12 cushion /
       초록 1.14,1.12~1.99,1.84 cushion / 빨강 1.14,1.84~1.99,1.99 cushion / 크림 1.14,1.99~1.99,2.3 cushion` }] },
@@ -928,7 +939,7 @@ const SPOTS = [
     faces: `벽 0,0~2.05,2.4 wall / 선반 0,.14~2.05,.34 board / 마루 0,2.1~2.05,2.4 floor / 빨강 .42,.7~.82,1.78 towel / 노랑 .82,.7~1.22,1.78 towel /
       파랑 1.22,.7~1.62,1.78 towel` }] },
 { id: 'C2', room: 2, name: '책꽂이', snack: 'candy', value: 1, turn: true,
-  looks: [{ snack: [1.02, 0.40], start: [1.36, 1.21], answer: [1, 0.64, 1.2],
+  looks: [{ snack: [1.02, 0.40], start: [1.36, 1.21], again: [.46, .60], answer: [1, 0.64, 1.2],
     faces: `벽 0,0~2.05,2.4 wall / 나무 0,.68~2.05,.78 board / 나무 0,1.63~2.05,1.73 board / 초록 0,.78~.1,1.63 bookV / 빨강 .1,.78~.44,1.63 bookV / 노랑 .44,.78~.84,1.63 bookV /
       파랑 .84,.78~1.2,1.63 bookV / 초록 1.2,.78~1.32,1.63 bookV / 빨강 1.32,.78~1.74,1.63 bookV / 노랑 1.74,.78~2.05,1.63 bookV` }] },
 { id: 'C3', room: 2, name: '옷걸이', snack: 'cake', value: 3, turn: true,
@@ -949,7 +960,7 @@ const SPOTS = [
   looks: [{ snack: [1.86, 0.62], start: [0.94, 0.80], answer: [0, 1.08, 0.76],
     faces: `선반 0,0~2.05,.3 shelf / A 0,.3~2.05,.96 paper @0 / 장판 0,.96~2.05,1.36 floor / 깔개 0,1.36~2.05,1.76 rug / 장판 0,1.76~2.05,2.4 floor / 화분 0,.45~.34,1.2 pot` }] },
 { id: 'S4', room: 3, name: '창가의 빛기둥', snack: 'candy', value: 1, turn: true,
-  looks: [{ snack: [1.02, 0.40], start: [0.80, 1.20], answer: [1, 1.34, 1],
+  looks: [{ snack: [1.02, 0.40], start: [0.80, 1.20], again: [.46, .54], answer: [1, 1.34, 1],
     faces: `어두운_벽 0,0~2.05,2.4 wall / 선반 0,0~2.05,.36 shelf / 밝은_빛 .08,.36~.3,1.62 light / 밝은_빛 1.14,.6~1.54,1.45 light / 장판 0,1.62~2.05,2.4 floor /
       문갑 .36,1.1~.82,1.62 crate / 액자 .38,.52~.8,.84 frame` }] },
 { id: 'S3', room: 3, name: '이불장', snack: 'yakgwa', value: 2, turn: true,
@@ -1030,7 +1041,7 @@ function createGame(opt) {
     clock: 0, clockMax: 0, prints: 0, printsMax: CFG.steps, free: false, knock: false, again: false,
     reason: null, lesson: null, idle: 0, best: 0, fits: false, sliding: false, turning: 0, queue: { turn: false, part: -1 },
     score: { value: 0, shown: 0, parts: [0, 0, 0], lost: [1, 1, 1] }, wasPass: false, v: null, verdict: false,
-    stuck: 0, help: null, clear: null, stale: false      // stuck: s without passing where no footsteps run; help: the dotted place; clear: parts with one single colour behind them (gift)
+    stuck: 0, still: 0, off: null, goal: null, help: null, clear: null, stale: false      // stuck: s without passing where no footsteps run; help: the dotted place; clear: parts with one single colour behind them (gift)
   };
   let v = null;
   const enter = (p, d) => { g.phase = p; g.t = 0; g.dur = d || 0; g.fast = false; if (p !== 'paint') g.lesson = null; on('phase', p); };
@@ -1042,22 +1053,29 @@ function createGame(opt) {
   g.start = run => { g.run = run || g.fresh(); g.run.gifts = g.run.gifts.map(k => k === 'dough' ? 'keen' : k).filter(k => GIFTS.includes(k)); g.spot = null; on('save'); begin(); };
   /* filling the empty places of the album: every snack of one room, no belly */
   g.fill = (r, gifts) => { g.run = Object.assign(g.fresh(), { room: r, fill: true, gifts: gifts || [] }); g.spot = null; if (rooms[r].feast) go('T', 0); else enter('room'); };
-  g.left = () => room().teach.concat(room().pick).filter(id => !g.run.eaten.includes(id));
+  /* the snacks of a room. extra: put out when they ran out, a place from before that was never solved */
+  g.ids = () => { const l = room().teach.concat(room().pick); return g.run.extra ? l.map(id => id === room().candy ? g.run.extra : id) : l; };
+  /* the room's candy put out again: the body starts somewhere else */
+  g.startOf = (spot, look, geo) => { const a = spot.looks[look].again; if (!a || !g.run || g.run.fill || !g.run.moved || room().candy !== spot.id) return geo.start; const q = SP.project(geo, a[0], a[1]); return { x: Math.round(q[0]), y: Math.round(q[1]) }; };
+  g.left = () => g.ids().filter(id => !g.run.eaten.includes(id));
   function begin() {
     const R = room(); if (g.run.done || g.run.feast >= 3) { g.run.done = true; g.spot = null; enter('done'); return; }
     if (!R.feast && g.run.belly >= R.belly) return roomDone();
     const next = R.teach.find(id => !g.run.eaten.includes(id));
     if (next) return go(next, 0); if (R.feast) return go('T', g.run.feast);
-    let note = null; if (!g.left().length) { g.run.eaten = g.run.eaten.filter(id => id !== R.candy); g.run.lost[R.candy] = 0; g.run.refilled++; note = '주인이 사탕을 또 꺼내 놨어요'; }
+    let note = null; if (!g.left().length) {
+      const r = g.run, id = rooms.slice(0, r.room).flatMap(q => q.pick).find(q => !(q in r.got) && SP.spot(q)); r.refilled++; r.extra = id || null;
+      if (id) { r.eaten = r.eaten.filter(q => q !== id); r.lost[id] = 0; note = '주인이 다른 간식을 꺼내 놨어요'; } else { r.eaten = r.eaten.filter(q => q !== R.candy); r.lost[R.candy] = 0; r.moved = !r.moved; note = '주인이 사탕을 또 꺼내 놨어요'; }
+    }
     g.spot = null; enter('room'); if (note) on('note', note);
   }
-  g.choose = id => { if (g.phase !== 'room' || !(g.run.fill ? room().teach.concat(room().pick) : g.left()).includes(id)) return false; go(id, 0); return true; };
+  g.choose = id => { if (g.phase !== 'room' || !(g.run.fill ? g.ids() : g.left()).includes(id)) return false; go(id, 0); return true; };
   g.canLeave = () => g.phase === 'paint' && !g.spot.feast && (g.run.fill || !g.spot.teach);
   g.leave = () => { if (!g.canLeave() || g.turning > 0) return false; g.spot = null; g.reason = null; if (g.run.fill) enter('room'); else begin(); return true; };
   function go(id, look) {
     g.spot = SP.spot(id); g.look = look; g.paints = [null, null, null]; g.pose = 0; g.reason = null; g.wasPass = g.sliding = g.free = g.again = false; g.pieces = g.spot.value - (g.run.lost[id] || 0);
     g.clock = g.clockMax = g.prints = 0; g.idle = g.best = g.turning = 0; g.queue = { turn: false, part: -1 }; g.fits = false;
-    v = g.v = opt.view(g.spot, look, g.pieces); g.pos = { x: v.geo.start.x, y: v.geo.start.y }; g.score = { value: 0, shown: 0, parts: [0, 0, 0], lost: [1, 1, 1] }; g.stale = true; g.stuck = 0; g.help = g.clear = null; enter('arrive', CFG.tArrive);
+    v = g.v = opt.view(g.spot, look, g.pieces); { const s = g.startOf(g.spot, look, v.geo); g.pos = { x: s.x, y: s.y }; } g.goal = g.off = null; g.still = 0; g.score = { value: 0, shown: 0, parts: [0, 0, 0], lost: [1, 1, 1] }; g.stale = true; g.stuck = 0; g.help = g.clear = null; enter('arrive', CFG.tArrive);
   }
   g.goto = go;
   /* the picture changed (piece taken, table laid again, new size): the caller keeps the place, colours stay */
@@ -1072,25 +1090,31 @@ function createGame(opt) {
   function roomDone() { const n = g.run.room; if ((n === 1 || n === 2) && g.run.gifts.length < n) { g.spot = null; enter('gift'); } else nextRoom(); }
   g.offers = () => GIFTS.filter(k => !has(k));
   g.gift = k => { if (g.phase !== 'gift' || !g.offers().includes(k)) return false; g.run.gifts.push(k); on('gift', k); nextRoom(); return true; };
-  function nextRoom() { Object.assign(g.run, { room: g.run.room + 1, belly: 0, eaten: [], lost: {}, wrapUsed: false }); on('save'); enter('door', CFG.tDoor); }
+  function nextRoom() { Object.assign(g.run, { room: g.run.room + 1, belly: 0, eaten: [], lost: {}, wrapUsed: false, extra: null, moved: false }); on('save'); enter('door', CFG.tDoor); }
 
   /* ---------- lessons: one at a time, exactly when needed ---------- */
   function lessonNow() {
-    if (g.phase !== 'paint' || g.reason && !g.help || opt.blind) return null;
-    const T = g.spot.teach, p = passes(), any = g.paints.some(Boolean), stuck = g.idle >= CFG.hint, bare = g.paints.findIndex(q => !q);
+    const T = g.spot && g.spot.teach; if (g.phase !== 'paint' || g.reason && !g.help && !T || opt.blind) return null; if (g.sliding && g.lesson) return g.lesson;
+    const p = passes(), stuck = g.idle >= CFG.hint;
     if (p) return T === 'tap' || stuck ? { type: 'ice' } : null;
     if (g.help) return atHelp() ? { type: 'tap', part: worst(), text: '톡!' } : g.help.pose !== g.pose ? { type: 'turn', text: '점선처럼 돌려요' } : { type: 'place', text: '점선 자리로 밀어요' };
-    if (T === 'tap' && bare >= 0 && (!any || g.idle >= CFG.hintFirst)) return { type: 'tap', part: bare, text: '톡!' };
-    if (T === 'slide' && !g.fits) return { type: 'slide', by: g.spot.by, text: '경계에 맞춰 밀어요' };
-    if (T === 'turn' && g.pose === 0 && !g.clockMax) return { type: 'turn', text: '눕혀 볼까요?' };
-    if (T === 'stripe' && !g.clockMax) return { type: 'tap', part: 0, text: '줄무늬도 스며요' };
-    if (stuck && T && bare >= 0 && g.fits) return { type: 'tap', part: bare, text: '톡!' };
+    if (T) return follow(T);
+    if (g.off && !g.reason && g.still >= CFG.lineHint && g.still < CFG.lineHint + CFG.lineShow) return { type: 'line', move: g.off, text: '밀어서 줄을 이어요' };
     return null;
   }
-  const setLesson = () => { const n = lessonNow(), o = g.lesson; if (!n !== !o || n && (n.type !== o.type || n.part !== o.part)) { g.lesson = n; on('lesson'); } };
+  /* a lesson place: the next step from wherever the body is now. Whoever only does what it says always gets through */
+  let seenAt = '', step = null;
+  function follow(T) {
+    const key = [g.pose, g.pos.x, g.pos.y, g.score.value].join(); if (key === seenAt) return step; seenAt = key;
+    const at = S.soakAll(v.bg, v.body, g.pose, g.pos.x, g.pos.y), bare = g.paints.findIndex(q => !q), slide = text => { const t = g.goal = g.goal || rightPlace(); return !t ? null : t.pose !== g.pose ? { type: 'turn', text: t.pose ? '눕혀 볼까요?' : '다시 세워요' } : (t.x !== g.pos.x || t.y !== g.pos.y) ? { type: 'slide', move: { x: t.x - g.pos.x, y: t.y - g.pos.y }, text } : null; };
+    return step = T === 'turn' && g.pose === 0 ? { type: 'turn', text: '눕혀 볼까요?' } : at.free < CFG.pass + 1 ? slide('경계에 맞춰 밀어요')
+      : g.off ? { type: 'line', move: g.off, text: '밀어서 줄을 이어요' } : bare >= 0 ? { type: 'tap', part: bare, text: T === 'stripe' && !g.paints.some(Boolean) ? '줄무늬도 스며요' : '톡!' }
+      : (q => q >= 0 ? { type: 'tap', part: q, text: '톡!' } : slide('조금 더 밀어요'))([0, 1, 2].findIndex(q => !S.settled(v.bg, v.body, g.paints, g.pose, g.pos, q)));
+  }
+  const setLesson = () => { const n = lessonNow(), o = g.lesson; if (!n !== !o || n && (n.type !== o.type || n.part !== o.part || n.text !== o.text || n.move !== o.move)) { g.lesson = n; on('lesson'); } };
   /* striped and only the lines are off: after a while a small arrow shows which way they join */
-  g.lineArrow = () => { if (opt.blind || g.phase !== 'paint' || g.idle < CFG.hint || passes() || !g.paints.some(p => p && p.kind === 'pattern')) return null; const e = g.reason || why(); return e.kind === 'line' ? e.move : null; };
-  const why = () => S.explain(v.bg, v.body, g.paints, g.pose, g.pos);
+  g.lineArrow = () => { if (opt.blind || g.phase !== 'paint' || g.sliding || passes() || !g.off || g.still < CFG.lineHint) return null; return g.off; };
+  const why = () => S.explain(v.bg, v.body, g.paints, g.pose, g.pos, !!g.spot.teach);
   const placeFits = () => { if (!g.fits && S.soakAll(v.bg, v.body, g.pose, g.pos.x, g.pos.y).free >= CFG.pass) { g.fits = true; g.idle = 0; } return g.fits; };
   /* stuck: seen before, or in a lesson without footsteps, and not hidden for CFG.help seconds: one right place is drawn dotted (never its colours) */
   function rightPlace() {
@@ -1106,12 +1130,15 @@ function createGame(opt) {
   /* the footsteps of a lesson begin once the lesson is done */
   function maybeClock() { const T = g.spot.teach; if (g.clockMax || g.free || T === 'tap') return; if (!T || T === 'slide' && (g.fits || passes()) || T === 'turn' && g.pose === 1 || T === 'stripe' && g.paints.some(p => p && p.kind === 'pattern')) setClock(CFG.steps + (has('socks') ? CFG.sockSteps : 0)); }
   function changed(kind) {              // after soaking, sliding or turning has settled
+    g.still = 0; g.off = S.broken(v.bg, v.body, g.paints, g.pose, g.pos, v.geo); seenAt = '';
     const before = g.wasPass; rescore(); const p = passes(); if (g.score.value > g.best + 1 || p && !before) { g.best = g.score.value; g.idle = 0; g.nodded = false; }
     if (g.spot.teach) placeFits(); if (g.reason) g.reason = p ? null : why(); g.wasPass = p; maybeClock(); setLesson(); on('score', { kind, pass: p, crossed: p && !before });
   }
 
   /* ---------- input (px in the scene area) ---------- */
   g.partAt = (x, y) => v.body.partAt(x - g.pos.x, y - g.pos.y, g.pose, CFG.bodyPad);
+  /* pressing this part again changes nothing: there even a drag of 3 px is a drag */
+  g.settledAt = part => part >= 0 && S.settled(v.bg, v.body, g.paints, g.pose, g.pos, part);
   g.soak = (part, x, y) => {            // x,y: where the finger was
     if (g.phase !== 'paint' || part < 0) return false; if (g.turning > 0) { g.queue.part = part; return true; }
     const prev = g.paints.slice(), k = S.soak(v.bg, v.body, g.pose, g.pos.x, g.pos.y, part, 'fine'); g.paints[part] = k.paint; if (x === undefined) { const o = S.toScreen(g.pose, 0, S.PARTMID[part] * v.body.H); x = g.pos.x + o[0]; y = g.pos.y + o[1]; }
@@ -1120,11 +1147,18 @@ function createGame(opt) {
   /* x,y: wanted centre, may be out of reach; `over` is the rubber beyond the limit */
   g.slide = (x, y) => {
     if (g.phase !== 'paint' || g.turning > 0) return null;
-    const c = S.clampPos(v.geo, g.pose, x, y), dx = x - c.x, dy = y - c.y, d = Math.hypot(dx, dy), k = d > 1 ? CFG.rubber * (1 - Math.exp(-d / 24)) / d : 0;
+    if (!g.sliding) { g.from0 = g.want = g.pos; g.stops = false; }
+    /* the arm holds: along the way of the finger, the body stops where it can go no further and waits there until the finger comes back */
+    const n = Math.max(1, Math.ceil(Math.hypot(x - g.want.x, y - g.want.y) / 6)), w0 = g.want; let c = { x: g.pos.x, y: g.pos.y };
+    for (let i = 1; i <= n; i++) { const X = w0.x + (x - w0.x) * i / n, Y = w0.y + (y - w0.y) * i / n, k = S.clampPos(v.geo, g.pose, X, Y); g.stops = k.tied && Math.hypot(X - k.x, Y - k.y) > 2; if (!k.tied || Math.hypot(X - k.x, Y - k.y) <= CFG.holdOut * v.geo.H) c = k; }
+    g.want = { x, y }; const dx = x - c.x, dy = y - c.y, d = Math.hypot(dx, dy), k = d > 1 ? CFG.rubber * (1 - Math.exp(-d / 24)) / d : 0;
     g.pos = { x: c.x, y: c.y }; g.sliding = true; rescore(); g.clear = has('keen') ? single() : null; if (g.spot.teach === 'slide' && !g.fits && placeFits()) { maybeClock(); setLesson(); }
-    on('slide', { over: { x: dx * k, y: dy * k }, tied: d > 1 && Math.hypot(c.x - v.geo.snack.x, c.y - v.geo.snack.y) >= v.geo.R - 3 }); return g.pos;
+    on('slide', { over: { x: dx * k, y: dy * k }, tied: g.stops }); return g.pos;
   };
-  const settle = () => { const h = g.help; if (h && h.pose === g.pose && Math.hypot(g.pos.x - h.x, g.pos.y - h.y) <= CFG.helpSnap) g.pos = { x: h.x, y: h.y }; else g.pos = S.magnet(v.bg, v.body, g.paints, g.pose, v.geo, g.pos); };
+  const settle = () => {
+    const h = g.help, long = Math.hypot(g.pos.x - g.from0.x, g.pos.y - g.from0.y), t = g.spot.teach && !opt.blind && g.goal; if (g.stops) return;          // at the end of the arm the body stays where it was let go
+    if (t && t.pose === g.pose && !g.paints.some(Boolean) && Math.hypot(g.pos.x - t.x, g.pos.y - t.y) <= Math.min(CFG.magnet, long / 2)) { g.pos = { x: t.x, y: t.y }; return; }
+    if (h && h.pose === g.pose && Math.hypot(g.pos.x - h.x, g.pos.y - h.y) <= CFG.helpSnap) g.pos = { x: h.x, y: h.y }; else g.pos = S.magnet(v.bg, v.body, g.paints, g.pose, v.geo, g.pos, long / 2); };
   /* the gift: which parts have one single colour (or one pattern) right behind them */
   const single = () => [0, 1, 2].map(q => S.soak(v.bg, v.body, g.pose, g.pos.x, g.pos.y, q, 'coarse').share >= CFG.single);
   g.slideEnd = from0 => {               // from0: a press that turned out to be a tap goes back
@@ -1133,7 +1167,7 @@ function createGame(opt) {
   };
   g.turn = () => {
     if (g.phase !== 'paint' || !g.spot.turn || g.sliding) return false; if (g.turning > 0) { g.queue.turn = true; return true; }
-    const from = g.pos, c = S.clampPos(v.geo, 1 - g.pose, from.x, from.y); g.pose = 1 - g.pose; g.pos = { x: c.x, y: c.y }; g.turning = CFG.tTurn; rescore(); on('turn', { from, to: g.pos, pose: g.pose }); changed('turn'); return true;
+    const from = g.pos, c = S.clampPos(v.geo, 1 - g.pose, from.x, from.y); g.pose = 1 - g.pose; g.pos = { x: c.x, y: c.y }; g.turning = CFG.tTurn; rescore(); on('turn', { from, to: g.pos, pose: g.pose }); g.goal = null; changed('turn'); return true;
   };
   const worst = () => g.score.lost.indexOf(Math.max(...g.score.lost));
   g.ice = () => { if (g.phase !== 'paint') return false; if (g.sliding) g.slideEnd(); if (!passes()) { on('notyet', { part: worst() }); return false; } freeze(false); return true; };
@@ -1154,7 +1188,7 @@ function createGame(opt) {
       case 'arrive': if (g.t >= g.dur) { rescore(); g.best = g.score.value; enter('paint'); maybeClock(); setLesson(); } break;
       case 'paint': {
         if (g.turning > 0 && (g.turning -= dt) <= 0) { g.turning = 0; const q = g.queue; if (q.turn) { q.turn = false; g.turn(); } else if (q.part >= 0) { const p = q.part; q.part = -1; g.soak(p); } }
-        g.idle += dt; helpTick(dt); setLesson(); if (g.reason && g.spot.turn && g.idle >= CFG.hint && !g.nodded) { g.nodded = true; on('nod'); }
+        g.idle += dt; if (!g.sliding) g.still += dt; helpTick(dt); setLesson(); if (g.reason && g.spot.turn && g.idle >= CFG.hint && !g.nodded) { g.nodded = true; on('nod'); }
         if (!g.clockMax || g.hold) break;
         g.clock -= dt; const n = Math.min(g.printsMax, Math.floor((1 - g.clock / g.clockMax) * g.printsMax + 1e-6)); while (g.prints < n) { g.prints++; on('print', g.prints); }
         if (g.clock <= 0) { if (g.sliding) { g.sliding = false; settle(); } if (g.queue.part >= 0) { const p = g.queue.part; g.turning = 0; g.soak(p); } freeze(true); }   // caught in the middle of a slide: the magnet still helps
@@ -1174,7 +1208,7 @@ function createGame(opt) {
         if (g.t >= g.dur) { if (g.stale) { rescore(); g.reason = why(); } g.free = true; g.clockMax = 0; enter('paint'); g.idle = 0; g.nodded = false; g.best = g.score.value; g.wasPass = false; on('back'); }   // no time limit from here on
         break;
       case 'eat': if (g.t >= g.dur) finishSnack(); break;
-      case 'change': if (g.t >= g.dur) { g.reason = null; g.free = g.again = g.wasPass = g.fits = false; g.stuck = 0; g.help = null; g.refreshView(); g.wasPass = passes(); g.idle = 0; g.best = g.score.value; enter('paint'); maybeClock(); } break;
+      case 'change': if (g.t >= g.dur) { g.reason = null; g.free = g.again = g.wasPass = g.fits = false; g.stuck = 0; g.help = null; g.refreshView(); g.wasPass = passes(); g.idle = g.still = 0; g.off = S.broken(v.bg, v.body, g.paints, g.pose, g.pos, v.geo); on('changed', g.look); g.best = g.score.value; enter('paint'); maybeClock(); } break;
     }
   };
   return g;
@@ -1510,11 +1544,11 @@ function openView(spot, look, pieces) {
 }
 
 /* ---------------- feel state ---------------- */
-const fx0 = () => ({ drops: [], squash: 0, squashT: 9, soakT: 9, glossT: 9, jellyT: 9, over: { x: 0, y: 0 }, snap: null, vel: { x: 0, y: 0 }, sweep: 9, sweeps: 1, blink: null, no: 9, meter: 0, flyers: [], xray: 9, turnT: 9, turnA: 0, turnFrom: 0, taut: 9, tied: false, puffT: 9, eaten: 0, look: { x: 0, y: 0, t: 0 }, dent: 0, dentTo: 0, bounce: 9, flash: 9, goldT: 9, wasGold: false, dust: [], slid: false, cue: {}, hand: 0, photo: null, clear: [0, 0, 0] });
+const fx0 = () => ({ drops: [], squash: 0, squashT: 9, soakT: 9, glossT: 9, jellyT: 9, over: { x: 0, y: 0 }, snap: null, vel: { x: 0, y: 0 }, sweep: 9, sweeps: 1, blink: null, no: 9, meter: 0, flyers: [], xray: 9, turnT: 9, turnA: 0, turnFrom: 0, taut: 9, tied: false, puffT: 9, eaten: 0, look: { x: 0, y: 0, t: 0 }, dent: 0, dentTo: 0, bounce: 9, flash: 9, goldT: 9, newT: 9, bareStripe: [false, false, false], wasGold: false, dust: [], slid: false, cue: {}, hand: 0, photo: null, clear: [0, 0, 0] });
 let fx = fx0(), glDirty = true, animUntil = 0, speed = 1, sayT = 0, passN = 0, fps = { n: 0, t: 0 };
 const alive = s => { animUntil = Math.max(animUntil, performance.now() + s * 1000); };
 const heldBy = new Set(); function hold(why, yes) { yes ? heldBy.add(why) : heldBy.delete(why); A.pause(heldBy.has('hidden') || heldBy.has('land') || heldBy.has('pause')); }
-function say(t, s) { const e = $('say'); if (t) { e.textContent = t; e.classList.add('on'); sayT = s || 1.2; } else e.classList.remove('on'); }
+function say(t, s) { const e = $('say'); if (t) { e.textContent = t; e.classList.add('on'); sayT = s || 1.2; } else e.classList.remove('on'); $('hint').style.opacity = t ? 0 : ''; }
 function setPaints(target, paints, per) { paints.forEach((p, i) => { p = p || S.WHITE; U[target + i].value = paintTex(p); per.value[i].set(p.px, p.py); U['r' + target].value.setComponent(i, p.at ? 1 : 0); }); }
 const bare = () => { setPaints('a', [null, null, null], U.pa); setPaints('b', [null, null, null], U.pb); for (const s of U.sp.value) s.z = 1; };
 
@@ -1553,7 +1587,7 @@ function event(type, d) {
     for (let i = 0; i < 6; i++) { const a = Math.random() * 6.28, v = 120 + Math.random() * 190; fx.drops.push({ x: d.x, y: d.y + TOP, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 130, r: 3 + Math.random() * 5, t: 0, c: css(d.paint) }); }
     A.play('soak', d.part); buzz(15);
   }
-  if (type === 'slide') { fx.over = d.over; if (g.clear) { const n = g.clear.filter(Boolean).length; if (n > (event.clear || 0)) A.play('tick'); event.clear = n; } fx.xray = 9; fx.slid = true; hudMeter(); if (d.tied && !fx.tied) { fx.taut = 0; A.play('taut'); buzz(8); if (!event.tied) { event.tied = 1; say('간식을 놓치면 안 돼요', 1.6); } } fx.tied = d.tied; }
+  if (type === 'slide') { { const o = event.at || g.pos, j = Math.hypot(o.x - g.pos.x, o.y - g.pos.y); if (event.held && !d.tied && j > 14) fx.snap = { x: o.x - g.pos.x, y: o.y - g.pos.y, t: 0, d: .1 }; event.at = g.pos; event.held = d.tied; } fx.over = d.over; if (g.clear) { const n = g.clear.filter(Boolean).length; if (n > (event.clear || 0)) A.play('tick'); event.clear = n; } fx.xray = 9; fx.slid = true; hudMeter(); if (d.tied && !fx.tied) { fx.taut = 0; A.play('taut'); buzz(8); say('팔이 안 닿아요', 1.5); } else if (d.tied && $('say').classList.contains('on') && $('say').textContent === '팔이 안 닿아요') sayT = Math.max(sayT, .9); fx.tied = d.tied; }
   if (type === 'turn') { fx.turnFrom = fx.turnA; fx.turnT = 0; fx.xray = 9; fx.slid = true; const o = [d.from.x - d.to.x, d.from.y - d.to.y]; if (o[0] || o[1]) fx.snap = { x: o[0], y: o[1], t: 0, d: CFG.tTurn }; A.play('turn'); buzz(10); fx.look = { x: d.pose ? -1 : 1, y: .6, t: .3 }; }
   if (type === 'snap') { const ox = d.from.x - d.to.x + fx.over.x, oy = d.from.y - d.to.y + fx.over.y, moved = Math.hypot(d.from.x - d.to.x, d.from.y - d.to.y); if (Math.hypot(ox, oy) > .5) fx.snap = { x: ox, y: oy, t: 0, d: .08 }; fx.over = { x: 0, y: 0 }; fx.tied = false; A.slide(0); if (moved > .5) { fx.sweep = 0; fx.sweeps = 1; A.play('snap'); buzz(20); } }
   if (type === 'score') { if (d.crossed) { A.play('up'); $('ice').classList.remove('ok'); void $('ice').offsetWidth; if (fx.sweep > .1) { fx.sweep = 0; fx.sweeps = 1; } } goldCheck(); hud(); }
@@ -1567,6 +1601,7 @@ function event(type, d) {
   if (type === 'back') { fx.xray = 0; A.musicOn(true); }
   if (type === 'photo') photo(d);
   if (type === 'change') { say('주인이 상을 더 차려요', 1.5); fx.cue = {}; fx.slid = true; $('steps').classList.add('none'); const sp = g.spot; dropping = []; work = (function* () { yield* setSteps(sp, d, d); showPieces(sp, d, 1); for (const q of dropping) q.m.position.y = q.y + 4; glDirty = true; const keep = dropping; openView(sp, d, 1); dropping = keep; })(); }     // read while the things are still falling
+  if (type === 'changed') { fx.newT = 0; A.play('place'); }
   if (type === 'help') { A.play('photo'); buzz(15); hud(); }
 }
 const GIFT = { socks: ['방울 양말', '주인이 세 걸음 늦게 와요'], keen: ['눈썰미', '밀 때 뒤가 한 색인 칸이 반짝여요'], wrap: ['찰떡 보자기', '방마다 한 번, 들켜도 간식을 안 뺏겨요'] };
@@ -1600,11 +1635,11 @@ $('gifts').addEventListener('click', e => { const b = e.target.closest('button')
 const thumbs = new Map(); let cells = [], todo = [];
 const POST = 16, BEAM = 15;
 function openRoom() {
-  const R = SP.ROOMS[g.run.room], fill = g.run.fill, ids = R.teach.concat(R.pick), n = ids.length, rows = Math.ceil(n / 2), w = Math.floor((W - POST * 3) / 2), area = VH - TOP - (VH < 740 ? 46 : 62), h = Math.min(Math.floor((area - 20 - BEAM * rows) / rows), Math.round(w * 1.19)), side = (W - POST * 4 - w) / 2, shelf = $('shelf'); cells = []; todo = []; shelf.innerHTML = ''; $('room').dataset.r = g.run.room;
+  const R = SP.ROOMS[g.run.room], fill = g.run.fill, ids = g.ids(), n = ids.length, rows = Math.ceil(n / 2), w = Math.floor((W - POST * 3) / 2), area = VH - TOP - (VH < 740 ? 46 : 62), h = Math.min(Math.floor((area - 20 - BEAM * rows) / rows), Math.round(w * 1.19)), side = (W - POST * 4 - w) / 2, shelf = $('shelf'); cells = []; todo = []; shelf.innerHTML = ''; $('room').dataset.r = g.run.room;
   const y0 = 0; if (prCap > 1 && fps.t > 2 && fps.n / fps.t < 26) { prCap = prCap > 1.5 ? 1.5 : 1; fps = { n: 0, t: 0 }; setTimeout(relayout, 0); } fps = { n: 0, t: 0 };
   const wood = (c, x, y, a, b) => { const e = el('i', c); e.style.cssText = `left:${x}px;top:${y}px;width:${a}px;height:${b}px`; shelf.append(e); };
   const cellAt = (b, sp, id, x, y, w, pcs) => { const k = Math.min(Math.floor((W - POST * 3) / 2) / CFG.frameW, h / CFG.frameH) / bodyH, G = SP.geometry(sp.looks[0], W, SH, bodyH), fw = id ? (w - CFG.frameW * bodyH * k) / 2 : (w - .92 * bodyH * k) / 2; b.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`; shelf.append(b);
-    const cell = { id, sp, x, y, w, h, G, pcs, b, v: { k, tx: x + fw - G.fx * k, ty: TOP + y + h - (G.fy + TOP + CFG.frameH * bodyH) * k } }, key = [sp.id, pcs, w, h, pr].join(); if (thumbs.has(key)) b.prepend(thumbs.get(key)); else todo.push([cell, key]); return cell; };
+    if (id) G.start = g.startOf(sp, 0, G); const cell = { id, sp, x, y, w, h, G, pcs, b, v: { k, tx: x + fw - G.fx * k, ty: TOP + y + h - (G.fy + TOP + CFG.frameH * bodyH) * k } }, key = [sp.id, pcs, w, h, pr, G.start.x, G.start.y].join(); if (thumbs.has(key)) b.prepend(thumbs.get(key)); else todo.push([cell, key]); return cell; };
   ids.forEach((id, i) => {
     const sp = SP.spot(id), eaten = !fill && g.run.eaten.includes(id), alone = i === n - 1 && n % 2, x = alone ? (W - w) / 2 : POST + (i % 2) * (w + POST), y = y0 + 20 + Math.floor(i / 2) * (h + BEAM), pcs = eaten ? 0 : sp.value - (g.run.lost[id] || 0), b = el('button', 'cell'); b.dataset.id = id; b.disabled = eaten; b.setAttribute('aria-label', sp.name + ' ' + SP.SNACKS[sp.snack].name + ' ' + pcs);
     const cell = cellAt(b, sp, id, x, y, w, pcs), { v, G } = cell, k = v.k, q = [(G.snack.x) * k + v.tx - x, (G.snack.y + TOP - .13 * bodyH) * k + v.ty - TOP - y];
@@ -1661,18 +1696,18 @@ function down(e) {
   const t0 = performance.now(); e.preventDefault(); A.init(); if (ptr || heldBy.size) return; const p = local(e); if (g.hurry()) return;
   if (g.phase !== 'paint' || p.y < TOP || p.y >= VH - BOT) return; const part = partSeen(p.x, p.y - TOP);
   if (part < 0) { fx.look = { x: Math.sign(p.x - g.pos.x) * Math.min(1, Math.abs(p.x - g.pos.x) / 60), y: clamp((p.y - TOP - g.pos.y) / 90, -1, 1), t: .8 }; fx.bounce = 0; fx.squashT = 0; fx.squash = .05; A.play('wobble'); glDirty = true; alive(.7); stats.pending = t0; ptr = { id: e.pointerId, mode: 'bg', x: p.x, y: p.y }; try { ov.setPointerCapture(e.pointerId); } catch (_) {} return; }
-  ptr = { id: e.pointerId, mode: 'body', part, sx: p.x, sy: p.y, x: p.x, y: p.y, t0: e.timeStamp || t0, far: 0, moved: false, from: { x: g.pos.x, y: g.pos.y } }; try { ov.setPointerCapture(e.pointerId); } catch (_) {}
+  ptr = { id: e.pointerId, mode: 'body', part, fine: g.settledAt(part), sx: p.x, sy: p.y, x: p.x, y: p.y, t0: e.timeStamp || t0, far: 0, moved: false, from: { x: g.pos.x, y: g.pos.y } }; try { ov.setPointerCapture(e.pointerId); } catch (_) {}
   const l = unrot(p.x - pose.x, p.y - pose.y); U.dent.value.set(l[0], l[1], 0); fx.dent = .45; fx.dentTo = 1; A.play('press'); glDirty = true; alive(.6); stats.pending = t0;
 }
 function move(e) {
   if (!ptr || e.pointerId !== ptr.id) return; const p = local(e), dx = p.x - ptr.x, dy = p.y - ptr.y, now = e.timeStamp || performance.now(); ptr.x = p.x; ptr.y = p.y; if (ptr.mode !== 'body') return; alive(.4);
   const X = p.x - ptr.sx, Y = p.y - ptr.sy, d = Math.hypot(X, Y); ptr.far = Math.max(ptr.far, d);
-  if (!ptr.moved) { if (g.turning > 0 || g.phase !== 'paint' || d <= (now - ptr.t0 > CFG.slowS * 1000 ? CFG.tapSlow : CFG.tap)) return; ptr.moved = true; ptr.from = { x: g.pos.x, y: g.pos.y }; fx.snap = { x: -X, y: -Y, t: 0, d: CFG.catchUp }; fx.dentTo = 0; hud(); }     // the first px are caught up at once
+  if (!ptr.moved) { if (g.turning > 0 || g.phase !== 'paint' || d < (ptr.fine ? CFG.fine : 0) || !ptr.fine && d <= (now - ptr.t0 > CFG.slowS * 1000 ? CFG.tapSlow : CFG.tap)) return; ptr.moved = true; ptr.from = { x: g.pos.x, y: g.pos.y }; fx.snap = { x: -X, y: -Y, t: 0, d: CFG.catchUp }; fx.dentTo = 0; hud(); }     // the first px are caught up at once
   g.slide(ptr.from.x + X, ptr.from.y + Y); fx.vel.x = lerp(fx.vel.x, dx, .4); fx.vel.y = lerp(fx.vel.y, dy, .4); glDirty = true;
 }
 function up(e, cancelled) {
   if (!ptr || e.pointerId !== ptr.id) return; if (!cancelled) move(e); const q = ptr; ptr = null; fx.dentTo = 0; glDirty = true; alive(1); if (q.mode !== 'body' || g.phase !== 'paint') return;
-  const quick = !cancelled && q.far <= CFG.tapQuick && (e.timeStamp || performance.now()) - q.t0 < CFG.quickS * 1000;
+  const quick = !cancelled && !q.fine && q.far <= CFG.tapQuick && (e.timeStamp || performance.now()) - q.t0 < CFG.quickS * 1000;
   if (q.moved) { if (quick) { g.slideEnd(q.from); g.soak(q.part, q.sx, q.sy - TOP); } else g.slideEnd(); } else if (!cancelled) g.soak(q.part, q.sx, q.sy - TOP);
 }
 ov.addEventListener('pointerdown', down); ov.addEventListener('pointermove', move); ov.addEventListener('pointerup', e => up(e)); ov.addEventListener('pointercancel', e => up(e, true));
@@ -1711,7 +1746,7 @@ function frame(now) {
 const clear = () => { c2.setTransform(1, 0, 0, 1, 0, 0); c2.clearRect(0, 0, ov.width, ov.height); c2.setTransform(pr, 0, 0, pr, 0, 0); };
 const PY = [-.36, 0, .33];
 function animate(dt) {
-  for (const k of ['squashT', 'soakT', 'glossT', 'jellyT', 'sweep', 'no', 'xray', 'flash', 'turnT', 'taut', 'bounce', 'puffT', 'goldT']) fx[k] += dt;
+  for (const k of ['squashT', 'soakT', 'glossT', 'jellyT', 'sweep', 'no', 'xray', 'flash', 'turnT', 'taut', 'bounce', 'puffT', 'goldT', 'newT']) fx[k] += dt;
   const c = g.pos, P = g.phase, t = g.t; if (performance.now() < animUntil || P !== 'paint' || fx.soakT < .6) glDirty = true;
   pose.x = c.x + fx.over.x; pose.y = c.y + TOP + fx.over.y; pose.hop = 0;
   if (fx.snap) { fx.snap.t += dt; const u = fx.snap.t / fx.snap.d, q = 1 - out3(u); pose.x += fx.snap.x * q; pose.y += fx.snap.y * q; if (u >= 1) fx.snap = null; glDirty = true; }
@@ -1726,8 +1761,11 @@ function animate(dt) {
   const dragging = ptr && ptr.mode === 'body' && ptr.moved, f = Math.exp(-dt * 14); fx.vel.x *= f; fx.vel.y *= f; const v = Math.hypot(fx.vel.x, fx.vel.y); if (dragging) A.slide(v); else if (v > .01) { fx.vel.x *= .5; fx.vel.y *= .5; }
   const rub = Math.hypot(fx.over.x, fx.over.y); { const l = unrot(clamp(fx.vel.x * 1.1, -9, 9) + fx.over.x * .8, clamp(fx.vel.y * 1.1, -9, 9) + fx.over.y * .8); U.shear.value.set(l[0], l[1]); } if (v > .05 || rub > .1) glDirty = true;
   if (fx.no < .45) { U.shear.value.x += Math.sin(fx.no * 42) * 16 * (1 - fx.no / .45); pose.x += Math.sin(fx.no * 42) * 5 * (1 - fx.no / .45); glDirty = true; }
-  { const x = P === 'paint' && fx.xray < CFG.tXray ? (fx.xray < .75 ? .2 : lerp(.2, 1, (fx.xray - .75) / .25)) : 1;      // see-through: while sliding; white parts stay a little so; and once after being seen
-    [0, 1, 2].forEach(i => { const a = Math.min(x, P !== 'paint' ? 1 : dragging ? (g.paints[i] ? CFG.slideSoaked : CFG.slideWhite) : fx.slid && !g.paints[i] ? CFG.restWhite : 1), o = U.al.value.getComponent(i), w = P !== 'paint' || fx.xray < CFG.tXray || Math.abs(a - o) < .02 ? a : lerp(o, a, 1 - Math.exp(-dt * 26)); if (w !== o) { U.al.value.setComponent(i, w); glDirty = true; } }); if (fx.xray < 1.1) glDirty = true; }
+  if (P === 'paint' && fx.newT < 1.5) { const k = fx.newT; for (const d of dropping) d.m.position.y = d.y + (k < .8 ? Math.abs(Math.sin(k / .4 * Math.PI)) * (k < .4 ? .10 : .05) : 0); glDirty = true; }
+  if (P === 'paint') stripesBehind();
+  const xr = Math.min(fx.xray, Math.max(0, fx.newT - .35));
+  { const x = P === 'paint' && xr < CFG.tXray ? (xr < .75 ? .2 : lerp(.2, 1, (xr - .75) / .25)) : 1;      // see-through: while sliding; white parts stay a little so; and once after being seen
+    [0, 1, 2].forEach(i => { const a = Math.min(x, P !== 'paint' ? 1 : g.paints[i] ? (dragging ? CFG.slideSoaked : 1) : fx.bareStripe[i] ? (dragging ? CFG.slideStripe : 1) : dragging ? CFG.slideWhite : fx.slid ? CFG.restWhite : 1), o = U.al.value.getComponent(i), w = P !== 'paint' || xr < CFG.tXray || Math.abs(a - o) < .02 ? a : lerp(o, a, 1 - Math.exp(-dt * 26)); if (w !== o) { U.al.value.setComponent(i, w); glDirty = true; } }); if (xr < 1.1) glDirty = true; }
   U.bean.value = g.run.fill ? .6 : .25 + .75 * g.run.belly / SP.ROOMS[g.run.room].belly; U.pull.value.set(0, 0); U.shade.value = 0; U.puff.value = 0; U.gone.value = 0; bodyMesh.visible = true;
   // camera: always k * base + t
   let k = 1, tx = 0, ty = 0; const fxx = c.x, fyy = c.y + TOP, mid = TOP + SH / 2, aim = (kk, X, Y) => { k = kk; tx = X - kk * fxx; ty = Y - kk * fyy; }, once = (n, u, at, fn) => { if (u >= at && !fx.cue[n]) { fx.cue[n] = 1; fn(); } };
@@ -1764,6 +1802,8 @@ function animate(dt) {
   if (P === 'paint' && g.clockMax) $('face').style.left = (1 - g.clock / g.clockMax) * 100 + '%';
   placeBody(pose.x, pose.y - pose.hop, fx.turnA);
 }
+/* bare parts in front of stripes stay white: seen through, the stripes would look joined already */
+function stripesBehind() { const b = curView && curView.ready !== false && curView.bg; if (!b) return; for (let i = 0; i < 3; i++) { let n = 0; for (const u of [-.25, 0, .25]) for (const v of [-.09, 0, .09]) { const q = S.toScreen(g.pose, u * body.H, (S.PARTMID[i] + v) * body.H), X = Math.round(g.pos.x + q[0]), Y = Math.round(g.pos.y + q[1]); if (X >= 0 && Y >= 0 && X < b.w && Y < b.h && b.pat[Y * b.w + X]) n++; } fx.bareStripe[i] = n >= 4; } }
 function placeBody(x, y, a) { bodyMesh.position.set((x - geo.fx) / geo.H, -(y - TOP - geo.fy) / geo.H, 0); bodyMesh.rotation.z = -a; bodyMesh.scale.setScalar(1 / geo.H); }
 function dust(n) { const h = half(); for (let i = 0; i < n; i++) { const a = i / n * 6.28, x = Math.cos(a), y = Math.sin(a); fx.drops.push({ x: g.pos.x + x * h[0], y: g.pos.y + TOP + y * h[1], vx: x * 110, vy: y * 110, r: 3 + Math.random() * 3, t: .12, c: '#FFFBF1', dust: 1 }); } }
 
@@ -1842,6 +1882,7 @@ function draw(dt) {
     if (drag) { path(outline()); c2.lineWidth = 2; c2.strokeStyle = 'rgba(255,255,255,.85)'; c2.stroke(); for (const s of [CFG.seam1, CFG.seam2]) for (const q of [-1, 1]) { const x = q * (body.W / 2 + 4), y = (s - .5) * body.H; c2.beginPath(); c2.moveTo(x, y); c2.lineTo(x + q * 13, y); c2.lineWidth = 6; c2.strokeStyle = 'rgba(255,255,255,.9)'; c2.stroke(); c2.lineWidth = 2.5; c2.strokeStyle = INK; c2.stroke(); } }
     if (fx.bounce < .45) partPoly.forEach((q, i) => { const u = seg(fx.bounce, i * .07, i * .07 + .28); if (u > 0 && u < 1) { path(q); c2.lineWidth = 5 * Math.sin(u * Math.PI); c2.strokeStyle = '#fff'; c2.stroke(); } });
   });
+  if (P === 'paint' && g.paints.some(p => p && p.kind === 'pattern')) brokenEdge(now);
   if (R && (P === 'caught' && t < 1.1 || P === 'paint' && !drag)) reason(R, now);
   if (fx.blink) { const b = fx.blink; b.t += dt; if (b.t > .8) fx.blink = null; else if (Math.floor(b.t / .2) % 2 === 0) inBody(() => { path(partPoly[b.part]); c2.fillStyle = 'rgba(224,64,46,.35)'; c2.fill(); c2.lineWidth = 4; c2.strokeStyle = '#E0402E'; c2.stroke(); }); }
   if (P === 'paint' && fx.sweep < .3 * fx.sweeps) sweepLight((fx.sweep % .3) / .3);
@@ -1849,6 +1890,7 @@ function draw(dt) {
   if (fx.goldT < .7 && P === 'paint') { const u = fx.goldT / .7, s = 1 + (1 - out3(u * 1.6)) * .5, h = half(), a = 1 - seg(u, .7, 1); c2.save(); c2.globalAlpha = a; c2.translate(pose.x, pose.y); c2.scale(s, s); c2.beginPath(); c2.roundRect(-h[0] - 12, -h[1] - 12, h[0] * 2 + 24, h[1] * 2 + 24, 12); c2.lineWidth = 13; c2.strokeStyle = INK; c2.stroke(); c2.lineWidth = 8; c2.strokeStyle = '#FFD04A'; c2.stroke(); c2.restore(); }
   for (const d of fx.drops) { d.t += dt; const v = d.dust ? Math.exp(-dt * 6) : 1; if (!d.dust) d.vy += 900 * dt; d.vx *= v; d.vy *= v; d.x += d.vx * dt; d.y += d.vy * dt; const a = 1 - d.t / .5; if (a > 0) { const p = toScreen(d.x, d.y); c2.globalAlpha = Math.min(1, a * 2) * (d.dust ? .7 : 1); c2.fillStyle = d.c; c2.beginPath(); c2.arc(p[0], p[1], d.r * (.5 + a * .5) * view.k, 0, 7); c2.fill(); c2.globalAlpha = 1; } } fx.drops = fx.drops.filter(d => d.t < .5);
   if (P === 'paint' && g.help) { const h = g.help, near = h.pose === g.pose && Math.hypot(h.x - g.pos.x, h.y - g.pos.y) < 3; if (!near) { c2.save(); c2.translate(h.x, h.y + TOP); c2.rotate(h.pose * Math.PI / 2); dotted(c2, 1.25, now * 16); c2.restore(); } }
+  if (P === 'paint' && fx.newT < 1.5) newThings();
   if (P === 'paint' && drag && g.clear) sparkle(now);
   if (P === 'paint') guide(now, bob);
   if (P === 'eat') eatFx(t, dt); if (P === 'gaze') gazeFx(t); if (P === 'caught') caughtFx(t); if (P === 'change') changeFx(t);
@@ -1868,7 +1910,18 @@ function sweepLight(u) {                 // the light that runs along what has j
 function lineEnds(i) {
   const p = g.paints[i], vert = (p.axis !== 'y') === (p.at === g.pose), per = (p.px < 1e5 ? p.px : p.py) / 2, out = []; for (let k = -6; k <= 6; k++) { let a = null, b = null; for (let s = -body.H; s <= body.H; s += 3) { const x = vert ? k * per : s, y = vert ? s : k * per; if (body.partAt(x, y, g.pose) === i) { b = [pose.x + x, pose.y + y]; a = a || b; } } if (a && Math.hypot(a[0] - b[0], a[1] - b[1]) > 8) out.push([a, b]); } return out;
 }
+/* a striped part: wherever its colour does not go on in the picture just outside the body, the edge is red. Nothing is left once the lines are joined */
+function brokenEdge(now) {
+  const bg = curView && curView.ready !== false && curView.bg; if (!bg) return; const drag = g.sliding, off = drag ? S.broken(bg, body, g.paints, g.pose, g.pos) : g.off; if (!off) return;
+  const segs = []; g.paints.forEach((p, i) => { if (!p || p.kind !== 'pattern') return; const O = partPoly[i], n = O.length; for (let k = 0; k < n; k++) { const a = O[k], b = O[(k + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, Math.round(L / 3)); for (let j = 0; j < m; j++) { const u = (j + .5) / m, x = lerp(a[0], b[0], u), y = lerp(a[1], b[1], u), nx = (b[1] - a[1]) / (L || 1), ny = -(b[0] - a[0]) / (L || 1), side = S.inside(O, x + nx * 2, y + ny * 2) ? -1 : 1, q = S.toScreen(g.pose, x + nx * 5 * side, y + ny * 5 * side), w = S.toScreen(g.pose, x - nx * 3 * side, y - ny * 3 * side); if (body.contains(q[0], q[1], g.pose)) continue; const X = Math.round(g.pos.x + q[0]), Y = Math.round(g.pos.y + q[1]); if (X < 0 || Y < 0 || X >= bg.w || Y >= bg.h) continue; const o = (Y * bg.w + X) * 3, t = S.tileAt(p, w[0], w[1], g.pose); if (!bg.pat[Y * bg.w + X]) continue; if (Math.hypot(bg.lab[o] - p.tileLab[t], bg.lab[o + 1] - p.tileLab[t + 1], bg.lab[o + 2] - p.tileLab[t + 2]) > CFG.dZero) segs.push([lerp(a[0], b[0], j / m), lerp(a[1], b[1], j / m), lerp(a[0], b[0], (j + 1) / m), lerp(a[1], b[1], (j + 1) / m)]); } } });
+  inBody(() => { c2.lineCap = 'round'; const line = (w, c) => { c2.lineWidth = w; c2.strokeStyle = c; c2.beginPath(); for (const q of segs) { c2.moveTo(q[0], q[1]); c2.lineTo(q[2], q[3]); } c2.stroke(); }; line(9, 'rgba(255,255,255,.95)'); line(5.5, drag || Math.sin(now * 7) > -.4 ? '#E0402E' : '#FF9A7A'); });
+}
+/* what the owner has just put on the table: it jumps twice in a bright frame, and the body lets it show through */
+function newThings() {
+  const t = fx.newT, a = 1 - seg(t, 1.15, 1.5); if (a <= 0) return; const L = g.spot.looks, old = L[g.look - 1].faces.map(f => f.slice(0, 5).join()); c2.save(); c2.globalAlpha = a; for (const f of L[g.look].faces) { if (old.includes(f.slice(0, 5).join())) continue; const p = SP.project(geo, f[1], f[2]), q = SP.project(geo, f[3], f[4]), o = 4 + 5 * Math.abs(Math.sin(t * 7)); c2.beginPath(); c2.roundRect(p[0] - o, p[1] + TOP - o, q[0] - p[0] + o * 2, q[1] - p[1] + o * 2, 8); c2.lineWidth = 8; c2.strokeStyle = 'rgba(74,31,22,.8)'; c2.stroke(); c2.lineWidth = 5; c2.strokeStyle = '#FFE27A'; c2.stroke(); } c2.restore();
+}
 function reason(R, now) {
+  if ((R.kind === 'place' && R.bare.length || R.bare.length === 3) && g.phase === 'paint') for (const i of R.bare) if (i !== R.part) inBody(() => { path(partPoly[i]); c2.fillStyle = 'rgba(224,64,46,.16)'; c2.fill(); c2.setLineDash([4, 6]); c2.lineWidth = 3; c2.strokeStyle = '#E0402E'; c2.stroke(); });       // still white as well
   const on = Math.floor(now * 2.6) % 2 === 0, poly = (a, w) => inBody(() => { path(partPoly[R.part]); if (a) { c2.fillStyle = `rgba(224,64,46,${a})`; c2.fill(); } c2.setLineDash([9, 7]); c2.lineDashOffset = -now * 24; c2.lineWidth = w + 2.5; c2.strokeStyle = 'rgba(255,255,255,.9)'; c2.stroke(); c2.lineWidth = w; c2.strokeStyle = '#E0402E'; c2.stroke(); });
   if (g.phase === 'caught') { poly(0, 3.5); return; }
   if (R.kind === 'place') { poly(0, 2.5); const c = body.cells[g.pose].mid; c2.save(); c2.beginPath(); for (let i = 0, k = 0, j = 0; i < c.n; i++) if (c.p[i] === R.part) { if (R.rest[j] === k) { c2.rect(pose.x + c.x[i] - 1.5, pose.y + c.y[i] - 1.5, 4.2, 4.2); j++; } k++; } c2.clip(); c2.fillStyle = 'rgba(255,255,255,.30)'; c2.fillRect(pose.x - 130, pose.y - 130, 260, 260); c2.lineWidth = 3.4; c2.strokeStyle = '#D8301E'; c2.beginPath(); for (let i = -30; i < 30; i++) { c2.moveTo(pose.x + i * 10, pose.y - 130); c2.lineTo(pose.x + i * 10 - 130, pose.y + 130); } c2.stroke(); c2.restore(); }
@@ -1876,9 +1929,9 @@ function reason(R, now) {
   else poly(on ? .28 : 0, 3.5);
 }
 function guide(now, bob) {
-  const m = !ptr && !g.lesson && g.lineArrow(); if (m) arrows(m, bob); const L = g.lesson; if (ptr || !L || g.turning > 0) return; const C = g.pos, u = (now * .55) % 1;
+  const m = !ptr && !(g.lesson && g.lesson.move) && g.lineArrow(); if (m) arrows(m, bob); const L = g.lesson; if (ptr || !L || g.turning > 0) return; const C = g.pos, u = (now * .55) % 1;
   if (L.type === 'tap') { const o = rot(body.W * .20, [-.30, .02, .33][L.part] * body.H), d = Math.abs(Math.sin(now * 3.2)); hand(C.x + o[0], C.y + TOP + o[1] + d * 14, 1 - d, 1); if (d < .35) ring(C.x + o[0], C.y + TOP + o[1], 26 * (1 - d), .9 - d * 2); }
-  if (L.type === 'slide') { const e = ease(seg(u, .2, .75)), dx = L.by[0] * body.H, dy = L.by[1] * body.H, q = 1.6; hand(C.x + 26 + dx * q * e, C.y + TOP + 22 + dy * q * e, 1, Math.min(1, u * 8, (1 - u) * 8)); }
+  if (L.type === 'slide' || L.type === 'line') { const e = ease(seg(u, .2, .75)), l = Math.hypot(L.move.x, L.move.y) || 1, q = Math.max(1, 34 / l), dx = L.move.x * q, dy = L.move.y * q; arrows(L.move, bob); hand(C.x + 22 + dx * e, C.y + TOP + 18 + dy * e, 1, Math.min(1, u * 8, (1 - u) * 8)); }
 }
 function arrows(d, bob) { const C = g.pos, y = C.y + TOP, h = half(); if (Math.abs(d.y) > Math.abs(d.x)) { const s = Math.sign(d.y), right = C.x + h[0] + 24 < W - 14; arrow(right ? C.x + h[0] + 22 : C.x - h[0] - 22, y + s * bob * 8, s * Math.PI / 2, .62); } else { const s = Math.sign(d.x), low = y + h[1] + 24 > TOP + SH - 20; arrow(C.x + s * bob * 8, low ? y - h[1] - 20 : y + h[1] + 22, s < 0 ? Math.PI : 0, .62); } }
 /* the mochi arm between the snack and the body: slack when near, thin and straight at its end */
@@ -1963,7 +2016,7 @@ if (TEST) window.__test = {
   state: () => ({ phase: g.phase, spot: g.spot && g.spot.id, look: g.look, shown: g.score.shown, value: g.score.value, parts: g.score.parts, pos: g.pos, pose: g.pose, paints: g.paints.map(p => p && p.kind), pieces: g.pieces, run: g.run, lesson: g.lesson && g.lesson.type, reason: g.reason && { kind: g.reason.kind, part: g.reason.part, text: g.reason.text }, clock: g.clock, clockMax: g.clockMax, prints: g.prints }),
   /* the listed right place, on the best pixel nearby, and the three colours that soak in there (tests only) */
   answer() { const [p, x, y] = g.spot.looks[g.look].answer, q = SP.project(geo, x, y); let b = null; for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) { const X = Math.round(q[0]) + i, Y = Math.round(q[1]) + j; if (!S.reachable(geo, p, X, Y)) continue; const s = S.soakAll(curView.bg, body, p, X, Y, 'coarse'), v = S.measure(curView.bg, body, s.paints, p, X, Y, 'mid').value - Math.hypot(i, j) * .05; if (!b || v > b.v) b = { v, x: X, y: Y, pose: p }; } b.paints = S.soakAll(curView.bg, body, p, b.x, b.y, 'fine').paints; return b; },
-  setPaint(paints, pos, pz) { g.paints = paints; if (pos) g.pos = { x: pos.x, y: pos.y }; g.pose = pz || 0; g.reason = null; g.turning = 0; fx.turnFrom = fx.turnA = g.pose * Math.PI / 2; fx.turnT = 9; fx.snap = null; setPaints('a', g.paints, U.pa); setPaints('b', g.paints, U.pb); for (const s of U.sp.value) s.z = 1; fx.soakT = fx.glossT = fx.jellyT = fx.squashT = fx.xray = 9; g.score = S.measure(curView.bg, body, g.paints, g.pose, g.pos.x, g.pos.y); g.wasPass = g.score.shown >= CFG.pass; g.idle = 0; hud(); glDirty = true; alive(.2); },
+  setPaint(paints, pos, pz) { g.paints = paints; if (pos) g.pos = { x: pos.x, y: pos.y }; g.pose = pz || 0; g.reason = null; g.off = null; g.still = 0; g.turning = 0; fx.turnFrom = fx.turnA = g.pose * Math.PI / 2; fx.turnT = 9; fx.snap = null; setPaints('a', g.paints, U.pa); setPaints('b', g.paints, U.pb); for (const s of U.sp.value) s.z = 1; fx.soakT = fx.glossT = fx.jellyT = fx.squashT = fx.xray = 9; g.score = S.measure(curView.bg, body, g.paints, g.pose, g.pos.x, g.pos.y); g.wasPass = g.score.shown >= CFG.pass; g.idle = 0; hud(); glDirty = true; alive(.2); },
   exportBg() { const b = curView.bg, enc = a => { let s = ''; for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode.apply(null, a.subarray(i, i + 8192)); return btoa(s); }; return { w: b.w, h: b.h, bodyH, rgb: enc(b.rgb), pat: enc(b.pat), patterns: b.patterns }; },
   /* the screen read back from the canvas: same formula, but the body colour comes from the real frame */
   readScreen() {
