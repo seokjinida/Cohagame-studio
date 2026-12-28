@@ -15,15 +15,15 @@ with sync_playwright() as pw:
  def bounds():
   assert p.evaluate("""()=>[...document.querySelectorAll('button,main')].filter(el=>el.getClientRects().length).every(el=>{let r=el.getBoundingClientRect();return r.left>=-.1&&r.top>=-.1&&r.right<=innerWidth+.1&&r.bottom<=innerHeight+.1})""")
  p.goto(game.as_uri());p.wait_for_selector('#load',state='hidden');snap('home');bounds()
- tap('shop');snap('shop');tap('back');tap('map');bounds();tap('back')
+ tap('shop');snap('shop');tap('back');tap('map');snap('map');bounds();tap('back')
  tap('start');snap('air')
  s=p.context.new_cdp_session(p)
  def touch(kind,y=0):
   s.send('Input.dispatchTouchEvent',dict(type='touch'+kind,touchPoints=[dict(x=195,y=y,id=0)] if kind!='End' else []))
  touch('Start',635);touch('Move',550)
  p.wait_for_function("document.querySelector('#water').textContent!=='100 L'")
- touch('End');snap('spray')
- p.wait_for_function("document.querySelector('#target').textContent.includes('2곳')")
+ touch('End');snap('spray');tap('burst')
+ p.wait_for_function("document.querySelector('#target').textContent.includes('1곳')")
  tap('pause');bounds()
  for w,h in [(320,568),(412,910),(844,390),(390,844)]:
   p.set_viewport_size(dict(width=w,height=h));p.wait_for_timeout(200);bounds()

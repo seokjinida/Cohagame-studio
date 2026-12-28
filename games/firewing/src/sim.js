@@ -1,7 +1,7 @@
 // Coordinates are ground-plane metres. Burn sites, evacuees and spread budgets are deterministic.
 const fireRoutes=[
  // sector, briefing, deadline, spreading ignitions, burn sites [x,z,optional water cost], rescues
- ['첫 비행','불 가까이 가면 자동으로 물을 뿌려요',45,0,[[0,3,15],[-3,-1,18],[2,-4,20]],[]],
+ ['첫 비행','두 불길 사이에서 무료 일제 살수를 눌러요',45,0,[[0,3,15],[-2.4,2,18],[2,-4,20]],[]],
  ['산장 구조','주변 불을 끈 뒤 사람 위에 잠시 머무세요',50,0,[[-3,2],[3,0],[1,-6]],[[2.5,-6],[-5,-4]]],
  ['바람길','번지는 불을 끄고 호수에서 물을 채우세요',55,2,[[1,3],[-4,0],[4,-2],[-3,-6],[1,-9]],[]],
  ['양쪽 능선','두 불길 사이에서 일제 살수를 누르세요',57,2,[[5,3],[4,-1],[5,-6],[-5,2],[-4,-4],[-5,-8]],[[4,-8]]],
@@ -31,9 +31,35 @@ function newFire(n=1,gear={}){
  function flame(x,z,max=24){return {x,z,id:++id,hp:max,max}}
  const r={n,x:0,z:8,vx:0,vz:0,water:cap,cap,speed,range,lake:{x:0,z:8,radius:2.5},pad:{x:5.5,z:8},
  fires:sites.map(p=>flame(...p)),people:people.map(([x,z])=>({id:++id,x,z,progress:0,blocked:false})),
- saved:0,total:people.length,kills:0,combo:0,best:0,limit,time:0,phase:'run',events:[],step,burst,cool:0,
+ saved:0,total:people.length,kills:0,combo:0,best:0,limit,time:0,phase:'run',events:[],step,burst,cool:0,freeBurst:n===1,side:null,
  spray:null,refill:false,landing:0,ready:false,stars:0,nextSpread:budget?period:Infinity}
  function emit(kind,p=r){r.events.push({kind,x:p.x,z:p.z,id:p.id||0})}
+ // Side contracts never change mandatory objectives, deadlines or evacuation counts.
+ if(n>1){
+  const round=Math.floor((n-2)/3)
+  if(n%3===2){
+   const [x,z]=[[-1,-2],[1,-8],[0,-4],[2,-3],[0,-5]][round]
+   r.side={type:'crate',label:'보급품 회수',id:-1,x,z,deadline:Infinity,state:'active'}
+  }else{
+   const cabin=n%3===0
+   const target=cabin?r.fires[[4,3,4,5,8][round]]:r.people[[0,3,2,4][round]]
+   const {x,z,id}=target
+   r.side={type:cabin?'cabin':'priority',label:cabin?'산장 화재 진압':'긴급 구조',x,z,id,deadline:18-round,state:'active'}
+  }
+ }
+ function contract(){
+  const s=r.side
+  if(!s||s.state!=='active')return
+  const crate=s.type==='crate'
+  const done=crate?dist(r,s)<=1.45:!(s.type==='cabin'?r.fires:r.people).some(o=>o.id===s.id)
+  if(done&&r.time<=s.deadline+1e-7){
+   s.state='won'
+   if(crate)r.water=Math.min(cap,r.water+45)
+   emit('sideWin',s)
+  }else if(r.time>=s.deadline-1e-7||r.landing>=1||r.time>=limit-1e-7){
+   s.state='lost';emit('sideLost',s)
+  }
+ }
  function blocked(p){return r.fires.some(f=>dist(f,p)<=2)}
  for(const p of r.people)p.blocked=blocked(p)
  function spread(){
@@ -42,21 +68,24 @@ function newFire(n=1,gear={}){
   for(let i=0;i<16;i++){
    const a=spreads*2.4+n*1.5+i*.393
    const f=flame(source.x+3.15*Math.cos(a),source.z+3.15*Math.sin(a),18)
-   if(Math.abs(f.x)>6.4||f.z< -10||f.z>4||r.fires.some(o=>dist(o,f)<2.5)||r.people.some(p=>dist(p,f)<1.2))continue
+   if(Math.abs(f.x)>6.4||f.z< -10||f.z>4||r.fires.some(o=>dist(o,f)<2.5)||r.people.some(p=>dist(p,f)<1.2)||(r.side?.type==='crate'&&r.side.state==='active'&&dist(f,r.side)<1.6))continue
    r.fires.push(f);emit('spread',f);break
   }
   r.nextSpread=++spreads>=budget?Infinity:r.time+period
  }
  function burst(){
   const list=r.fires.filter(f=>dist(r,f)<=4.2)
-  if(n<4||r.phase!=='run'||r.cool>0||r.water<36||!list.length||dist(r,r.lake)<=r.lake.radius)return false
-  r.water-=36;r.cool=6;r.spray=null;emit('burst')
+  if((n<4&&!r.freeBurst)||r.phase!=='run'||r.cool>0||(!r.freeBurst&&r.water<36)||!list.length||dist(r,r.lake)<=r.lake.radius)return false
+  if(r.freeBurst)r.freeBurst=false
+  else {r.water-=36;r.cool=6}
+  r.spray=null;emit('burst')
   for(const f of list){
    f.hp-=24
    if(f.hp<=0){
     r.fires.splice(r.fires.indexOf(f),1);r.kills++;r.best=Math.max(r.best,++r.combo);comboEnd=r.time+4;emit('out',f)
    }
   }
+  contract()
   return true
  }
  function tick(dx,dz){
@@ -96,6 +125,7 @@ function newFire(n=1,gear={}){
   }
   if(!r.ready&&!r.people.length&&!r.fires.length){r.ready=true;emit('ready')}
   r.landing=r.ready&&dist(r.pad,r)<=1.9?Math.min(1,r.landing+dt/.55):0
+  contract()
   if(r.landing>=1){
    r.phase='win';r.stars=1+Number(r.time<=limit*.87)+Number(r.time<=limit*.7);emit('win')
   }else if(r.time>=limit-1e-7){r.time=limit;r.phase='lose';emit('lose')}

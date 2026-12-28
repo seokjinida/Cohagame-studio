@@ -9,6 +9,17 @@ function rng(seed){
 }
 function checks(){
  const drop=newFire(4);drop.x=5;drop.z=1;assert(drop.burst());assert.equal(drop.kills,2);assert.equal(drop.water,64);assert(!drop.burst());assert(!newFire(1).burst())
+ const lesson=newFire(1);lesson.z=3;assert(lesson.burst());assert.equal(lesson.kills,2);assert.equal(lesson.water,100);assert(!lesson.burst())
+ for(let n=2;n<=15;n++){
+  const flight=newFire(n),target=flight.side
+  flight.x=target.x;flight.z=target.z;flight.water=50;flight.step(5)
+  assert.equal(target.state,'won','contract '+n)
+  assert.equal(flight.events.filter(e=>e.kind==='sideWin').length,1)
+  if(target.type==='crate')assert(flight.water>50)
+  const idle=newFire(n);idle.step(19)
+  assert.equal(idle.phase,'run')
+  assert.equal(idle.side.state,target.type==='crate'?'active':'lost')
+ }
  const shore=newFire(3,{mod:1});shore.step(.4,0,-1);shore.step(1);assert(shore.events.filter(e=>e.kind==="full").length<=1)
  for(let n=1;n<=15;n++){
   const r=newFire(n)

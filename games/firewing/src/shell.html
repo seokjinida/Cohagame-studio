@@ -48,6 +48,39 @@ p{font-size:14px;color:#d2e8e7;line-height:1.7}
 .stars{font-size:36px;color:#ffca37}
 #burst{position:absolute;right:10px;bottom:84px;font-size:12px;padding:3px 9px;background:#073c50df;border-color:#8efaff}
 #burst.lit{background:#ffce3c;color:#0f3445;border-color:white}
+
+body{background:#071c29}
+#home{background:linear-gradient(#10304c66,transparent 36%,transparent 53%,#081d30 95%)}
+.logo{margin-top:0;transform:rotate(-4deg) skew(-9deg)}
+.logo b{display:flex;align-items:center;justify-content:center;gap:7px;color:white;font:900 16px Arial;letter-spacing:4px}
+.logo b:before,.logo b:after{content:'';width:47px;height:5px;border-block:3px solid #ffbf39;transform:skew(32deg)}
+.logo b:after{transform:skew(-32deg)}
+h1{font-size:70px;letter-spacing:-6px}
+#cash,#sound{background:#091f33db;border-radius:12px}
+#home footer{left:16px;right:16px;bottom:18px}
+#mission{background:linear-gradient(119deg,#0c233af5,#163d51eb);border:1px solid #98ccdd61;border-left:4px solid #ffb532;text-align:left;padding:9px 14px;border-radius:9px;font-size:19px;margin-bottom:10px}
+#mission span{float:right;color:#ffda69;font-size:13px}
+#mission em{font:700 12px system-ui;color:#c3dde8;display:block;margin-top:3px}
+button,#box{background:linear-gradient(140deg,#20455a,#0b2035)}
+.cta,#burst.lit{background:linear-gradient(#ffdf70,#ffae22)}
+#hud header,#hud footer{background:linear-gradient(115deg,#0c253df5,#102e40e8);border:1px solid #ffffff36;border-radius:12px;box-shadow:0 3px 8px #00172940}
+#hud header{margin:9px;padding:7px 10px}
+#hud footer{left:9px;right:9px;bottom:9px;padding:10px;text-align:left;height:91px}
+#help{padding:0;background:none;font-size:13px;display:block;color:#fff;margin:0 0 11px}
+#meter{height:38px;gap:6px;font-size:12px}
+#water{min-width:36px}
+#burst{right:8px;bottom:11px;width:106px;font-size:13px}
+#burst:not([hidden])~footer #meter{margin-right:112px}
+#burst{z-index:2;bottom:20px;right:19px}
+#side{display:inline-block;background:#092136e8;border-radius:16px;padding:6px 13px;color:#ffdc69;font-size:13px}
+#box{padding:16px 13px;width:332px}
+.tabs{display:flex;gap:5px;margin-bottom:12px}
+.tabs button{flex:1;padding:0;font-size:13px}
+.tabs .selected{background:#ffbd39;color:#142634}
+.route{width:100%;text-align:left;display:flex;gap:12px;align-items:center;margin:7px 0;padding:6px 9px;min-height:62px}
+.route b{font:900 20px monospace;color:#ffcf53}
+.route span:last-child{margin-left:auto;color:#ffe185;font-size:13px}
+.route small{font-size:11px;letter-spacing:0!important;color:#a7d8e5}
 </style>
 <body><div id="safe"><main id="game">
 <canvas id="world"></canvas><canvas id="ink" width="720" height="1320"></canvas>
@@ -55,7 +88,7 @@ p{font-size:14px;color:#d2e8e7;line-height:1.7}
 <div class="logo"><b>FIREWING</b><h1>파이어<i>윙</i></h1></div>
 <footer><div id="mission"></div><button class="cta" id="start">출동하기　›</button><div class="row"><button id="map">임무 선택</button><button id="shop">격납고</button></div></footer></section>
 <section id="hud" hidden><header><div><small id="name"></small><span id="target"></span></div><span id="timer"></span><button id="pause" aria-label="일시 정지">Ⅱ</button></header>
-<button id="burst" hidden>일제 살수</button><footer><div id="help"></div><div id="meter">물탱크<div><i id="fill"></i></div><span id="water"></span></div></footer></section>
+<div id="side" hidden></div><button id="burst" hidden>일제 살수</button><footer><div id="help"></div><div id="meter">물탱크<div><i id="fill"></i></div><span id="water"></span></div></footer></section>
 <section id="modal" hidden><div id="box"></div></section>
 <section id="load">출동 준비 중…</section>
 </main></div>

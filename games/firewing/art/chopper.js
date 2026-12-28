@@ -4,7 +4,7 @@ function makeChopper(T){
  const amber=0xffae09,yellow=0xffd22c,red=0xe63421,white=0xfffae5,iron=0x354153,dark=0x131f2f,
   steel=0x91a6ad,blue=0x154667,sky=0x53a8c5,glass=0x102e48
  let pts=[],rgb=[]
- const mat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,flatShading:true,roughness:.63,metalness:.12})
+ const mat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,flatShading:true,roughness:.42,metalness:.19})
  function tri(a,b,c,col){
   const t=new T.Color(col)
   pts.push(...a,...b,...c)
@@ -64,6 +64,17 @@ function makeChopper(T){
    rod(mir(rings[i][j]),mir(rings[i+1][j]),j===0?.014:.011,j===3?yellow:dark)
   for(const i of [3,4,5,6,7])rod(mir(rings[i][2]),mir(rings[i][3]),.014,dark)
   for(const i of [4,6])rod(mir(rings[i][2]),mir(rings[i+1][2]),.012,dark)
+  // Laminated canopy trim, separate windscreen wiper, cabin rain rail.
+  rod(mir([.055,.11,-1.048]),mir([.248,.294,-.871]),.009,dark)
+  rod(mir([.08,.202,-.992]),mir([.21,.327,-.799]),.009,0xb0edff)
+  rod(mir([.322,.13,-.97]),mir([.445,.275,-.73]),.009,0x86d7ea)
+  rod(mir([.47,.317,-.465]),mir([.47,.317,.29]),.018,amber)
+  box(.487*s,.042,.11,.029,.015,.348,iron)
+  box(.486*s,.056,-.26,.023,.014,.293,iron)
+  box(.492*s,-.03,-.088,.021,.426,.013,0x953d1a)
+  box(.483*s,-.04,.291,.02,.442,.014,0x862816)
+  for(let i=0;i<6;i++)box(.44*s,-.222,-.39+i*.125,.018,.015,.015,steel)
+  for(let i=0;i<3;i++)rod(mir([.475,.065,.323+i*.042]),mir([.445,.24,.38+i*.042]),.012,iron)
   // Sliding door, white medical marking and running boards.
   box(.482*s,-.042,.118,.026,.134,.36,red)
   box(.481*s,-.147,.118,.028,.10,.36,red)
@@ -72,6 +83,12 @@ function makeChopper(T){
   box(.492*s,-.042,-.33,.018,.031,.099,dark)
   box(.489*s,.272,.09,.025,.024,.237,sky)
   box(.489*s,.251,-.268,.025,.021,.15,sky)
+  // External tank level markings, cable hoist and vented boarding step.
+  for(let i=0;i<5;i++)box(.505*s,-.355,.144-i*.11,.025,.034,.045,amber)
+  box(.498*s,.32,.17,.112,.065,.25,iron)
+  rod(mir([.552,.323,.12]),mir([.552,.323,.262]),.05,yellow)
+  rod(mir([.552,.327,.12]),mir([.552,.185,.12]),.012,dark)
+  box(.552*s,.186,.12,.045,.044,.053,red)
   box(.463*s,-.355,-.12,.102,.032,.77,iron)
   for(const z of [-.51,.29])rod([.316*s,-.268,z],[.478*s,-.603,z+.081],.026,iron)
   const x=.479*s
@@ -95,6 +112,14 @@ function makeChopper(T){
  rod([0,-.411,-.46],[0,-.435,-.797],.067,dark)
  rod([0,-.435,-.787],[0,-.446,-.91],.087,steel,.06)
  rod([0,-.446,-.91],[0,-.451,-.939],.051,0x0a6388)
+ // Nose radome and chin-mounted searchlight.
+ rod([0,-.124,-1.04],[0,-.122,-1.108],.115,iron,.078)
+ rod([0,-.124,-1.108],[0,-.122,-1.119],.064,white)
+ for(const s of sides){
+  rod([.301*s,-.21,-.805],[.379*s,-.231,-1.024],.011,steel)
+  rod([.225*s,.252,.382],[.286*s,.366,.938],.01,dark)
+  for(const z of [-.36,.1])box(s*.297,-.425,z,.034,.112,.134,steel)
+ }
  // Tapered tail with diagonal hazard bands.
  rod([0,.118,.40],[0,.337,1.8],.213,amber,.069)
  for(let i=0;i<3;i++){
@@ -111,6 +136,19 @@ function makeChopper(T){
  rod([0,.434,-.123],[0,.681,-.123],.05,steel)
  rod([0,.429,-.123],[0,.55,-.123],.147,iron,.084)
  rod([0,.652,-.123],[0,.747,-.123],.101,red,.068)
+ // Emergency stabilizer, strakes and top medical panel visible from above.
+ box(0,.314,.929,.157,.038,.34,red)
+ box(0,.341,.936,.125,.019,.048,white)
+ box(0,.341,.936,.044,.02,.144,white)
+ for(const s of sides){
+  box(.287*s,.32,1.373,.036,.012,.154,white)
+  box(.307*s,.32,1.373,.011,.012,.154,white)
+  rod([.06*s,.509,-.123],[.17*s,.648,-.123],.017,steel)
+  rod([.09*s,.479,-.23],[.09*s,.634,-.23],.011,iron)
+  rod([.42*s,-.606,-.58],[.5*s,-.606,-.58],.029,red)
+  box(.49*s,-.153,-.26,.018,.089,.202,dark)
+  for(let i=0;i<3;i++)box(.505*s,-.15,-.314+i*.051,.015,.011,.031,white)
+ }
  bake(group,'FW-7 / rescue airframe')
  const main=new T.Group(),tail=new T.Group()
  group.add(main,tail);main.position.set(0,.677,-.123);tail.position.set(.121,.352,1.764)
@@ -129,6 +167,8 @@ function makeChopper(T){
  box(0,0,0,.02,.555,.05,dark)
  for(const s of sides)box(0,.25*s,0,.023,.054,.053,yellow)
  bake(tail,'Anti-torque rotor')
+ const bladeArc=new T.Mesh(new T.RingGeometry(1.272,1.298,80),new T.MeshBasicMaterial({color:0xffe6b0,transparent:true,opacity:.32,depthWrite:false,side:T.DoubleSide}))
+ bladeArc.rotation.x=-pi/2;main.add(bladeArc)
  const beacon=new T.Mesh(new T.SphereGeometry(.037,8,5),new T.MeshBasicMaterial({color:0xff3323}))
  beacon.position.set(0,.546,.34);group.add(beacon)
  function spin(time,dt,power=1){
