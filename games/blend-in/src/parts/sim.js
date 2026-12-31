@@ -4,7 +4,7 @@
 'use strict';
 
 const CFG = {
-  pass: 90, gold: 97,                 // %
+  pass: 90,                           // %
   dFull: 4, dZero: 12,                // OKLab x100 distance: full score / zero
   // tap or drag (px, s): a press that stays within `tap` soaks. A quick poke may roll a little further, a slow push is a drag a little sooner.
   tap: 10, tapQuick: 12, quickS: 0.12, tapSlow: 8, slowS: 0.35, fine: 3, bodyPad: 6, rubber: 4, catchUp: 0.07,
@@ -13,7 +13,7 @@ const CFG = {
   slam: 0.12, tSlam: 0.12, tVanish: 0.25,       // "착": furthest pull (H), its time, time until the body is gone
   tSoak: 0.18, tTurn: 0.18,
   step: 2.2, steps: 8, sockSteps: 3,  // s per footprint; footprints
-  tArrive: 1.35, tKnock: 1.0, tPass: 2.15, tSeen: 1.6, tAgain: 1.2, tCaught: 1.9, tRobbed: 0.8, tEat: 1.85, tPerfect: 0.8, tChange: 1.8, tFull: 2.6, tDoor: 2.0, tFirst: 0.9, tXray: 1.0,
+  tArrive: 1.35, tKnock: 1.0, tPass: 2.15, tSeen: 1.6, tAgain: 1.2, tCaught: 1.9, tRobbed: 0.8, tEat: 1.85, tPraise: 0.8, tChange: 1.8, tFull: 2.6, tDoor: 2.0, tFirst: 0.9, tXray: 1.0,
   lineSay: 0.4, edge: 6, holdOut: 0.3,     // s at rest with broken stripes before the words and the arrow; px beyond the picture's edge before it is said; how far (H) the finger may be past the arm's reach before the body stops following
   hint: 8, hintFirst: 3,              // s without progress; the very first lesson helps sooner
   settleIn: 0.3, mash: 0.5,           // s: a new screen takes no choice this long; taps closer together than this belong to one run of taps
@@ -263,7 +263,7 @@ function slam(bg, body, paints, pose, geo, pos) {
 }
 
 /* ---------- why was it seen: the first of the four that is true ---------- */
-const LINE = '줄이 어긋났어요 · 밀어서 이어요', LINE1 = '줄무늬는 조금 밀려서 스며요 · 밀어서 이어요', NEWS = '새 물건이 놓였어요 · 다시 숨어요', SUBJ = ['머리가', '배가', '발이'], NAME = ['머리', '배', '발'];
+const LINE = '줄이 어긋났어요 · 밀어서 이어요', LINE1 = '자리에 따라 줄이 어긋나요 · 밀어서 이어요', NEWS = '새 물건이 놓였어요 · 다시 숨어요', SUBJ = ['머리가', '배가', '발이'], NAME = ['머리', '배', '발'];
 const cloth = (bg, a, b) => a === b || !!(a && b && bg.patterns[a].name && bg.patterns[a].name === bg.patterns[b].name);   // the same cloth hanging in two places
 /* how far the lines of a striped part are from the lines behind it (px, the short way round) */
 function lineOff(bg, paint, pose, x, y, id) { const q = bg.patterns[id], near = (d, per) => d - Math.round(d / per) * per; return { x: q.axis !== 'y' ? near(q.ox - x, q.px) : 0, y: q.axis !== 'x' ? near(q.oy - y, q.py) : 0 }; }

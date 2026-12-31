@@ -113,6 +113,11 @@ button{font-family:inherit;color:inherit;touch-action:none}
 .ph img{border-radius:0;object-fit:cover}button.ph{padding:0;color:inherit;font:inherit;position:relative}button.ph:after{content:"";position:absolute;inset:-4px}button.ph:active{background:#FFE9B8}.ph.shake{animation:shake .32s}@keyframes shake{25%{translate:-3px 0}50%{translate:3px 0}75%{translate:-2px 0}}.ph.void{border:2px dashed #A8693F;background:rgba(168,105,63,.10)}.ph .mute svg{filter:sepia(1) brightness(.75);opacity:.45;width:24px;height:24px}
 #none{font-size:18px;color:#3A2E2A}#none b{color:#C8352B}#ends{width:100%;margin:0;gap:11px}#ends .big{width:calc(100% - 14px);height:60px}.small #board{top:41%;padding:7px 6px 8px}.small #none{font-size:15px}.small #ends{gap:8px}.small #ends .big{height:46px;font-size:19px}.small #ends .low{height:46px}.small #letter{top:52px;width:128px;font-size:14px;line-height:1.35;padding:7px 8px 26px}.small #took{top:52px}.small #end h2{font-size:23px}
 #stage.book #title{visibility:hidden}
+#gran,#cheer{display:none}.party :is(#eh,#letter,#took,#board){display:none!important}.party #gran{display:block;position:absolute;right:3%;bottom:29.5%;width:46%;animation:rise .5s .25s backwards,sway .7s .8s infinite alternate ease-in-out}#gran svg{width:100%;height:auto;display:block}
+.party #cheer{display:flex;align-items:center;justify-content:center;position:absolute;left:10px;right:10px;top:70%;bottom:12px;background:linear-gradient(#FFF8E8,#F6E2BF);border-radius:16px;box-shadow:0 0 0 5px #A8693F,0 0 0 8px #6E3F26,0 6px 16px 8px rgba(30,10,6,.35);color:#4A2A1C;font-size:34px;line-height:1.3;font-weight:900}.small.party #cheer{font-size:28px}
+@keyframes rise{0%{transform:translateY(60%)}}@keyframes sway{0%{transform:rotate(-3deg)}100%{transform:translateY(-10px) rotate(3deg)}}
+#zoom{background:rgba(36,20,20,.93);z-index:9}#big{width:min(78vw,340px);max-width:calc(100% - 60px);aspect-ratio:1;display:block;border:10px solid #fff;border-bottom-width:26px;border-radius:4px;box-shadow:0 8px 24px rgba(0,0,0,.5);transform:rotate(-1.5deg);animation:pop .25s}#bigname{font-size:20px;color:#FFF8EA}
+#book{position:relative}#book i{position:absolute;right:-8px;top:-17px;font-style:normal;font-size:14px;line-height:1;white-space:nowrap;background:#FFD04A;color:#4A1F16;border:2px solid #4A1F16;border-radius:11px;padding:4px 8px;transform:rotate(3deg)}
 #paused,#sure{background:rgba(36,20,20,.74)}#sure h1{font-size:30px;-webkit-text-stroke:7px #4A1F16;paint-order:stroke fill;color:#FFF8EA;margin:0}#sure p{position:static;color:#FFF8EA;font-size:18px;font-weight:700;line-height:1.5;text-align:center;margin:0}#again small{display:block;font-size:14px;font-weight:700;margin-top:3px}#paused h1{font-size:46px;-webkit-text-stroke:9px #4A1F16;paint-order:stroke fill;color:#FFF8EA}
 @keyframes show{0%{opacity:0}}@keyframes bob{40%{transform:translateY(-3px) rotate(4deg)}75%{transform:rotate(-4deg)}}@keyframes peer{0%,100%{transform:translateX(-4px) rotate(-5deg)}50%{transform:translateX(4px) rotate(5deg)}}@keyframes hum{0%,100%{transform:rotate(5deg)}50%{transform:rotate(1deg) translateY(-4px)}}
 .small #steps{bottom:12px}.small #face{top:-12px}.small #belly{top:0;height:34px}.small #gifts,.small .ic{top:-4px}.small #belly{right:90px}.small #cells.many i{width:16px}.small #cells.many i.next,.small #cells.many i.next svg{width:18px}.small #meter{top:16px}.small #lab{top:49px}
@@ -135,7 +140,8 @@ button{font-family:inherit;color:inherit;touch-action:none}
   <div id="room" class="ui"><div id="shelf"></div><div id="pick">간식을 골라요</div></div>
   <div id="title" class="sheet on"><h1><span>감</span><span>쪽</span><span>같</span><span>이</span></h1><p>주인 몰래 냠냠</p><svg id="bub" viewBox="0 0 120 104"><g fill="#FFFDF6" stroke="#4A1F16" stroke-width="3.5"><path d="M30 66q-22 0-22-20 0-18 18-20 6-20 30-18 14-10 30 2 26 0 24 24 6 26-20 30-10 12-28 4-18 10-32-2z"/><circle cx="82" cy="82" r="7"/><circle cx="96" cy="97" r="4"/></g><g stroke="#4A1F16" stroke-width="3" stroke-linejoin="round"><path d="M42 38L24 26v24zM74 38l18-12v24z" fill="#F7D9DF"/><circle cx="58" cy="38" r="17" fill="#E8506B"/></g><path d="M58.500 38.500q3.500-3.500-.8-5.500-5.800-1.500-7.200 4.200-.6 7.900 7.200 9.800 10.200.8 11.700-9" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/></svg><div id="hum">♪ 흠흠~</div><div id="menu"><span id="blocked" hidden>이 브라우저에서는 저장되지 않아요</span><button id="go" class="key big">시작</button><div class="row" style="gap:10px"><button id="anew" class="key low" hidden>처음부터 다시</button><button id="book" class="key low">사진첩</button></div></div></div>
   <div id="gift" class="sheet"><h2>선물을 하나 골라요</h2><div id="cards"></div></div>
-  <div id="end" class="sheet"><h2 id="eh"></h2><div id="letter">맛있게 먹었니?<br>내일도 놓아둘게.<i>떡</i></div><div id="took"></div><div id="board"><div id="album"></div><div id="none"></div><div id="ends"><button id="fillgo" class="key big"></button><button id="again" class="key low">처음부터 다시</button></div></div></div>
+  <div id="end" class="sheet"><h2 id="eh"></h2><div id="letter">맛있게 먹었니?<br>내일도 놓아둘게.<i>떡</i></div><div id="took"></div><div id="gran"></div><div id="cheer">사진첩을<br>다 모았어요!</div><div id="board"><div id="album"></div><div id="none"></div><div id="ends"><button id="fillgo" class="key big"></button><button id="again" class="key low">처음부터 다시</button></div></div></div>
+  <div id="zoom" class="sheet"><img id="big" alt=""><b id="bigname"></b></div>
   <div id="paused" class="sheet"><h1>멈춤</h1><button id="cont" class="key big">이어 하기</button><button id="home" class="key low">첫 화면으로</button></div>
   <div id="sure" class="sheet"><h1>처음부터 할까요?</h1><p>이번 판만 지워져요<br>사진첩은 남아요</p><button id="no" class="key big">아니요</button><button id="yes" class="key low">네, 처음부터</button></div>
   <div id="err" class="sheet" style="background:#241c1a">이 브라우저에서는 색을 읽을 수 없어요</div>
@@ -277,7 +283,7 @@ const t="170",e={LEFT:0,MIDDLE:1,RIGHT:2,ROTATE:0,DOLLY:1,PAN:2},n={ROTATE:0,PAN
 'use strict';
 
 const CFG = {
-  pass: 90, gold: 97,                 // %
+  pass: 90,                           // %
   dFull: 4, dZero: 12,                // OKLab x100 distance: full score / zero
   // tap or drag (px, s): a press that stays within `tap` soaks. A quick poke may roll a little further, a slow push is a drag a little sooner.
   tap: 10, tapQuick: 12, quickS: 0.12, tapSlow: 8, slowS: 0.35, fine: 3, bodyPad: 6, rubber: 4, catchUp: 0.07,
@@ -286,7 +292,7 @@ const CFG = {
   slam: 0.12, tSlam: 0.12, tVanish: 0.25,       // "착": furthest pull (H), its time, time until the body is gone
   tSoak: 0.18, tTurn: 0.18,
   step: 2.2, steps: 8, sockSteps: 3,  // s per footprint; footprints
-  tArrive: 1.35, tKnock: 1.0, tPass: 2.15, tSeen: 1.6, tAgain: 1.2, tCaught: 1.9, tRobbed: 0.8, tEat: 1.85, tPerfect: 0.8, tChange: 1.8, tFull: 2.6, tDoor: 2.0, tFirst: 0.9, tXray: 1.0,
+  tArrive: 1.35, tKnock: 1.0, tPass: 2.15, tSeen: 1.6, tAgain: 1.2, tCaught: 1.9, tRobbed: 0.8, tEat: 1.85, tPraise: 0.8, tChange: 1.8, tFull: 2.6, tDoor: 2.0, tFirst: 0.9, tXray: 1.0,
   lineSay: 0.4, edge: 6, holdOut: 0.3,     // s at rest with broken stripes before the words and the arrow; px beyond the picture's edge before it is said; how far (H) the finger may be past the arm's reach before the body stops following
   hint: 8, hintFirst: 3,              // s without progress; the very first lesson helps sooner
   settleIn: 0.3, mash: 0.5,           // s: a new screen takes no choice this long; taps closer together than this belong to one run of taps
@@ -536,7 +542,7 @@ function slam(bg, body, paints, pose, geo, pos) {
 }
 
 /* ---------- why was it seen: the first of the four that is true ---------- */
-const LINE = '줄이 어긋났어요 · 밀어서 이어요', LINE1 = '줄무늬는 조금 밀려서 스며요 · 밀어서 이어요', NEWS = '새 물건이 놓였어요 · 다시 숨어요', SUBJ = ['머리가', '배가', '발이'], NAME = ['머리', '배', '발'];
+const LINE = '줄이 어긋났어요 · 밀어서 이어요', LINE1 = '자리에 따라 줄이 어긋나요 · 밀어서 이어요', NEWS = '새 물건이 놓였어요 · 다시 숨어요', SUBJ = ['머리가', '배가', '발이'], NAME = ['머리', '배', '발'];
 const cloth = (bg, a, b) => a === b || !!(a && b && bg.patterns[a].name && bg.patterns[a].name === bg.patterns[b].name);   // the same cloth hanging in two places
 /* how far the lines of a striped part are from the lines behind it (px, the short way round) */
 function lineOff(bg, paint, pose, x, y, id) { const q = bg.patterns[id], near = (d, per) => d - Math.round(d / per) * per; return { x: q.axis !== 'y' ? near(q.ox - x, q.px) : 0, y: q.axis !== 'x' ? near(q.oy - y, q.py) : 0 }; }
@@ -1123,8 +1129,9 @@ function createGame(opt) {
   }
   /* the part to soak again: of those that would change, the one that is off the most */
   const wrongest = () => [0, 1, 2].filter(q => !S.settled(v.bg, v.body, g.paints, g.pose, g.pos, q)).reduce((b, q) => b < 0 || g.score.lost[q] > g.score.lost[b] ? q : b, -1);
-  /* the very first stripes also say why the lines are off */
-  const lineText = () => g.spot.teach === 'stripe' ? S.LINE1 : S.LINE;
+  /* a soaked pattern always starts at the middle of the body, so whether its lines meet the picture depends only on where the body was: at the
+   * first place of a run where they are off, the words say so */
+  const lineText = () => g.run.lined === g.spot.id ? S.LINE1 : S.LINE;
   const setLesson = () => { const n = lessonNow(), o = g.lesson; if (!n !== !o || n && (n.type !== o.type || n.part !== o.part || n.text !== o.text || n.move !== o.move)) { g.lesson = n; on('lesson'); } };
   /* striped and the lines are off: a small arrow, together with the words, shows which way they join */
   g.lineArrow = () => { if (opt.blind || g.phase !== 'paint' || g.sliding || passes() || !g.off || g.still < CFG.lineSay || g.reason && g.reason.kind !== 'line') return null; return g.off; };
@@ -1153,7 +1160,7 @@ function createGame(opt) {
   /* the footsteps of a lesson begin once the lesson is done */
   function maybeClock() { const T = g.spot.teach; if (g.clockMax || g.free || T === 'tap') return; if (!T || T === 'slide' && (g.fits || passes()) || T === 'turn' && g.pose === 1 || T === 'stripe' && g.paints.some(p => p && p.kind === 'pattern')) setClock(CFG.steps + (has('socks') ? CFG.sockSteps : 0)); }
   function changed(kind) {              // after soaking, sliding or turning has settled
-    g.still = 0; if (kind !== 'snap' || Math.hypot(g.pos.x - g.from0.x, g.pos.y - g.from0.y) > 3) g.news = false; g.off = S.broken(v.bg, v.body, g.paints, g.pose, g.pos, v.geo); seenAt = '';
+    g.still = 0; if (kind !== 'snap' || Math.hypot(g.pos.x - g.from0.x, g.pos.y - g.from0.y) > 3) g.news = false; g.off = S.broken(v.bg, v.body, g.paints, g.pose, g.pos, v.geo); if (g.off && !g.run.lined) g.run.lined = g.spot.id; seenAt = '';
     const before = g.wasPass; rescore(); const p = passes(); if (g.score.value > g.best + 1 || p && !before) { g.best = g.score.value; g.idle = 0; g.nodded = false; }
     if (g.spot.teach) placeFits(); if (g.reason) g.reason = p ? null : why(); g.wasPass = p; countTry(kind); maybeClock(); setLesson(); on('score', { kind, pass: p, crossed: p && !before });
   }
@@ -1223,7 +1230,7 @@ function createGame(opt) {
         on('verdict', g.verdict); const r = g.run, id = g.spot.id;
         if (g.verdict) {
           const n = g.spot.feast ? 1 : g.pieces; if (!r.fill) r.belly = Math.min(room().belly, r.belly + n); g.ate = n; if (!g.spot.feast) r.eaten.push(id); r.got[id] = g.score.shown; if (g.spot.feast) r.feast = g.look + 1;
-          on('photo', { id, shown: g.score.shown }); on('save'); enter('eat', CFG.tEat + (g.score.shown >= CFG.gold ? CFG.tPerfect : 0));
+          on('photo', { id, shown: g.score.shown }); on('save'); enter('eat', CFG.tEat + CFG.tPraise);
         } else {
           g.reason = why(); g.robbed = false; enter('caught', CFG.tCaught);
         }
@@ -1591,7 +1598,7 @@ const save = window.GameMeta.createSave({ key: 'blend-in', version: 1, defaults:
   const d = D(), obj = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {}, num = (v, lo, hi) => typeof v === 'number' && isFinite(v) ? clamp(v, lo, hi) : lo, ids = SP.ROOMS.flatMap(r => r.teach.concat(r.pick)), GIFTS = window.BlendGame.GIFTS, gifts = l => (Array.isArray(l) ? l : []).map(k => k === 'dough' ? 'keen' : k).filter((k, i, a) => GIFTS.includes(k) && a.indexOf(k) === i), pick = (o, ok) => Object.fromEntries(Object.entries(obj(o)).filter(([k, v]) => ids.includes(k) && ok(v)));
   d.sound = d.sound !== false; d.best = num(d.best, 0, 1e6); d.gifts = gifts(d.gifts); d.album = pick(d.album, a => a && typeof a.v === 'number' && isFinite(a.v)); for (const k in d.album) { const a = d.album[k]; a.v = clamp(Math.round(a.v), 0, 100); if (a.img && !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(a.img)) delete a.img; }
   const r = d.run, R = r && Number.isInteger(r.room) && SP.ROOMS[r.room]; if (!R || r.done || r.fill) { d.run = null; return; }
-  d.run = { room: r.room, belly: Math.floor(num(r.belly, 0, R.belly)), eaten: Array.isArray(r.eaten) ? r.eaten.filter((k, i, a) => ids.includes(k) && a.indexOf(k) === i) : [], lost: pick(r.lost, v => v === 0 || v === 1), gifts: gifts(r.gifts), wrapUsed: !!r.wrapUsed, feast: Math.floor(num(r.feast, 0, 3)), time: num(r.time, 0, 1e6), seen: Math.floor(num(r.seen, 0, 1e6)), got: pick(r.got, v => typeof v === 'number'), refilled: Math.floor(num(r.refilled, 0, 1e6)), extra: ids.includes(r.extra) ? r.extra : null, moved: !!r.moved };
+  d.run = { room: r.room, belly: Math.floor(num(r.belly, 0, R.belly)), eaten: Array.isArray(r.eaten) ? r.eaten.filter((k, i, a) => ids.includes(k) && a.indexOf(k) === i) : [], lost: pick(r.lost, v => v === 0 || v === 1), gifts: gifts(r.gifts), wrapUsed: !!r.wrapUsed, feast: Math.floor(num(r.feast, 0, 3)), time: num(r.time, 0, 1e6), seen: Math.floor(num(r.seen, 0, 1e6)), got: pick(r.got, v => typeof v === 'number'), refilled: Math.floor(num(r.refilled, 0, 1e6)), extra: ids.includes(r.extra) ? r.extra : null, lined: ids.includes(r.lined) ? r.lined : null, moved: !!r.moved };
 })();
 function store() {
   if (g.run && !g.run.fill && g.phase !== 'title') D().run = g.run.done ? null : g.run;
@@ -1706,29 +1713,38 @@ function dotted(q, u, shift) { q.beginPath(); outline().forEach((p, i) => i ? q.
 
 /* ---------------- photos, album, end ---------------- */
 function photo({ id, shown }) {
-  const o = D().album[id]; fx.photo = { t: 0, perfect: shown >= CFG.gold }; if (o && o.v >= shown && o.img) return; let img = null;
+  const o = D().album[id]; fx.photo = { t: 0 }; if (o && o.v >= shown && o.img) return; let img = null;
   try {
     const vis = bodyMesh.visible, keep = [U.shade.value, U.gone.value], side = Math.round(bodyH * 1.34), X = clamp(Math.round(g.pos.x - side / 2), 0, Math.max(0, W - side)), Y = clamp(Math.round(g.pos.y + TOP - side / 2), TOP, TOP + SH - side);
     bodyMesh.visible = true; U.shade.value = U.gone.value = U.gloss.value = 0; U.al.value.set(1, 1, 1); U.squash.value.set(1, 1); U.shear.value.set(0, 0); U.pull.value.set(0, 0); placeBody(g.pos.x, g.pos.y + TOP, fx.turnA); applyCamera(BASE); renderer.render(scene, camera);
-    const c = el('canvas'); c.width = c.height = 240; const q = c.getContext('2d'); q.drawImage($('gl'), X * pr, Y * pr, side * pr, side * pr, 0, 0, 240, 240); q.scale(240 / side, 240 / side); q.translate(g.pos.x - X, g.pos.y + TOP - Y); q.rotate(fx.turnA); c2 = q; try { eyes('open'); } finally { c2 = cx2; }
+    const c = el('canvas'); c.width = c.height = 360; const q = c.getContext('2d'); q.drawImage($('gl'), X * pr, Y * pr, side * pr, side * pr, 0, 0, 360, 360); q.scale(360 / side, 360 / side); q.translate(g.pos.x - X, g.pos.y + TOP - Y); q.rotate(fx.turnA); c2 = q; try { eyes('open'); } finally { c2 = cx2; }
     img = c.toDataURL('image/jpeg', .6); bodyMesh.visible = vis; [U.shade.value, U.gone.value] = keep; glDirty = true;
   } catch (e) { console.warn(e); }
-  D().album[id] = { v: Math.max(shown, o ? o.v : 0), img }; g.run.fresh = (g.run.fresh || []).concat(id); (event.got = event.got || new Set()).add(id);
+  const before = have(); D().album[id] = { v: Math.max(shown, o ? o.v : 0), img }; g.run.fresh = (g.run.fresh || []).concat(id); (event.got = event.got || new Set()).add(id); if (before < albumIds.length && have() === albumIds.length) event.full = true;      // the last empty place
 }
 function openEnd(mode) {                 // done: the run is over | fill: a photo was added | book: from the title
   const box = $('album'), got = event.got || new Set(); box.innerHTML = ''; let k = 0;
-  for (const id of albumIds) { const a = D().album[id], sp = SP.spot(id), go = !a && (mode !== 'book' || D().best), e = el(go ? 'button' : 'div', 'ph' + (a ? got.has(id) ? ' new' : '' : ' void')); if (go) { e.dataset.id = id; e.setAttribute('aria-label', sp.name + ' 채우러 가기'); } e.addEventListener('click', () => { A.init(); if (go) return goFill(sp.room, id); e.classList.remove('new', 'shake'); void e.offsetWidth; e.classList.add('shake'); A.play('tick'); }); if (a) { e.innerHTML = (a.img ? `<img src="${a.img}" alt="${sp.name}">` : ICON[sp.snack](26)) + ''; if (got.has(id)) e.style.animationDelay = (.15 + k++ * .09) + 's'; } else e.innerHTML = `<span class="mute">${ICON[sp.snack](24)}</span>`; box.append(e); }
+  for (const id of albumIds) { const a = D().album[id], sp = SP.spot(id), go = !a && (mode !== 'book' || D().best), see = a && a.img, e = el(go || see ? 'button' : 'div', 'ph' + (a ? got.has(id) ? ' new' : '' : ' void')); if (go) { e.dataset.id = id; e.setAttribute('aria-label', sp.name + ' 채우러 가기'); } if (see) e.setAttribute('aria-label', sp.name + ' 사진 크게 보기'); e.addEventListener('click', () => { A.init(); if (go) return goFill(sp.room, id); if (see) return zoom(a.img, sp.name); e.classList.remove('new', 'shake'); void e.offsetWidth; e.classList.add('shake'); A.play('tick'); }); if (a) { e.innerHTML = (a.img ? `<img src="${a.img}" alt="${sp.name}">` : ICON[sp.snack](26)) + ''; if (got.has(id)) e.style.animationDelay = (.15 + k++ * .09) + 's'; } else e.innerHTML = `<span class="mute">${ICON[sp.snack](24)}</span>`; box.append(e); }
   event.got = new Set(); const miss = albumIds.filter(id => !D().album[id]), T = g.run ? g.run.time : 0;
   $('eh').textContent = mode === 'done' ? '다 먹었다!' : `사진첩 ${have()}/${albumIds.length}`; $('letter').style.display = $('took').style.display = mode === 'done' ? '' : 'none'; $('took').textContent = `걸린 시간 ${Math.floor(T / 60)}분 ${Math.floor(T % 60)}초`; $('end').dataset.m = mode; stage.classList.toggle('book', mode === 'book');
   $('none').innerHTML = miss.length ? `아직 못 숨은 자리 <b>${miss.length}곳</b>` : '모든 자리를 찍었어요!'; const to = miss[0]; $('fillgo').style.display = to && (mode !== 'book' || D().best) ? '' : 'none'; $('fillgo').textContent = '빈 자리 채우러 가기'; $('fillgo').dataset.room = to ? SP.spot(to).room : 0;
   $('again').innerHTML = mode === 'done' ? '처음부터 다시<small>사진첩은 남아요</small>' : '닫기'; $('again').dataset.m = mode; $('end').classList.add('on');
+  if (event.full) { event.full = false; party.t = 0; stage.classList.add('party'); A.play('end'); buzz(40); }
 }
-function openTitle() { newScreen(); stage.classList.remove('book'); g.phase = 'title'; g.spot = null; stage.dataset.p = 'title'; for (const i of ['room', 'gift', 'end', 'paused', 'sure']) $(i).classList.remove('on'); hold('pause', false); $('title').classList.add('on'); const r = D().run; $('go').textContent = r ? '이어 하기' : '시작'; $('anew').hidden = !r; $('book').textContent = `사진첩 ${have()}/${albumIds.length}`; $('blocked').hidden = save.ok; A.musicOn(false); if (work) work = null; showStage(SP.TITLE); }
+/* the album is complete: the mochi and the owner cheer, then the album is shown. A tap goes on at once */
+const party = { t: -1, len: 4.2 };
+function partyOver() { if (party.t < 0) return; party.t = -1; stage.classList.remove('party'); newScreen(); }
+$('end').addEventListener('click', () => { if (party.t > .3) partyOver(); });
+$('gran').innerHTML = ICON.owner(180, 'hum');
+/* a photo, large. A tap anywhere closes it */
+function zoom(img, name) { newScreen(); $('big').src = img; $('bigname').textContent = name; $('zoom').classList.add('on'); A.play('photo'); }
+$('zoom').addEventListener('click', () => { newScreen(); $('zoom').classList.remove('on'); A.play('tick'); });
+function openTitle() { newScreen(); stage.classList.remove('book'); g.phase = 'title'; g.spot = null; stage.dataset.p = 'title'; for (const i of ['room', 'gift', 'end', 'paused', 'sure']) $(i).classList.remove('on'); hold('pause', false); $('title').classList.add('on'); const r = D().run; $('go').textContent = r ? '이어 하기' : '시작'; $('anew').hidden = !r; $('book').innerHTML = `사진첩 ${have()}/${albumIds.length}` + (have() === albumIds.length ? '<i>다 모았어요!</i>' : ''); $('blocked').hidden = save.ok; A.musicOn(false); if (work) work = null; showStage(SP.TITLE); }
 const begin = run => { $('title').classList.remove('on'); $('end').classList.remove('on'); from = null; g.start(run && JSON.parse(JSON.stringify(run))); };
 
 /* ---------------- choosing on a screen (cells, cards, buttons of a sheet): the press must have begun on that screen, not right as it came up,
  * and not in the run of quick taps that began before it. A tap of its own, or after a short rest, always counts ---------------- */
-const CHOICE = '#shelf .cell,.sheet button', press0 = { up: 0, last: -9e9, stamp: -9e9, chain: false, seq: 0, ok: false };
+const CHOICE = '#shelf .cell,.sheet button,#zoom,.party #end', press0 = { up: 0, last: -9e9, stamp: -9e9, chain: false, seq: 0, ok: false };
 let screenSeq = 0; const newScreen = () => { screenSeq++; press0.up = performance.now(); };
 stage.addEventListener('pointerdown', e => { const t = performance.now(), p = press0, gap = Math.min(t - p.last, Math.max(0, e.timeStamp - p.stamp)); p.stamp = e.timeStamp;      // the finger's own times: a slow frame does not stretch the gap
   p.chain = gap < CFG.mash * 1000 && (p.chain || p.last < p.up) || t - p.up < CFG.settleIn * 1000; p.last = t; p.seq = screenSeq; p.ok = !p.chain; const c = !p.ok && e.target.closest && e.target.closest('.cell:not(:disabled)'); if (c) { c.classList.remove('hop'); void c.offsetWidth; c.classList.add('hop'); } }, true);
@@ -2013,7 +2029,7 @@ function eatFx(t, dt) {
   const ra = Math.min(1, t * 6) * (1 - seg(t, .75, 1.05)); if (ra > 0) { c2.save(); const p = toScreen(pose.x, pose.y - pose.hop); c2.beginPath(); c2.rect(0, 0, W, VH); c2.save(); c2.translate(p[0], p[1]); c2.rotate(fx.turnA); c2.scale(view.k, view.k); outline().forEach((q, i) => { const z = deform(q[0], q[1]); i ? c2.lineTo(z[0], z[1]) : c2.moveTo(z[0], z[1]); }); c2.closePath(); c2.restore(); c2.clip('evenodd'); c2.translate(p[0], p[1]); c2.rotate(t * .8); const G = c2.createRadialGradient(0, 0, body.H * .3, 0, 0, body.H * 1.25); G.addColorStop(0, `rgba(255,214,130,${.75 * ra})`); G.addColorStop(1, 'rgba(255,214,130,0)'); c2.fillStyle = G; c2.beginPath(); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; c2.moveTo(0, 0); c2.lineTo(Math.cos(a - .13) * 400, Math.sin(a - .13) * 400); c2.lineTo(Math.cos(a + .13) * 400, Math.sin(a + .13) * 400); } c2.fill(); c2.restore(); }
   const f = g.spot.feast, n = f ? 1 : g.ate; for (let i = 0; i < n; i++) { const u = seg(t, .32 + i * .27, .50 + i * .27); if (u <= 0 || u >= 1) continue; const L = g.spot.looks[g.look], p = SP.project(geo, L.snack[0] + pieceX(g.spot, i), L.snack[1]); icon(g.spot.snack, lerp(p[0], pose.x, u), lerp(p[1] + TOP, pose.y - body.H * .2, u) - Math.sin(u * Math.PI) * 40, 40); }
   if (!g.run.fill) { const sr = stage.getBoundingClientRect(); for (const b of fx.flyers) { b.t += dt; const u = b.t / .32, c = $('cells').children[Math.min(SP.ROOMS[g.run.room].belly, g.run.belly) - g.ate + fx.eaten] || $('cells').lastElementChild, r = c && c.getBoundingClientRect(); if (!r) continue; if (u >= 1) { b.done = 1; fx.eaten++; hud(); const e = $('cells').children[g.run.belly - g.ate + fx.eaten - 1]; if (e) e.classList.add('pop'); A.play('tick'); } else icon(g.spot.snack, lerp(pose.x, r.left - sr.left + 10, ease(u)), lerp(pose.y - body.H * .2, r.top - sr.top + 12, u * u), lerp(38, 20, u)); } fx.flyers = fx.flyers.filter(b => !b.done); }
-  if (fx.photo && t > .95) { const pf = fx.photo.perfect, u = seg(t, .95, 1.15), v = ease(pf ? seg(t, 1.28 + CFG.tPerfect, 1.58 + CFG.tPerfect) : seg(t, 1.28, 1.58)), a = D().album[g.spot.id], x = lerp(pf ? W * .72 : W * .74, 40, v), y = lerp(Math.min(VH * .70, VH - BOT - 66), VH - 40, v), s = lerp(lerp(150, 92, out3(u)), 26, v); if (a && a.img) { if (!fx.photo.i) { fx.photo.i = new Image(); fx.photo.i.src = a.img; A.play(pf ? 'gold' : 'photo'); } c2.save(); c2.translate(x, y); c2.rotate(.06 + v * .4); c2.globalAlpha = Math.min(1, u * 2); c2.fillStyle = INK; c2.beginPath(); c2.roundRect(-s / 2 - 9, -s / 2 - 9, s + 18, s + 18, 6); c2.fill(); c2.fillStyle = '#fff'; c2.beginPath(); c2.roundRect(-s / 2 - 6, -s / 2 - 6, s + 12, s + 12, 5); c2.fill(); if (fx.photo.i.complete && fx.photo.i.naturalWidth) c2.drawImage(fx.photo.i, -s / 2, -s / 2, s, s); if (pf && v < .4) { c2.globalAlpha = Math.min(1, u * 2) * (1 - v / .4); c2.font = '900 30px system-ui'; c2.textAlign = 'center'; c2.lineJoin = 'round'; c2.lineWidth = 9; c2.strokeStyle = INK; c2.strokeText('완벽해요', 0, -s / 2 - 20); c2.fillStyle = '#FFD04A'; c2.fillText('완벽해요', 0, -s / 2 - 20); } c2.restore(); if (v > 0) icon('album', 40, VH - 40, 44); } }
+  if (fx.photo && t > .95) { const u = seg(t, .95, 1.15), v = ease(seg(t, 1.28 + CFG.tPraise, 1.58 + CFG.tPraise)), a = D().album[g.spot.id], x = lerp(W * .72, 40, v), y = lerp(Math.min(VH * .70, VH - BOT - 66), VH - 40, v), s = lerp(lerp(150, 92, out3(u)), 26, v); if (a && a.img) { if (!fx.photo.i) { fx.photo.i = new Image(); fx.photo.i.src = a.img; A.play('photo'); A.play('gold'); } c2.save(); c2.translate(x, y); c2.rotate(.06 + v * .4); c2.globalAlpha = Math.min(1, u * 2); c2.fillStyle = INK; c2.beginPath(); c2.roundRect(-s / 2 - 9, -s / 2 - 9, s + 18, s + 18, 6); c2.fill(); c2.fillStyle = '#fff'; c2.beginPath(); c2.roundRect(-s / 2 - 6, -s / 2 - 6, s + 12, s + 12, 5); c2.fill(); if (fx.photo.i.complete && fx.photo.i.naturalWidth) c2.drawImage(fx.photo.i, -s / 2, -s / 2, s, s); if (v < .4) { c2.globalAlpha = Math.min(1, u * 2) * (1 - v / .4); c2.font = '900 30px system-ui'; c2.textAlign = 'center'; c2.lineJoin = 'round'; c2.lineWidth = 9; c2.strokeStyle = INK; c2.strokeText('감쪽같아요!', 0, -s / 2 - 20); c2.fillStyle = '#FFD04A'; c2.fillText('감쪽같아요!', 0, -s / 2 - 20); } c2.restore(); if (v > 0) icon('album', 40, VH - 40, 44); } }
 }
 let vignette = 1;
 function gazeFx(t) {
@@ -2038,19 +2054,21 @@ function changeFx(t) { const i = dropping.findIndex((d, i) => { const at = .15 +
 function showStage(spot) { if (builtFor !== [spot.id, 0, W, SH].join()) { buildSet(spot, 0); } geo = SP.geometry(spot.looks[0], W, SH, bodyH); setLight('title'); bare(); fx = fx0(); fx.turnA = 0; glDirty = true; }
 function drawStage(now) {
   const P = g.phase, hall = P === 'door' || P === 'gift' || P === 'full', spot = hall ? SP.HALL : SP.TITLE; if (builtFor !== [spot.id, 0, W, SH].join() || geo.start.x !== SP.geometry(spot.looks[0], W, SH, bodyH).start.x) showStage(spot);
-  const book = $('end').classList.contains('on'), full = P === 'done' || P === 'album', t = g.t; let k = 1.05 * Math.min(1, VH / 844 * 1.04), X = W / 2, Y = VH * .575, mode = 'hungry', jarK = 0, b = Math.sin(now * 2.6) * .015, sway = Math.sin(now * 1.3) * .03, open = .24, sx = 1, sy = 1 + b, lx = -5, ly = -5, ang = 0;
+  const book = $('end').classList.contains('on'), full = P === 'done' || P === 'album', cheer = book && party.t >= 0, t = g.t; if (cheer && (party.t += Math.min(.1, now - (party.now || now))) > party.len) partyOver(); party.now = now; let k = 1.05 * Math.min(1, VH / 844 * 1.04), X = W / 2, Y = VH * .575, mode = 'hungry', jarK = 0, b = Math.sin(now * 2.6) * .015, sway = Math.sin(now * 1.3) * .03, open = .24, sx = 1, sy = 1 + b, lx = -5, ly = -5, ang = 0;
   if (book) { k = VH < 740 ? .74 : 1; Y = VH * (VH < 740 ? .285 : .355); mode = 'full'; jarK = full ? .94 : .94 * have() / albumIds.length; if (jarK < .3) mode = 'hungry'; }
+  if (cheer) { const q = party.t * 1.7 % 1; k = .86 * Math.min(1, VH / 844); X = W * .29; Y = VH * .70 - k * bodyH * .47 - Math.sin(q * Math.PI) * 46; sy = 1 + Math.sin(q * Math.PI) * .08 - .04; ang = Math.sin(party.t * 5.3) * .07; mode = 'full'; jarK = .97; }
   if (P === 'gift') { X = W * .37; k = .84 * Math.min(1, VH / 844); Y = VH * .235; mode = 'focus'; ly = 4; lx = 0; open = 0; jarK = -1; }
   if (P === 'full') { k = .92 * Math.min(1, VH / 844); Y = VH * .60; mode = 'full'; jarK = .97; open = 0; sway = 0; const pat = Math.max(0, Math.sin(t * 13)); sy = 1 - .05 * pat; for (let i = 0; i < 4; i++) if (t > .3 + i * .48 && !fx.cue['p' + i]) { fx.cue['p' + i] = 1; A.play('press'); } }
   if (P === 'door') { const u = clamp(t / (g.first ? CFG.tFirst : 1.1), 0, 1), a = u * 3 % 1; k = .92 * Math.min(1, VH / 844); Y = VH * .60; X = lerp(g.first ? W * .1 : -W * .22, W / 2, ease(u * 1.05)); Y -= Math.sin(a * Math.PI) * 34 * (u < 1 ? 1 : 0); sy = 1 + Math.sin(a * Math.PI) * .08 - .03; lx = 6; ly = 0; open = .5 * ease(seg(u, .35, 1)); sway = 0; jarK = g.first ? 0 : .97 * (1 - ease(seg(t, .3, 1.4))); if (jarK < .02) jarK = 0; mode = jarK > .4 ? 'normal' : 'hungry'; ang = (a - .5) * .1 * (u < 1 ? 1 : 0); }
   sx = 2 - sy; pose.x = geo.start.x; pose.y = geo.start.y + TOP; pose.hop = 0; fx.turnA = ang;
-  const V0 = hall ? { k: Math.min(1, VH / 844), x: W / 2, y: VH * (P === 'gift' ? .52 : .60) } : null;       // here the camera stays and the body moves
+  const V0 = hall ? { k: Math.min(1, VH / 844), x: W / 2, y: VH * (P === 'gift' ? .52 : .60) } : cheer ? { k: Math.min(1, VH / 844), x: W / 2, y: VH * .52 } : null;       // here the camera stays and the body moves
   if (V0) { view.k = V0.k; view.tx = V0.x - V0.k * pose.x; view.ty = V0.y - V0.k * pose.y; pose.x += (X - V0.x) / V0.k; pose.y += (Y - V0.y) / V0.k; } else { view.k = k; view.tx = X - k * pose.x; view.ty = Y - k * pose.y; }
   U.squash.value.set(sx, sy); U.shear.value.set(0, 0); U.pull.value.set(0, 0); U.al.value.set(1, 1, 1); U.shade.value = 1; U.bean.value = jarK < 0 ? .5 : 0; U.jelly.value.z = U.dent.value.z = U.gloss.value = U.puff.value = U.gone.value = U.spark.value.x = U.spark.value.y = U.spark.value.z = 0; bodyMesh.visible = true; placeBody(pose.x, pose.y, ang); if (V0) bodyMesh.scale.setScalar(k / V0.k / geo.H);
   if (doorG) doorG.set(open, sway, 1); applyCamera(view); renderer.render(scene, camera); clear();
   c2.save(); c2.translate(...toScreen(pose.x, pose.y)); const kk = V0 ? k : view.k; c2.scale(kk, kk); c2.rotate(ang); if (jarK >= 0) { const g0 = !jarK && now % 2.4 < .5 ? Math.sin(now % 2.4 * 12.6 * 2) * .052 : 0; c2.save(); c2.translate(0, body.H * .135); c2.rotate(g0); c2.translate(0, -body.H * .135); jar(body.H, jarK); c2.restore(); if (P === 'full') patting(t); } face3(now % 3.4 < .13 && mode !== 'full' ? 'shut' : mode, lx, ly, false, now); c2.restore();
+  if (cheer) for (let i = 0; i < 46; i++) { const s = i * 12.9898, a = (Math.sin(s) * 43758.5453 % 1 + 1) % 1, b = (Math.sin(s + 7) * 24634.6345 % 1 + 1) % 1, y = ((party.t * (.22 + .2 * b) + a) * 1.15 % 1.15 - .1) * VH, x = b * W + Math.sin(party.t * 2 + i) * 16; c2.save(); c2.translate(x, y); c2.rotate(party.t * (2 + 3 * a) + i); c2.fillStyle = ['#F29DB0', '#FFD04A', '#49B7B0', '#FFF6E6', '#D9483B'][i % 5]; c2.fillRect(-5, -3.5, 10, 7); c2.restore(); }
   if (P === 'title' && !book && Math.floor(now / 2.4) !== drawStage.n) { drawStage.n = Math.floor(now / 2.4); if ($('title').classList.contains('on')) A.play('hungry'); }
-  if (P === 'door' || P === 'full') { const n = SP.ROOMS[g.run.room].name, big = (s, y, px) => { c2.fillStyle = '#FFF8EA'; c2.strokeStyle = '#4A1F16'; c2.lineWidth = 10; c2.lineJoin = 'round'; c2.font = `900 ${px}px system-ui`; c2.textAlign = 'center'; c2.strokeText(s, W / 2, y); c2.fillText(s, W / 2, y); }; if (P === 'full') big(n + ' 다 먹었어요', VH * .87, 30); else { if (!g.first) big('다음은', VH * .82, 22); big(n, VH * .87 + (g.first ? 0 : 6), 38); } }
+  if (P === 'door' || P === 'full') { const n = SP.ROOMS[g.run.room].name, big = (s, y, px) => { c2.fillStyle = '#FFF8EA'; c2.strokeStyle = '#4A1F16'; c2.lineWidth = 10; c2.lineJoin = 'round'; c2.font = `900 ${px}px system-ui`; c2.textAlign = 'center'; c2.strokeText(s, W / 2, y); c2.fillText(s, W / 2, y); }; if (P === 'full') { big(n + '에서', VH * .82, 22); big('배가 꽉 찼어요', VH * .87 + 4, 32); } else { if (!g.first) big('다음은', VH * .82, 22); big(n, VH * .87 + (g.first ? 0 : 6), 38); } }
 }
 
 /* ---------------- start ---------------- */
