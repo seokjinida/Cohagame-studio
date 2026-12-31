@@ -23,7 +23,7 @@ const novice = (o = {}) => st => {
   if (!poses.includes(0) && g.pose === 0) { if (!w(1.6, .2)) return; turn(st); }
   const gold = r() < .2, last = { n: 0 };
   while (st.alive()) {
-    if (ok(st)) { if (w(1.1, .4) && (!gold || g.score.shown >= CFG.gold || st.wait(2.5 * f)) && ok(st)) st.ice(); continue; }
+    if (ok(st)) { if (w(1.1, .4) && (!gold || g.score.shown >= 97 || st.wait(2.5 * f)) && ok(st)) st.ice(); continue; }
     if (g.help && !st.blindHelp) { if (last.h !== g.help) { last.h = g.help; if (!w(1.5)) continue; } if (g.pose !== g.help.pose) { if (!w(1.2, .2)) continue; turn(st); } if (Math.hypot(g.pos.x - g.help.x, g.pos.y - g.help.y) > 3) { if (!w(1.8, .2)) continue; aim(g.help, .04); continue; } if (!w(1.6, .25)) continue; if (g.lesson && g.lesson.type === 'line') { slide(st, g.pos.x + g.lesson.move.x, g.pos.y + g.lesson.move.y); continue; } soak3(st); continue; }          // the dotted place: turn, push there, tap the three parts
     const R = g.reason;
     if (R && R !== last.r) { last.r = R; if (!w(2.6)) continue; plan = null; if (R.kind === 'place' && !nearest()) { if (cur) tried.push(cur); cur = null; } }

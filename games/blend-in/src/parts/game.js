@@ -88,8 +88,9 @@ function createGame(opt) {
   }
   /* the part to soak again: of those that would change, the one that is off the most */
   const wrongest = () => [0, 1, 2].filter(q => !S.settled(v.bg, v.body, g.paints, g.pose, g.pos, q)).reduce((b, q) => b < 0 || g.score.lost[q] > g.score.lost[b] ? q : b, -1);
-  /* the very first stripes also say why the lines are off */
-  const lineText = () => g.spot.teach === 'stripe' ? S.LINE1 : S.LINE;
+  /* a soaked pattern always starts at the middle of the body, so whether its lines meet the picture depends only on where the body was: at the
+   * first place of a run where they are off, the words say so */
+  const lineText = () => g.run.lined === g.spot.id ? S.LINE1 : S.LINE;
   const setLesson = () => { const n = lessonNow(), o = g.lesson; if (!n !== !o || n && (n.type !== o.type || n.part !== o.part || n.text !== o.text || n.move !== o.move)) { g.lesson = n; on('lesson'); } };
   /* striped and the lines are off: a small arrow, together with the words, shows which way they join */
   g.lineArrow = () => { if (opt.blind || g.phase !== 'paint' || g.sliding || passes() || !g.off || g.still < CFG.lineSay || g.reason && g.reason.kind !== 'line') return null; return g.off; };
@@ -118,7 +119,7 @@ function createGame(opt) {
   /* the footsteps of a lesson begin once the lesson is done */
   function maybeClock() { const T = g.spot.teach; if (g.clockMax || g.free || T === 'tap') return; if (!T || T === 'slide' && (g.fits || passes()) || T === 'turn' && g.pose === 1 || T === 'stripe' && g.paints.some(p => p && p.kind === 'pattern')) setClock(CFG.steps + (has('socks') ? CFG.sockSteps : 0)); }
   function changed(kind) {              // after soaking, sliding or turning has settled
-    g.still = 0; if (kind !== 'snap' || Math.hypot(g.pos.x - g.from0.x, g.pos.y - g.from0.y) > 3) g.news = false; g.off = S.broken(v.bg, v.body, g.paints, g.pose, g.pos, v.geo); seenAt = '';
+    g.still = 0; if (kind !== 'snap' || Math.hypot(g.pos.x - g.from0.x, g.pos.y - g.from0.y) > 3) g.news = false; g.off = S.broken(v.bg, v.body, g.paints, g.pose, g.pos, v.geo); if (g.off && !g.run.lined) g.run.lined = g.spot.id; seenAt = '';
     const before = g.wasPass; rescore(); const p = passes(); if (g.score.value > g.best + 1 || p && !before) { g.best = g.score.value; g.idle = 0; g.nodded = false; }
     if (g.spot.teach) placeFits(); if (g.reason) g.reason = p ? null : why(); g.wasPass = p; countTry(kind); maybeClock(); setLesson(); on('score', { kind, pass: p, crossed: p && !before });
   }
@@ -188,7 +189,7 @@ function createGame(opt) {
         on('verdict', g.verdict); const r = g.run, id = g.spot.id;
         if (g.verdict) {
           const n = g.spot.feast ? 1 : g.pieces; if (!r.fill) r.belly = Math.min(room().belly, r.belly + n); g.ate = n; if (!g.spot.feast) r.eaten.push(id); r.got[id] = g.score.shown; if (g.spot.feast) r.feast = g.look + 1;
-          on('photo', { id, shown: g.score.shown }); on('save'); enter('eat', CFG.tEat + (g.score.shown >= CFG.gold ? CFG.tPerfect : 0));
+          on('photo', { id, shown: g.score.shown }); on('save'); enter('eat', CFG.tEat + CFG.tPraise);
         } else {
           g.reason = why(); g.robbed = false; enter('caught', CFG.tCaught);
         }
