@@ -1,0 +1,865 @@
+<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>링 러시 · 코하 게임 스튜디오</title>
+<style>
+*{box-sizing:border-box;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{height:100%;background-color:#040917}
+body{overflow:hidden;margin:0;background:radial-gradient(#193263,#040917);font:800 15px system-ui,sans-serif;color:#f2fcff;letter-spacing:-.5px}
+#safe,main,canvas,section{position:absolute;inset:0}
+#safe{inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{width:360px;height:660px;overflow:hidden;transform-origin:0 0;background:#080e24;box-shadow:0 0 70px #040920}
+canvas{width:100%;height:100%}
+section{text-align:center;background:linear-gradient(#040b22e8,transparent 34%,transparent 55%,#050b20 94%)}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;border:1px solid #699ace66;box-shadow:0 4px #030817;min-height:46px;padding:0 14px;background:linear-gradient(145deg,#23395c,#111e3c);border-radius:11px;cursor:pointer}
+button:disabled{opacity:.48}button:active{transform:translateY(3px);box-shadow:none}
+header,.row,.bar{display:flex;align-items:center;justify-content:space-between;gap:9px}
+header{padding:12px 15px}
+header b{background:#061029db;padding:9px 13px;border-radius:12px;color:#ffd35e}
+.row{margin-top:12px}.row button{flex:1;padding:0 5px}
+small{display:block;font:800 12px/1.7 system-ui;letter-spacing:1px;color:#72f3ff}
+h1{margin:7px 0;transform:skew(-13deg) rotate(-5deg);font:1000 57px/.97 system-ui;letter-spacing:-4px;text-shadow:0 5px #1f4ba0,0 8px 12px #000;-webkit-text-stroke:1.6px}
+h1 i{color:#5efff5;font-style:normal;text-shadow:0 5px #0877a6,0 8px 12px #000}
+h1 small{letter-spacing:7px;margin-top:10px;color:white;-webkit-text-stroke:0;text-shadow:0 2px 3px #000}
+footer{position:absolute;bottom:18px;left:19px;right:19px}
+#stage{margin:0 auto 14px;font-size:20px;text-shadow:0 2px 4px #000}
+.primary{background:linear-gradient(#fff281,#ffbd2e);border-color:#fff5ac;color:#17182c;box-shadow:0 5px #ba5715,0 7px 12px #0009;font-size:21px;min-height:57px;width:100%;font-weight:1000}
+#hud{pointer-events:none;background:linear-gradient(#030a20,transparent 25%,transparent 72%,#050c22 98%)}
+#hud button{pointer-events:auto}
+#clock{font:bold 23px monospace}
+#status{font-size:19px}
+#hint{font-size:15px;color:#fff;margin:10px auto;text-shadow:0 2px 4px #000}
+#pad{padding:13px;background:linear-gradient(130deg,#153558eb,#0b1937eb);border:1px solid #5b94ce88;border-radius:15px}
+#track{height:7px;border-radius:8px;background:#050f23;overflow:hidden;margin-top:10px}
+#charge{height:100%;background:linear-gradient(90deg,#118ff5,#50fff5)}
+#modal,#load{display:grid;place-items:center;background:#03081dbb}
+#panel{width:324px;border:1px solid #6a9dc476;border-top:4px solid #4de5f4;padding:19px 15px;border-radius:16px;background:linear-gradient(150deg,#1a3254fa,#08112bf7);box-shadow:0 12px 45px #0008}
+h2{margin:4px 0 12px;font-size:26px}
+p{font:700 14px/1.7 system-ui;color:#cbdbf1}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:14px}
+.grid button{padding:0;height:60px}
+.grid small{color:#ffdb69;font-size:11px;letter-spacing:0}
+.bar{padding:9px 10px;margin:9px 0;background:#030d25a3;border-radius:10px;text-align:left;font-size:14px}
+.bar small{letter-spacing:0;color:#a7cde5}
+.bar button{color:#ffdf76}
+#panel .stars{font-size:36px;color:#ffd45a}
+#panel .row{margin-top:15px}
+</style><body><div id=safe><main id=game><canvas id=world></canvas><canvas id=ink width=720 height=1320></canvas>
+<section id=home hidden><header><b id=money></b><button id=sound></button></header><h1>RING <i>RUSH</i><small>링 러시　 /　 SPIN LEAGUE</small></h1>
+<footer><div id=stage></div><button class=primary id=start>경기 시작　›</button><div class=row><button id=map>리그 선택</button><button id=shop>팽이 정비</button></div></footer></section>
+<section id=hud hidden><header><div style="text-align:left"><small id=name></small><div id=status></div></div><span id=clock></span><button id=pause aria-label="일시 정지">Ⅱ</button></header>
+<footer><div id=hint></div><div id=pad><div class=bar0 style="display:flex;justify-content:space-between"><span id=mod></span><small id=ready></small></div><div id=track><div id=charge></div></div></div></footer></section>
+<section id=modal hidden><div id=panel></div></section><section id=load>경기장 준비 중…</section></main></div>
+<script>
+/* ==== GameMeta: common meta module (v1) ====================================
+ * Self-contained, no dependencies. Copy this block into an MVP's HTML as a
+ * classic <script> (it defines window.GameMeta / globalThis.GameMeta).
+ * The pure parts (save data, wallet, upgrades) also run in Node.
+ *
+ * API
+ *  GameMeta.createSave({ key, version, defaults, migrate? })
+ *      -> { data, ok, load(), save(), reset(), clear() }
+ *      Versioned JSON in localStorage. Every storage call is in try/catch;
+ *      when storage is blocked `ok` is false and data lives in memory only.
+ *      load() merges stored data over a deep copy of `defaults`; an older
+ *      version is passed to migrate(old) (or dropped if migrate is absent).
+ *  GameMeta.wallet(obj, field = 'money')
+ *      -> { get(), add(n), canAfford(n), spend(n) -> bool }   (integer currency)
+ *  GameMeta.upgrades(defs)        defs: { id: { name, values:[v0..vN], costs:[c1..cN] } }
+ *      -> { defs, max(id), value(id, lvl), cost(id, lvl) -> cost of next level or null,
+ *           canBuy(id, lvl, money), buy(levels, id, wallet) -> new level or -1,
+ *           cheapestAffordable(levels, money, ids?) -> id or null }
+ *      `levels` is a plain object { id: level } owned by the game (e.g. in save data).
+ *  GameMeta.toast(parent, text, { ms = 2500, className = 'gm-toast' })
+ *      Short purchase/info toast (DOM). Returns the element.
+ *  GameMeta.soundToggle({ button, get, set, onChange? })
+ *      Wires a button to a boolean sound setting; updates aria-pressed and
+ *      the 'off' class. Returns { refresh() }.
+ * ========================================================================= */
+(function (root) {
+  'use strict';
+  function clone(o) { return o == null ? o : JSON.parse(JSON.stringify(o)); }
+  function merge(base, over) {
+    if (!over || typeof over !== 'object' || Array.isArray(over)) return over === undefined ? base : over;
+    const out = (base && typeof base === 'object' && !Array.isArray(base)) ? base : {};
+    for (const k of Object.keys(over)) out[k] = merge(out[k], over[k]);
+    return out;
+  }
+  function storage() { try { const s = root.localStorage; if (!s) return null; const t = '__gm_probe'; s.setItem(t, '1'); s.removeItem(t); return s; } catch (e) { return null; } }
+
+  function createSave(opt) {
+    const key = opt.key, version = opt.version || 1;
+    const api = { data: clone(opt.defaults), ok: false };
+    api.load = function () {
+      const s = storage(); api.ok = !!s;
+      let raw = null;
+      try { raw = s ? s.getItem(key) : null; } catch (e) { raw = null; }
+      api.data = clone(opt.defaults);
+      if (raw) {
+        try {
+          let d = JSON.parse(raw);
+          if (d && d.v !== version) d = opt.migrate ? opt.migrate(d) : null;
+          if (d) api.data = merge(api.data, d);
+        } catch (e) { /* corrupt save: start fresh */ }
+      }
+      api.data.v = version;
+      return api.data;
+    };
+    api.save = function () {
+      api.data.v = version;
+      try { const s = root.localStorage; s.setItem(key, JSON.stringify(api.data)); api.ok = true; return true; } catch (e) { api.ok = false; return false; }
+    };
+    api.reset = function () { api.data = clone(opt.defaults); api.data.v = version; api.save(); return api.data; };
+    api.clear = function () { try { root.localStorage.removeItem(key); } catch (e) {} };
+    return api;
+  }
+
+  function wallet(obj, field) {
+    field = field || 'money';
+    return {
+      get: function () { return obj[field] || 0; },
+      add: function (n) { obj[field] = (obj[field] || 0) + Math.round(n); return obj[field]; },
+      canAfford: function (n) { return (obj[field] || 0) >= n; },
+      spend: function (n) { if ((obj[field] || 0) < n) return false; obj[field] -= n; return true; },
+    };
+  }
+
+  function upgrades(defs) {
+    const r = { defs: defs };
+    r.max = function (id) { return defs[id].values.length - 1; };
+    r.value = function (id, lvl) { const v = defs[id].values; return v[Math.max(0, Math.min(v.length - 1, lvl | 0))]; };
+    r.cost = function (id, lvl) { const c = defs[id].costs; return (lvl | 0) < c.length ? c[lvl | 0] : null; };
+    r.canBuy = function (id, lvl, money) { const c = r.cost(id, lvl); return c != null && money >= c; };
+    r.buy = function (levels, id, w) {
+      const lvl = levels[id] | 0, c = r.cost(id, lvl);
+      if (c == null || !w.spend(c)) return -1;
+      levels[id] = lvl + 1; return lvl + 1;
+    };
+    r.cheapestAffordable = function (levels, money, ids) {
+      let best = null, bc = Infinity;
+      for (const id of (ids || Object.keys(defs))) { const c = r.cost(id, levels[id] | 0); if (c != null && c <= money && c < bc) { bc = c; best = id; } }
+      return best;
+    };
+    return r;
+  }
+
+  function toast(parent, text, o) {
+    o = o || {};
+    if (!parent || !root.document) return null;
+    const el = root.document.createElement('div');
+    el.className = o.className || 'gm-toast';
+    el.textContent = text;
+    parent.appendChild(el);
+    setTimeout(function () { el.classList.add('out'); }, Math.max(0, (o.ms || 2500) - 300));
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, o.ms || 2500);
+    return el;
+  }
+
+  function soundToggle(o) {
+    function refresh() { const on = !!o.get(); o.button.setAttribute('aria-pressed', on ? 'true' : 'false'); o.button.classList.toggle('off', !on); }
+    o.button.addEventListener('click', function (e) { e.stopPropagation(); o.set(!o.get()); refresh(); if (o.onChange) o.onChange(!!o.get()); });
+    refresh();
+    return { refresh: refresh };
+  }
+
+  root.GameMeta = { version: 1, createSave: createSave, wallet: wallet, upgrades: upgrades, toast: toast, soundToggle: soundToggle };
+})(typeof window !== 'undefined' ? window : globalThis);
+/* ==== end GameMeta ==== */
+
+</script>
+<script>
+// Fixed-step disc contacts in the horizontal plane. Distances in metres.
+const ringRoutes=[
+ ['첫 일격','정면의 팽이를 향해 위로 밀고 놓으세요','b',35,7.5],
+ ['갈림길','두 팽이가 겹칠 때 한쪽을 밀어 연쇄 충돌을 노리세요','bb',42,7.5],
+ ['섬광','가벼운 쾌속형은 돌진 예고가 짧아요','s bb',46,7.5],
+ ['강철 테두리','중량형은 바깥쪽으로 연속해서 밀어내세요','h bs h',48,7.5],
+ ['철갑 대장','대장의 돌진을 피하고 가장자리에서 반격하세요','bs B',48,7],
+ ['양면 포위','두 쾌속형의 돌진 방향을 살펴보세요','ss bh',51,7],
+ ['삼각 지대','바깥 팽이를 먼저 밀어내 포위를 푸세요','bbb hs',53,6.7],
+ ['쌍둥이 철벽','중량형의 옆구리를 노리세요','hh ss',55,6.7],
+ ['균열','시간이 지나면 경기장이 좁아져요','sb sbb',55,5.7],
+ ['적색 기어','호위 팽이를 먼저 밀어내세요','bs h Bb',60,6.2],
+ ['교차 사격','돌진이 겹치면 빈 곳으로 빠지세요','ss bb hs',63,6.4],
+ ['철의 파도','중량형끼리 부딪치게 하세요','hb hhb',64,6.1],
+ ['회오리','쾌속형은 반격 직후를 노리세요','sss bhs',65,6],
+ ['좁아진 원','중앙을 사수하며 각개 격파하세요','bb hs hh hb',66,5.3],
+ ['검은 태양','대장이 조준을 마치면 측면으로 이동하세요','bh ss Bs',66,5.9],
+ ['폭풍 전야','연속 충돌로 상대 진형을 무너뜨리세요','sbb ssh bh',70,6.1],
+ ['최후의 관문','돌진 표시가 겹치는 순간을 조심하세요','hb B hs',72,5.7],
+ ['링의 제왕','두 대장을 차례로 링 밖으로 날리세요','bs Bh ss Bs',85,5.5]
+]
+function ringLevel(n){
+ const [name,hint,layout,limit,minimum]=ringRoutes[Math.max(0,Math.min(17,(n|0)-1))]
+ return {name,hint,limit,minimum,total:layout.replace(/ /g,'').length,waves:layout.split(' ').length}
+}
+function newRing(n=1,gear={}){
+ const clamp=(a,x,y)=>Math.max(x,Math.min(y,a)),mag=Math.hypot,dt=1/120
+ n=clamp(n|0,1,18)
+ const waves=ringRoutes[n-1][2].split(' '),p=clamp(gear.power|0,0,3),grip=clamp(gear.grip|0,0,3),mod=gear.mod|0
+ const tuning={
+  hero:[.85,1,0,0,0],basic:[.8,.92,10,.82,2.8],heavy:[.97,1.46,9,1.02,3.3],
+  swift:[.71,.76,13,.62,2.26],boss:[1.16,1.92,11,1.16,2.95]}
+ let id=0,acc=0,lastHit=-10
+ function create(kind,x,z){
+  const [radius,mass]=tuning[kind]
+  return {id:id++,x,z,vx:0,vz:0,r:radius,alive:true,angle:0,kind,mass,wind:0,dx:0,dz:1,dashTime:0,attack:0,stun:0,turn:0}
+ }
+ const hero=create('hero',0,3)
+ const r={...ringLevel(n),n,time:0,phase:'run',stars:0,hero,bodies:[hero],events:[],step,dash,cool:0,maxCool:mod===1?.78:mod===2?1.18:1.04,kills:0,radius:7.5,wave:1,delay:0,reason:'',dashes:0}
+ function emit(kind,b,extra){r.events.push({kind,x:b.x,z:b.z,id:b.id,vx:b.vx,vz:b.vz,...extra})}
+ function spawn(){
+  const row=waves[r.wave-1]
+  r.bodies.length=1
+  Object.assign(hero,{x:0,z:3,vx:0,vz:0,dashTime:0,stun:0})
+  r.cool=0
+  for(let i=0;i<row.length;i++){
+   const k={b:'basic',s:'swift',h:'heavy',B:'boss'}[row[i]]
+   const x=row.length===1?0:(i-(row.length-1)/2)*(row.length===2?5:3.25)
+   const b=create(k,x,n===1?-1.35:Math.abs(x)>3?-1.1:-2.7)
+   b.attack=n===1?5:1.25+.77*i+.14*(r.wave%2)
+   r.bodies.push(b)
+  }
+ }
+ function dash(dx,dz){
+  const len=mag(dx,dz)
+  if(!Number.isFinite(len)||len<.00001||r.phase!=='run'||r.delay>0||r.cool>0)return false
+  hero.dx=dx/len;hero.dz=dz/len
+  const speed=mod===1?19:18
+  hero.vx=hero.dx*speed;hero.vz=hero.dz*speed;hero.dashTime=.44;hero.stun=0
+  r.cool=r.maxCool;r.dashes++;emit('dash',hero);return true
+ }
+ function ai(b){
+  if(b.stun>0||b.dashTime>0)return
+  const [, ,speed,wind,cycle]=tuning[b.kind]
+  const x=hero.x-b.x,z=hero.z-b.z,len=mag(x,z)||1
+  if(b.wind>0){
+   b.wind=Math.max(0,b.wind-dt)
+   if(!b.wind){
+    b.vx=b.dx*(speed+n*.08);b.vz=b.dz*(speed+n*.08);b.dashTime=.46
+    b.attack=cycle-n*.026
+   }
+   return
+  }
+  if((b.attack-=dt)<=0){
+   b.wind=wind-n*.006;b.dx=x/len;b.dz=z/len;b.turn++;return
+  }
+  if(n===1&&b.turn===0)return
+  const side=b.kind==='swift'?1.85:.48,dir=(b.id%2?1:-1)*Math.cos(r.time*1.55+b.id)
+  const approach=clamp((len-3)*.55,-.8,1.65)
+  b.vx+=(x*approach-dir*z*side)*dt*2.5/len
+  b.vz+=(z*approach+dir*x*side)*dt*2.5/len
+ }
+ function contact(a,b){
+  const x=b.x-a.x,z=b.z-a.z,d=mag(x,z),over=a.r+b.r-d
+  if(over<=0)return
+  const nx=d?x/d:1,nz=d?z/d:0,ma=a.mass,mb=b.mass
+  a.x-=nx*over*mb/(ma+mb);a.z-=nz*over*mb/(ma+mb)
+  b.x+=nx*over*ma/(ma+mb);b.z+=nz*over*ma/(ma+mb)
+  const impact=(a.vx-b.vx)*nx+(a.vz-b.vz)*nz
+  if(impact<=.01)return
+  const hit=a===hero&&a.dashTime>0,enemy=b.dashTime>0,force=1.84*impact/(1/ma+1/mb)
+  let pushA=force/ma,pushB=force/mb
+  if(hit){
+   pushB=Math.max(pushB,14/mb)*(1+.07*p)*(mod===2?1.18:1)
+   pushA=Math.min(pushA,impact*.97)
+  }else if(a===hero){
+   pushA*=.87*(1-.07*grip)
+   if(enemy)pushA+=1.4*(1-.07*grip)
+  }
+  a.vx-=nx*pushA;a.vz-=nz*pushA;b.vx+=nx*pushB;b.vz+=nz*pushB
+  if(impact>1||hit){
+   a.dashTime=b.dashTime=0
+   b.wind=0;b.stun=.55;b.attack=Math.max(b.attack,.55)
+   if(a!==hero){a.wind=0;a.stun=.5}
+   if(hit||impact>2||r.time-lastHit>.18){
+    emit('hit',a,{other:b.id,x:a.x+nx*a.r,z:a.z+nz*a.r,amount:Math.max(pushA,pushB)})
+    lastHit=r.time
+   }
+  }
+ }
+ function tick(){
+  r.time+=dt;r.cool=Math.max(0,r.cool-dt)
+  r.radius=7.5-(7.5-r.minimum)*clamp((r.time/r.limit-.2)/.65,0,1)
+  if(r.delay>0){
+   r.delay=Math.max(0,r.delay-dt)
+   if(!r.delay){r.wave++;spawn()}
+  }else{
+   for(const b of r.bodies){
+    if(!b.alive)continue
+    b.stun=Math.max(0,b.stun-dt);b.dashTime=Math.max(0,b.dashTime-dt)
+    if(b!==hero)ai(b)
+    const friction=b.dashTime>0?1.38:b===hero?3.25:b.stun>0?(n===1?2.1:3.6+.155*n):2.65
+    const damp=Math.exp(-friction*dt)
+    b.vx*=damp;b.vz*=damp
+    b.x+=b.vx*dt;b.z+=b.vz*dt
+    b.angle=(b.angle+(10+.87*mag(b.vx,b.vz))*dt)%(Math.PI*2)
+   }
+   for(let i=0;i<r.bodies.length;i++)for(let j=i+1;j<r.bodies.length;j++){
+    const a=r.bodies[i],b=r.bodies[j]
+    if(a.alive&&b.alive)contact(a,b)
+   }
+   for(const b of r.bodies){
+    if(!b.alive||mag(b.x,b.z)<=r.radius)continue
+    b.alive=false;emit('out',b);if(b!==hero)r.kills++
+   }
+   if(!hero.alive){r.phase='lose';r.reason='out'}
+   else if(r.kills===r.total){
+    r.phase='win';r.stars=1+Number(r.time<r.limit*.81)+Number(r.time<r.limit*.6)
+   }else if(!r.bodies.some(b=>b.alive&&b!==hero))r.delay=.95
+  }
+  if(r.phase==='run'&&r.time>=r.limit-1e-7){r.time=r.limit;r.phase='lose';r.reason='timeout'}
+  if(r.phase!=='run')emit(r.phase,hero)
+ }
+ function step(seconds){
+  if(r.phase!=='run'||!Number.isFinite(seconds)||seconds<=0)return
+  acc+=seconds
+  while(acc>=dt-1e-10&&r.phase==='run'){tick();acc-=dt}
+ }
+ spawn()
+ return r
+}
+if(typeof module!=='undefined'&&module.exports)module.exports={newRing,ringLevel}
+
+</script>
+<script>
+// Original arena for Ring Rush. Arena coordinate system: XZ, gameplay surface at Y=0.
+function makeArena(T,scene){
+ const tau=Math.PI*2,{sin,cos}=Math
+ const palettes=[
+  ['#33e8ff','#307dff','#faffff','#152c48','#061327','#081430','#f56631'],
+  ['#e489ff','#854dff','#ffecff','#2b214d','#130f2c','#1c0b32','#35ffc1'],
+  ['#ffd276','#ff892c','#fff9df','#263747','#0a1828','#102537','#38e8ff']
+ ]
+ const mat=(c)=>new T.MeshBasicMaterial({color:c})
+ const stage=new T.Group(),stands=new T.Group()
+ scene.add(stage,stands)
+ const ambient=new T.HemisphereLight(0xe3eeff,0x7385ad,1.75)
+ const key=new T.DirectionalLight(0xfff1de,2.3),back=new T.DirectionalLight(0x74c9ff,2.2)
+ key.position.set(-7,13,7);back.position.set(5,4,-8)
+ scene.add(ambient,key,back)
+ let seed=850141
+ const rng=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+ function mesh(geometry,material,y,parent=stage){
+  const m=new T.Mesh(geometry,material); m.position.y=y;parent.add(m);return m
+ }
+ const dark=mat(0x0a1528),side=mat(0x203c59),beam=mat(0x37f0ff),warning=mat(0xff4255)
+ mesh(new T.CylinderGeometry(7.5,7.33,.48,128),dark,-.243)
+ mesh(new T.CylinderGeometry(7.34,6.58,.94,96),side,-.956)
+ mesh(new T.CylinderGeometry(6.57,5.7,1.3,96),dark,-2.05)
+ mesh(new T.CylinderGeometry(5.72,3.6,1.6,80),side,-3.47)
+ mesh(new T.CylinderGeometry(3.61,3.65,14,64),dark,-11.26)
+ for(const [r,y,h,m] of [[7.51,-.10,.085,warning],[7.49,-.29,.04,warning],[6.62,-1.426,.054,beam],[5.75,-2.68,.115,beam],[4.07,-3.955,.05,beam]]){
+  mesh(new T.CylinderGeometry(r,r,h,128,1,true),m,y)
+ }
+ // Floor markings are drawn once per biome into one texture.
+ const sheet=document.createElement('canvas')
+ sheet.width=sheet.height=1024
+ const c=sheet.getContext('2d'),map=new T.CanvasTexture(sheet)
+ map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+ mesh(new T.CircleGeometry(7.5,160),new T.MeshBasicMaterial({map}),0).rotation.x=-Math.PI/2
+ function surface(p){
+  const [a,b,hi,base,low]=p
+  c.setTransform(1,0,0,1,512,512)
+  function arc(r,w,col,s=0,e=tau,glow=0){
+   c.lineWidth=w;c.strokeStyle=col;c.shadowColor=col;c.shadowBlur=glow
+   c.beginPath();c.arc(0,0,r,s,e);c.stroke();c.shadowBlur=0
+  }
+  function path(points,fill){
+   c.beginPath();for(const pair of points)c.lineTo(...pair);c.closePath();c.fillStyle=fill;c.fill()
+  }
+  const bg=c.createRadialGradient(0,-115,5,0,0,515)
+  bg.addColorStop(0,base);bg.addColorStop(.83,low);bg.addColorStop(.94,'#3c1830');bg.addColorStop(1,'#b83141')
+  c.fillStyle=bg;c.fillRect(-512,-512,1024,1024)
+  // Brushed surface and recessed panel seams.
+  for(let i=0;i<1800;i++){
+   const s=rng()*tau
+   arc(15+rng()*477,.55,'#dbedff0b',s,s+rng()*.32)
+  }
+  for(let i=0;i<16;i++){
+   if(i===0)c.rotate(tau/16)
+   path([[-2,148],[-8,376],[-25,398],[-27,458],[-21,458],[-20,399],[-5,380]],'#020c1944')
+   if(i%2===0)path([[-3,178],[-3,398],[2,398],[2,178]],a+'13')
+   arc(417,3,a+'56',.032,.36)
+   arc(407,1.3,hi+'39',.085,.308)
+   arc(453,5,'#ff7767cc',.02,.37)
+   arc(476,11,'#fc4a44',.012,.38,11)
+   arc(476,4,'#ffd497',.018,.375)
+   arc(490,6,'#471120',.012,.38)
+   for(let j=0;j<4;j++){
+    c.rotate(tau/64)
+    c.fillStyle='#fff4ebaa';c.fillRect(-2,429,4,j%2?10:16)
+   }
+  }
+  arc(501,11,'#f03b3e',0,tau,16);arc(505,5,'#fff2b5')
+  arc(449,2,'#ff9d8d')
+  for(let i=0;i<4;i++){
+   c.rotate(tau/4)
+   arc(393,5,a+'88',-.70,.70,9)
+   arc(393,2,hi+'aa',-.68,.68)
+   arc(294,2,b+'88',-.73,.73)
+   arc(148,3,a+'75',-.57,.57)
+   arc(152,1,hi+'60',-.56,.56)
+   for(let j=0;j<3;j++){
+    const y=346-j*14
+    path([[-21,y+9],[0,y-4],[21,y+9],[21,y+3],[0,y-11],[-21,y+3]],a+['94','5b','2c'][j])
+   }
+  }
+  arc(117,2,a+'77')
+  arc(107,9,b+'28')
+  // Three swept blades surrounding the central spindle.
+  for(let i=0;i<3;i++){
+   c.rotate(tau/3)
+   path([[-3,-21],[13,-51],[63,-51],[28,-89],[68,-66],[89,-26],[33,-27],[18,-6]],a+'60')
+  }
+  arc(16,6,hi+'64');map.needsUpdate=true
+ }
+ // City and terraced spectator banks. Each palette index is a single instanced batch.
+ const cube=new T.BoxGeometry(),groups={},dummy=new T.Object3D()
+ function block(x,y,z,w,h,d,paint,angle=0,roll=0){
+  dummy.position.set(x,y,z);dummy.rotation.set(0,angle,roll,'YXZ');dummy.scale.set(w,h,d);dummy.updateMatrix()
+  ;(groups[paint]??=[]).push(dummy.matrix.clone())
+ }
+ function ringBlock(a,r,y,w,h,d,col){block(sin(a)*r,y,cos(a)*r,w,h,d,col,a)}
+ // Landing gantries remain fixed as the central platform contracts.
+ for(let i=0;i<40;i++){
+  const a=i*tau/40
+  ringBlock(a,8.39,-1.42,1.22,.16,1.87,'#111e35')
+  ringBlock(a,8.43,-1.31,.91,.045,1.58,'#20304c')
+  ringBlock(a,8.35,-1.27,.09,.03,.73,i%5?1:0)
+  ringBlock(a,7.53,-1.28,1.01,.05,.062,1)
+  ringBlock(a,7.31,-1.84,.75,.48,.46,'#20304c')
+  ringBlock(a,7.12,-1.84,.49,.14,.07,0)
+ }
+ const count=24,span=tau/count
+ for(let i=0;i<count;i++){
+  const a=i*span
+  ringBlock(a,9.86,-2.35,2.45,3.3,.44,'#101e37')
+  ringBlock(a,9.63,-.61,2.44,.13,.085,0)
+  ringBlock(a,9.68,-.96,2.41,.18,.06,1)
+  ringBlock(a,9.68,-1.2,1.4,.032,.06,2)
+  for(let j=0;j<4;j++){
+   const r=10.41+j*.77,h=-.7+j*.44
+   ringBlock(a,r,h-.59,r*.236,1.22,.83,j%2?'#192b45':'#122137')
+   for(let k=-4;k<5;k++){
+    const q=a+k*span*.092
+    if(rng()<.13)continue
+    ringBlock(q,r,h+.17,.225,.34,.24,rng()<.35?'#374560':'#112239')
+    ringBlock(q,r,h+.36,.155,.15,.158,rng()<.48?'#a97863':'#43567a')
+    if(rng()<.45)ringBlock(q,r-.17,h+.31,.10,.086,.075,[0,0,1,2,6][Math.floor(rng()*5)])
+   }
+  }
+  ringBlock(a,13.48,.72,3.29,1.18,.35,'#0b1831')
+  ringBlock(a,13.3,1.34,3.28,.092,.11,i%3===0?6:0)
+  if(i%3===1){
+   ringBlock(a,13.63,2.55,.34,4,.32,'#273b5a')
+   ringBlock(a,13.56,4.48,2.6,.93,.33,'#0b1631')
+   for(let j=0;j<2;j++)for(let k=-3;k<=3;k++)ringBlock(a+k*.024,13.34,4.29+j*.37,.255,.23,.1,j?2:0)
+  }
+ }
+ // A stepped skyline with warm office windows, elevator strips and antenna beacons.
+ for(let i=0;i<108;i++){
+  const a=i*tau/108,r=16.75+rng()*8,ht=rng()*7+((i%3===0)?5:-1.4),w=.7+rng()*2.35,d=.8+rng()*1.8
+  ringBlock(a,r,(ht-22)*.5,w,ht+22,d,['#0a152d','#1b2943','#1b2540','#132843'][i%4])
+  ringBlock(a,r,ht+.14,w*.68,.3,d*.69,'#253551')
+  if(i%4===0){
+   ringBlock(a,r,ht+.87,.052,1.52,.052,'#46506b')
+   ringBlock(a,r,ht+1.65,.114,.135,.114,'#ff4453')
+   ringBlock(a,r-d/2-.02,ht-2.52,.073,5,.054,1)
+  }
+  for(let j=0;j<12;j++)if(rng()<.67)ringBlock(a+(rng()-.5)*.014,r-d/2-.025,ht-.4-.56*j,w*(.12+rng()*.55),.104,.04,pickWindow(i,j))
+ }
+ function pickWindow(i,j){return i%6===0&&j<6?0:['#487aa8','#30476c','#ffc989','#425e89','#243954'][Math.floor(rng()*5)]}
+ for(let i=0;i<215;i++){
+  const a=tau*rng(),r=28+rng()*12
+  ringBlock(a,r,rng()*16+3,.037,.037,.04,'#abc9fa')
+ }
+ const batches=[]
+ for(const [key,items] of Object.entries(groups)){
+  const m=new T.InstancedMesh(cube,mat(key.startsWith('#')?key:0xffffff),items.length)
+  items.forEach((matrix,i)=>m.setMatrixAt(i,matrix))
+  if(!key.startsWith('#'))batches.push([+key,m.material])
+  stands.add(m)
+ }
+ const haze=new T.Fog('#0a1b34',16,44)
+ const sky=new T.Color()
+ let last=-1
+ return function update(n=1,radius=7.5,t=0,home=false){
+  const bi=Math.min(2,Math.max(0,Math.floor((n-1)/6)))
+  if(last!==bi){
+   last=bi
+   const p=palettes[bi]
+   surface(p);sky.set(p[5]);haze.color.copy(sky)
+   for(const [k,m] of batches)m.color.set(p[k])
+   side.color.set(p[3]);beam.color.set(p[0]);back.color.set(p[0])
+  }
+  scene.background=sky;scene.fog=home?haze:null
+  stage.scale.set(radius/7.5,1,radius/7.5)
+  warning.color.setRGB(1,.045+.07*(1+sin(t*5)),.056)
+  beam.color.set(palettes[bi][0]).multiplyScalar(.81+.19*cos(t*4))
+ }
+}
+
+</script>
+<script>
+// Original Ring Rush machined spinner forms. Each unit draws in three material batches.
+function makeTop(T,kind,mod=0){
+ const hero=kind==='hero',boss=kind==='boss',speed=kind==='swift'||hero&&mod===1,heavy=kind==='heavy'||hero&&mod===2
+ const key=kind+(hero?mod:'')
+ const cache=makeTop.cache||(makeTop.cache=new Map())
+ if(cache.has(key))return cache.get(key).clone()
+ const [shell,enamel,light,trim,alloy]=({
+  hero0:[0xeffbff,0x008edf,0x21f9ff,0xffb029,0xb1d0ed],
+  hero1:[0xf2ffff,0x00ac95,0x50ffcb,0x29dffa,0xa4d8de],
+  hero2:[0xffc239,0xed8900,0x8af9ff,0xfffbdf,0xf1f7ff],
+  basic:[0xff352e,0xa11024,0xff7051,0xffb469,0xa2b0c7],
+  heavy:[0xff8909,0xab3700,0xffbe29,0xffeb8d,0xb5b8cb],
+  swift:[0xa447ff,0x5824ad,0xf68eff,0x6af1ff,0xadb7ea],
+  boss:[0xd4083a,0x71052d,0xff2445,0xffc329,0xffc43e]
+ })[key]||[0xff352e,0xa11024,0xff7051,0xffb469,0xa2b0c7]
+ const group=new T.Group(),pi=Math.PI,tau=2*pi
+ const ink=0x0c1327,iron=0x283656,spine=0x506181,white=0xffffff
+ const count=heavy?6:speed?5:boss?5:hero?3:4
+ const sets=[{vertices:[],colors:[]},{vertices:[],colors:[]},{vertices:[],colors:[]}]
+ const cols=new Map()
+ function pt(r,a,y){return [r*Math.cos(a),y,r*Math.sin(a)]}
+ function tri(a,b,c,col,m=0){
+  if(!cols.has(col))cols.set(col,new T.Color(col))
+  const v=cols.get(col),data=sets[m]
+  data.vertices.push(...a,...b,...c)
+  data.colors.push(v.r,v.g,v.b,v.r,v.g,v.b,v.r,v.g,v.b)
+ }
+ function face(a,b,c,d,col,m=0){tri(a,b,c,col,m);tri(a,c,d,col,m)}
+ function band(r0,h0,r1,h1,col,m=0,n=24,start=0,arc=tau){
+  for(let i=0;i<n;i++){
+   const a=start+arc*i/n,b=start+arc*(i+1)/n
+   face(pt(r0,a,h0),pt(r0,b,h0),pt(r1,b,h1),pt(r1,a,h1),col,m)
+  }
+ }
+ function cap(r,y,col,m=0,n=24,x=0,z=0){
+  for(let i=0;i<n;i++){
+   const a=i*tau/n,b=(i+1)*tau/n
+   tri([x,y,z],[x+r*Math.cos(b),y,z+r*Math.sin(b)],[x+r*Math.cos(a),y,z+r*Math.sin(a)],col,m)
+  }
+ }
+ // Axis, stabilizer and stepped hard rubber grip.
+ const base=heavy?.55:speed?.66:.60
+ band(.036,0,.096,.07,alloy,0,10);cap(.036,0,iron,0,10)
+ band(.096,.07,.122,.18,spine,0,10)
+ band(.122,.18,.265,.22,ink);band(.265,.22,.265,.255,light,2)
+ band(.265,.255,.325,.269,iron)
+ band(.325,.269,.345,.323,alloy)
+ band(.345,.323,.49,.372,ink)
+ band(.49,.372,.55,.405,enamel,1)
+ band(.55,.405,.589,.461,shell,1)
+ band(.589,.461,.58,.49,spine)
+ band(.58,.49,.74,base-.03,ink)
+ band(.74,base-.03,.78,base,alloy)
+ band(.78,base,.78,base+.09,iron)
+ band(.78,base+.09,.79,base+.12,light,2)
+ band(.79,base+.12,.815,base+.17,ink)
+ band(.815,base+.17,.79,.856,spine)
+ band(.79,.856,.625,.896,enamel,1)
+ band(.625,.896,.473,.91,ink);cap(.473,.91,ink)
+ for(let i=0;i<12;i++){
+  const a=i*tau/12
+  band(.59,.464,.733,base-.014,i%2?spine:iron,0,2,a,.316)
+  band(.786,base+.006,.786,base+.074,i%2?enamel:shell,1,2,a,.343)
+  band(.745,.87,.65,.904,alloy,0,2,a,.208)
+ }
+ // Swept impact teeth. The leading chamfer lies exactly on the unit collision circle.
+ for(let i=0;i<count;i++){
+  const a=tau*i/count,d=tau/count
+  const blade=(coords,h,c,m=0,bottom=null,side=iron)=>{
+   const path=coords.map(([r,f])=>pt(r,a+f*d,h))
+   for(let j=1;j<path.length-1;j++)tri(path[0],path[j],path[j+1],c,m)
+   if(bottom!==null)for(let j=0;j<path.length;j++){
+    const u=path[j],v=path[(j+1)%path.length]
+    face(u,v,[v[0],bottom,v[2]],[u[0],bottom,u[2]],side,0)
+   }
+  }
+  const tooth=heavy?[[.58,.12],[.855,.037],[1,.12],[1,.62],[.91,.76],[.62,.71]]:
+   [[.52,.32],[.815,.09],[1,speed?-.082:.029],[.967,.339],[.821,.552],[.571,.736]]
+  blade(tooth,.875,alloy,0,base+.018,spine)
+  blade(tooth,.888,alloy,0,.813,alloy)
+  if(heavy){
+   blade([[.6,.19],[.864,.08],[.955,.15],[.955,.591],[.89,.703],[.593,.66]],.969,shell,1,.887,enamel)
+   blade([[.618,.222],[.89,.154],[.89,.43],[.59,.51]],.977,enamel,1)
+   blade([[.702,.253],[.892,.218],[.892,.302],[.692,.348]],.984,light,2)
+   blade([[.985,.16],[1,.16],[1,.58],[.985,.58]],.904,ink,0,.864)
+  }else{
+   blade([[.505,.33],[.798,.13],[.975,speed?-.038:.084],[.875,.362],[.655,.577],[.486,.643]],.963,shell,1,.887,enamel)
+   blade([[.535,.45],[.792,.268],[.885,.198],[.774,.4],[.522,.652]],.972,enamel,1)
+   blade([[.613,.476],[.835,.249],[.764,.395],[.611,.555]],.979,light,2)
+   blade([[.638,.642],[.878,.46],[.74,.677],[.588,.746]],.939,trim,1,.888,iron)
+   if(boss)blade([[.7,.75],[1,.48],[.877,.771],[.742,.815]],1.013,trim,1,.845,enamel)
+  }
+  const [x,,z]=pt(.716,a+.267*d,0)
+  cap(.043,.988,ink,0,8,x,z);cap(.029,.991,alloy,0,6,x,z)
+ }
+ // Raised chassis and luminous segmented annulus.
+ band(.463,.90,.576,.968,iron)
+ band(.576,.968,.537,1.018,alloy)
+ band(.537,1.018,.485,1.024,ink)
+ band(.485,1.024,.433,1.024,enamel,1)
+ band(.433,1.024,.405,1.076,shell,1)
+ band(.405,1.076,.356,1.088,trim,1)
+ band(.356,1.088,.32,1.067,iron)
+ cap(.322,1.067,ink)
+ for(let i=0;i<8;i++){
+  const a=tau*i/8
+  band(.478,1.029,.439,1.029,light,2,3,a,.63)
+  band(.579,.972,.538,1.021,trim,1,1,a-.06,.12)
+ }
+ // Faceted hub and raised insignia: wings, crown, or opposing claws.
+ const ring=boss?trim:light
+ band(.308,1.071,.275,1.118,ring,2,12)
+ cap(.276,1.119,hero?0x0b3659:enamel,1,12)
+ const mark=(x,z,h=1.126)=>[x,h,z]
+ for(const s of [-1,1]){
+  if(hero){
+   face(mark(0,-.211),mark(.21*s,.1),mark(.086*s,.05),mark(0,.18),white,2)
+   tri(mark(0,-.126,1.133),mark(.077*s,.041,1.133),mark(0,.115,1.133),light,2)
+  }else if(boss){
+   face(mark(0,-.214),mark(.11*s,.042),mark(.111*s,.117),mark(0,.117),trim,2)
+   tri(mark(.048*s,.117),mark(.211*s,-.116),mark(.148*s,.117),trim,2)
+  }else{
+   tri(mark(s*.196,-.11),mark(-s*.087,s*.035),mark(s*.123,.14),light,2)
+   tri(mark(0,.202,1.133),mark(s*.104,.089,1.133),mark(0,.042,1.133),white,2)
+  }
+ }
+ for(let i=0;i<sets.length;i++){
+  const data=sets[i],g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(data.vertices,3));g.setAttribute('color',new T.Float32BufferAttribute(data.colors,3))
+  g.scale(1,1.1,1);g.computeVertexNormals()
+  const props={vertexColors:true,side:T.DoubleSide}
+  const mat=i===2?new T.MeshBasicMaterial(props):new T.MeshStandardMaterial({...props,roughness:i?.39:.36,metalness:i?.11:.35,flatShading:true})
+  const mesh=new T.Mesh(g,mat);mesh.name=['alloy','paint','core'][i];group.add(mesh)
+ }
+ group.name='spinner-'+key
+ cache.set(key,group)
+ return group.clone()
+}
+
+</script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id),ink=$('ink'),c=ink.getContext('2d'),pad=n=>String(n).padStart(2,'0')
+const save=GameMeta.createSave({key:'koha-ringrush',version:1,defaults:{next:1,gold:0,stars:[],best:[],mod:0,power:0,grip:0,sound:true}})
+save.load()
+const d=save.data,mods=['펄스','제트','타이탄'],gates=[0,2,5],colors=['#4eeaff','#5effb6','#ffcd43']
+let r,mode,t=0,last=0,drag=null,buffer=null,active=false,fx=[],wait=0,shake=0,freeze=0,audio,draw,menu=true
+function resize(){
+ const b=$('safe').getBoundingClientRect(),s=Math.min(b.width/360,b.height/660)
+ Object.assign($('game').style,{left:(b.width-360*s)/2+'px',top:(b.height-660*s)/2+'px',transform:'scale('+s+')'})
+}
+resize();window.addEventListener('resize',resize);if(window.ResizeObserver)new ResizeObserver(resize).observe($('safe'))
+function noise(freq,dur,gain=.07){
+ if(!d.sound||!window.AudioContext)return
+ audio??=new AudioContext();if(audio.state==='suspended')audio.resume().catch(()=>{})
+ const a=audio,o=a.createOscillator(),g=a.createGain(),s=a.currentTime
+ o.type='triangle';o.frequency.setValueAtTime(freq,s);o.frequency.exponentialRampToValueAtTime(40,s+dur);g.gain.setValueAtTime(gain,s);g.gain.exponentialRampToValueAtTime(.001,s+dur);o.connect(g);g.connect(a.destination);o.start();o.stop(s+dur)
+}
+function screen(k){
+ mode=k;drag=buffer=null
+ for(const id of ['hud','home','modal','load'])$(id).hidden=id!==k
+}
+function home(){
+ menu=true;r=newRing(d.next,d);fx=[];shake=freeze=0;screen('home')
+ $('money').textContent='⬡ '+d.gold+'　 ★ '+d.stars.reduce((a,b)=>a+(b||0),0)+'/54'
+ $('sound').textContent=d.sound?'소리 켬':'소리 끔'
+ $('stage').innerHTML='<small>LEAGUE　'+pad(d.next)+' / 18　·　'+mods[d.mod]+'</small>'+r.name
+}
+function box(tag,title,body){
+ screen('modal');$('panel').innerHTML='<small>'+tag+'</small><h2>'+title+'</h2>'+body
+ if($('back'))$('back').onclick=home
+}
+function chart(){
+ let cells=''
+ for(let n=1;n<=18;n++){
+  const k=d.stars[n-1],l=ringLevel(n)
+  cells+='<button data-n="'+n+'" '+(n>d.next?'disabled':'')+'>'+pad(n)+'<small>'+(k?'★'.repeat(k):n>d.next?'잠김':l.name)+'</small></button>'
+ }
+ box('RING RUSH　 /　 18','리그 선택','<div class="grid">'+cells+'</div><button id="back">로비로</button>')
+ document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>start(+b.dataset.n))
+}
+function shop(){
+ const lines=['power','grip'].map((k,i)=>{
+  const v=d[k],cost=[50,105,170][v]
+  return '<div class="bar"><div>'+(i?'접지력':'충격력')+'　Lv.'+(v+1)+'<small>'+(i?'받는 충격 −':'밀어내는 힘 +')+v*7+'%</small></div><button data-k="'+k+'" '+(!cost||d.gold<cost?'disabled':'')+'>'+(cost?'강화 '+cost:'최대')+'</button></div>'
+ }).join('')
+ box('보유 토큰　⬡ '+d.gold,'팽이 정비',lines+'<p>프레임 하나를 장착하세요</p>'+mods.map((v,i)=>'<div class="bar"><div>'+v+'<small>'+['표준형 · 재충전 1.04초','기동형 · 재충전 0.78초','충격 +18% · 재충전 1.18초'][i]+'</small></div><button data-m="'+i+'" '+(d.next<=gates[i]?'disabled':'')+'>'+(d.next<=gates[i]?gates[i]+'승 후':d.mod===i?'장착 중':'장착')+'</button></div>').join('')+'<div class="row"><button id="back">로비로</button><button id="go">경기 시작</button></div>')
+ $('go').onclick=()=>start(d.next)
+ document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{let k=b.dataset.k,v=[50,105,170][d[k]];if(v&&d.gold>=v){d[k]++;d.gold-=v;save.save();shop()}})
+ document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{d.mod=+b.dataset.m;save.save();shop()})
+}
+function start(n){
+ menu=false;r=newRing(n,d);fx=[];wait=shake=freeze=0;active=false;screen('hud')
+ $('name').textContent=pad(n)+'　'+r.name;$('mod').textContent=mods[d.mod]+'　돌진';hud()
+}
+function pause(){
+ if(mode!=='hud'||r.phase!=='run')return
+ box('TIME OUT','일시 정지','<p>원하는 방향으로 밀었다 놓으면 돌진합니다.<br>상대를 링 밖으로 밀어내세요.<br>붉은 점선은 상대의 돌진 방향입니다.</p><button class="primary" id="resume">계속하기</button><div class="row"><button id="retry">다시 도전</button><button id="back">로비로</button></div>')
+ $('resume').onclick=()=>screen('hud');$('retry').onclick=()=>start(r.n)
+}
+function result(){
+ const n=r.n,win=r.phase==='win',fresh=!d.stars[n-1],gold=win?(fresh?35:15)+r.stars*5:5
+ d.gold+=gold
+ if(win){d.next=Math.max(d.next,Math.min(n+1,18));d.stars[n-1]=Math.max(d.stars[n-1]||0,r.stars);d.best[n-1]=Math.min(d.best[n-1]||Infinity,r.time)}
+ save.save()
+ let tip=win?fresh&&[2,5].includes(n)?mods[n===2?1:2]+' 해금! 정비소에서 장착하세요':n===18?'최종 리그 제패!':'다음 경기　'+ringLevel(n+1).name:r.hero.alive?'시간이 끝났습니다. 상대를 가장자리로 몰아보세요.':'링 밖으로 밀려났습니다. 가장자리에서는 중앙을 향해 돌진하세요.'
+ box(pad(n)+'　'+r.name,win?'승리!':r.hero.alive?'시간 종료':'링 아웃',(win?'<div class="stars">'+'★'.repeat(r.stars)+'☆'.repeat(3-r.stars)+'</div>':'')+'<p>격퇴 '+r.kills+'　·　'+r.time.toFixed(1)+'초　·　⬡ +'+gold+(win?'<br>개인 최고 '+d.best[n-1].toFixed(1)+'초':'')+'</p><p>'+tip+'</p><button class="primary" id="next">'+(win?n===18?'리그 선택':'다음 경기':'다시 도전')+'</button><div class="row"><button id="back">로비로</button><button id="dock">팽이 정비</button></div>')
+ $('next').onclick=()=>win&&n===18?chart():start(win?n+1:n);$('dock').onclick=shop
+}
+$('sound').onclick=()=>{d.sound=!d.sound;save.save();home()}
+$('start').onclick=()=>{noise(370,.14);start(d.next)}
+$('pause').onclick=pause;$('map').onclick=chart;$('shop').onclick=shop
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
+const point=e=>{const b=ink.getBoundingClientRect();return [(e.clientX-b.left)*360/b.width,(e.clientY-b.top)*660/b.height]}
+ink.onpointerdown=e=>{
+ if(mode!=='hud'||!e.isPrimary||r.phase!=='run')return
+ const [x,y]=point(e);drag={x,y,u:0,v:0,id:e.pointerId};ink.setPointerCapture(e.pointerId)
+}
+ink.onpointermove=e=>{if(e.pointerId===drag?.id){const [x,y]=point(e);drag.u=x-drag.x;drag.v=y-drag.y}}
+function launch(u,v){
+ if(mode!=='hud'||r.phase!=='run'||Math.hypot(u,v)<7)return
+ const m=Math.hypot(u,v/.874),a=u/m,b=v/.874/m
+ if(r.dash(a,b)){active=true;buffer=null}
+ else if(r.cool>0)buffer=[a,b]
+}
+ink.onpointerup=e=>{if(e.pointerId===drag?.id){ink.onpointermove(e);launch(drag.u,drag.v);drag=null}}
+ink.onpointercancel=ink.onlostpointercapture=()=>drag=null
+window.onkeydown=e=>{if(e.key==='Escape')pause();const a={ArrowUp:[0,-10],ArrowDown:[0,10],ArrowLeft:[-10,0],ArrowRight:[10,0]}[e.key];if(a&&!e.repeat)launch(...a)}
+function txt(id,v){if($(id).textContent!==v)$(id).textContent=v}
+function hud(){
+ const sec=Math.max(0,Math.ceil(r.limit-r.time))
+ txt('clock',pad(Math.floor(sec/60))+':'+pad(sec%60));$('clock').style.color=sec<10?'#ff806a':'white'
+ txt('status','격퇴 '+r.kills+' / '+r.total+(r.waves>1?'　웨이브 '+r.wave+'/'+r.waves:''))
+ txt('hint',!active?'밀었다 놓아 상대를 링 밖으로!':r.delay>0?'다음 상대가 진입합니다':r.phase!=='run'?r.phase==='win'?'승리!':'경기 종료':buffer?'충전 후 자동 돌진 · 다시 밀어 방향 수정':ringLevel(r.n).hint)
+ txt('ready',r.cool>0?r.cool.toFixed(1)+'초':'준비 완료')
+ $('charge').style.width=100*(1-r.cool/r.maxCool)+'%'
+}
+function render3(T){
+ const renderer=new T.WebGLRenderer({canvas:$('world'),antialias:true})
+ renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setSize(360,660,false)
+ const scene=new T.Scene(),cam=new T.OrthographicCamera(-9,9,16.5,-16.5,.1,100),title=new T.PerspectiveCamera(42,360/660,.1,100)
+ cam.position.set(0,32,18);cam.lookAt(0,0,0);title.position.set(0,5,8);title.lookAt(0,1.5,0)
+ const arena=makeArena(T,scene),pool=new Map(),shadow=new T.CircleGeometry(1,30).rotateX(-Math.PI/2),mat=new T.MeshBasicMaterial({transparent:true,opacity:.54,color:0x000617,depthWrite:false})
+ return ()=>{
+  arena(r.n,r.radius,t,menu)
+  for(const a of pool.values())a.visible=false
+  const counts={}
+  for(const b of menu?[r.hero]:r.bodies){
+   const out=!b.alive&&fx.find(e=>e.kind==='out'&&e.id===b.id)
+   if(!b.alive&&!out)continue
+   const key=b.kind+(b.id===0?d.mod:'')+'_'+(counts[b.kind]=(counts[b.kind]||0)+1)
+   if(!pool.has(key)){
+    const g=new T.Group();g.add(makeTop(T,b.kind,d.mod),new T.Mesh(shadow,mat));scene.add(g);pool.set(key,g)
+   }
+   const g=pool.get(key),[top,sh]=g.children,a=out?t-out.t:0
+   g.visible=true;g.scale.setScalar(menu?1.36:b.r)
+   g.position.set(menu?0:b.x+(out?out.vx*a*.7:0),out?3*a-24*a*a:0,menu?0:b.z+(out?out.vz*a*.7:0))
+   top.position.y=menu?.31+.09*Math.sin(2*t):.045
+   top.rotation.set(menu?.22:a*9-.012*b.vz,menu?t*.8:b.angle+a*22+(!active?t*2:0),menu?-.2:.012*b.vx,'ZXY')
+   sh.visible=!out;sh.position.y=.028;sh.scale.setScalar(.93)
+  }
+  renderer.render(scene,menu?title:cam)
+ }
+}
+const X=x=>180+x*20,Y=z=>330+z*17.43
+function ring(x,y,s,color,width=2,fill=false){
+ c.beginPath();c.ellipse(x,y,s,s*.872,0,0,7);c.lineWidth=width
+ if(fill){c.fillStyle=color;c.fill()}else{c.strokeStyle=color;c.stroke()}
+}
+function label(x,y,str,col,size=14){
+ c.font='1000 '+size+'px system-ui';c.textAlign='center';c.fillStyle=col;c.lineWidth=4;c.strokeStyle='#070921';c.strokeText(str,x,y);c.fillText(str,x,y)
+}
+function arrow(x,y,u,v,len,col,dash){
+ const a=Math.atan2(v,u)
+ c.save();c.translate(x,y);c.rotate(a);c.strokeStyle=col;c.fillStyle=col;c.lineWidth=dash?2:4
+ if(dash)c.setLineDash([6,4])
+ c.beginPath();c.moveTo(20,0);c.lineTo(len-9,0);c.stroke()
+ c.beginPath();c.moveTo(len,0);c.lineTo(len-15,-7);c.lineTo(len-15,7);c.fill();c.restore()
+}
+function flat(){
+ c.fillStyle='#0a1335';c.fillRect(0,0,360,660)
+ for(let i=0;i<120;i++)ring(i*83%360,i*53%660,1,'#7789df',1)
+ for(let i=0;i<5;i++)ring(180,330,r.radius*20-i*29,i?'#275488':'#ff5959',i?1:5)
+ for(const b of menu?[r.hero]:r.bodies)if(b.alive){
+  c.save();c.translate(menu?180:X(b.x),menu?330:Y(b.z));c.scale(menu?5:b.r,menu?5:b.r)
+  const col=b.id?'#ff554b':colors[d.mod]
+  ring(0,0,20,'#1a2851',1,true);ring(0,0,18,col,3);c.rotate(menu?t:b.angle)
+  for(let i=0;i<6;i++){c.rotate(Math.PI/3);c.fillStyle=i%2?col:'white';c.fillRect(6,-3,12,6)}
+  ring(0,0,6,col,1,true);c.restore()
+ }
+}
+function overlay(){
+ c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,360,660)
+ if(!draw)flat()
+ if(menu)return
+ const h=r.hero,x=X(h.x),y=Y(h.z),col=colors[d.mod]
+ for(const b of r.bodies)if(b.alive){
+  const a=X(b.x),z=Y(b.z)
+  if(b.wind>0)arrow(a,z,b.dx,b.dz*.872,95,'#ff6550',true)
+  if(b.kind==='boss')label(a,z-34,'BOSS','#ffca4e',11)
+  if(b.dashTime>0||Math.hypot(b.vx,b.vz)>6){
+   c.save();c.globalCompositeOperation='lighter'
+   for(let j=1;j<9;j++){c.globalAlpha=.24-j*.025;ring(a-b.vx*j*.46,z-b.vz*j*.4,16-j,b.id?'#f84c28':col,1,true)}
+   c.restore()
+  }
+ }
+ if(h.alive)ring(x,y,22,col,2)
+ if(!active&&!drag){label(x,y+40,'내 팽이',col,13);if(r.n===1)arrow(x,y,0,-1,74+10*Math.sin(t*5),'white',false)}
+ if(drag||buffer){
+  const [u,v]=drag?[drag.u,drag.v]:[buffer[0],buffer[1]*.874]
+  if(Math.hypot(u,v)>0.01)arrow(x,y,u,v,100,r.cool?'#ffc34e':col,false)
+  if(drag){ring(drag.x,drag.y,19,'#fff9');ring(drag.x+u,drag.y+v,11,'#fff9',1,true)}
+ }
+ for(const e of fx){
+  const j=(t-e.t)/.65,a=X(e.x),b=Y(e.z),out=e.kind==='out'
+  c.globalAlpha=Math.max(0,1-j)
+  ring(a,b,8+Math.sqrt(j)*44,out?'#ff875c':'#fff',3)
+  for(let i=0;i<19;i++){
+   const m=6+j*(26+i%5*13)
+   c.fillStyle=i%3?'#ffcb55':'white';c.fillRect(a+m*Math.sin(i*7),b+m*Math.cos(i*7)+24*j*j,3,4)
+  }
+  if(out)label(Math.min(306,Math.max(54,a)),b-22*j,e.id?'K.O.!':'OUT',e.id?'#ffeb67':'#ff6949',25)
+ }
+ c.globalAlpha=1
+}
+function frame(now){
+ let dt=Math.min(.065,(now-last)/1000);last=now;t+=dt
+ if(mode!=='modal'){
+  if(!menu){
+   fx=fx.filter(e=>t-e.t<.65)
+   if(buffer&&r.cool<=0&&r.delay<=0&&r.phase==='run'){r.dash(...buffer);buffer=null}
+   if(freeze>0)freeze-=dt
+   else if(active)r.step(dt)
+   for(const e of r.events.splice(0)){
+    if(e.kind==='dash')noise(540,.12)
+    if(e.kind==='out'||e.kind==='hit'){
+     fx.push({...e,t});shake=5;freeze=.045;noise(e.kind==='out'?490:230,.24,.24);navigator.vibrate?.(22)
+    }
+   }
+   shake=Math.max(0,shake-dt*32)
+   const move='translate('+shake*Math.cos(t*130)+'px,'+shake*Math.sin(t*132)+'px)'
+   ink.style.transform=$('world').style.transform=move
+   hud()
+  }
+  if(draw)draw()
+  overlay()
+  if(!menu&&r.phase!=='run'&&(wait+=dt)>.85)result()
+ }
+ requestAnimationFrame(frame)
+}
+async function boot(){
+ r=newRing(d.next,d)
+ try{
+  const T=await Promise.race([import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js'),new Promise((_,reject)=>setTimeout(reject,5500))])
+  draw=render3(T);draw()
+ }catch(err){console.warn(err);draw=null}
+ home();requestAnimationFrame(frame)
+}
+boot()
+})()
+
+</script>
+</body></html>

@@ -1,0 +1,50 @@
+<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>링 러시 · 코하 게임 스튜디오</title>
+<style>
+*{box-sizing:border-box;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{height:100%;background-color:#040917}
+body{overflow:hidden;margin:0;background:radial-gradient(#193263,#040917);font:800 15px system-ui,sans-serif;color:#f2fcff;letter-spacing:-.5px}
+#safe,main,canvas,section{position:absolute;inset:0}
+#safe{inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{width:360px;height:660px;overflow:hidden;transform-origin:0 0;background:#080e24;box-shadow:0 0 70px #040920}
+canvas{width:100%;height:100%}
+section{text-align:center;background:linear-gradient(#040b22e8,transparent 34%,transparent 55%,#050b20 94%)}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;border:1px solid #699ace66;box-shadow:0 4px #030817;min-height:46px;padding:0 14px;background:linear-gradient(145deg,#23395c,#111e3c);border-radius:11px;cursor:pointer}
+button:disabled{opacity:.48}button:active{transform:translateY(3px);box-shadow:none}
+header,.row,.bar{display:flex;align-items:center;justify-content:space-between;gap:9px}
+header{padding:12px 15px}
+header b{background:#061029db;padding:9px 13px;border-radius:12px;color:#ffd35e}
+.row{margin-top:12px}.row button{flex:1;padding:0 5px}
+small{display:block;font:800 12px/1.7 system-ui;letter-spacing:1px;color:#72f3ff}
+h1{margin:7px 0;transform:skew(-13deg) rotate(-5deg);font:1000 57px/.97 system-ui;letter-spacing:-4px;text-shadow:0 5px #1f4ba0,0 8px 12px #000;-webkit-text-stroke:1.6px}
+h1 i{color:#5efff5;font-style:normal;text-shadow:0 5px #0877a6,0 8px 12px #000}
+h1 small{letter-spacing:7px;margin-top:10px;color:white;-webkit-text-stroke:0;text-shadow:0 2px 3px #000}
+footer{position:absolute;bottom:18px;left:19px;right:19px}
+#stage{margin:0 auto 14px;font-size:20px;text-shadow:0 2px 4px #000}
+.primary{background:linear-gradient(#fff281,#ffbd2e);border-color:#fff5ac;color:#17182c;box-shadow:0 5px #ba5715,0 7px 12px #0009;font-size:21px;min-height:57px;width:100%;font-weight:1000}
+#hud{pointer-events:none;background:linear-gradient(#030a20,transparent 25%,transparent 72%,#050c22 98%)}
+#hud button{pointer-events:auto}
+#clock{font:bold 23px monospace}
+#status{font-size:19px}
+#hint{font-size:15px;color:#fff;margin:10px auto;text-shadow:0 2px 4px #000}
+#pad{padding:13px;background:linear-gradient(130deg,#153558eb,#0b1937eb);border:1px solid #5b94ce88;border-radius:15px}
+#track{height:7px;border-radius:8px;background:#050f23;overflow:hidden;margin-top:10px}
+#charge{height:100%;background:linear-gradient(90deg,#118ff5,#50fff5)}
+#modal,#load{display:grid;place-items:center;background:#03081dbb}
+#panel{width:324px;border:1px solid #6a9dc476;border-top:4px solid #4de5f4;padding:19px 15px;border-radius:16px;background:linear-gradient(150deg,#1a3254fa,#08112bf7);box-shadow:0 12px 45px #0008}
+h2{margin:4px 0 12px;font-size:26px}
+p{font:700 14px/1.7 system-ui;color:#cbdbf1}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:14px}
+.grid button{padding:0;height:60px}
+.grid small{color:#ffdb69;font-size:11px;letter-spacing:0}
+.bar{padding:9px 10px;margin:9px 0;background:#030d25a3;border-radius:10px;text-align:left;font-size:14px}
+.bar small{letter-spacing:0;color:#a7cde5}
+.bar button{color:#ffdf76}
+#panel .stars{font-size:36px;color:#ffd45a}
+#panel .row{margin-top:15px}
+</style><body><div id=safe><main id=game><canvas id=world></canvas><canvas id=ink width=720 height=1320></canvas>
+<section id=home hidden><header><b id=money></b><button id=sound></button></header><h1>RING <i>RUSH</i><small>링 러시　 /　 SPIN LEAGUE</small></h1>
+<footer><div id=stage></div><button class=primary id=start>경기 시작　›</button><div class=row><button id=map>리그 선택</button><button id=shop>팽이 정비</button></div></footer></section>
+<section id=hud hidden><header><div style="text-align:left"><small id=name></small><div id=status></div></div><span id=clock></span><button id=pause aria-label="일시 정지">Ⅱ</button></header>
+<footer><div id=hint></div><div id=pad><div class=bar0 style="display:flex;justify-content:space-between"><span id=mod></span><small id=ready></small></div><div id=track><div id=charge></div></div></div></footer></section>
+<section id=modal hidden><div id=panel></div></section><section id=load>경기장 준비 중…</section></main></div>
