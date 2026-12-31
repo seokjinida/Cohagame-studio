@@ -1,9 +1,9 @@
 /* 초보 전체 판. 엔지니어가 쓰지 않은 시드로 돌리고, 시간과 공백은 판의 기록에서 직접 센다(src/test/stats.js를 쓰지 않는다).
- * node novice.js [novice|keen|clumsy|random] [5001-5120] [390|360]   BLEND_SRC=src 폴더, BLEND_TMP=bake.js 결과 폴더. 모델은 model.js를 거친다(BLEND_MODEL=old면 원래 모델) */
+ * node novice.js [novice|keen|clumsy|random] [5001-5120] [390|360]   BLEND_SRC=src 폴더, BLEND_TMP=bake.js 결과 폴더. */
 const path = require('path'), SRC = process.env.BLEND_SRC || path.join(__dirname, '../../src'), { fork } = require('child_process');
 const [who = 'novice', range = '5001-5120', W = '390', part] = process.argv.slice(2), [a, b] = range.split('-').map(Number);
 if (part !== undefined) {
-  const { load, solve } = require(SRC + '/test/lib.js'), P = require('./model.js')(SRC), { createGame } = require(SRC + '/parts/game.js'), V = load(+W), out = [], key = (s, l) => s.id === 'T' ? 'T' + (l + 1) : s.id;
+  const { load, solve } = require(SRC + '/test/lib.js'), P = require(SRC + '/test/players.js'), { createGame } = require(SRC + '/parts/game.js'), V = load(+W), out = [], key = (s, l) => s.id === 'T' ? 'T' + (l + 1) : s.id;
   for (let s = a + +part; s <= b; s += 4) { let room = 0, helps = 0; const g = createGame({ view: (sp, l) => V[key(sp, l)], on: t => { if (t === 'help') helps++; } }); const r = P.wholeRun(g, s, who, dt => g.tick(dt), g => { const v = V[key(g.spot, g.look)]; solve(v); return v; }); out.push({ s, log: r.log, done: r.done, time: r.time, seen: r.seen, refilled: r.refilled, helps }); }
   process.send(out, () => process.exit(0)); return;
 }
