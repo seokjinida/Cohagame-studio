@@ -289,7 +289,7 @@ function event(type, d) {
   if (type === 'changed') { fx.newT = 0; A.play('place'); }
   if (type === 'help') { A.play('photo'); buzz(15); hud(); }
 }
-const GIFT = { socks: ['방울 양말', '주인이 세 걸음 늦게 와요'], keen: ['눈썰미', '밀 때 뒤가 한 색인 칸이 반짝여요'], wrap: ['찰떡 보자기', '방마다 한 번, 들켜도 간식을 안\u00a0뺏겨요'] };
+const GIFT = { socks: ['방울 양말', '주인이 세 걸음 늦게 와요'], keen: ['눈썰미', '밀 때 잘 숨는 칸이 반짝여요'], wrap: ['찰떡 보자기', '방마다 한 번, 들켜도 간식을 안\u00a0뺏겨요'] };
 
 
 /* ---------------- HUD (DOM) ---------------- */
@@ -312,7 +312,7 @@ function hud(keepCells) {
   hudMeter(); $('eye').innerHTML = ok ? '<path d="M3 10Q12 19 21 10M6 14l-2 3M12 16v3M18 14l2 3" stroke="#3A2E2A" stroke-width="2.6" fill="none" stroke-linecap="round"/>' : '<path d="M2 12Q12 2 22 12Q12 22 2 12z" fill="#fff" stroke="#3A2E2A" stroke-width="2.4"/><circle cx="12" cy="12" r="3.6" fill="#3A2E2A"/>';
   if (painting) { $('steps').classList.toggle('none', !g.clockMax); $('free').innerHTML = g.free ? ICON.owner(36, 'lost') + '안경을 찾고 있어요 · 천천히 해요' : ''; }
   /* one line of words: why it shows (right above the button) or what the lesson says */
-  const R = painting && (event.not && !ok ? g.reason || event.not : g.reason && !g.help ? g.reason : null), L = R ? { text: R.text } : painting && g.lesson && g.lesson.text ? g.lesson : null; $('hint').classList.toggle('hide', !L); if (L) { $('hint').textContent = L.text; $('hint').classList.toggle('why', !!R); $('hint').classList.toggle('not', !!event.not); } $('lab').style.visibility = L && (R || VH < 740) ? 'hidden' : '';
+  const N = painting && g.news && !g.help && !ok, R = N ? { text: S.NEWS } : painting && (event.not && !ok ? g.reason || event.not : g.reason && !g.help ? g.reason : null), L = R ? { text: R.text } : painting && g.lesson && g.lesson.text ? g.lesson : null; $('hint').classList.toggle('hide', !L); if (L) { $('hint').textContent = L.text; $('hint').classList.toggle('why', !!R); $('hint').classList.toggle('not', !!event.not); } $('lab').style.visibility = L && (R || VH < 740) ? 'hidden' : '';
 }
 $('gifts').addEventListener('click', e => { const b = e.target.closest('button'); if (b) say(GIFT[b.dataset.k][1], 1.8); });
 
@@ -330,7 +330,7 @@ function openRoom() {
     const cell = cellAt(b, sp, id, x, y, w, pcs), { v, G } = cell, k = v.k, q = [(G.snack.x) * k + v.tx - x, (G.snack.y + TOP - .13 * bodyH) * k + v.ty - TOP - y];
     if (eaten) { const e = el('div', 'ate', '다 먹었어요'); e.style.cssText = `left:${clamp(q[0], 46, w - 46)}px;top:${Math.max(26, q[1] - 2)}px`; b.append(e); } else { const t = el('div', 'tag', Array.from({ length: pcs }, () => ICON[sp.snack](24)).join('')), half = 9 + 12 * pcs; const X = clamp(q[0], half + 2, w - half - 2), Y = Math.max(34, q[1]);
       t.style.left = X + 'px'; t.style.top = Y + 'px'; t.classList.toggle('aside', Math.abs(X - q[0]) > half - 8 || Y !== q[1]); b.append(t); }
-    if (fill) { const a = D().album[id]; b.append(el('div', 'want ph' + (a ? a.v >= CFG.gold ? ' gold' : '' : ' void'), a && a.img ? `<img src="${a.img}" alt="">` : '')); }      // the same photo as in the album, or its empty place
+    if (fill) { const a = D().album[id]; b.append(el('div', 'want ph' + (a ? '' : ' void'), a && a.img ? `<img src="${a.img}" alt="">` : '')); }      // the same photo as in the album, or its empty place
     b.addEventListener('click', () => { A.init(); if (heldBy.size) return; from = cell.v; g.choose(id); }); cells.push(cell);
     if (alone) [0, 1].forEach(s => { const e = el('div', 'nook'), z = K.SIDE[g.run.room]; cellAt(e, { id: 'SIDE' + g.run.room + s, room: g.run.room, props: z[1 + s], looks: [{ snack: [3.9, .3], start: [1, 1.2], faces: [[z[0], 0, 0, 2.05, 2.4, 'wall']] }] }, '', s ? W - POST - side : POST, y, side, 0); });
   });
@@ -349,7 +349,7 @@ function dotted(q, u, shift) { q.beginPath(); outline().forEach((p, i) => i ? q.
 
 /* ---------------- photos, album, end ---------------- */
 function photo({ id, shown }) {
-  const o = D().album[id]; fx.photo = { t: 0, gold: shown >= CFG.gold }; if (o && o.v >= shown && o.img) return; let img = null;
+  const o = D().album[id]; fx.photo = { t: 0, perfect: shown >= CFG.gold }; if (o && o.v >= shown && o.img) return; let img = null;
   try {
     const vis = bodyMesh.visible, keep = [U.shade.value, U.gone.value], side = Math.round(bodyH * 1.34), X = clamp(Math.round(g.pos.x - side / 2), 0, Math.max(0, W - side)), Y = clamp(Math.round(g.pos.y + TOP - side / 2), TOP, TOP + SH - side);
     bodyMesh.visible = true; U.shade.value = U.gone.value = U.gloss.value = 0; U.al.value.set(1, 1, 1); U.squash.value.set(1, 1); U.shear.value.set(0, 0); U.pull.value.set(0, 0); placeBody(g.pos.x, g.pos.y + TOP, fx.turnA); applyCamera(BASE); renderer.render(scene, camera);
@@ -360,10 +360,10 @@ function photo({ id, shown }) {
 }
 function openEnd(mode) {                 // done: the run is over | fill: a photo was added | book: from the title
   const box = $('album'), got = event.got || new Set(); box.innerHTML = ''; let k = 0;
-  for (const id of albumIds) { const a = D().album[id], sp = SP.spot(id), e = el('div', 'ph' + (a ? (a.v >= CFG.gold ? ' gold' : '') + (got.has(id) ? ' new' : '') : ' void')); if (a) { e.innerHTML = (a.img ? `<img src="${a.img}" alt="${sp.name}">` : ICON[sp.snack](26)) + ''; if (got.has(id)) e.style.animationDelay = (.15 + k++ * .09) + 's'; } else e.innerHTML = `<span class="mute">${ICON[sp.snack](24)}</span>`; box.append(e); }
-  event.got = new Set(); const miss = albumIds.filter(id => !D().album[id]), dull = albumIds.filter(id => D().album[id] && D().album[id].v < CFG.gold), T = g.run ? g.run.time : 0;
-  $('eh').textContent = mode === 'done' ? '다 먹었다!' : `사진첩 ${have()}/${albumIds.length}`; $('letter').style.display = $('took').style.display = mode === 'done' ? '' : 'none'; $('took').textContent = `${Math.floor(T / 60)}분 ${Math.floor(T % 60)}초`; $('end').dataset.m = mode; stage.classList.toggle('book', mode === 'book');
-  $('none').innerHTML = miss.length ? `아직 못 숨은 자리 <b>${miss.length}곳</b>` : dull.length ? `금색 틀은 완벽한 사진 · <b>${dull.length}장</b> 남음` : '모두 완벽해요!'; const to = miss[0] || dull[0]; $('fillgo').style.display = to && (mode !== 'book' || D().best) ? '' : 'none'; $('fillgo').textContent = miss.length ? '빈 자리 채우러 가기' : '완벽하게 다시 찍으러 가기'; $('fillgo').dataset.room = to ? SP.spot(to).room : 0;
+  for (const id of albumIds) { const a = D().album[id], sp = SP.spot(id), go = !a && (mode !== 'book' || D().best), e = el(go ? 'button' : 'div', 'ph' + (a ? got.has(id) ? ' new' : '' : ' void')); if (go) { e.dataset.id = id; e.setAttribute('aria-label', sp.name + ' 채우러 가기'); } e.addEventListener('click', () => { A.init(); if (go) return goFill(sp.room, id); e.classList.remove('new', 'shake'); void e.offsetWidth; e.classList.add('shake'); A.play('tick'); }); if (a) { e.innerHTML = (a.img ? `<img src="${a.img}" alt="${sp.name}">` : ICON[sp.snack](26)) + ''; if (got.has(id)) e.style.animationDelay = (.15 + k++ * .09) + 's'; } else e.innerHTML = `<span class="mute">${ICON[sp.snack](24)}</span>`; box.append(e); }
+  event.got = new Set(); const miss = albumIds.filter(id => !D().album[id]), T = g.run ? g.run.time : 0;
+  $('eh').textContent = mode === 'done' ? '다 먹었다!' : `사진첩 ${have()}/${albumIds.length}`; $('letter').style.display = $('took').style.display = mode === 'done' ? '' : 'none'; $('took').textContent = `걸린 시간 ${Math.floor(T / 60)}분 ${Math.floor(T % 60)}초`; $('end').dataset.m = mode; stage.classList.toggle('book', mode === 'book');
+  $('none').innerHTML = miss.length ? `아직 못 숨은 자리 <b>${miss.length}곳</b>` : '모든 자리를 찍었어요!'; const to = miss[0]; $('fillgo').style.display = to && (mode !== 'book' || D().best) ? '' : 'none'; $('fillgo').textContent = '빈 자리 채우러 가기'; $('fillgo').dataset.room = to ? SP.spot(to).room : 0;
   $('again').innerHTML = mode === 'done' ? '처음부터 다시<small>사진첩은 남아요</small>' : '닫기'; $('again').dataset.m = mode; $('end').classList.add('on');
 }
 function openTitle() { newScreen(); stage.classList.remove('book'); g.phase = 'title'; g.spot = null; stage.dataset.p = 'title'; for (const i of ['room', 'gift', 'end', 'paused', 'sure']) $(i).classList.remove('on'); hold('pause', false); $('title').classList.add('on'); const r = D().run; $('go').textContent = r ? '이어 하기' : '시작'; $('anew').hidden = !r; $('book').textContent = `사진첩 ${have()}/${albumIds.length}`; $('blocked').hidden = save.ok; A.musicOn(false); if (work) work = null; showStage(SP.TITLE); }
@@ -407,7 +407,8 @@ tapdown('ice', () => g.ice()); tapdown('turn', () => g.turn()); press('other', (
 press('go', () => { A.play('door'); begin(D().run); }); const again = () => { if (D().run) { $('sure').classList.add('on'); return; } A.play('door'); begin(null); };           // a run would be lost: ask first
 press('anew', again); press('yes', () => { $('sure').classList.remove('on'); A.play('door'); begin(null); }); press('no', () => $('sure').classList.remove('on')); press('book', () => openEnd('book'));
 press('again', e => { if ($('again').dataset.m === 'book') { $('end').classList.remove('on'); stage.classList.remove('book'); } else if ($('again').dataset.m === 'fill') openTitle(); else again(); });
-press('fillgo', () => { $('title').classList.remove('on'); $('end').classList.remove('on'); from = null; g.fill(+$('fillgo').dataset.room, D().gifts); });
+function goFill(room, id) { $('title').classList.remove('on'); $('end').classList.remove('on'); from = null; g.fill(room, D().gifts, id); }      // id: an empty place of the album was pressed
+press('fillgo', () => goFill(+$('fillgo').dataset.room));
 press('pause', () => { if (ptr) return; $('paused').classList.add('on'); hold('pause', true); }); press('cont', () => { $('paused').classList.remove('on'); hold('pause', false); }); press('home', () => { store(); openTitle(); });
 A.setOn(D().sound); window.GameMeta.soundToggle({ button: $('snd'), get: () => D().sound, set: v => { D().sound = v; save.save(); }, onChange: v => { A.init(); A.setOn(v); } });
 document.addEventListener('visibilitychange', () => { hold('hidden', document.hidden); if (document.hidden && ptr) { const q = ptr; ptr = null; fx.dentTo = 0; if (q.moved) g.slideEnd(); } });
@@ -584,7 +585,7 @@ function draw(dt) {
   if (P === 'paint' && g.sliding && g.edge) fx.edgeT = 0; if (P === 'paint' && fx.edgeT < .7) edgeLine();
   for (const d of fx.drops) { d.t += dt; const v = d.dust ? Math.exp(-dt * 6) : 1; if (!d.dust) d.vy += 900 * dt; d.vx *= v; d.vy *= v; d.x += d.vx * dt; d.y += d.vy * dt; const a = 1 - d.t / .5; if (a > 0) { const p = toScreen(d.x, d.y); c2.globalAlpha = Math.min(1, a * 2) * (d.dust ? .7 : 1); c2.fillStyle = d.c; c2.beginPath(); c2.arc(p[0], p[1], d.r * (.5 + a * .5) * view.k, 0, 7); c2.fill(); c2.globalAlpha = 1; } } fx.drops = fx.drops.filter(d => d.t < .5);
   if (P === 'paint' && g.help) { const h = g.help, near = h.pose === g.pose && Math.hypot(h.x - g.pos.x, h.y - g.pos.y) < 3; if (!near) { c2.save(); c2.translate(h.x, h.y + TOP); c2.rotate(h.pose * Math.PI / 2); dotted(c2, 1.25, now * 16); c2.restore(); } }
-  if (P === 'paint' && fx.newT < 1.5) newThings();
+  if (P === 'paint' && (g.news || fx.newT < 1.5)) newThings();
   if (P === 'paint' && drag && g.clear) sparkle(now);
   if (P === 'paint') guide(now, bob);
   if (P === 'eat') eatFx(t, dt); if (P === 'gaze') gazeFx(t); if (P === 'caught') caughtFx(t); if (P === 'change') changeFx(t);
@@ -619,9 +620,10 @@ function brokenLines() {
 }
 /* the edge of the picture the body was pushed against */
 function edgeLine() { const e = fx.edge, a = 1 - seg(fx.edgeT, .35, .7), b = S.bounds(geo, g.pose), h = half(), x0 = Math.max(5, b.x0 - h[0]), x1 = Math.min(W - 5, b.x1 + h[0]), y0 = TOP + b.y0 - h[1], y1 = TOP + b.y1 + h[1]; c2.save(); c2.globalAlpha = a; c2.lineCap = 'round'; for (const [w, c] of [[11, INK], [6, '#FFE27A']]) { c2.lineWidth = w; c2.strokeStyle = c; c2.beginPath(); if (e.x) { const x = e.x < 0 ? x0 : x1; c2.moveTo(x, y0 + 8); c2.lineTo(x, y1 - 8); } if (e.y) { const y = e.y < 0 ? y0 : y1; c2.moveTo(x0 + 8, y); c2.lineTo(x1 - 8, y); } c2.stroke(); } c2.restore(); }
-/* what the owner has just put on the table: it jumps twice in a bright frame, and the body lets it show through */
+/* what the owner has just put on the table: it jumps twice in a bright frame, and the body lets it show through.
+ * The frame stays, also across the body, until the body has moved or soaked. A thing that only grew or shifted a little is not new */
 function newThings() {
-  const t = fx.newT, a = 1 - seg(t, 1.15, 1.5); if (a <= 0) return; const L = g.spot.looks, old = L[g.look - 1].faces.map(f => f.slice(0, 5).join()); c2.save(); c2.globalAlpha = a; for (const f of L[g.look].faces) { if (old.includes(f.slice(0, 5).join())) continue; const p = SP.project(geo, f[1], f[2]), q = SP.project(geo, f[3], f[4]), o = 4 + 5 * Math.abs(Math.sin(t * 7)); c2.beginPath(); c2.roundRect(p[0] - o, p[1] + TOP - o, q[0] - p[0] + o * 2, q[1] - p[1] + o * 2, 8); c2.lineWidth = 8; c2.strokeStyle = 'rgba(74,31,22,.8)'; c2.stroke(); c2.lineWidth = 5; c2.strokeStyle = '#FFE27A'; c2.stroke(); } c2.restore();
+  const t = fx.newT, a = g.news ? 1 : 1 - seg(t, 1.15, 1.5); if (a <= 0 || !g.look) return; const L = g.spot.looks, was = L[g.look - 1].faces, known = f => was.some(o => o[0] === f[0] && Math.min(o[3], f[3]) - Math.max(o[1], f[1]) > .01 && Math.min(o[4], f[4]) - Math.max(o[2], f[2]) > .01); c2.save(); c2.globalAlpha = a; for (const f of L[g.look].faces) { if (known(f)) continue; const p = SP.project(geo, f[1], f[2]), q = SP.project(geo, f[3], f[4]), o = t < 1.5 ? 4 + 5 * Math.abs(Math.sin(t * 7)) : 4 + 1.5 * Math.sin(t * 4); c2.beginPath(); c2.roundRect(p[0] - o, p[1] + TOP - o, q[0] - p[0] + o * 2, q[1] - p[1] + o * 2, 8); c2.lineWidth = 8; c2.strokeStyle = 'rgba(74,31,22,.8)'; c2.stroke(); c2.lineWidth = 5; c2.strokeStyle = '#FFE27A'; c2.stroke(); } c2.restore();
 }
 function reason(R, now) {
   if ((R.kind === 'place' && R.bare.length || R.bare.length === 3) && g.phase === 'paint') for (const i of R.bare) if (i !== R.part) inBody(() => { path(partPoly[i]); c2.fillStyle = 'rgba(224,64,46,.16)'; c2.fill(); c2.setLineDash([4, 6]); c2.lineWidth = 3; c2.strokeStyle = '#E0402E'; c2.stroke(); });       // still white as well
@@ -632,7 +634,7 @@ function reason(R, now) {
   else poly(on ? .28 : 0, 3.5);
 }
 function guide(now, bob) {
-  const L = g.lesson, T = g.spot.teach; if (ptr || g.turning > 0) return; const m = !(L && L.move && L.type !== 'line') && g.lineArrow(); if (!L || L.type === 'line' && !T) { if (m) arrows(m, bob); return; } const C = g.pos, u = (now * .55) % 1;
+  const L = g.lesson, T = g.spot.teach; if (ptr || g.turning > 0) return; const m = !(L && L.move && L.type !== 'line') && !(event.not && event.not.kind !== 'line') && g.lineArrow(); if (!L || L.type === 'line' && !T) { if (m) arrows(m, bob); return; } const C = g.pos, u = (now * .55) % 1;
   if (L.type === 'tap') { const o = rot([.06, 0, 0][L.part] * body.W, [-.40, .03, .35][L.part] * body.H), d = Math.abs(Math.sin(now * 3.2)); inBody(() => { path(partPoly[L.part]); c2.fillStyle = `rgba(255,226,122,${.15 + .5 * (1 - d)})`; c2.fill(); c2.lineWidth = 7; c2.strokeStyle = INK; c2.stroke(); c2.lineWidth = 4; c2.strokeStyle = '#FFE27A'; c2.stroke(); }); hand(C.x + o[0], C.y + TOP + o[1] + d * 14, 1 - d, 1); if (d < .35) ring(C.x + o[0], C.y + TOP + o[1], 26 * (1 - d), .9 - d * 2); }
   if (L.type === 'toward') arrows(L.move, bob);
   if (L.type === 'slide' || L.type === 'line') { const e = ease(seg(u, .2, .75)), l = Math.hypot(L.move.x, L.move.y) || 1, q = Math.max(1, 34 / l), dx = L.move.x * q, dy = L.move.y * q; arrows(L.move, bob); hand(C.x + 22 + dx * e, C.y + TOP + 18 + dy * e, 1, Math.min(1, u * 8, (1 - u) * 8)); }
@@ -654,7 +656,7 @@ function eatFx(t, dt) {
   const ra = Math.min(1, t * 6) * (1 - seg(t, .75, 1.05)); if (ra > 0) { c2.save(); const p = toScreen(pose.x, pose.y - pose.hop); c2.beginPath(); c2.rect(0, 0, W, VH); c2.save(); c2.translate(p[0], p[1]); c2.rotate(fx.turnA); c2.scale(view.k, view.k); outline().forEach((q, i) => { const z = deform(q[0], q[1]); i ? c2.lineTo(z[0], z[1]) : c2.moveTo(z[0], z[1]); }); c2.closePath(); c2.restore(); c2.clip('evenodd'); c2.translate(p[0], p[1]); c2.rotate(t * .8); const G = c2.createRadialGradient(0, 0, body.H * .3, 0, 0, body.H * 1.25); G.addColorStop(0, `rgba(255,214,130,${.75 * ra})`); G.addColorStop(1, 'rgba(255,214,130,0)'); c2.fillStyle = G; c2.beginPath(); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; c2.moveTo(0, 0); c2.lineTo(Math.cos(a - .13) * 400, Math.sin(a - .13) * 400); c2.lineTo(Math.cos(a + .13) * 400, Math.sin(a + .13) * 400); } c2.fill(); c2.restore(); }
   const f = g.spot.feast, n = f ? 1 : g.ate; for (let i = 0; i < n; i++) { const u = seg(t, .32 + i * .27, .50 + i * .27); if (u <= 0 || u >= 1) continue; const L = g.spot.looks[g.look], p = SP.project(geo, L.snack[0] + pieceX(g.spot, i), L.snack[1]); icon(g.spot.snack, lerp(p[0], pose.x, u), lerp(p[1] + TOP, pose.y - body.H * .2, u) - Math.sin(u * Math.PI) * 40, 40); }
   if (!g.run.fill) { const sr = stage.getBoundingClientRect(); for (const b of fx.flyers) { b.t += dt; const u = b.t / .32, c = $('cells').children[Math.min(SP.ROOMS[g.run.room].belly, g.run.belly) - g.ate + fx.eaten] || $('cells').lastElementChild, r = c && c.getBoundingClientRect(); if (!r) continue; if (u >= 1) { b.done = 1; fx.eaten++; hud(); const e = $('cells').children[g.run.belly - g.ate + fx.eaten - 1]; if (e) e.classList.add('pop'); A.play('tick'); } else icon(g.spot.snack, lerp(pose.x, r.left - sr.left + 10, ease(u)), lerp(pose.y - body.H * .2, r.top - sr.top + 12, u * u), lerp(38, 20, u)); } fx.flyers = fx.flyers.filter(b => !b.done); }
-  if (fx.photo && t > .95) { const pf = fx.photo.gold, u = seg(t, .95, 1.15), v = ease(pf ? seg(t, 1.28 + CFG.tPerfect, 1.58 + CFG.tPerfect) : seg(t, 1.28, 1.58)), a = D().album[g.spot.id], x = lerp(pf ? W * .72 : W * .74, 40, v), y = lerp(Math.min(VH * .70, VH - BOT - 66), VH - 40, v), s = lerp(lerp(150, 92, out3(u)), 26, v); if (a && a.img) { if (!fx.photo.i) { fx.photo.i = new Image(); fx.photo.i.src = a.img; A.play(pf ? 'gold' : 'photo'); } c2.save(); c2.translate(x, y); c2.rotate(.06 + v * .4); c2.globalAlpha = Math.min(1, u * 2); c2.fillStyle = INK; c2.beginPath(); c2.roundRect(-s / 2 - 9, -s / 2 - 9, s + 18, s + 18, 6); c2.fill(); c2.fillStyle = fx.photo.gold ? '#FFCB3A' : '#fff'; c2.beginPath(); c2.roundRect(-s / 2 - 6, -s / 2 - 6, s + 12, s + 12, 5); c2.fill(); if (fx.photo.i.complete && fx.photo.i.naturalWidth) c2.drawImage(fx.photo.i, -s / 2, -s / 2, s, s); if (pf && v < .4) { c2.globalAlpha = Math.min(1, u * 2) * (1 - v / .4); c2.font = '900 30px system-ui'; c2.textAlign = 'center'; c2.lineJoin = 'round'; c2.lineWidth = 9; c2.strokeStyle = INK; c2.strokeText('완벽해요', 0, -s / 2 - 20); c2.fillStyle = '#FFD04A'; c2.fillText('완벽해요', 0, -s / 2 - 20); } c2.restore(); if (v > 0) icon('album', 40, VH - 40, 44); } }
+  if (fx.photo && t > .95) { const pf = fx.photo.perfect, u = seg(t, .95, 1.15), v = ease(pf ? seg(t, 1.28 + CFG.tPerfect, 1.58 + CFG.tPerfect) : seg(t, 1.28, 1.58)), a = D().album[g.spot.id], x = lerp(pf ? W * .72 : W * .74, 40, v), y = lerp(Math.min(VH * .70, VH - BOT - 66), VH - 40, v), s = lerp(lerp(150, 92, out3(u)), 26, v); if (a && a.img) { if (!fx.photo.i) { fx.photo.i = new Image(); fx.photo.i.src = a.img; A.play(pf ? 'gold' : 'photo'); } c2.save(); c2.translate(x, y); c2.rotate(.06 + v * .4); c2.globalAlpha = Math.min(1, u * 2); c2.fillStyle = INK; c2.beginPath(); c2.roundRect(-s / 2 - 9, -s / 2 - 9, s + 18, s + 18, 6); c2.fill(); c2.fillStyle = '#fff'; c2.beginPath(); c2.roundRect(-s / 2 - 6, -s / 2 - 6, s + 12, s + 12, 5); c2.fill(); if (fx.photo.i.complete && fx.photo.i.naturalWidth) c2.drawImage(fx.photo.i, -s / 2, -s / 2, s, s); if (pf && v < .4) { c2.globalAlpha = Math.min(1, u * 2) * (1 - v / .4); c2.font = '900 30px system-ui'; c2.textAlign = 'center'; c2.lineJoin = 'round'; c2.lineWidth = 9; c2.strokeStyle = INK; c2.strokeText('완벽해요', 0, -s / 2 - 20); c2.fillStyle = '#FFD04A'; c2.fillText('완벽해요', 0, -s / 2 - 20); } c2.restore(); if (v > 0) icon('album', 40, VH - 40, 44); } }
 }
 let vignette = 1;
 function gazeFx(t) {
