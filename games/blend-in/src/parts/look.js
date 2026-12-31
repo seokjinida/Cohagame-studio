@@ -287,7 +287,7 @@ const ICON = {
   door: '<svg viewBox="0 0 30 34"><rect x="1" y="1" width="28" height="32" rx="2" fill="#6E3F26" stroke="#4A2A1C" stroke-width="2"/><rect x="4" y="4" width="22" height="27" fill="#FFF3C4"/><g class="lf"><rect x="4" y="4" width="11" height="27" fill="#FFD283" stroke="#74452A" stroke-width="2"/><path d="M9.5 5v18M5 11h9M5 17h9M5 23h9" stroke="#5A321F" stroke-width="1.3"/></g><g class="rt"><rect x="15" y="4" width="11" height="27" fill="#FFD283" stroke="#74452A" stroke-width="2"/><path d="M20.500 5v18M16 11h9M16 17h9M16 23h9" stroke="#5A321F" stroke-width="1.3"/></g></svg>',
   line: k => '<svg viewBox="0 0 24 24" fill="none" stroke="#A8693F" stroke-width="2" stroke-dasharray="3 2">' + { candy: '<path d="M7.500 12L1.500 7v10zM16.500 12l6-5v10z"/><circle cx="12" cy="12" r="5.500"/>', yakgwa: '<path d="M12 3a4 4 0 0 1 4 3 4 4 0 0 1 4 6 4 4 0 0 1-4 6 4 4 0 0 1-8 0 4 4 0 0 1-4-6 4 4 0 0 1 4-6 4 4 0 0 1 4-3z"/><circle cx="12" cy="12" r="2.500"/>', cake: '<path d="M3 11l14-6 4 6v9H3zM3 15h18"/><circle cx="16" cy="4" r="2.200"/>', feast: '<path d="M2 21v-6h20v6zM5 15V9h14v6zM8 9V4h8v5z"/>' }[k] + '</svg>'
 };
-const PASS = ['…아무것도 없네', '조용하네', '집에 나뿐이구나', '아무도 없지, 뭐', '음, 그대로네', '청소나 할까'];
+const PASS = ['…아무것도 없네', '조용하네', '집에 나뿐이구나', '아무도 없지, 뭐', '음, 그대로네', '역시 아무것도 없네'];
 
 const api = { INK, PAL, STR, PERIOD, LIGHTS, ROOM_LIGHT, setRoom, VEIL, KIND, DRESS, PROPS, EXTRA, SIDE, BLOBS, PROP, albedo, door2D, door3D, DOOR, stampFig, PH, SNACK_GAP, SNACK3D, ICON, PASS, tone, extent, three };
 root.BlendLook = api;

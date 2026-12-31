@@ -70,7 +70,7 @@ button{font-family:inherit;color:inherit;touch-action:none}
 #gift{background:rgba(36,28,26,.9)}#cards{display:flex;flex-direction:column;gap:12px}.card{width:310px;height:96px;background:var(--paper);display:flex;align-items:center;gap:12px;padding:0 14px;text-align:left;color:var(--ink)}.card svg{width:56px;height:56px;flex:none}.card b{display:block;font-size:19px;margin-bottom:7px}.card span{font-size:14.5px;font-weight:700;line-height:1.3}
 #end{background:#EBD3AE;color:var(--ink);justify-content:flex-start;gap:10px;padding:14px 10px}#end h2{font-size:27px}#letter{background:#FFFDF4;border:2.5px solid var(--ink);border-radius:6px;padding:9px 18px;font-size:16px;transform:rotate(-1.5deg)}
 #album{display:grid;grid-template-columns:repeat(5,1fr);gap:7px 6px;width:100%;max-width:370px;margin:auto 0}.ph{position:relative;aspect-ratio:1;border:3px solid #fff;border-radius:6px;background:#D9BE97;box-shadow:0 0 0 2px var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px}
-.ph img{width:100%;height:100%;border-radius:3px;display:block}.ph.gold{border-color:#FFC933;box-shadow:0 0 0 2px #9A6A08}.ph .mute svg{filter:brightness(0);opacity:.28;width:26px;height:26px}.ph em{position:absolute;right:0;bottom:0;background:rgba(58,46,42,.8);color:#fff;font-style:normal;font-size:11px;border-radius:5px 0 3px 0;padding:0 4px}.ph.new{animation:pop .45s backwards}.ph.void{border-style:dashed;border-color:#A5835A;box-shadow:none;animation:hop .5s 1.2s}
+.ph img{width:100%;height:100%;border-radius:3px;display:block}.ph .mute svg{filter:brightness(0);opacity:.28;width:26px;height:26px}.ph em{position:absolute;right:0;bottom:0;background:rgba(58,46,42,.8);color:#fff;font-style:normal;font-size:11px;border-radius:5px 0 3px 0;padding:0 4px}.ph.new{animation:pop .45s backwards}.ph.void{border-style:dashed;border-color:#A5835A;box-shadow:none;animation:hop .5s 1.2s}
 #none{font-size:17px;font-weight:900}#ends{display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:4px}.small #end{gap:6px;padding:8px 10px}.small #album{max-width:300px;gap:5px}.small #end h2{font-size:22px}.small #letter{font-size:14px;padding:5px 12px}.small #ends{gap:7px}.small .big{height:56px}
 #land{z-index:9;background:#241c1a;font-size:22px}
 @keyframes stamp{0%{transform:scale(1.9)}100%{transform:scale(1)}}@keyframes pop{0%{transform:scale(1.8)}100%{transform:scale(1)}}
@@ -110,7 +110,7 @@ button{font-family:inherit;color:inherit;touch-action:none}
 #took{position:absolute;right:12px;top:66px;background:#4A1F16;color:#FFE9C4;border-radius:14px;font-size:15px;padding:4px 11px}
 #board{position:absolute;left:10px;right:10px;top:49.3%;bottom:12px;background:linear-gradient(#FFF8E8,#F6E2BF);border-radius:16px;box-shadow:0 0 0 5px #A8693F,0 0 0 8px #6E3F26,0 6px 16px 8px rgba(30,10,6,.35);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:10px 7px 12px}
 #album,.small #album{grid-template-columns:repeat(7,1fr);gap:7px 5px;max-width:none;margin:0}.ph{aspect-ratio:44/48;border:3px solid #fff;border-bottom-width:7px;border-radius:2px;background:#E9DFD2;box-shadow:0 2px 4px rgba(60,26,12,.45);transform:rotate(-1.2deg)}.ph:nth-child(3n){transform:rotate(1.4deg)}.ph:nth-child(4n+1){transform:rotate(.5deg)}
-.ph img{border-radius:0;object-fit:cover}.ph.gold{border-color:#FFCB3A;box-shadow:0 0 0 1.5px #4A2A1C,0 2px 4px rgba(60,26,12,.45)}.ph.void{border:2px dashed #A8693F;background:rgba(168,105,63,.10)}.ph .mute svg{filter:sepia(1) brightness(.75);opacity:.45;width:24px;height:24px}
+.ph img{border-radius:0;object-fit:cover}button.ph{padding:0;color:inherit;font:inherit;position:relative}button.ph:after{content:"";position:absolute;inset:-4px}button.ph:active{background:#FFE9B8}.ph.shake{animation:shake .32s}@keyframes shake{25%{translate:-3px 0}50%{translate:3px 0}75%{translate:-2px 0}}.ph.void{border:2px dashed #A8693F;background:rgba(168,105,63,.10)}.ph .mute svg{filter:sepia(1) brightness(.75);opacity:.45;width:24px;height:24px}
 #none{font-size:18px;color:#3A2E2A}#none b{color:#C8352B}#ends{width:100%;margin:0;gap:11px}#ends .big{width:calc(100% - 14px);height:60px}.small #board{top:41%;padding:7px 6px 8px}.small #none{font-size:15px}.small #ends{gap:8px}.small #ends .big{height:46px;font-size:19px}.small #ends .low{height:46px}.small #letter{top:52px;width:128px;font-size:14px;line-height:1.35;padding:7px 8px 26px}.small #took{top:52px}.small #end h2{font-size:23px}
 #stage.book #title{visibility:hidden}
 #paused,#sure{background:rgba(36,20,20,.74)}#sure h1{font-size:30px;-webkit-text-stroke:7px #4A1F16;paint-order:stroke fill;color:#FFF8EA;margin:0}#sure p{position:static;color:#FFF8EA;font-size:18px;font-weight:700;line-height:1.5;text-align:center;margin:0}#again small{display:block;font-size:14px;font-weight:700;margin-top:3px}#paused h1{font-size:46px;-webkit-text-stroke:9px #4A1F16;paint-order:stroke fill;color:#FFF8EA}
@@ -134,7 +134,7 @@ button{font-family:inherit;color:inherit;touch-action:none}
     <button id="ice" class="key"><b>얼음!</b><small id="ices"></small></button></div>
   <div id="room" class="ui"><div id="shelf"></div><div id="pick">간식을 골라요</div></div>
   <div id="title" class="sheet on"><h1><span>감</span><span>쪽</span><span>같</span><span>이</span></h1><p>주인 몰래 냠냠</p><svg id="bub" viewBox="0 0 120 104"><g fill="#FFFDF6" stroke="#4A1F16" stroke-width="3.5"><path d="M30 66q-22 0-22-20 0-18 18-20 6-20 30-18 14-10 30 2 26 0 24 24 6 26-20 30-10 12-28 4-18 10-32-2z"/><circle cx="82" cy="82" r="7"/><circle cx="96" cy="97" r="4"/></g><g stroke="#4A1F16" stroke-width="3" stroke-linejoin="round"><path d="M42 38L24 26v24zM74 38l18-12v24z" fill="#F7D9DF"/><circle cx="58" cy="38" r="17" fill="#E8506B"/></g><path d="M58.500 38.500q3.500-3.500-.8-5.500-5.800-1.500-7.200 4.200-.6 7.900 7.200 9.800 10.200.8 11.700-9" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/></svg><div id="hum">♪ 흠흠~</div><div id="menu"><span id="blocked" hidden>이 브라우저에서는 저장되지 않아요</span><button id="go" class="key big">시작</button><div class="row" style="gap:10px"><button id="anew" class="key low" hidden>처음부터 다시</button><button id="book" class="key low">사진첩</button></div></div></div>
-  <div id="gift" class="sheet"><h2>도깨비 선물을 골라요</h2><div id="cards"></div></div>
+  <div id="gift" class="sheet"><h2>선물을 하나 골라요</h2><div id="cards"></div></div>
   <div id="end" class="sheet"><h2 id="eh"></h2><div id="letter">맛있게 먹었니?<br>내일도 놓아둘게.<i>떡</i></div><div id="took"></div><div id="board"><div id="album"></div><div id="none"></div><div id="ends"><button id="fillgo" class="key big"></button><button id="again" class="key low">처음부터 다시</button></div></div></div>
   <div id="paused" class="sheet"><h1>멈춤</h1><button id="cont" class="key big">이어 하기</button><button id="home" class="key low">첫 화면으로</button></div>
   <div id="sure" class="sheet"><h1>처음부터 할까요?</h1><p>이번 판만 지워져요<br>사진첩은 남아요</p><button id="no" class="key big">아니요</button><button id="yes" class="key low">네, 처음부터</button></div>
@@ -287,7 +287,7 @@ const CFG = {
   tSoak: 0.18, tTurn: 0.18,
   step: 2.2, steps: 8, sockSteps: 3,  // s per footprint; footprints
   tArrive: 1.35, tKnock: 1.0, tPass: 2.15, tSeen: 1.6, tAgain: 1.2, tCaught: 1.9, tRobbed: 0.8, tEat: 1.85, tPerfect: 0.8, tChange: 1.8, tFull: 2.6, tDoor: 2.0, tFirst: 0.9, tXray: 1.0,
-  lineSay: 0.4, lineHint: 3, edge: 6, holdOut: 0.3,     // s at rest with broken stripes before the words, before the arrow; px beyond the picture's edge before it is said; how far (H) the finger may be past the arm's reach before the body stops following
+  lineSay: 0.4, edge: 6, holdOut: 0.3,     // s at rest with broken stripes before the words and the arrow; px beyond the picture's edge before it is said; how far (H) the finger may be past the arm's reach before the body stops following
   hint: 8, hintFirst: 3,              // s without progress; the very first lesson helps sooner
   settleIn: 0.3, mash: 0.5,           // s: a new screen takes no choice this long; taps closer together than this belong to one run of taps
   frameW: 2.05, frameH: 2.4, reach: 1.05, bodyRatio: 0.83, bodyHMax: 200,   // in H
@@ -536,7 +536,7 @@ function slam(bg, body, paints, pose, geo, pos) {
 }
 
 /* ---------- why was it seen: the first of the four that is true ---------- */
-const LINE = '줄이 어긋났어요 · 밀어서 이어요', SUBJ = ['머리가', '배가', '발이'], NAME = ['머리', '배', '발'];
+const LINE = '줄이 어긋났어요 · 밀어서 이어요', LINE1 = '줄무늬는 조금 밀려서 스며요 · 밀어서 이어요', NEWS = '새 물건이 놓였어요 · 다시 숨어요', SUBJ = ['머리가', '배가', '발이'], NAME = ['머리', '배', '발'];
 const cloth = (bg, a, b) => a === b || !!(a && b && bg.patterns[a].name && bg.patterns[a].name === bg.patterns[b].name);   // the same cloth hanging in two places
 /* how far the lines of a striped part are from the lines behind it (px, the short way round) */
 function lineOff(bg, paint, pose, x, y, id) { const q = bg.patterns[id], near = (d, per) => d - Math.round(d / per) * per; return { x: q.axis !== 'y' ? near(q.ox - x, q.px) : 0, y: q.axis !== 'x' ? near(q.oy - y, q.py) : 0 }; }
@@ -549,7 +549,7 @@ function clash(bg, body, paints, pose, pos, geo) {
 /* a striped part whose lines do not meet the lines behind it: {part, x, y} = the shortest push within reach that joins them, or null */
 function broken(bg, body, paints, pose, pos, geo) {
   if (geo && clash(bg, body, paints, pose, pos, geo)) return null;
-  for (let q = 0; q < 3; q++) { const a = paints[q]; if (!a || a.kind !== 'pattern') continue; const b = soak(bg, body, pose, pos.x, pos.y, q, 'coarse').paint; if (b.kind !== 'pattern' || !cloth(bg, a.id, b.id) || a.at !== b.at) continue; const o = lineOff(bg, a, pose, pos.x, pos.y, b.id); if (Math.hypot(o.x, o.y) < 2) continue; const P = bg.patterns[b.id], cut = v => Math.abs(v) >= 1e5 ? 0 : v, to = [0, -1, 1].map(k => ({ part: q, x: o.x + k * (P.axis === 'y' ? 0 : cut(P.px)), y: o.y + k * (P.axis === 'x' ? 0 : cut(P.py)) })).sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y)); return geo && to.find(t => reachable(geo, pose, Math.round(pos.x + t.x), Math.round(pos.y + t.y))) || to[0]; }
+  for (let q = 0; q < 3; q++) { const a = paints[q]; if (!a || a.kind !== 'pattern') continue; const b = soak(bg, body, pose, pos.x, pos.y, q, 'coarse').paint; if (b.kind !== 'pattern' || !cloth(bg, a.id, b.id) || a.at !== b.at) continue; const o = lineOff(bg, a, pose, pos.x, pos.y, b.id); if (Math.hypot(o.x, o.y) < 1) continue; const P = bg.patterns[b.id], cut = v => Math.abs(v) >= 1e5 ? 0 : v, to = [0, -1, 1].map(k => ({ part: q, x: o.x + k * (P.axis === 'y' ? 0 : cut(P.px)), y: o.y + k * (P.axis === 'x' ? 0 : cut(P.py)) })).sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y)); return geo && to.find(t => reachable(geo, pose, Math.round(pos.x + t.x), Math.round(pos.y + t.y))) || to[0]; }
   return null;
 }
 /* soaking this part again would change nothing: it already has what is behind it */
@@ -564,18 +564,18 @@ function explain(bg, body, paints, pose, pos, placeFirst, geo) {
   };
   if (r.bare.length === 3 && !(placeFirst && here.free < CFG.pass)) { r.kind = 'white'; r.part = m.lost.indexOf(Math.max(...m.lost)); r.text = '온몸이 하얘요 · 하얀 칸을 눌러요'; return r; }
   if (here.free < CFG.pass) return place();
-  const bare = [0, 1, 2].filter(q => !paints[q]).sort((a, b) => m.lost[b] - m.lost[a]);
-  if (bare.length) { r.kind = 'white'; r.part = bare[0]; r.text = SUBJ[bare[0]] + ' 아직 하얘요 · 하얀 칸을 눌러요'; return r; }
-  const wrong = [0, 1, 2].filter(q => { const a = paints[q], b = here.paints[q]; return a.kind !== b.kind || (a.kind === 'pattern' ? !cloth(bg, a.id, b.id) || a.at !== b.at : dist(a.lab, b.lab) > CFG.dFull); }).sort((a, b) => m.lost[b] - m.lost[a]);
-  const lined = [0, 1, 2].filter(q => paints[q].kind === 'pattern' && !wrong.includes(q)).sort((a, b) => m.lost[b] - m.lost[a]);
+  const byLoss = (a, b) => m.lost[b] - m.lost[a];
+  const wrong = [0, 1, 2].filter(q => { const a = paints[q], b = here.paints[q]; return !a || a.kind !== b.kind || (a.kind === 'pattern' ? !cloth(bg, a.id, b.id) || a.at !== b.at : dist(a.lab, b.lab) > CFG.dFull); }).sort(byLoss);                       // white or another colour than behind it: the part that is off the most comes first
+  const lined = [0, 1, 2].filter(q => !wrong.includes(q) && paints[q].kind === 'pattern').sort(byLoss);
   if (!wrong.length && !lined.length) return place();
+  if (wrong.length && !paints[wrong[0]]) { r.kind = 'white'; r.part = wrong[0]; r.text = SUBJ[wrong[0]] + ' 아직 하얘요 · 하얀 칸을 눌러요'; return r; }
   if (wrong.length) { r.kind = 'colour'; r.part = wrong[0]; r.text = NAME[r.part] + ' 색이 뒤와 달라요 · 톡!'; return r; }
   const off = lineOff(bg, paints[lined[0]], pose, pos.x, pos.y, here.paints[lined[0]].id); if (Math.hypot(off.x, off.y) < 1) return place();      // the lines are joined: what shows is a border
   if (clash(bg, body, paints, pose, pos, geo)) { r.kind = 'place'; r.part = lined[0]; r.rest = []; r.clash = true; r.text = '줄이 서로 안 맞아요 · 몸을 옮겨요'; return r; }
   r.kind = 'line'; r.part = lined[0]; r.text = LINE; r.move = off; return r;
 }
 
-const api = { CFG, LINE, lab, dist, hex, mapUV, halfW, ROWS, PARTMID, makeBody, makeBg, bgRows, groups, cutTile, solid, soak, soakAll, stamp, WHITE, tileAt, toScreen, toBody, bounds, clampPos, reachable, measure, partSum, cellScore, magnet, slam, cloth, clash, broken, settled, explain, inside };
+const api = { CFG, LINE, LINE1, NEWS, lab, dist, hex, mapUV, halfW, ROWS, PARTMID, makeBody, makeBg, bgRows, groups, cutTile, solid, soak, soakAll, stamp, WHITE, tileAt, toScreen, toBody, bounds, clampPos, reachable, measure, partSum, cellScore, magnet, slam, cloth, clash, broken, settled, explain, inside };
 root.BlendSim = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
@@ -871,7 +871,7 @@ const ICON = {
   door: '<svg viewBox="0 0 30 34"><rect x="1" y="1" width="28" height="32" rx="2" fill="#6E3F26" stroke="#4A2A1C" stroke-width="2"/><rect x="4" y="4" width="22" height="27" fill="#FFF3C4"/><g class="lf"><rect x="4" y="4" width="11" height="27" fill="#FFD283" stroke="#74452A" stroke-width="2"/><path d="M9.5 5v18M5 11h9M5 17h9M5 23h9" stroke="#5A321F" stroke-width="1.3"/></g><g class="rt"><rect x="15" y="4" width="11" height="27" fill="#FFD283" stroke="#74452A" stroke-width="2"/><path d="M20.500 5v18M16 11h9M16 17h9M16 23h9" stroke="#5A321F" stroke-width="1.3"/></g></svg>',
   line: k => '<svg viewBox="0 0 24 24" fill="none" stroke="#A8693F" stroke-width="2" stroke-dasharray="3 2">' + { candy: '<path d="M7.500 12L1.500 7v10zM16.500 12l6-5v10z"/><circle cx="12" cy="12" r="5.500"/>', yakgwa: '<path d="M12 3a4 4 0 0 1 4 3 4 4 0 0 1 4 6 4 4 0 0 1-4 6 4 4 0 0 1-8 0 4 4 0 0 1-4-6 4 4 0 0 1 4-6 4 4 0 0 1 4-3z"/><circle cx="12" cy="12" r="2.500"/>', cake: '<path d="M3 11l14-6 4 6v9H3zM3 15h18"/><circle cx="16" cy="4" r="2.200"/>', feast: '<path d="M2 21v-6h20v6zM5 15V9h14v6zM8 9V4h8v5z"/>' }[k] + '</svg>'
 };
-const PASS = ['…아무것도 없네', '조용하네', '집에 나뿐이구나', '아무도 없지, 뭐', '음, 그대로네', '청소나 할까'];
+const PASS = ['…아무것도 없네', '조용하네', '집에 나뿐이구나', '아무도 없지, 뭐', '음, 그대로네', '역시 아무것도 없네'];
 
 const api = { INK, PAL, STR, PERIOD, LIGHTS, ROOM_LIGHT, setRoom, VEIL, KIND, DRESS, PROPS, EXTRA, SIDE, BLOBS, PROP, albedo, door2D, door3D, DOOR, stampFig, PH, SNACK_GAP, SNACK3D, ICON, PASS, tone, extent, three };
 root.BlendLook = api;
@@ -884,7 +884,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = api;
  * Frame: x 0..2.05 to the right, y 0..2.4 downwards.
  *   faces: `colour x0,y0~x1,y1 kind @origin / ...`  later ones are drawn on top. Colour names, what a kind looks like,
  *          props, light: all in look.js (the art side). A face is exactly as big as the owner SEES it.
- *   start: where the body lands; again: where it lands when the candy is put out a second time. answer [pose, x, y] is for tests only.
+ *   start: where the body lands; again: where it lands when the candy is put out a second time. answer [pose, x, y]: near the right place;
+ *   the game looks for the exact place around it (lessons, the arrow and the dotted place after being seen), and the tests use it.
  * No spot has rules of its own: teach only chooses which hint is shown and when the footsteps begin. */
 (function (root) {
 'use strict';
@@ -1049,7 +1050,7 @@ function createGame(opt) {
     clock: 0, clockMax: 0, prints: 0, printsMax: CFG.steps, free: false, knock: false, again: false,
     reason: null, lesson: null, idle: 0, best: 0, fits: false, sliding: false, turning: 0, queue: { turn: false, part: -1 },
     score: { value: 0, shown: 0, parts: [0, 0, 0], lost: [1, 1, 1] }, wasPass: false, v: null, verdict: false,
-    stuck: 0, still: 0, off: null, goal: null, help: null, tries: 0, moved: false, edge: null, clear: null, stale: false      // stuck: s without passing where no footsteps run; help: the dotted place; clear: parts with one single colour behind them (gift)
+    stuck: 0, still: 0, off: null, goal: null, help: null, tries: 0, moved: false, edge: null, clear: null, stale: false, news: false      // news: the owner has put new things on the table and the body has neither moved nor soaked since; stuck: s without passing where no footsteps run; help: the dotted place; clear: parts with one single colour behind them (gift)
   };
   let v = null;
   const enter = (p, d) => { g.phase = p; g.t = 0; g.dur = d || 0; g.fast = false; if (p !== 'paint') g.lesson = null; on('phase', p); };
@@ -1060,7 +1061,7 @@ function createGame(opt) {
   g.fresh = () => ({ room: 0, belly: 0, eaten: [], lost: {}, gifts: [], wrapUsed: false, feast: 0, time: 0, seen: 0, got: {}, refilled: 0 });
   g.start = run => { g.run = run || g.fresh(); g.run.gifts = g.run.gifts.map(k => k === 'dough' ? 'keen' : k).filter(k => GIFTS.includes(k)); g.spot = null; on('save'); if (run && !room().feast && run.belly >= room().belly) afterFull(); else if (run) begin(); else { g.first = true; enter('door', CFG.tFirst); } };      // a new run shows the name of the first room
   /* filling the empty places of the album: every snack of one room, no belly */
-  g.fill = (r, gifts) => { g.run = Object.assign(g.fresh(), { room: r, fill: true, gifts: gifts || [] }); g.spot = null; if (rooms[r].feast) go('T', 0); else enter('room'); };
+  g.fill = (r, gifts, id) => { g.run = Object.assign(g.fresh(), { room: r, fill: true, gifts: gifts || [] }); g.spot = null; if (rooms[r].feast) go('T', 0); else if (id) go(id, 0); else enter('room'); };      // id: straight to this place
   /* the snacks of a room. extra: put out when they ran out, a place from before that was never solved */
   g.ids = () => { const l = room().teach.concat(room().pick); return g.run.extra ? l.map(id => id === room().candy ? g.run.extra : id) : l; };
   /* the room's candy put out again: the body starts somewhere else */
@@ -1083,7 +1084,7 @@ function createGame(opt) {
   function go(id, look) {
     g.spot = SP.spot(id); g.look = look; g.paints = [null, null, null]; g.pose = 0; g.reason = null; g.wasPass = g.sliding = g.free = g.again = false; g.pieces = g.spot.value - (g.run.lost[id] || 0);
     g.clock = g.clockMax = g.prints = 0; g.idle = g.best = g.turning = 0; g.queue = { turn: false, part: -1 }; g.fits = false;
-    v = g.v = opt.view(g.spot, look, g.pieces); { const s = g.startOf(g.spot, look, v.geo); g.pos = { x: s.x, y: s.y }; } g.goal = g.off = null; g.still = 0; g.score = { value: 0, shown: 0, parts: [0, 0, 0], lost: [1, 1, 1] }; g.stale = true; g.stuck = g.tries = 0; g.moved = false; g.help = g.clear = g.edge = right = null; enter('arrive', CFG.tArrive);
+    v = g.v = opt.view(g.spot, look, g.pieces); { const s = g.startOf(g.spot, look, v.geo); g.pos = { x: s.x, y: s.y }; } g.goal = g.off = null; g.news = false; g.still = 0; g.score = { value: 0, shown: 0, parts: [0, 0, 0], lost: [1, 1, 1] }; g.stale = true; g.stuck = g.tries = 0; g.moved = false; g.help = g.clear = g.edge = right = null; enter('arrive', CFG.tArrive);
   }
   g.goto = go;
   /* the picture changed (piece taken, table laid again, new size): the caller keeps the place, colours stay */
@@ -1106,9 +1107,9 @@ function createGame(opt) {
     const T = g.spot && g.spot.teach; if (g.phase !== 'paint' || opt.blind) return null; if (g.sliding && g.lesson) return g.lesson; if (g.reason && !g.help && !T) return passes() ? null : toward();
     const p = passes(), stuck = g.idle >= CFG.hint;
     if (p) return T === 'tap' || stuck ? { type: 'ice' } : null;
-    if (g.help) return atHelp() ? g.off ? { type: 'line', move: g.off, text: S.LINE } : { type: 'tap', part: worst(), text: '몸을 톡!' } : g.help.pose !== g.pose ? { type: 'turn', text: '점선처럼 돌려요' } : { type: 'place', text: '점선 자리로 밀어요' };
+    if (g.help) return atHelp() ? g.off && Math.hypot(g.off.x, g.off.y) >= 2 ? { type: 'line', move: g.off, text: lineText() } : { type: 'tap', part: wrongest() >= 0 ? wrongest() : worst(), text: '몸을 톡!' } : g.help.pose !== g.pose ? { type: 'turn', text: '점선처럼 돌려요' } : { type: 'place', text: '점선 자리로 밀어요' };
     if (T) return follow(T);
-    if (g.off && g.still >= CFG.lineSay) return { type: 'line', move: g.off, text: S.LINE };
+    if (g.off && g.still >= CFG.lineSay) return { type: 'line', move: g.off, text: lineText() };
     return null;
   }
   /* a lesson place: the next step from wherever the body is now. Whoever only does what it says always gets through */
@@ -1117,13 +1118,17 @@ function createGame(opt) {
     const key = [g.pose, g.pos.x, g.pos.y, g.score.value].join(); if (key === seenAt) return step; seenAt = key;
     const at = S.soakAll(v.bg, v.body, g.pose, g.pos.x, g.pos.y), bare = [1, 2, 0].findIndex(q => !g.paints[q]), slide = text => { const t = g.goal = g.goal || rightPlace(); return !t ? null : t.pose !== g.pose ? { type: 'turn', text: t.pose ? '눕혀 볼까요?' : '다시 세워요' } : (t.x !== g.pos.x || t.y !== g.pos.y) ? { type: 'slide', move: { x: t.x - g.pos.x, y: t.y - g.pos.y }, text } : null; };
     return step = T === 'turn' && g.pose === 0 ? { type: 'turn', text: '눕혀 볼까요?' } : at.free < CFG.pass + 1 ? slide('경계에 맞춰 밀어요')
-      : g.off ? { type: 'line', move: g.off, text: S.LINE } : bare >= 0 ? { type: 'tap', part: [1, 2, 0][bare], text: T === 'stripe' && !g.paints.some(Boolean) ? '줄무늬도 톡!' : '몸을 톡!' }
-      : (q => q >= 0 ? { type: 'tap', part: q, text: '몸을 톡!' } : slide('조금 더 밀어요'))([0, 1, 2].findIndex(q => !S.settled(v.bg, v.body, g.paints, g.pose, g.pos, q)));
+      : g.off ? { type: 'line', move: g.off, text: lineText() } : bare >= 0 ? { type: 'tap', part: [1, 2, 0][bare], text: T === 'stripe' && !g.paints.some(Boolean) ? '줄무늬도 톡!' : '몸을 톡!' }
+      : (q => q >= 0 ? { type: 'tap', part: q, text: '몸을 톡!' } : slide('조금 더 밀어요'))(wrongest());
   }
+  /* the part to soak again: of those that would change, the one that is off the most */
+  const wrongest = () => [0, 1, 2].filter(q => !S.settled(v.bg, v.body, g.paints, g.pose, g.pos, q)).reduce((b, q) => b < 0 || g.score.lost[q] > g.score.lost[b] ? q : b, -1);
+  /* the very first stripes also say why the lines are off */
+  const lineText = () => g.spot.teach === 'stripe' ? S.LINE1 : S.LINE;
   const setLesson = () => { const n = lessonNow(), o = g.lesson; if (!n !== !o || n && (n.type !== o.type || n.part !== o.part || n.text !== o.text || n.move !== o.move)) { g.lesson = n; on('lesson'); } };
-  /* striped and only the lines are off: after a while a small arrow shows which way they join */
-  g.lineArrow = () => { if (opt.blind || g.phase !== 'paint' || g.sliding || passes() || !g.off || g.still < CFG.lineHint) return null; return g.off; };
-  const why = () => { const e = S.explain(v.bg, v.body, g.paints, g.pose, g.pos, !!g.spot.teach, v.geo); if (e.kind === 'place' && !opt.blind) { const q = goodPlace(); if (q && q.pose !== g.pose) e.text = e.text.replace('몸을 옮겨요', '몸을 돌려요'); } return e; };
+  /* striped and the lines are off: a small arrow, together with the words, shows which way they join */
+  g.lineArrow = () => { if (opt.blind || g.phase !== 'paint' || g.sliding || passes() || !g.off || g.still < CFG.lineSay || g.reason && g.reason.kind !== 'line') return null; return g.off; };
+  const why = () => { const e = S.explain(v.bg, v.body, g.paints, g.pose, g.pos, !!g.spot.teach, v.geo); if (e.kind === 'place' && !opt.blind) { const q = goodPlace(); if (q && q.pose !== g.pose) e.text = e.text.replace('몸을 옮겨요', '몸을 돌려요'); } if (e.kind === 'line') e.text = lineText(); return e; };
   /* "move the body" comes with an arrow towards a right place (or with the turn button) */
   let right = null, towardAt = '', towardIs = null; const goodPlace = () => right = right || rightPlace();
   function toward() {
@@ -1148,7 +1153,7 @@ function createGame(opt) {
   /* the footsteps of a lesson begin once the lesson is done */
   function maybeClock() { const T = g.spot.teach; if (g.clockMax || g.free || T === 'tap') return; if (!T || T === 'slide' && (g.fits || passes()) || T === 'turn' && g.pose === 1 || T === 'stripe' && g.paints.some(p => p && p.kind === 'pattern')) setClock(CFG.steps + (has('socks') ? CFG.sockSteps : 0)); }
   function changed(kind) {              // after soaking, sliding or turning has settled
-    g.still = 0; g.off = S.broken(v.bg, v.body, g.paints, g.pose, g.pos, v.geo); seenAt = '';
+    g.still = 0; if (kind !== 'snap' || Math.hypot(g.pos.x - g.from0.x, g.pos.y - g.from0.y) > 3) g.news = false; g.off = S.broken(v.bg, v.body, g.paints, g.pose, g.pos, v.geo); seenAt = '';
     const before = g.wasPass; rescore(); const p = passes(); if (g.score.value > g.best + 1 || p && !before) { g.best = g.score.value; g.idle = 0; g.nodded = false; }
     if (g.spot.teach) placeFits(); if (g.reason) g.reason = p ? null : why(); g.wasPass = p; countTry(kind); maybeClock(); setLesson(); on('score', { kind, pass: p, crossed: p && !before });
   }
@@ -1228,7 +1233,7 @@ function createGame(opt) {
         if (g.t >= g.dur) { if (g.stale) { rescore(); g.reason = why(); } g.free = true; g.clockMax = 0; enter('paint'); g.idle = 0; g.nodded = false; g.best = g.score.value; g.wasPass = false; on('back'); }   // no time limit from here on
         break;
       case 'eat': if (g.t >= g.dur) finishSnack(); break;
-      case 'change': if (g.t >= g.dur) { g.reason = null; g.free = g.again = g.wasPass = g.fits = false; g.stuck = g.tries = 0; g.moved = false; g.help = right = null; g.refreshView(); g.wasPass = passes(); g.idle = g.still = 0; g.off = S.broken(v.bg, v.body, g.paints, g.pose, g.pos, v.geo); on('changed', g.look); g.best = g.score.value; enter('paint'); maybeClock(); } break;
+      case 'change': if (g.t >= g.dur) { g.reason = null; g.free = g.again = g.wasPass = g.fits = false; g.stuck = g.tries = 0; g.moved = false; g.help = right = null; g.refreshView(); g.wasPass = passes(); g.news = !g.wasPass; g.idle = g.still = 0; g.off = S.broken(v.bg, v.body, g.paints, g.pose, g.pos, v.geo); on('changed', g.look); g.best = g.score.value; enter('paint'); maybeClock(); } break;
     }
   };
   return g;
@@ -1641,7 +1646,7 @@ function event(type, d) {
   if (type === 'changed') { fx.newT = 0; A.play('place'); }
   if (type === 'help') { A.play('photo'); buzz(15); hud(); }
 }
-const GIFT = { socks: ['방울 양말', '주인이 세 걸음 늦게 와요'], keen: ['눈썰미', '밀 때 뒤가 한 색인 칸이 반짝여요'], wrap: ['찰떡 보자기', '방마다 한 번, 들켜도 간식을 안\u00a0뺏겨요'] };
+const GIFT = { socks: ['방울 양말', '주인이 세 걸음 늦게 와요'], keen: ['눈썰미', '밀 때 잘 숨는 칸이 반짝여요'], wrap: ['찰떡 보자기', '방마다 한 번, 들켜도 간식을 안\u00a0뺏겨요'] };
 
 
 /* ---------------- HUD (DOM) ---------------- */
@@ -1664,7 +1669,7 @@ function hud(keepCells) {
   hudMeter(); $('eye').innerHTML = ok ? '<path d="M3 10Q12 19 21 10M6 14l-2 3M12 16v3M18 14l2 3" stroke="#3A2E2A" stroke-width="2.6" fill="none" stroke-linecap="round"/>' : '<path d="M2 12Q12 2 22 12Q12 22 2 12z" fill="#fff" stroke="#3A2E2A" stroke-width="2.4"/><circle cx="12" cy="12" r="3.6" fill="#3A2E2A"/>';
   if (painting) { $('steps').classList.toggle('none', !g.clockMax); $('free').innerHTML = g.free ? ICON.owner(36, 'lost') + '안경을 찾고 있어요 · 천천히 해요' : ''; }
   /* one line of words: why it shows (right above the button) or what the lesson says */
-  const R = painting && (event.not && !ok ? g.reason || event.not : g.reason && !g.help ? g.reason : null), L = R ? { text: R.text } : painting && g.lesson && g.lesson.text ? g.lesson : null; $('hint').classList.toggle('hide', !L); if (L) { $('hint').textContent = L.text; $('hint').classList.toggle('why', !!R); $('hint').classList.toggle('not', !!event.not); } $('lab').style.visibility = L && (R || VH < 740) ? 'hidden' : '';
+  const N = painting && g.news && !g.help && !ok, R = N ? { text: S.NEWS } : painting && (event.not && !ok ? g.reason || event.not : g.reason && !g.help ? g.reason : null), L = R ? { text: R.text } : painting && g.lesson && g.lesson.text ? g.lesson : null; $('hint').classList.toggle('hide', !L); if (L) { $('hint').textContent = L.text; $('hint').classList.toggle('why', !!R); $('hint').classList.toggle('not', !!event.not); } $('lab').style.visibility = L && (R || VH < 740) ? 'hidden' : '';
 }
 $('gifts').addEventListener('click', e => { const b = e.target.closest('button'); if (b) say(GIFT[b.dataset.k][1], 1.8); });
 
@@ -1682,7 +1687,7 @@ function openRoom() {
     const cell = cellAt(b, sp, id, x, y, w, pcs), { v, G } = cell, k = v.k, q = [(G.snack.x) * k + v.tx - x, (G.snack.y + TOP - .13 * bodyH) * k + v.ty - TOP - y];
     if (eaten) { const e = el('div', 'ate', '다 먹었어요'); e.style.cssText = `left:${clamp(q[0], 46, w - 46)}px;top:${Math.max(26, q[1] - 2)}px`; b.append(e); } else { const t = el('div', 'tag', Array.from({ length: pcs }, () => ICON[sp.snack](24)).join('')), half = 9 + 12 * pcs; const X = clamp(q[0], half + 2, w - half - 2), Y = Math.max(34, q[1]);
       t.style.left = X + 'px'; t.style.top = Y + 'px'; t.classList.toggle('aside', Math.abs(X - q[0]) > half - 8 || Y !== q[1]); b.append(t); }
-    if (fill) { const a = D().album[id]; b.append(el('div', 'want ph' + (a ? a.v >= CFG.gold ? ' gold' : '' : ' void'), a && a.img ? `<img src="${a.img}" alt="">` : '')); }      // the same photo as in the album, or its empty place
+    if (fill) { const a = D().album[id]; b.append(el('div', 'want ph' + (a ? '' : ' void'), a && a.img ? `<img src="${a.img}" alt="">` : '')); }      // the same photo as in the album, or its empty place
     b.addEventListener('click', () => { A.init(); if (heldBy.size) return; from = cell.v; g.choose(id); }); cells.push(cell);
     if (alone) [0, 1].forEach(s => { const e = el('div', 'nook'), z = K.SIDE[g.run.room]; cellAt(e, { id: 'SIDE' + g.run.room + s, room: g.run.room, props: z[1 + s], looks: [{ snack: [3.9, .3], start: [1, 1.2], faces: [[z[0], 0, 0, 2.05, 2.4, 'wall']] }] }, '', s ? W - POST - side : POST, y, side, 0); });
   });
@@ -1701,7 +1706,7 @@ function dotted(q, u, shift) { q.beginPath(); outline().forEach((p, i) => i ? q.
 
 /* ---------------- photos, album, end ---------------- */
 function photo({ id, shown }) {
-  const o = D().album[id]; fx.photo = { t: 0, gold: shown >= CFG.gold }; if (o && o.v >= shown && o.img) return; let img = null;
+  const o = D().album[id]; fx.photo = { t: 0, perfect: shown >= CFG.gold }; if (o && o.v >= shown && o.img) return; let img = null;
   try {
     const vis = bodyMesh.visible, keep = [U.shade.value, U.gone.value], side = Math.round(bodyH * 1.34), X = clamp(Math.round(g.pos.x - side / 2), 0, Math.max(0, W - side)), Y = clamp(Math.round(g.pos.y + TOP - side / 2), TOP, TOP + SH - side);
     bodyMesh.visible = true; U.shade.value = U.gone.value = U.gloss.value = 0; U.al.value.set(1, 1, 1); U.squash.value.set(1, 1); U.shear.value.set(0, 0); U.pull.value.set(0, 0); placeBody(g.pos.x, g.pos.y + TOP, fx.turnA); applyCamera(BASE); renderer.render(scene, camera);
@@ -1712,10 +1717,10 @@ function photo({ id, shown }) {
 }
 function openEnd(mode) {                 // done: the run is over | fill: a photo was added | book: from the title
   const box = $('album'), got = event.got || new Set(); box.innerHTML = ''; let k = 0;
-  for (const id of albumIds) { const a = D().album[id], sp = SP.spot(id), e = el('div', 'ph' + (a ? (a.v >= CFG.gold ? ' gold' : '') + (got.has(id) ? ' new' : '') : ' void')); if (a) { e.innerHTML = (a.img ? `<img src="${a.img}" alt="${sp.name}">` : ICON[sp.snack](26)) + ''; if (got.has(id)) e.style.animationDelay = (.15 + k++ * .09) + 's'; } else e.innerHTML = `<span class="mute">${ICON[sp.snack](24)}</span>`; box.append(e); }
-  event.got = new Set(); const miss = albumIds.filter(id => !D().album[id]), dull = albumIds.filter(id => D().album[id] && D().album[id].v < CFG.gold), T = g.run ? g.run.time : 0;
-  $('eh').textContent = mode === 'done' ? '다 먹었다!' : `사진첩 ${have()}/${albumIds.length}`; $('letter').style.display = $('took').style.display = mode === 'done' ? '' : 'none'; $('took').textContent = `${Math.floor(T / 60)}분 ${Math.floor(T % 60)}초`; $('end').dataset.m = mode; stage.classList.toggle('book', mode === 'book');
-  $('none').innerHTML = miss.length ? `아직 못 숨은 자리 <b>${miss.length}곳</b>` : dull.length ? `금색 틀은 완벽한 사진 · <b>${dull.length}장</b> 남음` : '모두 완벽해요!'; const to = miss[0] || dull[0]; $('fillgo').style.display = to && (mode !== 'book' || D().best) ? '' : 'none'; $('fillgo').textContent = miss.length ? '빈 자리 채우러 가기' : '완벽하게 다시 찍으러 가기'; $('fillgo').dataset.room = to ? SP.spot(to).room : 0;
+  for (const id of albumIds) { const a = D().album[id], sp = SP.spot(id), go = !a && (mode !== 'book' || D().best), e = el(go ? 'button' : 'div', 'ph' + (a ? got.has(id) ? ' new' : '' : ' void')); if (go) { e.dataset.id = id; e.setAttribute('aria-label', sp.name + ' 채우러 가기'); } e.addEventListener('click', () => { A.init(); if (go) return goFill(sp.room, id); e.classList.remove('new', 'shake'); void e.offsetWidth; e.classList.add('shake'); A.play('tick'); }); if (a) { e.innerHTML = (a.img ? `<img src="${a.img}" alt="${sp.name}">` : ICON[sp.snack](26)) + ''; if (got.has(id)) e.style.animationDelay = (.15 + k++ * .09) + 's'; } else e.innerHTML = `<span class="mute">${ICON[sp.snack](24)}</span>`; box.append(e); }
+  event.got = new Set(); const miss = albumIds.filter(id => !D().album[id]), T = g.run ? g.run.time : 0;
+  $('eh').textContent = mode === 'done' ? '다 먹었다!' : `사진첩 ${have()}/${albumIds.length}`; $('letter').style.display = $('took').style.display = mode === 'done' ? '' : 'none'; $('took').textContent = `걸린 시간 ${Math.floor(T / 60)}분 ${Math.floor(T % 60)}초`; $('end').dataset.m = mode; stage.classList.toggle('book', mode === 'book');
+  $('none').innerHTML = miss.length ? `아직 못 숨은 자리 <b>${miss.length}곳</b>` : '모든 자리를 찍었어요!'; const to = miss[0]; $('fillgo').style.display = to && (mode !== 'book' || D().best) ? '' : 'none'; $('fillgo').textContent = '빈 자리 채우러 가기'; $('fillgo').dataset.room = to ? SP.spot(to).room : 0;
   $('again').innerHTML = mode === 'done' ? '처음부터 다시<small>사진첩은 남아요</small>' : '닫기'; $('again').dataset.m = mode; $('end').classList.add('on');
 }
 function openTitle() { newScreen(); stage.classList.remove('book'); g.phase = 'title'; g.spot = null; stage.dataset.p = 'title'; for (const i of ['room', 'gift', 'end', 'paused', 'sure']) $(i).classList.remove('on'); hold('pause', false); $('title').classList.add('on'); const r = D().run; $('go').textContent = r ? '이어 하기' : '시작'; $('anew').hidden = !r; $('book').textContent = `사진첩 ${have()}/${albumIds.length}`; $('blocked').hidden = save.ok; A.musicOn(false); if (work) work = null; showStage(SP.TITLE); }
@@ -1759,7 +1764,8 @@ tapdown('ice', () => g.ice()); tapdown('turn', () => g.turn()); press('other', (
 press('go', () => { A.play('door'); begin(D().run); }); const again = () => { if (D().run) { $('sure').classList.add('on'); return; } A.play('door'); begin(null); };           // a run would be lost: ask first
 press('anew', again); press('yes', () => { $('sure').classList.remove('on'); A.play('door'); begin(null); }); press('no', () => $('sure').classList.remove('on')); press('book', () => openEnd('book'));
 press('again', e => { if ($('again').dataset.m === 'book') { $('end').classList.remove('on'); stage.classList.remove('book'); } else if ($('again').dataset.m === 'fill') openTitle(); else again(); });
-press('fillgo', () => { $('title').classList.remove('on'); $('end').classList.remove('on'); from = null; g.fill(+$('fillgo').dataset.room, D().gifts); });
+function goFill(room, id) { $('title').classList.remove('on'); $('end').classList.remove('on'); from = null; g.fill(room, D().gifts, id); }      // id: an empty place of the album was pressed
+press('fillgo', () => goFill(+$('fillgo').dataset.room));
 press('pause', () => { if (ptr) return; $('paused').classList.add('on'); hold('pause', true); }); press('cont', () => { $('paused').classList.remove('on'); hold('pause', false); }); press('home', () => { store(); openTitle(); });
 A.setOn(D().sound); window.GameMeta.soundToggle({ button: $('snd'), get: () => D().sound, set: v => { D().sound = v; save.save(); }, onChange: v => { A.init(); A.setOn(v); } });
 document.addEventListener('visibilitychange', () => { hold('hidden', document.hidden); if (document.hidden && ptr) { const q = ptr; ptr = null; fx.dentTo = 0; if (q.moved) g.slideEnd(); } });
@@ -1936,7 +1942,7 @@ function draw(dt) {
   if (P === 'paint' && g.sliding && g.edge) fx.edgeT = 0; if (P === 'paint' && fx.edgeT < .7) edgeLine();
   for (const d of fx.drops) { d.t += dt; const v = d.dust ? Math.exp(-dt * 6) : 1; if (!d.dust) d.vy += 900 * dt; d.vx *= v; d.vy *= v; d.x += d.vx * dt; d.y += d.vy * dt; const a = 1 - d.t / .5; if (a > 0) { const p = toScreen(d.x, d.y); c2.globalAlpha = Math.min(1, a * 2) * (d.dust ? .7 : 1); c2.fillStyle = d.c; c2.beginPath(); c2.arc(p[0], p[1], d.r * (.5 + a * .5) * view.k, 0, 7); c2.fill(); c2.globalAlpha = 1; } } fx.drops = fx.drops.filter(d => d.t < .5);
   if (P === 'paint' && g.help) { const h = g.help, near = h.pose === g.pose && Math.hypot(h.x - g.pos.x, h.y - g.pos.y) < 3; if (!near) { c2.save(); c2.translate(h.x, h.y + TOP); c2.rotate(h.pose * Math.PI / 2); dotted(c2, 1.25, now * 16); c2.restore(); } }
-  if (P === 'paint' && fx.newT < 1.5) newThings();
+  if (P === 'paint' && (g.news || fx.newT < 1.5)) newThings();
   if (P === 'paint' && drag && g.clear) sparkle(now);
   if (P === 'paint') guide(now, bob);
   if (P === 'eat') eatFx(t, dt); if (P === 'gaze') gazeFx(t); if (P === 'caught') caughtFx(t); if (P === 'change') changeFx(t);
@@ -1971,9 +1977,10 @@ function brokenLines() {
 }
 /* the edge of the picture the body was pushed against */
 function edgeLine() { const e = fx.edge, a = 1 - seg(fx.edgeT, .35, .7), b = S.bounds(geo, g.pose), h = half(), x0 = Math.max(5, b.x0 - h[0]), x1 = Math.min(W - 5, b.x1 + h[0]), y0 = TOP + b.y0 - h[1], y1 = TOP + b.y1 + h[1]; c2.save(); c2.globalAlpha = a; c2.lineCap = 'round'; for (const [w, c] of [[11, INK], [6, '#FFE27A']]) { c2.lineWidth = w; c2.strokeStyle = c; c2.beginPath(); if (e.x) { const x = e.x < 0 ? x0 : x1; c2.moveTo(x, y0 + 8); c2.lineTo(x, y1 - 8); } if (e.y) { const y = e.y < 0 ? y0 : y1; c2.moveTo(x0 + 8, y); c2.lineTo(x1 - 8, y); } c2.stroke(); } c2.restore(); }
-/* what the owner has just put on the table: it jumps twice in a bright frame, and the body lets it show through */
+/* what the owner has just put on the table: it jumps twice in a bright frame, and the body lets it show through.
+ * The frame stays, also across the body, until the body has moved or soaked. A thing that only grew or shifted a little is not new */
 function newThings() {
-  const t = fx.newT, a = 1 - seg(t, 1.15, 1.5); if (a <= 0) return; const L = g.spot.looks, old = L[g.look - 1].faces.map(f => f.slice(0, 5).join()); c2.save(); c2.globalAlpha = a; for (const f of L[g.look].faces) { if (old.includes(f.slice(0, 5).join())) continue; const p = SP.project(geo, f[1], f[2]), q = SP.project(geo, f[3], f[4]), o = 4 + 5 * Math.abs(Math.sin(t * 7)); c2.beginPath(); c2.roundRect(p[0] - o, p[1] + TOP - o, q[0] - p[0] + o * 2, q[1] - p[1] + o * 2, 8); c2.lineWidth = 8; c2.strokeStyle = 'rgba(74,31,22,.8)'; c2.stroke(); c2.lineWidth = 5; c2.strokeStyle = '#FFE27A'; c2.stroke(); } c2.restore();
+  const t = fx.newT, a = g.news ? 1 : 1 - seg(t, 1.15, 1.5); if (a <= 0 || !g.look) return; const L = g.spot.looks, was = L[g.look - 1].faces, known = f => was.some(o => o[0] === f[0] && Math.min(o[3], f[3]) - Math.max(o[1], f[1]) > .01 && Math.min(o[4], f[4]) - Math.max(o[2], f[2]) > .01); c2.save(); c2.globalAlpha = a; for (const f of L[g.look].faces) { if (known(f)) continue; const p = SP.project(geo, f[1], f[2]), q = SP.project(geo, f[3], f[4]), o = t < 1.5 ? 4 + 5 * Math.abs(Math.sin(t * 7)) : 4 + 1.5 * Math.sin(t * 4); c2.beginPath(); c2.roundRect(p[0] - o, p[1] + TOP - o, q[0] - p[0] + o * 2, q[1] - p[1] + o * 2, 8); c2.lineWidth = 8; c2.strokeStyle = 'rgba(74,31,22,.8)'; c2.stroke(); c2.lineWidth = 5; c2.strokeStyle = '#FFE27A'; c2.stroke(); } c2.restore();
 }
 function reason(R, now) {
   if ((R.kind === 'place' && R.bare.length || R.bare.length === 3) && g.phase === 'paint') for (const i of R.bare) if (i !== R.part) inBody(() => { path(partPoly[i]); c2.fillStyle = 'rgba(224,64,46,.16)'; c2.fill(); c2.setLineDash([4, 6]); c2.lineWidth = 3; c2.strokeStyle = '#E0402E'; c2.stroke(); });       // still white as well
@@ -1984,7 +1991,7 @@ function reason(R, now) {
   else poly(on ? .28 : 0, 3.5);
 }
 function guide(now, bob) {
-  const L = g.lesson, T = g.spot.teach; if (ptr || g.turning > 0) return; const m = !(L && L.move && L.type !== 'line') && g.lineArrow(); if (!L || L.type === 'line' && !T) { if (m) arrows(m, bob); return; } const C = g.pos, u = (now * .55) % 1;
+  const L = g.lesson, T = g.spot.teach; if (ptr || g.turning > 0) return; const m = !(L && L.move && L.type !== 'line') && !(event.not && event.not.kind !== 'line') && g.lineArrow(); if (!L || L.type === 'line' && !T) { if (m) arrows(m, bob); return; } const C = g.pos, u = (now * .55) % 1;
   if (L.type === 'tap') { const o = rot([.06, 0, 0][L.part] * body.W, [-.40, .03, .35][L.part] * body.H), d = Math.abs(Math.sin(now * 3.2)); inBody(() => { path(partPoly[L.part]); c2.fillStyle = `rgba(255,226,122,${.15 + .5 * (1 - d)})`; c2.fill(); c2.lineWidth = 7; c2.strokeStyle = INK; c2.stroke(); c2.lineWidth = 4; c2.strokeStyle = '#FFE27A'; c2.stroke(); }); hand(C.x + o[0], C.y + TOP + o[1] + d * 14, 1 - d, 1); if (d < .35) ring(C.x + o[0], C.y + TOP + o[1], 26 * (1 - d), .9 - d * 2); }
   if (L.type === 'toward') arrows(L.move, bob);
   if (L.type === 'slide' || L.type === 'line') { const e = ease(seg(u, .2, .75)), l = Math.hypot(L.move.x, L.move.y) || 1, q = Math.max(1, 34 / l), dx = L.move.x * q, dy = L.move.y * q; arrows(L.move, bob); hand(C.x + 22 + dx * e, C.y + TOP + 18 + dy * e, 1, Math.min(1, u * 8, (1 - u) * 8)); }
@@ -2006,7 +2013,7 @@ function eatFx(t, dt) {
   const ra = Math.min(1, t * 6) * (1 - seg(t, .75, 1.05)); if (ra > 0) { c2.save(); const p = toScreen(pose.x, pose.y - pose.hop); c2.beginPath(); c2.rect(0, 0, W, VH); c2.save(); c2.translate(p[0], p[1]); c2.rotate(fx.turnA); c2.scale(view.k, view.k); outline().forEach((q, i) => { const z = deform(q[0], q[1]); i ? c2.lineTo(z[0], z[1]) : c2.moveTo(z[0], z[1]); }); c2.closePath(); c2.restore(); c2.clip('evenodd'); c2.translate(p[0], p[1]); c2.rotate(t * .8); const G = c2.createRadialGradient(0, 0, body.H * .3, 0, 0, body.H * 1.25); G.addColorStop(0, `rgba(255,214,130,${.75 * ra})`); G.addColorStop(1, 'rgba(255,214,130,0)'); c2.fillStyle = G; c2.beginPath(); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; c2.moveTo(0, 0); c2.lineTo(Math.cos(a - .13) * 400, Math.sin(a - .13) * 400); c2.lineTo(Math.cos(a + .13) * 400, Math.sin(a + .13) * 400); } c2.fill(); c2.restore(); }
   const f = g.spot.feast, n = f ? 1 : g.ate; for (let i = 0; i < n; i++) { const u = seg(t, .32 + i * .27, .50 + i * .27); if (u <= 0 || u >= 1) continue; const L = g.spot.looks[g.look], p = SP.project(geo, L.snack[0] + pieceX(g.spot, i), L.snack[1]); icon(g.spot.snack, lerp(p[0], pose.x, u), lerp(p[1] + TOP, pose.y - body.H * .2, u) - Math.sin(u * Math.PI) * 40, 40); }
   if (!g.run.fill) { const sr = stage.getBoundingClientRect(); for (const b of fx.flyers) { b.t += dt; const u = b.t / .32, c = $('cells').children[Math.min(SP.ROOMS[g.run.room].belly, g.run.belly) - g.ate + fx.eaten] || $('cells').lastElementChild, r = c && c.getBoundingClientRect(); if (!r) continue; if (u >= 1) { b.done = 1; fx.eaten++; hud(); const e = $('cells').children[g.run.belly - g.ate + fx.eaten - 1]; if (e) e.classList.add('pop'); A.play('tick'); } else icon(g.spot.snack, lerp(pose.x, r.left - sr.left + 10, ease(u)), lerp(pose.y - body.H * .2, r.top - sr.top + 12, u * u), lerp(38, 20, u)); } fx.flyers = fx.flyers.filter(b => !b.done); }
-  if (fx.photo && t > .95) { const pf = fx.photo.gold, u = seg(t, .95, 1.15), v = ease(pf ? seg(t, 1.28 + CFG.tPerfect, 1.58 + CFG.tPerfect) : seg(t, 1.28, 1.58)), a = D().album[g.spot.id], x = lerp(pf ? W * .72 : W * .74, 40, v), y = lerp(Math.min(VH * .70, VH - BOT - 66), VH - 40, v), s = lerp(lerp(150, 92, out3(u)), 26, v); if (a && a.img) { if (!fx.photo.i) { fx.photo.i = new Image(); fx.photo.i.src = a.img; A.play(pf ? 'gold' : 'photo'); } c2.save(); c2.translate(x, y); c2.rotate(.06 + v * .4); c2.globalAlpha = Math.min(1, u * 2); c2.fillStyle = INK; c2.beginPath(); c2.roundRect(-s / 2 - 9, -s / 2 - 9, s + 18, s + 18, 6); c2.fill(); c2.fillStyle = fx.photo.gold ? '#FFCB3A' : '#fff'; c2.beginPath(); c2.roundRect(-s / 2 - 6, -s / 2 - 6, s + 12, s + 12, 5); c2.fill(); if (fx.photo.i.complete && fx.photo.i.naturalWidth) c2.drawImage(fx.photo.i, -s / 2, -s / 2, s, s); if (pf && v < .4) { c2.globalAlpha = Math.min(1, u * 2) * (1 - v / .4); c2.font = '900 30px system-ui'; c2.textAlign = 'center'; c2.lineJoin = 'round'; c2.lineWidth = 9; c2.strokeStyle = INK; c2.strokeText('완벽해요', 0, -s / 2 - 20); c2.fillStyle = '#FFD04A'; c2.fillText('완벽해요', 0, -s / 2 - 20); } c2.restore(); if (v > 0) icon('album', 40, VH - 40, 44); } }
+  if (fx.photo && t > .95) { const pf = fx.photo.perfect, u = seg(t, .95, 1.15), v = ease(pf ? seg(t, 1.28 + CFG.tPerfect, 1.58 + CFG.tPerfect) : seg(t, 1.28, 1.58)), a = D().album[g.spot.id], x = lerp(pf ? W * .72 : W * .74, 40, v), y = lerp(Math.min(VH * .70, VH - BOT - 66), VH - 40, v), s = lerp(lerp(150, 92, out3(u)), 26, v); if (a && a.img) { if (!fx.photo.i) { fx.photo.i = new Image(); fx.photo.i.src = a.img; A.play(pf ? 'gold' : 'photo'); } c2.save(); c2.translate(x, y); c2.rotate(.06 + v * .4); c2.globalAlpha = Math.min(1, u * 2); c2.fillStyle = INK; c2.beginPath(); c2.roundRect(-s / 2 - 9, -s / 2 - 9, s + 18, s + 18, 6); c2.fill(); c2.fillStyle = '#fff'; c2.beginPath(); c2.roundRect(-s / 2 - 6, -s / 2 - 6, s + 12, s + 12, 5); c2.fill(); if (fx.photo.i.complete && fx.photo.i.naturalWidth) c2.drawImage(fx.photo.i, -s / 2, -s / 2, s, s); if (pf && v < .4) { c2.globalAlpha = Math.min(1, u * 2) * (1 - v / .4); c2.font = '900 30px system-ui'; c2.textAlign = 'center'; c2.lineJoin = 'round'; c2.lineWidth = 9; c2.strokeStyle = INK; c2.strokeText('완벽해요', 0, -s / 2 - 20); c2.fillStyle = '#FFD04A'; c2.fillText('완벽해요', 0, -s / 2 - 20); } c2.restore(); if (v > 0) icon('album', 40, VH - 40, 44); } }
 }
 let vignette = 1;
 function gazeFx(t) {

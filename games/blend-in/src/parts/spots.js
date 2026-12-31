@@ -2,7 +2,8 @@
  * Frame: x 0..2.05 to the right, y 0..2.4 downwards.
  *   faces: `colour x0,y0~x1,y1 kind @origin / ...`  later ones are drawn on top. Colour names, what a kind looks like,
  *          props, light: all in look.js (the art side). A face is exactly as big as the owner SEES it.
- *   start: where the body lands; again: where it lands when the candy is put out a second time. answer [pose, x, y] is for tests only.
+ *   start: where the body lands; again: where it lands when the candy is put out a second time. answer [pose, x, y]: near the right place;
+ *   the game looks for the exact place around it (lessons, the arrow and the dotted place after being seen), and the tests use it.
  * No spot has rules of its own: teach only chooses which hint is shown and when the footsteps begin. */
 (function (root) {
 'use strict';
