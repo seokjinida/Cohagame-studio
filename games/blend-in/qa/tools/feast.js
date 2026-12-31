@@ -1,0 +1,5 @@
+/* 잔칫상 층마다 통과한 뒤 나오는 사진이 그 층의 사진인지. node feast.js 390 844 [사진 폴더] */
+const { open } = require('./lib.js'), fs = require('fs'), [w, h] = [+process.argv[2] || 390, +process.argv[3] || 844], dir = process.argv[4] || '/tmp/feast'; fs.mkdirSync(dir, { recursive: true });
+(async () => { const o = await open(w, h, { test: 1 }), { ev, W, page } = o; await ev(() => { __test.goto('T1', true, { room: 4, feast: 0 }); __test.g.hold = false; }); let bad = 0, was = '';
+  for (let k = 1; k <= 3; k++) { await W(300); await ev(() => { const T = __test, a = T.answer(); T.setPaint(a.paints, a, a.pose); T.g.hold = false; }); await W(200); const pct = (await o.see()).pct; await o.press('#ice'); await o.until('eat', 15000); await W(1500); await page.screenshot({ path: `${dir}/${w}-T${k}.jpg`, type: 'jpeg', quality: 85 }); const img = await ev(() => __test.save.data.album.T.img), ok = img !== was; if (!ok) bad++; console.log(`  ${ok ? '통과' : '실패'} ${k}층 ${pct}%: ${ok ? '새 사진' : '앞 층의 사진이 그대로 나옴'}`); was = img; if (k < 3) { await o.until('change', 9000); await o.until('paint', 9000); } }
+  console.log(bad ? bad + '개 실패' : '모두 통과'); await o.browser.close(); })();
