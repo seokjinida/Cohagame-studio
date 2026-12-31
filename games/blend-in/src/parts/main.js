@@ -93,6 +93,7 @@ const showPieces = (spot, look, n) => pieces3d.forEach((p, i) => { p.visible = s
 
 /* ---------------- the body: a flat plate, unlit, with its own shader ---------------- */
 const U = { a0: { value: null }, a1: { value: null }, a2: { value: null }, b0: { value: null }, b1: { value: null }, b2: { value: null },
+  oa: { value: [new T3.Vector2(), new T3.Vector2(), new T3.Vector2()] }, ob: { value: [new T3.Vector2(), new T3.Vector2(), new T3.Vector2()] },
   pa: { value: [new T3.Vector2(), new T3.Vector2(), new T3.Vector2()] }, pb: { value: [new T3.Vector2(), new T3.Vector2(), new T3.Vector2()] },
   sp: { value: [new T3.Vector4(0, 0, 1, 0), new T3.Vector4(0, 0, 1, 0), new T3.Vector4(0, 0, 1, 0)] },
   al: { value: new T3.Vector3(1, 1, 1) }, ra: { value: new T3.Vector3() }, rb: { value: new T3.Vector3() },
@@ -110,8 +111,8 @@ void main(){ vec2 p=position.xy; vP=p; vU=uvb;
  p.y=(p.y-size.y*.5)*squash.y+size.y*.5; p.x*=squash.x;
  gl_Position=projectionMatrix*modelViewMatrix*vec4(p.x,-p.y,0.,1.); }`;
 const FRAG = `precision highp float; varying vec2 vP; varying vec2 vU;
-uniform sampler2D a0,a1,a2,b0,b1,b2; uniform vec2 pa[3], pb[3]; uniform vec4 sp[3]; uniform vec2 size; uniform float gloss, shade, gone; uniform vec3 al, ra, rb, dent;
-vec2 tl(float r, vec2 per){ return (r>.5? vec2(-vP.y,vP.x) : vP)/per; }   // a pattern put on while lying keeps that direction
+uniform sampler2D a0,a1,a2,b0,b1,b2; uniform vec2 pa[3], pb[3], oa[3], ob[3]; uniform vec4 sp[3]; uniform vec2 size; uniform float gloss, shade, gone; uniform vec3 al, ra, rb, dent;
+vec2 tl(float r, vec2 per, vec2 o){ return ((r>.5? vec2(-vP.y,vP.x) : vP)-o)/per; }   // a pattern keeps the direction and the place it was put on with
 vec3 splash(vec3 A, vec3 B, vec4 s){ if(s.z>=1.) return B; vec2 d=vP-s.xy; float an=atan(d.y,d.x);
  float R=s.z*size.y*1.25+ (sin(an*7.+s.w)*5.+sin(an*4.-s.w*2.)*3.)*min(1.,s.z*4.);
  float r=length(d), aa=1.2; vec3 c=mix(B,A,smoothstep(-aa,aa,r-R)); float rim=smoothstep(3.4,1.6,abs(r-R+2.6))*.85+smoothstep(15.,2.,R-r)*.30; return r<R? mix(c,min(vec3(1.),B*1.16+.16),rim):c; }
@@ -131,9 +132,9 @@ vec3 mochi(vec3 skin){
  m+=vec3(1.,.97,.9)*(pow(s,16.)*.07+pow(s,150.)*.60)*(.55+.45*flour); m-=vec3(.010,.014,.018)*(flour-.5);
  return m*skin/vec3(.988,.976,.952); }
 void main(){ float v=vP.y/size.y+.5; vec3 A,B; vec4 s; float w;
- if(v<.3){A=texture2D(a0,tl(ra.x,pa[0])).rgb;B=texture2D(b0,tl(rb.x,pb[0])).rgb;s=sp[0];w=al.x;}
- else if(v<.7){A=texture2D(a1,tl(ra.y,pa[1])).rgb;B=texture2D(b1,tl(rb.y,pb[1])).rgb;s=sp[1];w=al.y;}
- else {A=texture2D(a2,tl(ra.z,pa[2])).rgb;B=texture2D(b2,tl(rb.z,pb[2])).rgb;s=sp[2];w=al.z;}
+ if(v<.3){A=texture2D(a0,tl(ra.x,pa[0],oa[0])).rgb;B=texture2D(b0,tl(rb.x,pb[0],ob[0])).rgb;s=sp[0];w=al.x;}
+ else if(v<.7){A=texture2D(a1,tl(ra.y,pa[1],oa[1])).rgb;B=texture2D(b1,tl(rb.y,pb[1],ob[1])).rgb;s=sp[1];w=al.y;}
+ else {A=texture2D(a2,tl(ra.z,pa[2],oa[2])).rgb;B=texture2D(b2,tl(rb.z,pb[2],ob[2])).rgb;s=sp[2];w=al.z;}
  vec3 c=splash(A,B,s);
  if(gloss>0.){ vec2 q=vP/size; float h=smoothstep(.16,.0,length((q-vec2(-.2,-.27))*vec2(1.,1.7)))+.7*smoothstep(.10,.0,length((q-vec2(.22,.05))*vec2(1.6,1.)))+.5*smoothstep(.93,1.,abs(vU.x)); c=mix(c,vec3(1.),clamp(h,0.,1.)*gloss*.65); }
  if(shade>0.) c=mix(c,mochi(c),shade);
@@ -219,12 +220,12 @@ function openView(spot, look, pieces) {
 }
 
 /* ---------------- feel state ---------------- */
-const fx0 = () => ({ drops: [], squash: 0, squashT: 9, soakT: 9, glossT: 9, jellyT: 9, over: { x: 0, y: 0 }, snap: null, vel: { x: 0, y: 0 }, sweep: 9, sweeps: 1, blink: null, no: 9, meter: 0, flyers: [], xray: 9, turnT: 9, turnA: 0, turnFrom: 0, taut: 9, tied: false, puffT: 9, eaten: 0, look: { x: 0, y: 0, t: 0 }, dent: 0, dentTo: 0, bounce: 9, newT: 9, bareStripe: [false, false, false], edge: null, edgeT: 9, full: 0, dust: [], slid: false, cue: {}, hand: 0, photo: null, clear: [0, 0, 0] });
+const fx0 = () => ({ drops: [], squash: 0, squashT: 9, soakT: 9, glossT: 9, jellyT: 9, over: { x: 0, y: 0 }, snap: null, vel: { x: 0, y: 0 }, sweep: 9, sweeps: 1, blink: null, no: 9, meter: 0, flyers: [], xray: 9, turnT: 9, turnA: 0, turnFrom: 0, taut: 9, tied: false, puffT: 9, eaten: 0, look: { x: 0, y: 0, t: 0 }, dent: 0, dentTo: 0, bounce: 9, newT: 9, edge: null, edgeT: 9, full: 0, dust: [], slid: false, cue: {}, hand: 0, photo: null, clear: [0, 0, 0] });
 let fx = fx0(), glDirty = true, animUntil = 0, speed = 1, sayT = 0, passN = 0, fps = { n: 0, t: 0 };
 const alive = s => { animUntil = Math.max(animUntil, performance.now() + s * 1000); };
 const heldBy = new Set(); function hold(why, yes) { yes ? heldBy.add(why) : heldBy.delete(why); A.pause(heldBy.has('hidden') || heldBy.has('land') || heldBy.has('pause')); }
 function say(t, s) { const e = $('say'); if (t) { e.textContent = t; e.classList.toggle('long', t.includes('\n')); e.classList.add('on'); sayT = s || 1.2; } else e.classList.remove('on'); stage.classList.toggle('saying', !!t); }
-function setPaints(target, paints, per) { paints.forEach((p, i) => { p = p || S.WHITE; U[target + i].value = paintTex(p); per.value[i].set(p.px, p.py); U['r' + target].value.setComponent(i, p.at ? 1 : 0); }); }
+function setPaints(target, paints, per) { paints.forEach((p, i) => { p = p || S.WHITE; U[target + i].value = paintTex(p); per.value[i].set(p.px, p.py); U['o' + target].value[i].set(p.dx || 0, p.dy || 0); U['r' + target].value.setComponent(i, p.at ? 1 : 0); }); }
 const bare = () => { setPaints('a', [null, null, null], U.pa); setPaints('b', [null, null, null], U.pb); for (const s of U.sp.value) s.z = 1; };
 
 /* ---------------- save (GameMeta) ---------------- */
@@ -308,9 +309,13 @@ function footprints(n) {
   const s = $('prints'); s.innerHTML = ''; $('steps').classList.remove('near'); $('face').innerHTML = ICON.owner(38, 'hum'); for (let i = 0; i < n; i++) { const e = el('span', n > CFG.steps && i < CFG.sockSteps ? 'sock' : '', ICON.print); e.style.left = (i + .55) / n * 100 + '%'; s.append(e); }
 }
 /* on every step and frame of a slide: words, button, eye and bar go with the score the verdict uses, written anew only when 90% is crossed.
- * Green goes away at once; it comes back when the score has held for tGreen, so that a finger trembling on the border does not make the words flicker */
-const tGreen = 60; let greenAt = 0;
-function hudMeter() { const ok = g.score.shown >= CFG.pass, now = performance.now(); if (ok === hud.ok) { greenAt = 0; return; } if (ok && g.sliding) { greenAt = greenAt || now; if (now - greenAt < tGreen) return; } greenAt = 0; hud(true); }
+ * Green goes away at once. It comes when the score has held for tGreen ms, and for tBack ms if it went away (or fell again while waiting) less than
+ * tLost ms ago: so a finger trembling on the border does not make the words flicker. When the finger is lifted they are right at once */
+const tGreen = 60, tBack = 300, tLost = 500; let greenAt = 0, lostAt = -9e9;
+function hudMeter() {
+  const ok = g.score.shown >= CFG.pass, now = performance.now(); if (ok === hud.ok) { if (greenAt && now - lostAt < tLost) lostAt = now; greenAt = 0; return; }
+  if (ok && g.sliding) { greenAt = greenAt || now; if (now - greenAt < (greenAt - lostAt < tLost ? tBack : tGreen)) return; } if (!ok) lostAt = now; greenAt = 0; hud(true);
+}
 function hud(keepCells) {
   const r = g.run; if (!r) return; const P = g.phase, room = SP.ROOMS[r.room], painting = P === 'paint', ok = hud.ok = g.score.shown >= CFG.pass, sp = g.spot;
   $('gifts').innerHTML = r.gifts.map(k => `<button data-k="${k}" aria-label="${GIFT[k][0]}" class="${k === 'wrap' && r.wrapUsed ? 'used' : ''}">${ICON[k](27)}</button>`).join('');
@@ -325,7 +330,7 @@ function hud(keepCells) {
   $('lab').textContent = ok ? '이제 안 들켜요' : '안 들켜요 ▲'; $('lab').classList.toggle('ok', ok); $('meter').className = ok ? 'ok' : ''; $('eye').innerHTML = ok ? '<path d="M3 10Q12 19 21 10M6 14l-2 3M12 16v3M18 14l2 3" stroke="#3A2E2A" stroke-width="2.6" fill="none" stroke-linecap="round"/>' : '<path d="M2 12Q12 2 22 12Q12 22 2 12z" fill="#fff" stroke="#3A2E2A" stroke-width="2.4"/><circle cx="12" cy="12" r="3.6" fill="#3A2E2A"/>';
   if (painting) { $('steps').classList.toggle('none', !g.clockMax); $('free').innerHTML = g.free ? ICON.owner(36, 'lost') + '안경을 찾고 있어요 · 천천히 해요' : ''; }
   /* one line of words: why it shows (right above the button) or what the lesson says */
-  const N = painting && g.news && !g.help && !ok, R = N ? { text: S.NEWS } : painting && !ok && (event.not ? g.reason || event.not : g.reason && !g.help ? g.reason : null), L = R ? { text: R.text } : painting && !ok && g.lesson && g.lesson.text ? g.lesson : null; $('hint').classList.toggle('hide', !L); if (L) { $('hint').textContent = L.text; $('hint').classList.toggle('wide', L.text.length > 24); $('hint').classList.toggle('why', !!R); $('hint').classList.toggle('not', !!event.not); } $('lab').style.visibility = L && (R || VH < 740) ? 'hidden' : '';
+  const N = painting && g.news && !g.help && !ok, R = N ? { text: S.NEWS } : painting && !ok && (event.not ? g.reason || event.not : g.reason && !g.help ? g.reason : null), L = R ? { text: R.text } : painting && !ok && g.lesson && g.lesson.text ? g.lesson : null; $('hint').classList.toggle('hide', !L); if (L) { $('hint').textContent = L.text; $('hint').classList.toggle('why', !!R); $('hint').classList.toggle('not', !!event.not); } $('lab').style.visibility = L && (R || VH < 740) ? 'hidden' : '';
 }
 $('gifts').addEventListener('click', e => { const b = e.target.closest('button'); if (b) say(giftText(b.dataset.k), 1.8); });
 
@@ -478,10 +483,9 @@ function animate(dt) {
   const rub = Math.hypot(fx.over.x, fx.over.y); { const l = unrot(clamp(fx.vel.x * 1.1, -9, 9) + fx.over.x * .8, clamp(fx.vel.y * 1.1, -9, 9) + fx.over.y * .8); U.shear.value.set(l[0], l[1]); } if (v > .05 || rub > .1) glDirty = true;
   if (fx.no < .45) { U.shear.value.x += Math.sin(fx.no * 42) * 16 * (1 - fx.no / .45); pose.x += Math.sin(fx.no * 42) * 5 * (1 - fx.no / .45); glDirty = true; }
   if (P === 'paint' && fx.newT < 1.5) { const k = fx.newT; for (const d of dropping) d.m.position.y = d.y + (k < .8 ? Math.abs(Math.sin(k / .4 * Math.PI)) * (k < .4 ? .10 : .05) : 0); glDirty = true; }
-  if (P === 'paint') stripesBehind();
   const xr = Math.min(fx.xray, Math.max(0, fx.newT - .35));
   { const x = P === 'paint' && xr < CFG.tXray ? (xr < .75 ? .2 : lerp(.2, 1, (xr - .75) / .25)) : 1;      // see-through: while sliding; white parts stay a little so; and once after being seen
-    [0, 1, 2].forEach(i => { const a = Math.min(x, P !== 'paint' ? 1 : g.paints[i] ? (dragging ? CFG.slideSoaked : 1) : fx.bareStripe[i] ? (dragging ? CFG.slideStripe : 1) : dragging ? CFG.slideWhite : fx.slid ? CFG.restWhite : 1), o = U.al.value.getComponent(i), w = P !== 'paint' || xr < CFG.tXray || Math.abs(a - o) < .02 ? a : lerp(o, a, 1 - Math.exp(-dt * 26)); if (w !== o) { U.al.value.setComponent(i, w); glDirty = true; } }); if (xr < 1.1) glDirty = true; }
+    [0, 1, 2].forEach(i => { const a = Math.min(x, P !== 'paint' ? 1 : g.paints[i] ? (dragging ? CFG.slideSoaked : 1) : dragging ? CFG.slideWhite : fx.slid ? CFG.restWhite : 1), o = U.al.value.getComponent(i), w = P !== 'paint' || xr < CFG.tXray || Math.abs(a - o) < .02 ? a : lerp(o, a, 1 - Math.exp(-dt * 26)); if (w !== o) { U.al.value.setComponent(i, w); glDirty = true; } }); if (xr < 1.1) glDirty = true; }
   U.bean.value = g.run.fill ? .6 : .25 + .75 * g.run.belly / SP.ROOMS[g.run.room].belly; U.pull.value.set(0, 0); U.shade.value = 0; U.puff.value = 0; U.gone.value = 0; bodyMesh.visible = true;
   // camera: always k * base + t
   let k = 1, tx = 0, ty = 0; const fxx = c.x, fyy = c.y + TOP, mid = TOP + SH / 2, aim = (kk, X, Y) => { k = kk; tx = X - kk * fxx; ty = Y - kk * fyy; }, once = (n, u, at, fn) => { if (u >= at && !fx.cue[n]) { fx.cue[n] = 1; fn(); } };
@@ -519,8 +523,6 @@ function animate(dt) {
   if (P === 'paint' && g.clockMax) $('face').style.left = (1 - g.clock / g.clockMax) * 100 + '%';
   placeBody(pose.x, pose.y - pose.hop, fx.turnA);
 }
-/* bare parts in front of stripes stay white: seen through, the stripes would look joined already */
-function stripesBehind() { const b = curView && curView.ready !== false && curView.bg; if (!b) return; for (let i = 0; i < 3; i++) { let n = 0; for (const u of [-.25, 0, .25]) for (const v of [-.09, 0, .09]) { const q = S.toScreen(g.pose, u * body.H, (S.PARTMID[i] + v) * body.H), X = Math.round(g.pos.x + q[0]), Y = Math.round(g.pos.y + q[1]); if (X >= 0 && Y >= 0 && X < b.w && Y < b.h && b.pat[Y * b.w + X]) n++; } fx.bareStripe[i] = n >= 4; } }
 function placeBody(x, y, a) { bodyMesh.position.set((x - geo.fx) / geo.H, -(y - TOP - geo.fy) / geo.H, 0); bodyMesh.rotation.z = -a; bodyMesh.scale.setScalar(1 / geo.H); }
 function dust(n) { const h = half(); for (let i = 0; i < n; i++) { const a = i / n * 6.28, x = Math.cos(a), y = Math.sin(a); fx.drops.push({ x: g.pos.x + x * h[0], y: g.pos.y + TOP + y * h[1], vx: x * 110, vy: y * 110, r: 3 + Math.random() * 3, t: .12, c: '#FFFBF1', dust: 1 }); } }
 
@@ -602,7 +604,6 @@ function draw(dt) {
     if (drag) { path(outline()); c2.lineWidth = 2; c2.strokeStyle = 'rgba(255,255,255,.85)'; c2.stroke(); for (const s of [CFG.seam1, CFG.seam2]) for (const q of [-1, 1]) { const x = q * (body.W / 2 + 4), y = (s - .5) * body.H; c2.beginPath(); c2.moveTo(x, y); c2.lineTo(x + q * 13, y); c2.lineWidth = 6; c2.strokeStyle = 'rgba(255,255,255,.9)'; c2.stroke(); c2.lineWidth = 2.5; c2.strokeStyle = INK; c2.stroke(); } }
     if (fx.bounce < .45) partPoly.forEach((q, i) => { const u = seg(fx.bounce, i * .07, i * .07 + .28); if (u > 0 && u < 1) { path(q); c2.lineWidth = 5 * Math.sin(u * Math.PI); c2.strokeStyle = '#fff'; c2.stroke(); } });
   });
-  if (P === 'paint' && !hud.ok && g.paints.some(p => p && p.kind === 'pattern')) brokenLines();      // not while green: nothing is wrong then
   if (R && (P === 'caught' && t < 1.1 || P === 'paint' && !drag)) reason(R, now);
   if (fx.blink) { const b = fx.blink; b.t += dt; if (b.t > .8) fx.blink = null; else if (Math.floor(b.t / .2) % 2 === 0) inBody(() => { path(partPoly[b.part]); c2.fillStyle = 'rgba(224,64,46,.35)'; c2.fill(); c2.lineWidth = 4; c2.strokeStyle = '#E0402E'; c2.stroke(); }); }
   if (P === 'paint' && fx.sweep < .3 * fx.sweeps) sweepLight((fx.sweep % .3) / .3);
@@ -627,21 +628,7 @@ function sweepLight(u) {                 // the light that runs along what has j
 }
 /* both ends of every stripe border inside one part, in stage px */
 function lineEnds(i) {
-  const p = g.paints[i], vert = (p.axis !== 'y') === (p.at === g.pose), per = (p.px < 1e5 ? p.px : p.py) / 2, out = []; for (let k = -6; k <= 6; k++) { let a = null, b = null; for (let s = -body.H; s <= body.H; s += 3) { const x = vert ? k * per : s, y = vert ? s : k * per; if (body.partAt(x, y, g.pose) === i) { b = [pose.x + x, pose.y + y]; a = a || b; } } if (a && Math.hypot(a[0] - b[0], a[1] - b[1]) > 8) out.push([a, b]); } return out;
-}
-/* a striped part whose lines do not meet the picture: every line is drawn on both sides of the body's edge, so the step between them is seen. Gone once they are joined */
-let joints = { key: '' };
-function brokenLines() {
-  const bg = curView && curView.ready !== false && curView.bg; if (!bg) return; const key = [g.pos.x, g.pos.y, g.pose, g.score.value, builtFor].join();
-  if (joints.key !== key) {
-    joints = { key, l: [] }; const off = S.broken(bg, body, g.paints, g.pose, g.pos); if (off) { const m = Math.max(1, 8 / (Math.hypot(off.x, off.y) || 1)), ox = off.x * m, oy = off.y * m;      // a step of a few px is drawn as 8
-      const pat = (x, y) => { const X = Math.round(g.pos.x + x), Y = Math.round(g.pos.y + y); return X >= 0 && Y >= 0 && X < bg.w && Y < bg.h && bg.pat[Y * bg.w + X]; };
-      const shut = []; let any = 0; g.paints.forEach((p, i) => { if (!p || p.kind !== 'pattern') return; for (const [a, b] of lineEnds(i)) { const A = [a[0] - pose.x, a[1] - pose.y], B = [b[0] - pose.x, b[1] - pose.y], L = Math.hypot(B[0] - A[0], B[1] - A[1]); let open = 0;
-        for (const [e, f] of [[A, B], [B, A]]) { const dx = (e[0] - f[0]) / L, dy = (e[1] - f[1]) / L; if (body.contains(e[0] + dx * 7, e[1] + dy * 7, g.pose)) continue; let n = 0; while (n < 40 && pat(e[0] + off.x + dx * (n + 6), e[1] + off.y + dy * (n + 6))) n += 2; if (n < 10) continue; open++; joints.l.push([e[0] + ox, e[1] + oy, e[0] + ox + dx * n, e[1] + oy + dy * n]); }
-        any += open; if (open) joints.l.push([...A, ...B]); else shut.push([A, B]); } });
-      for (const [A, B] of shut) if (any) joints.l.push([...A, ...B]); else { const M = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]; if (pat(M[0] + off.x, M[1] + off.y)) joints.l.push([...M, ...B], [A[0] + ox, A[1] + oy, M[0] + ox, M[1] + oy]); } }                // nothing goes on outside: the lines break in the middle of the part
-  }
-  if (!joints.l.length) return; c2.save(); c2.translate(pose.x, pose.y); for (const [w, c] of [[6.5, INK], [3.5, '#FFF6E6']]) { c2.lineWidth = w; c2.strokeStyle = c; c2.beginPath(); for (const q of joints.l) { c2.moveTo(q[0], q[1]); c2.lineTo(q[2], q[3]); } c2.stroke(); } c2.restore();
+  const p = g.paints[i], same = p.at === g.pose, vert = (p.axis !== 'y') === same, per = (p.px < 1e5 ? p.px : p.py) / 2, o = (p.axis === 'y' ? p.dy : p.dx) * (same || (p.axis !== 'y') === !!g.pose ? 1 : -1), out = []; for (let k = -6; k <= 6; k++) { let a = null, b = null; for (let s = -body.H; s <= body.H; s += 3) { const x = vert ? o + k * per : s, y = vert ? s : o + k * per; if (body.partAt(x, y, g.pose) === i) { b = [pose.x + x, pose.y + y]; a = a || b; } } if (a && Math.hypot(a[0] - b[0], a[1] - b[1]) > 8) out.push([a, b]); } return out;
 }
 /* the edge of the picture the body was pushed against */
 function edgeLine() { const e = fx.edge, a = 1 - seg(fx.edgeT, .35, .7), b = S.bounds(geo, g.pose), h = half(), x0 = Math.max(5, b.x0 - h[0]), x1 = Math.min(W - 5, b.x1 + h[0]), y0 = TOP + b.y0 - h[1], y1 = TOP + b.y1 + h[1]; c2.save(); c2.globalAlpha = a; c2.lineCap = 'round'; for (const [w, c] of [[11, INK], [6, '#FFE27A']]) { c2.lineWidth = w; c2.strokeStyle = c; c2.beginPath(); if (e.x) { const x = e.x < 0 ? x0 : x1; c2.moveTo(x, y0 + 8); c2.lineTo(x, y1 - 8); } if (e.y) { const y = e.y < 0 ? y0 : y1; c2.moveTo(x0 + 8, y); c2.lineTo(x1 - 8, y); } c2.stroke(); } c2.restore(); }
@@ -655,14 +642,13 @@ function reason(R, now) {
   const on = Math.floor(now * 2.6) % 2 === 0, poly = (a, w) => inBody(() => { path(partPoly[R.part]); if (a) { c2.fillStyle = `rgba(224,64,46,${a})`; c2.fill(); } c2.setLineDash([9, 7]); c2.lineDashOffset = -now * 24; c2.lineWidth = w + 2.5; c2.strokeStyle = 'rgba(255,255,255,.9)'; c2.stroke(); c2.lineWidth = w; c2.strokeStyle = '#E0402E'; c2.stroke(); });
   if (g.phase === 'caught') { poly(0, 3.5); return; }
   if (R.kind === 'place') { poly(0, 2.5); const c = body.cells[g.pose].mid; c2.save(); c2.beginPath(); for (let i = 0, k = 0, j = 0; i < c.n; i++) if (c.p[i] === R.part) { if (R.rest[j] === k) { c2.rect(pose.x + c.x[i] - 1.5, pose.y + c.y[i] - 1.5, 4.2, 4.2); j++; } k++; } c2.clip(); c2.fillStyle = 'rgba(255,255,255,.30)'; c2.fillRect(pose.x - 130, pose.y - 130, 260, 260); c2.lineWidth = 3.4; c2.strokeStyle = '#D8301E'; c2.beginPath(); for (let i = -30; i < 30; i++) { c2.moveTo(pose.x + i * 10, pose.y - 130); c2.lineTo(pose.x + i * 10 - 130, pose.y + 130); } c2.stroke(); c2.restore(); }
-  else if (R.kind === 'line') return;             // the lines themselves show it
   else poly(on ? .28 : 0, 3.5);
 }
 function guide(now, bob) {
-  const L = g.lesson, T = g.spot.teach; if (ptr || g.turning > 0) return; const m = !(L && L.move && L.type !== 'line') && !(event.not && event.not.kind !== 'line') && g.lineArrow(); if (!L || L.type === 'line' && !T) { if (m) arrows(m, bob); return; } const C = g.pos, u = (now * .55) % 1;
+  const L = g.lesson; if (ptr || g.turning > 0 || !L) return; const C = g.pos, u = (now * .55) % 1;
   if (L.type === 'tap') { const o = rot([.06, 0, 0][L.part] * body.W, [-.40, .03, .35][L.part] * body.H), d = Math.abs(Math.sin(now * 3.2)); inBody(() => { path(partPoly[L.part]); c2.fillStyle = `rgba(255,226,122,${.15 + .5 * (1 - d)})`; c2.fill(); c2.lineWidth = 7; c2.strokeStyle = INK; c2.stroke(); c2.lineWidth = 4; c2.strokeStyle = '#FFE27A'; c2.stroke(); }); hand(C.x + o[0], C.y + TOP + o[1] + d * 14, 1 - d, 1); if (d < .35) ring(C.x + o[0], C.y + TOP + o[1], 26 * (1 - d), .9 - d * 2); }
   if (L.type === 'toward') arrows(L.move, bob);
-  if (L.type === 'slide' || L.type === 'line') { const e = ease(seg(u, .2, .75)), l = Math.hypot(L.move.x, L.move.y) || 1, q = Math.max(1, 34 / l), dx = L.move.x * q, dy = L.move.y * q; arrows(L.move, bob); hand(C.x + 22 + dx * e, C.y + TOP + 18 + dy * e, 1, Math.min(1, u * 8, (1 - u) * 8)); }
+  if (L.type === 'slide') { const e = ease(seg(u, .2, .75)), l = Math.hypot(L.move.x, L.move.y) || 1, q = Math.max(1, 34 / l), dx = L.move.x * q, dy = L.move.y * q; arrows(L.move, bob); hand(C.x + 22 + dx * e, C.y + TOP + 18 + dy * e, 1, Math.min(1, u * 8, (1 - u) * 8)); }
 }
 function arrows(d, bob) { const C = g.pos, y = C.y + TOP, h = half(); if (Math.abs(d.y) > Math.abs(d.x)) { const s = Math.sign(d.y), right = C.x + h[0] + 24 < W - 14; arrow(right ? C.x + h[0] + 22 : C.x - h[0] - 22, y + s * bob * 8, s * Math.PI / 2, .62); } else { const s = Math.sign(d.x), low = y + h[1] + 24 > TOP + SH - 20; arrow(C.x + s * bob * 8, low ? y - h[1] - 20 : y + h[1] + 22, s < 0 ? Math.PI : 0, .62); } }
 /* the mochi arm between the snack and the body: slack when near, thin and straight at its end */
@@ -739,7 +725,7 @@ function forgetOld() {
 function relayout() {
   const old = geo, oh = bodyH; if (!glOK || !layout()) return; makeBodyMesh(); A.slide(0); ptr = null; fx.dentTo = 0; thumbs.clear(); from = null;
   if (g.phase === 'room') openRoom();
-  if (g.spot && old) { const n = SP.geometry(g.spot.looks[g.look], W, SH, bodyH), r = n.H / old.H; if (oh !== bodyH) g.paints = g.paints.map(p => p && p.kind === 'pattern' ? Object.assign({}, p, { px: p.px < 1e5 ? p.px * r : p.px, py: p.py < 1e5 ? p.py * r : p.py, src: p.src || p }) : p); g.pos = { x: Math.round(n.fx + (g.pos.x - old.fx) * r), y: Math.round(n.fy + (g.pos.y - old.fy) * r) }; if (g.sliding) g.slideEnd(); g.refreshView(); setPaints('a', g.paints, U.pa); setPaints('b', g.paints, U.pb); }
+  if (g.spot && old) { const n = SP.geometry(g.spot.looks[g.look], W, SH, bodyH), r = n.H / old.H; if (oh !== bodyH) g.paints = g.paints.map(p => p && p.kind === 'pattern' ? Object.assign({}, p, { px: p.px < 1e5 ? p.px * r : p.px, py: p.py < 1e5 ? p.py * r : p.py, dx: p.dx * r, dy: p.dy * r, src: p.src || p }) : p); g.pos = { x: Math.round(n.fx + (g.pos.x - old.fx) * r), y: Math.round(n.fy + (g.pos.y - old.fy) * r) }; if (g.sliding) g.slideEnd(); g.refreshView(); setPaints('a', g.paints, U.pa); setPaints('b', g.paints, U.pb); }
   if (work && g.phase === 'change') { work = null; builtFor = null; }
   glDirty = true; alive(.3); hud();
 }
@@ -755,7 +741,7 @@ if (TEST) window.__test = {
   state: () => ({ phase: g.phase, spot: g.spot && g.spot.id, look: g.look, shown: g.score.shown, value: g.score.value, parts: g.score.parts, pos: g.pos, pose: g.pose, paints: g.paints.map(p => p && p.kind), pieces: g.pieces, run: g.run, lesson: g.lesson && g.lesson.type, reason: g.reason && { kind: g.reason.kind, part: g.reason.part, text: g.reason.text }, clock: g.clock, clockMax: g.clockMax, prints: g.prints }),
   /* the listed right place, on the best pixel nearby, and the three colours that soak in there (tests only) */
   answer() { const [p, x, y] = g.spot.looks[g.look].answer, q = SP.project(geo, x, y); let b = null; for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) { const X = Math.round(q[0]) + i, Y = Math.round(q[1]) + j; if (!S.reachable(geo, p, X, Y)) continue; const s = S.soakAll(curView.bg, body, p, X, Y, 'coarse'), v = S.measure(curView.bg, body, s.paints, p, X, Y, 'mid').value - Math.hypot(i, j) * .05; if (!b || v > b.v) b = { v, x: X, y: Y, pose: p }; } b.paints = S.soakAll(curView.bg, body, p, b.x, b.y, 'fine').paints; return b; },
-  setPaint(paints, pos, pz) { g.paints = paints; if (pos) g.pos = { x: pos.x, y: pos.y }; g.pose = pz || 0; g.reason = null; g.off = null; g.still = 0; g.turning = 0; fx.turnFrom = fx.turnA = g.pose * Math.PI / 2; fx.turnT = 9; fx.snap = null; setPaints('a', g.paints, U.pa); setPaints('b', g.paints, U.pb); for (const s of U.sp.value) s.z = 1; fx.soakT = fx.glossT = fx.jellyT = fx.squashT = fx.xray = 9; g.score = S.measure(curView.bg, body, g.paints, g.pose, g.pos.x, g.pos.y); g.wasPass = g.score.shown >= CFG.pass; g.idle = 0; hud(); glDirty = true; alive(.2); },
+  setPaint(paints, pos, pz) { g.paints = paints; if (pos) g.pos = { x: pos.x, y: pos.y }; g.pose = pz || 0; g.reason = null; g.turning = 0; fx.turnFrom = fx.turnA = g.pose * Math.PI / 2; fx.turnT = 9; fx.snap = null; setPaints('a', g.paints, U.pa); setPaints('b', g.paints, U.pb); for (const s of U.sp.value) s.z = 1; fx.soakT = fx.glossT = fx.jellyT = fx.squashT = fx.xray = 9; g.score = S.measure(curView.bg, body, g.paints, g.pose, g.pos.x, g.pos.y); g.wasPass = g.score.shown >= CFG.pass; g.idle = 0; hud(); glDirty = true; alive(.2); },
   exportBg() { const b = curView.bg, enc = a => { let s = ''; for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode.apply(null, a.subarray(i, i + 8192)); return btoa(s); }; return { w: b.w, h: b.h, bodyH, rgb: enc(b.rgb), pat: enc(b.pat), patterns: b.patterns }; },
   /* the screen read back from the canvas: same formula, but the body colour comes from the real frame */
   /* what the last frame cost: draw calls, triangles, textures; ms of script per frame; the last picture read: total and longest single frame */

@@ -17,16 +17,16 @@ const novice = (o = {}) => st => {
   V.solver.step(); if (!w(4.0) || T && !st.wait((3 + r()) * f)) return;
   const rank = () => V.solver.places.filter(p => p.v >= 62 && poses.includes(p.pose) && !(tried.includes(p) && r() < .8)).map(p => ({ p, v: p.v + r.n() * eye })).sort((a, b) => b.v - a.v).map(q => q.p);
   const near = (x, y, z) => V.solver.places.find(p => p.pose === z && Math.hypot(p.x - x, p.y - y) < H(st) * .12), nearest = () => { const p = near(g.pos.x, g.pos.y, g.pose); return p && p.v >= 88 ? p : null; };
-  const go = (p, s) => { if (p.pose !== g.pose) { if (!w(1.6, .2)) return; turn(st); } if (Math.hypot(p.x - g.pos.x, p.y - g.pos.y) > 6) { if (!w(2.2, .2)) return; aim(p, s || .037); } return true; };
+  const go = (p, s) => { if (p.pose !== g.pose) { if (!w(1.6, .2)) return; turn(st); if (g.help && !st.blindHelp) return; } if (Math.hypot(p.x - g.pos.x, p.y - g.pos.y) > 6) { if (!w(2.2, .2)) return; aim(p, s || .037); } return true; };
   let plan = null, cur = null, fresh = true;                 // fresh: at a new place, not soaked here yet
   if (T || r() < (o.here === undefined ? .12 : o.here)) { cur = { x: g.pos.x, y: g.pos.y, pose: g.pose, stay: true }; if (T === 'turn') { if (!w(1.6, .2)) return; turn(st); } if (T === 'slide') { const p = V.solver.places[0]; if (!go(p)) return; cur = p; } }
   if (!poses.includes(0) && g.pose === 0) { if (!w(1.6, .2)) return; turn(st); }
   const gold = r() < .2, last = { n: 0 };
   while (st.alive()) {
     if (ok(st)) { if (w(1.1, .4) && (!gold || g.score.shown >= 97 || st.wait(2.5 * f)) && ok(st)) st.ice(); continue; }
-    if (g.help && !st.blindHelp) { if (last.h !== g.help) { last.h = g.help; if (!w(1.5)) continue; } if (g.pose !== g.help.pose) { if (!w(1.2, .2)) continue; turn(st); } if (Math.hypot(g.pos.x - g.help.x, g.pos.y - g.help.y) > 3) { if (!w(1.8, .2)) continue; aim(g.help, .04); continue; } if (!w(1.6, .25)) continue; if (g.lesson && g.lesson.type === 'line') { slide(st, g.pos.x + g.lesson.move.x, g.pos.y + g.lesson.move.y); continue; } soak3(st); continue; }          // the dotted place: turn, push there, tap the three parts
+    if (g.help && !st.blindHelp) { if (last.h !== g.help) { last.h = g.help; if (!w(1.5)) continue; } if (g.pose !== g.help.pose) { if (!w(1.2, .2)) continue; turn(st); } if (Math.hypot(g.pos.x - g.help.x, g.pos.y - g.help.y) >= 3) { if (!w(1.8, .2)) continue; aim(g.help, .04); continue; } if (!w(1.6, .25)) continue; soak3(st); continue; }          // the dotted place: turn, push there, tap the three parts
     const R = g.reason;
-    if (R && R !== last.r) { last.r = R; if (!w(2.6)) continue; plan = null; if (R.kind === 'place' && !nearest()) { if (cur) tried.push(cur); cur = null; } }
+    if (R && R !== last.r) { last.r = R; if (!w(2.6)) continue; plan = null; if (R.kind === 'place' && !nearest()) { if (cur) tried.push(cur); cur = null; } if (g.help && !st.blindHelp) continue; }
     const A = R && R.kind === 'place' && !g.help && !st.blindHelp && g.lesson;                  // the arrow (or the glowing turn button) after being seen: 8 of 10 times it is followed
     if (!cur && A && (A.type === 'toward' || A.type === 'turn') && r() < .8) {
       if (A.type === 'turn') { if (!w(1.4, .2)) continue; turn(st); continue; }
@@ -34,15 +34,15 @@ const novice = (o = {}) => st => {
       if (!w(2.0, .25)) continue; if (q) { aim(q, .037); cur = q; } else { aim({ x: g.pos.x + side[0] * .2 * H(st), y: g.pos.y + side[1] * .2 * H(st) }, .03); cur = { x: g.pos.x, y: g.pos.y, pose: g.pose }; } fresh = true; last.n = 0; continue;
     }
     if (!cur) { if (!plan || !plan.length) { plan = rank(); if (!plan.length) { tried.length = 0; plan = rank(); if (!plan.length) { st.wait(1); continue; } } } if (g.run.gifts.includes('keen') && r() < .8) {
-        const z = plan[0].pose, l = plan.filter(p => p.pose === z); if (z !== g.pose) { if (!w(1.6, .2)) continue; turn(st); } if (!w(2.2, .2)) continue; let hit = null; st.slides++;
-        for (const p of l) { plan.splice(plan.indexOf(p), 1); const e = .037 * H(st), n = glitter(st, { x: p.x + r.n() * e, y: p.y + r.n() * e }); if (!w(1.3, .25)) break; if (n === 3) { hit = p; break; } tried.push(p); } if (g.phase !== 'paint') continue; g.slideEnd(); if (!hit) continue; cur = hit; fresh = true; last.n = 0; continue;
+        const z = plan[0].pose, l = plan.filter(p => p.pose === z); if (z !== g.pose) { if (!w(1.6, .2)) continue; turn(st); if (g.help && !st.blindHelp) continue; } if (!w(2.2, .2)) continue; let hit = null; st.slides++;
+        for (const p of l) { if (g.help && !st.blindHelp) break; plan.splice(plan.indexOf(p), 1); const e = .037 * H(st), n = glitter(st, { x: p.x + r.n() * e, y: p.y + r.n() * e }); if (!w(1.3, .25)) break; if (n === 3) { hit = p; break; } tried.push(p); } if (g.phase !== 'paint') continue; g.slideEnd(); if (!hit) continue; cur = hit; fresh = true; last.n = 0; continue;
       }
       const p = plan.shift(); if (!go(p)) continue; cur = p; fresh = true; last.n = 0; }
     if (fresh) { if (!w(2.1, .25)) continue; soak3(st); fresh = false; continue; }
     const p = nearest();
     if (p && last.n < 5) {                                  // right place, a little off
       last.n++; if (!w(1.3, .4) || !st.wait(1.7 * f)) continue; aim(p, .025);
-      if (ok(st)) continue; const free = S.soakAll(V.bg, V.body, g.pose, g.pos.x, g.pos.y).soaks[worst(g)].share, own = g.score.parts[worst(g)]; if (r() < .3 || free > own + 12) { if (st.wait(1.2 * f)) g.soak(worst(g)); } continue;
+      if (ok(st) || g.help && !st.blindHelp) continue; const free = S.soakAll(V.bg, V.body, g.pose, g.pos.x, g.pos.y).soaks[worst(g)].share, own = g.score.parts[worst(g)]; if (r() < .3 || free > own + 12) { if (st.wait(1.2 * f)) g.soak(worst(g)); } continue;
     }
     if (!w(1.6, .4)) continue; tried.push(cur); cur = null; if (R && tried.length % 3 === 0) plan = null;       // after a few misses, looks at the whole picture again
   }
