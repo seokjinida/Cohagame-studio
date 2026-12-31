@@ -26,6 +26,8 @@ with sync_playwright() as pw:
  p.wait_for_function("document.querySelector('#target').textContent.includes('1곳')")
  tap('pause');bounds()
  for w,h in [(320,568),(412,910),(844,390),(390,844)]:
-  p.set_viewport_size(dict(width=w,height=h));p.wait_for_timeout(200);bounds()
+  p.set_viewport_size(dict(width=w,height=h))
+  p.wait_for_function('''()=>{const b=document.querySelector("main").getBoundingClientRect();return Math.abs(b.width-Math.min(innerWidth,innerHeight*360/660))<1&&Math.abs(b.left*2+b.width-innerWidth)<1&&Math.abs(b.top*2+b.height-innerHeight)<1}''')
+  bounds();print('bounds OK',w,h)
  tap('resume');snap('after');assert not errors
  b.close()

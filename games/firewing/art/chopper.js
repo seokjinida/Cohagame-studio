@@ -1,7 +1,10 @@
 // FIREWING | Original procedural airframe. Nose −Z, lift +Y. No imported art.
-function makeChopper(T){
+function makeChopper(T,craft=0){
+ const dart=craft===1,tanker=craft===2
  const group=new T.Group(), pi=Math.PI,V=T.Vector3, sides=[-1,1]
- const amber=0xffae09,yellow=0xffd22c,red=0xe63421,white=0xfffae5,iron=0x354153,dark=0x131f2f,
+ const amber=dart?0x04b6d8:tanker?0x122743:0xffae09,
+  yellow=dart?0xf3fffd:tanker?0x254670:0xffd22c,
+  red=dart?0x0076a5:tanker?0xc1f329:0xe63421,white=0xfffae5,iron=0x354153,dark=0x131f2f,
   steel=0x91a6ad,blue=0x154667,sky=0x53a8c5,glass=0x102e48
  let pts=[],rgb=[]
  const mat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,flatShading:true,roughness:.42,metalness:.19})
@@ -149,7 +152,48 @@ function makeChopper(T){
   box(.49*s,-.153,-.26,.018,.089,.202,dark)
   for(let i=0;i<3;i++)box(.505*s,-.15,-.314+i*.051,.015,.011,.031,white)
  }
- bake(group,'FW-7 / rescue airframe')
+ if(dart){
+  // Swept stub wings with upturned sharklets and dual thrust fairings.
+  for(const s of sides){
+   const tip=1.07*s,root=.35*s
+   const panel=(y,c)=>face([root,y,-.15],[root,y,.31],[tip,y+.115,.55],[tip,y+.115,.358],c)
+   panel(-.212,amber);panel(-.168,white)
+   face([root,-.212,-.15],[root,-.168,-.15],[tip,-.053,.358],[tip,-.097,.358],red)
+   face([root,-.212,.31],[root,-.168,.31],[tip,-.053,.55],[tip,-.097,.55],red)
+   face([tip,-.097,.358],[tip,-.097,.55],[s*1.148,.145,.616],[s*1.148,.144,.533],amber)
+   rod([tip,-.064,.352],[tip,-.065,.563],.037,red)
+   rod([s*.65,-.111,.071],[s*.65,-.112,.502],.084,amber,.072)
+   rod([s*.65,-.111,.50],[s*.65,-.112,.568],.059,iron,.068)
+   rod([s*.65,-.111,.559],[s*.65,-.112,.58],.043,0x9affff)
+   // White racing chevron along the tail cone.
+   rod([s*.148,.256,.833],[s*.115,.276,1.095],.022,white)
+  }
+  // Narrow monocoque and taller windscreen.
+  for(let i=0;i<pts.length;i+=3){pts[i]*=.846;pts[i+1]*=.94}
+ }
+ if(tanker){
+  for(const s of sides){
+   // Belly outriggers, baffled drop tanks and ribbed compression collars.
+   const x=.632*s
+   box(x*.81,-.265,-.043,.405,.11,.754,iron)
+   rod([x,-.241,-.58],[x,-.241,.445],.176,0x233963,.177,12)
+   rod([x,-.241,-.59],[x,-.241,-.714],.178,red,.107,12)
+   rod([x,-.241,-.715],[x,-.241,-.751],.108,steel,.079)
+   rod([x,-.241,.44],[x,-.241,.54],.177,red,.132,12)
+   rod([x,-.241,.541],[x,-.241,.578],.132,iron,.075)
+   for(const z of [-.485,-.42,.23,.30])rod([x,-.241,z],[x,-.241,z+.039],.183,red,.183,12)
+   box(s*.811,-.241,-.085,.012,.045,.556,red)
+   box(x,-.057,-.081,.102,.022,.51,red)
+   box(x,-.037,-.081,.053,.023,.427,dark)
+   box(s*.49,.397,-.21,.087,.059,.28,red)
+   box(s*.486,.40,.133,.088,.058,.29,red)
+   box(s*.526,-.493,-.16,.104,.05,.91,iron)
+  }
+  box(0,-.47,.001,.73,.152,.865,0x1a3345)
+  box(0,-.527,-.013,.723,.062,.79,red)
+  box(0,.372,1.367,.471,.082,.166,red)
+ }
+ bake(group,['FW-7 / rescue airframe','FW-12 / interceptor','FW-33 / water tanker'][craft])
  const main=new T.Group(),tail=new T.Group()
  group.add(main,tail);main.position.set(0,.677,-.123);tail.position.set(.121,.352,1.764)
  for(const s of sides){

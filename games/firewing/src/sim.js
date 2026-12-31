@@ -24,12 +24,13 @@ function fireLevel(n){
 function newFire(n=1,gear={}){
  const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
  n=clamp(n|0,1,15)
- const [, ,limit,budget,sites,people]=fireRoutes[n-1],cap=100+20*clamp(gear.tank|0,0,3)
- const speed=5.4+.5*clamp(gear.engine|0,0,3),range=gear.mod===1?3.25:2.35,usage=gear.mod===2?.75:1
+ const craft=clamp(gear.craft|0,0,2),rescueTime=craft===1?.5:.85,flow=craft===2?18:12
+ const [, ,limit,budget,sites,people]=fireRoutes[n-1],cap=100+20*clamp(gear.tank|0,0,3)+(craft===2?50:0)
+ const speed=5.4+.5*clamp(gear.engine|0,0,3)+(craft===1?1:craft===2?-.45:0),range=gear.mod===1?3.25:2.35,usage=gear.mod===2?.75:1
  const tickTime=1/60,period=Math.max(5,9-n*.24)
  let id=0,acc=0,spreads=0,comboEnd=0
  function flame(x,z,max=24){return {x,z,id:++id,hp:max,max}}
- const r={n,x:0,z:8,vx:0,vz:0,water:cap,cap,speed,range,lake:{x:0,z:8,radius:2.5},pad:{x:5.5,z:8},
+ const r={n,craft,used:false,boost:0,rain:0,strikeX:0,support,x:0,z:8,vx:0,vz:0,water:cap,cap,speed,range,lake:{x:0,z:8,radius:2.5},pad:{x:5.5,z:8},
  fires:sites.map(p=>flame(...p)),people:people.map(([x,z])=>({id:++id,x,z,progress:0,blocked:false})),
  saved:0,total:people.length,kills:0,combo:0,best:0,limit,time:0,phase:'run',events:[],step,burst,cool:0,freeBurst:n===1,side:null,
  spray:null,refill:false,landing:0,ready:false,stars:0,nextSpread:budget?period:Infinity}
@@ -73,29 +74,50 @@ function newFire(n=1,gear={}){
   }
   r.nextSpread=++spreads>=budget?Infinity:r.time+period
  }
+ function soak(f,damage){
+  f.hp=Math.max(0,f.hp-damage)
+  if(f.hp<1e-6){
+   r.fires.splice(r.fires.indexOf(f),1);r.kills++;r.best=Math.max(r.best,++r.combo);comboEnd=r.time+4
+   emit('out',f)
+  }
+ }
+ function support(type){
+  if(n<2||r.used||r.phase!=='run'||(type!=='boost'&&type!=='rain'))return false
+  r.used=true
+  if(type==='boost'){
+   r.boost=8;r.water=Math.min(r.cap,r.water+40)
+  }else{
+   r.strikeX=r.x;r.rain=.6
+  }
+  emit(type)
+  return true
+ }
  function burst(){
   const list=r.fires.filter(f=>dist(r,f)<=4.2)
   if((n<4&&!r.freeBurst)||r.phase!=='run'||r.cool>0||(!r.freeBurst&&r.water<36)||!list.length||dist(r,r.lake)<=r.lake.radius)return false
   if(r.freeBurst)r.freeBurst=false
   else {r.water-=36;r.cool=6}
   r.spray=null;emit('burst')
-  for(const f of list){
-   f.hp-=24
-   if(f.hp<=0){
-    r.fires.splice(r.fires.indexOf(f),1);r.kills++;r.best=Math.max(r.best,++r.combo);comboEnd=r.time+4;emit('out',f)
-   }
-  }
+  for(const f of list)soak(f,24)
   contract()
   return true
  }
  function tick(dx,dz){
   const dt=tickTime
   r.time+=dt;r.cool=Math.max(0,r.cool-dt)
-  const v=speed/Math.max(1,Math.hypot(dx,dz))
+  const v=speed*(r.boost>0?1.65:1)/Math.max(1,Math.hypot(dx,dz))
+  if(r.boost>0)r.boost=r.boost<=dt+1e-9?0:r.boost-dt
   r.vx+=(v*dx-r.vx)*.21;r.vz+=(v*dz-r.vz)*.21
   r.x=clamp(r.x+r.vx*dt,-8,8);r.z=clamp(r.z+r.vz*dt,-12,12)
   if(r.time>comboEnd)r.combo=0
   r.spray=null
+  if(r.rain>0){
+   r.rain=r.rain<=dt+1e-9?0:r.rain-dt
+   if(!r.rain){
+    emit('strike',{x:r.strikeX,z:0})
+    for(const f of [...r.fires])if(Math.abs(f.x-r.strikeX)<=2.2)soak(f,30)
+   }
+  }
   const filling=dist(r,r.lake)<=r.lake.radius&&r.water<cap
   if(filling&&!r.refill)emit('refill')
   r.refill=filling
@@ -107,12 +129,9 @@ function newFire(n=1,gear={}){
    for(const f of r.fires){const m=dist(f,r);if(m<d){d=m;near=f}}
    if(near){
     r.spray=near
-    const spent=Math.min(near.hp,12*dt,r.water/usage)
-    r.water=Math.max(0,r.water-spent*usage);near.hp-=spent
-    if(near.hp<1e-6){
-     r.fires.splice(r.fires.indexOf(near),1);r.kills++;r.best=Math.max(r.best,++r.combo);comboEnd=r.time+4
-     emit('out',near)
-    }
+    const spent=Math.min(near.hp,flow*dt,r.water/usage)
+    r.water=Math.max(0,r.water-spent*usage)
+    soak(near,spent)
     if(r.water<1e-6){r.water=0;if(r.fires.length)emit('empty')}
    }
   }
@@ -120,8 +139,8 @@ function newFire(n=1,gear={}){
   for(let i=r.people.length-1;i>=0;i--){
    const p=r.people[i]
    p.blocked=blocked(p)
-   p.progress=clamp(p.progress+(!p.blocked&&dist(p,r)<=1.6?dt/.85:-dt*1.4),0,1)
-   if(p.progress>=1){r.people.splice(i,1);r.saved++;emit('rescue',p)}
+   p.progress=clamp(p.progress+(!p.blocked&&dist(p,r)<=1.6?dt/rescueTime:-dt*1.4),0,1)
+   if(p.progress>=1-1e-9){r.people.splice(i,1);r.saved++;emit('rescue',p)}
   }
   if(!r.ready&&!r.people.length&&!r.fires.length){r.ready=true;emit('ready')}
   r.landing=r.ready&&dist(r.pad,r)<=1.9?Math.min(1,r.landing+dt/.55):0

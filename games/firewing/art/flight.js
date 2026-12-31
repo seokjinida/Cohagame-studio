@@ -9,7 +9,28 @@ function makeFlight(T,canvas){
  const light=new T.DirectionalLight(0xffe5bf,2.35);light.position.set(-6,13,5)
  const rim=new T.DirectionalLight(0xffcf91,1.53);rim.position.set(4,5,-7)
  scene.add(rim,light,new T.HemisphereLight(0xe4f6ff,0x99ac9f,1.65))
- const map=fireTerrain(T,scene),heli=makeChopper(T),h=heli.group
+ const map=fireTerrain(T,scene),crafts=[makeChopper(T,0)]
+ let heli=crafts[0],h=heli.group,craft=0
+ // Single reusable strike aircraft with an overhead isometric silhouette.
+ const bomber=new T.Group();scene.add(bomber);bomber.visible=false
+ const orange=0xff5a19,ivory=0xfff9df,ink=0x172f45
+ const shell=new T.BoxGeometry(),paint=new Map()
+ function airPart(x,y,z,w,d,l,color,yaw=0){
+  if(!paint.has(color))paint.set(color,new T.MeshLambertMaterial({color}))
+  const m=new T.Mesh(shell,paint.get(color));m.scale.set(w,d,l);m.position.set(x,y,z);m.rotation.y=yaw;bomber.add(m)
+ }
+ airPart(0,0,0,.48,.35,2.86,ivory)
+ airPart(0,.11,-1.18,.45,.25,.47,ink)
+ airPart(0,.01,-1.48,.35,.29,.21,orange)
+ airPart(0,.23,1.13,.11,.5,.52,orange)
+ for(const s of [-1,1]){
+  airPart(s*1.19,0,-.11,2.1,.085,.64,ivory,-s*.17)
+  airPart(s*2.34,0,.086,.324,.095,.641,orange,-s*.17)
+  airPart(s*.716,.063,-.33,.27,.22,.92,orange)
+  airPart(s*.716,.063,-.8,.72,.035,.038,ink)
+  airPart(s*.49,.075,1.135,.71,.06,.35,orange,-s*.13)
+ }
+ let rainDuration=0
  scene.add(h)
  const shadow=new T.Mesh(new T.CircleGeometry(1,28),new T.MeshBasicMaterial({transparent:true,opacity:.27,color:0x0f2130,depthWrite:false}))
  shadow.rotation.x=-Math.PI/2;scene.add(shadow)
@@ -36,7 +57,12 @@ function makeFlight(T,canvas){
  const cooled=[],last=new Map()
  let heading=0,current=null
  function draw(r,n,t,dt,home){
-  if(r!==current){if(current)map.clear();map.build(r,n);current=r;heading=0;cooled.length=0;last.clear()}
+  const variant=r.craft===1||r.craft===2?r.craft:0
+  if(variant!==craft){
+   scene.remove(h);craft=variant
+   heli=crafts[craft]||(crafts[craft]=makeChopper(T,craft));h=heli.group;scene.add(h)
+  }
+  if(r!==current){rainDuration=0;if(current)map.clear();map.build(r,n);current=r;heading=0;cooled.length=0;last.clear()}
   scene.fog=home?fog:null;rim.intensity=home?1.55:.38;map.step(r,t,dt)
   const speed=Math.hypot(r.vx,r.vz),lift=r.ready?1-r.landing:1
   if(speed>.2){let a=Math.atan2(-r.vx,-r.vz)-heading;heading+=Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*12)}
@@ -44,11 +70,40 @@ function makeFlight(T,canvas){
   h.position.set(home?.12:r.x,home?3.08+.09*Math.sin(t*2):y,home?7:r.z)
   h.scale.setScalar(home?1.025:1.29)
   h.rotation.set(home?.04:-speed*.035,home?-1.70+.12*Math.sin(t*.61):heading,home?.045*Math.cos(t*1.5):-.055*Math.sin(t*3),'YXZ')
-  heli.spin(t,dt,home?.65:Math.min(1,.65+speed*.05))
+  heli.spin(t,dt,home?.65:r.boost>0?1.5:Math.min(1,.65+speed*.05))
   shadow.visible=!home;shadow.position.set(r.x,.125,r.z);shadow.scale.set(1.12,1.22,1)
   particles.count=haze.count=rings.count=marks.count=0
   const {sin,cos,PI}=Math
   rope.visible=false
+  bomber.visible=!home&&r.rain>0&&Number.isFinite(r.strikeX)
+  if(bomber.visible){
+   rainDuration=Math.max(rainDuration,r.rain)
+   const f=1-r.rain/rainDuration,x=r.strikeX,z=17-44*f
+   bomber.position.set(x,5.7,z);bomber.rotation.z=.075*sin(f*PI*2)
+   stain(marks,x,.107,z,2.28,1,.51,0x1c364a)
+   // Traveling water curtain, splash and fading wet track.
+   for(let i=0;i<80;i++){
+    const p=(t*2.9+i*.213)%1,dz=p*8.4+1.5
+    const w=sin(i*2.4)*(1.26+p*.54),q=.118+.108*p
+    stain(haze,x+w,5.52-5.31*p*p,z+dz,q,.45,q*2.27,i%2?0xd6ffff:0x61d7ff)
+    dot(x+w,.17+p*.48,z+dz+5.77,q*.57,q*.8,0xbaecff)
+   }
+   for(let i=0;i<18;i++){
+    const p=i/18
+    stain(marks,x,.141,z+10+i*1.35,1.75*(1-p*.35),1,1.16,0x2b91c3)
+   }
+  }else rainDuration=0
+  if(!home&&r.boost>0){
+   const sx=sin(heading),cz=cos(heading)
+   for(const side of [-1,1]){
+    for(let i=0;i<13;i++){
+     const p=(t*3.45+i/13)%1,rear=.79+2.55*p,w=side*(.31+.12*p),q=.18*(1-p)
+     const xx=r.x+sx*rear+cz*w,zz=r.z+cz*rear-sx*w,yy=y+.52+p*.16
+     stain(haze,xx,yy,zz,q,q,.36,craft===2?0xbeff35:0x00d8ff,heading)
+     dot(xx,yy,zz,.56*q,.56*q,p<.3?0xffffff:0x9ffcff)
+    }
+   }
+  }
   if(!home){
    // Track removals here rather than consuming the shared event queue.
    for(const [id,f] of last)if(!r.fires.some(o=>o.id===id)){cooled.push({...f,time:t});last.delete(id)}

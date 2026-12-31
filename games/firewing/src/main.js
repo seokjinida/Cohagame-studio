@@ -1,6 +1,6 @@
 (()=>{
 const $=id=>document.getElementById(id),ink=$('ink'),c=ink.getContext('2d'),pad=n=>String(n).padStart(2,'0'),cap=(v,l,h)=>Math.max(l,Math.min(v,h))
-const save=GameMeta.createSave({key:'koha-firewing-1',version:1,defaults:{badges:[],stars:[],next:1,gold:0,engine:0,tank:0,mod:0,sound:true}})
+const save=GameMeta.createSave({key:'koha-firewing-1',version:1,defaults:{craft:0,aces:[],records:[],badges:[],stars:[],next:1,gold:0,engine:0,tank:0,mod:0,sound:true}})
 save.load()
 const d=save.data,rotor=new Audio('data:audio/mpeg;base64,@@sound@@')
 rotor.loop=true;rotor.volume=.21
@@ -9,15 +9,32 @@ function resize(){
  const b=$('safe').getBoundingClientRect(),s=Math.min(b.width/360,b.height/660)
  Object.assign($('game').style,{left:(b.width-360*s)/2+'px',top:(b.height-660*s)/2+'px',transform:'scale('+s+')'})
 }
+if(window.ResizeObserver)new ResizeObserver(resize).observe($('safe'))
 resize();window.addEventListener('resize',resize);window.visualViewport?.addEventListener('resize',resize)
 function screen(m){
- mode=m;keys={};drag=null
+ $("modal").classList.remove("radio");mode=m;keys={};drag=null
  for(const k of ['home','modal','hud'])$(k).hidden=k!==m
  if(m==='hud'&&d.sound)rotor.play().catch(()=>{});else rotor.pause()
 }
 const total=()=>d.stars.reduce((a,b)=>a+(b||0),0)
+const names=['레인저','스위프트','타이탄']
+const medals=()=>d.badges.filter(Boolean).length
+function preview(i){
+ const open=i===0||i===1&&d.next>=3||i===2&&(medals()>=4||d.next>=9)
+ r=newFire(1,{...d,craft:i})
+ $('home').classList.add('preview')
+ const el=$('preview');el.hidden=false
+ el.innerHTML='<small>RESCUE FLEET　/　0'+(i+1)+'</small><h2>'+names[i]+'</h2><article><div class="tabs">'+names.map((v,j)=>'<button class="'+(j===i?'selected':'')+'" data-plane="'+j+'">'+v+'</button>').join('')+'</div><strong>'+r.speed.toFixed(2)+' m/s　 ·　'+r.cap+' L　 ·　'+(i===1?'0.5':'0.85')+'초 구조</strong><p>'+['표준형 · 기본 구조 헬기','구조형 · 이동 속도 +1 m/s, 빠른 인양','진화형 · 살수 속도 +50%, 물탱크 +50 L'][i]+'</p><small>'+(open?mods[d.mod]+' 장착 중':i===1?'2번 임무 완료 시 지급':'훈장 '+medals()+'/4개 획득 또는 8번 임무 완료 시 지급')+'</small><div class="row"><button id="cancel">돌아가기</button><button class="cta" id="pick" '+(open?'':'disabled')+'>'+(open?i===d.craft?'탑승 중':'탑승하기':'잠김')+'</button></div></article>'
+ el.querySelectorAll('[data-plane]').forEach(b=>b.onclick=()=>preview(+b.dataset.plane))
+ $('cancel').onclick=home
+ $('pick').onclick=()=>{if(open){d.craft=i;save.save();home()}}
+}
+$('fleet').onclick=()=>preview(d.craft)
 function home(){
- homeBg=true;r=newFire(1);fx=[];screen('home')
+ $('preview').hidden=true;$('home').classList.remove('preview')
+ text('fleet','기체 변경　·　'+names[d.craft]+'　›')
+
+ homeBg=true;r=newFire(1,d);fx=[];screen('home')
  const n=d.next,l=fireLevel(n),side=newFire(n).side
  $('mission').innerHTML='<span>★ '+total()+' / 45</span><small>MISSION　'+pad(n)+' / 15</small>'+l.name+'<em>화재 '+l.count+'곳　·　'+(l.total?'구조 '+l.total+'명　·　':'')+(side?'◆ '+side.label+' +25':'일제 살수 훈련')+'</em>'
  $('sound').textContent=d.sound?'♪':'×';$('cash').textContent='●  '+d.gold
@@ -30,9 +47,9 @@ function chart(zone=Math.floor((d.next-1)/5)){
  const tabs=['솔숲 지대','단풍 계곡','설산 지대'].map((title,i)=>'<button data-tab="'+i+'" class="'+(i===zone?'selected':'')+'">'+title+'</button>').join('')
  const rows=Array.from({length:5},(_,i)=>{
   const n=zone*5+i+1,l=fireLevel(n),q=newFire(n).side,k=d.stars[n-1]
-  return '<button class="route" data-n="'+n+'" '+(n>d.next?'disabled':'')+'><b>'+pad(n)+'</b><span>'+l.name+'<small>'+l.limit+'초 · '+(q?q.label:'일제 살수 훈련')+'</small></span><span>'+(n>d.next?'잠김':k?(d.badges[n]?'◆ ':'')+'★'.repeat(k):'출동 ›')+'</span></button>'
+  return '<button class="route" data-n="'+n+'" '+(n>d.next?'disabled':'')+'><b>'+pad(n)+'</b><span>'+l.name+'<small>'+(d.records[n]?'최고 '+d.records[n].toFixed(1):l.limit)+'초 · '+(q?q.label:'일제 살수 훈련')+'</small></span><span>'+(n>d.next?'잠김':k?(d.aces[n]?'A ':d.badges[n]?'◆ ':'')+'★'.repeat(k):'출동 ›')+'</span></button>'
  }).join('')
- box('★ '+total()+' / 45　　◆ '+d.badges.filter(Boolean).length+' / 14','임무 선택','<div class="tabs">'+tabs+'</div>'+rows+'<div class="row"><button id="back">돌아가기</button></div>')
+ box('★ '+total()+' / 45　　◆ '+d.badges.filter(Boolean).length+' / 14　 A '+d.aces.filter(Boolean).length+'/14','임무 선택','<div class="tabs">'+tabs+'</div>'+rows+'<small>A　지원 없이 ★★★ + 추가 임무 · 최초 +60</small><div class="row"><button id="back">돌아가기</button></div>')
  $('back').onclick=home
  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>chart(+b.dataset.tab))
  document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>start(+b.dataset.n))
@@ -40,7 +57,7 @@ function chart(zone=Math.floor((d.next-1)/5)){
 const mods=['표준 노즐','장거리 노즐','포말 노즐'],cost=[70,160,300]
 function shop(){
  const lines=['tank','engine'].map((k,i)=>{
-  const l=d[k],price=cost[l],value=j=>i?(5.4+j*.5).toFixed(1)+' m/s':100+j*20+' L'
+  const l=d[k],price=cost[l],value=j=>{const model=newFire(1,{...d,[k]:j});return i?model.speed.toFixed(2)+' m/s':model.cap+' L'}
   return '<div class="item"><div>'+(i?'엔진':'물탱크')+'　Lv.'+(l+1)+'<small>'+value(l)+(price?' → '+value(l+1):'')+'</small></div><button data-k="'+k+'" '+(!price||price>d.gold?'disabled':'')+'>'+(price?'강화 '+price:'최대')+'</button></div>'
  }).join('')
  box('보유 크레딧　● '+d.gold,'격납고',lines+'<p>임무에 맞춰 노즐 하나를 선택하세요.</p>'+mods.map((name,i)=>{
@@ -61,12 +78,16 @@ function pause(){
  $('resume').onclick=()=>screen('hud');$('again').onclick=()=>start(r.n);$('back').onclick=home
 }
 function result(){
- const n=r.n,win=r.phase==='win',bonus=win&&r.side?.state==='won',reward=win?45+(bonus?25:0):8,unlock=win&&!d.stars[n-1]&&(n===2||n===5)
+ const n=r.n,win=r.phase==='win',bonus=win&&r.side?.state==='won',ace=bonus&&!r.used&&r.stars===3&&!d.aces[n],reward=win?45+(bonus?25:0)+(ace?60:0):8,unlock=win&&!d.stars[n-1]&&(n===2||n===5)
+ const unlocked=win&&n===2&&d.next<3?1:(bonus&&!d.badges[n]&&medals()===3||win&&n===8&&d.next<9&&medals()<4)&&d.next<9?2:0
+ if(ace)d.aces[n]=true
+ if(win)d.records[n]=Math.min(d.records[n]||Infinity,r.time)
  d.gold+=reward;if(bonus)d.badges[n]=true
  if(win){d.stars[n-1]=Math.max(r.stars,d.stars[n-1]||0);d.next=Math.max(d.next,Math.min(n+1,15))}
  save.save()
  const note=win&&n===3?'일제 살수 해금! 물 36 L로 주변 불길을 동시에 끕니다.':!win&&n>=10?'격납고에서 물탱크와 엔진을 강화하고 포말 노즐을 장착해 보세요':unlock?mods[n===2?1:2]+' 해금! 격납고에서 장착하세요.':win?n===15?'모든 임무를 완수했습니다':'다음 임무　'+fireLevel(n+1).name+'<br>'+fireLevel(n+1).hint:r.ready?'시간 안에 H 착륙장에 복귀하세요':r.fires.length?'남은 불길 '+r.fires.length+'곳 · 호수에서 급수하세요':'구조 신호 위에서 잠시 정지하세요'
- box(pad(n)+'　'+fireLevel(n).name,win?'임무 완수!':'시간 초과',(win?'<div class="stars">'+'★'.repeat(r.stars)+'☆'.repeat(3-r.stars)+'</div>':'')+'<p>진화 '+r.kills+'곳　·　구조 '+r.saved+'명　·　'+r.time.toFixed(1)+'초<br>최고 '+r.best+'연속 진화　·　+'+reward+' 크레딧</p>'+(r.side?'<small>◆ '+r.side.label+(bonus?' 성공 · 보너스 25 포함':' · 보너스 미획득')+'</small>':'')+'<p>'+note+'</p><button id="next" class="cta">'+(win?n===15?'임무 선택':'다음 출동':'다시 도전')+'</button><div class="row"><button id="back">기지로</button><button id="dock">격납고</button></div>')
+ box(pad(n)+'　'+fireLevel(n).name,win?'임무 완수!':'시간 초과',(win?'<div class="stars">'+'★'.repeat(r.stars)+'☆'.repeat(3-r.stars)+'</div>':'')+'<p>진화 '+r.kills+'곳　·　구조 '+r.saved+'명　·　'+r.time.toFixed(1)+'초<br>최고 '+r.best+'연속 진화　·　+'+reward+' 크레딧</p>'+(r.side?'<small>◆ '+r.side.label+(bonus?' 성공 · 보너스 25 포함':' · 보너스 미획득')+'</small>':'')+(ace?'<small>A　에이스 첫 달성 +60 포함</small>':'')+(unlocked?'<button id="fleetWin">'+names[unlocked]+' 획득 · 기체 보기 ›</button>':'')+'<p>'+note+'</p><button id="next" class="cta">'+(win?n===15?'임무 선택':'다음 출동':'다시 도전')+'</button><div class="row"><button id="back">기지로</button><button id="dock">격납고</button></div>')
+ if(unlocked)$('fleetWin').onclick=()=>{home();preview(unlocked)}
  $('next').onclick=()=>win&&n===15?chart():start(win?n+1:n);$('back').onclick=home;$('dock').onclick=shop
 }
 $('start').onclick=()=>start(d.next);$('sound').onclick=()=>{d.sound=!d.sound;save.save();home()}
@@ -86,6 +107,9 @@ function hud(){
  const q=r.side
  $('side').hidden=!q
  if(q)text('side','◆ '+q.label+(q.state==='won'?' ✓  귀환 시 +25':q.state==='lost'?' 종료 · 기본 임무 계속':(q.type==='crate'?'  물 +45 L':'  '+Math.ceil(q.deadline-r.time)+'초')+'  /  추가 +25'))
+ $('call').hidden=r.n<2||r.used&&!r.boost||r.ready
+ $('call').disabled=r.used
+ text('call',r.boost?'가속 '+Math.ceil(r.boost)+'초':'지원 요청  1')
  $('burst').hidden=(!r.freeBurst&&r.n<4)||!r.fires.length
  const count=r.fires.filter(f=>Math.hypot(f.x-r.x,f.z-r.z)<=4.2).length
  const ok=count>0&&(r.freeBurst||r.water>=36)&&!r.cool&&Math.hypot(r.x,r.z-8)>2.5
@@ -93,6 +117,17 @@ function hud(){
  text('burst',r.freeBurst?(ok?'무료 살수 ×'+count:'무료 살수 1회'):r.cool?'대기 '+Math.ceil(r.cool)+'초':ok?'일제 살수 ×'+count:'일제 살수 · 36L')
  const p=r.people.find(o=>o.progress>0),hint=!started?'화면을 밀어 비행 · 놓으면 제자리 정지':r.ready?'오른쪽 아래 H에 착륙하세요':p?'구조 중 '+Math.round(p.progress*100)+'%':r.refill?'급수 중 · 호수 위에서 기다리세요':!r.water&&r.fires.length?'물이 없습니다! 파란 호수로 이동하세요':t<until?toast:r.spray?'진화 중　'+Math.ceil(r.spray.hp/r.spray.max*100)+'%':!r.fires.length?'SOS 표시 위에 잠시 머무세요':fireLevel(r.n).hint
  text('help',r.freeBurst&&ok&&count>1?'지금 무료 살수를 눌러 두 곳을 동시에 끄세요':r.n===1&&(!r.freeBurst||r.fires.length<3)&&r.fires.length&&!r.spray&&t>=until?'남은 불에 가까이 가면 자동으로 물을 뿌려요':hint)
+}
+$('call').onclick=()=>{
+ if(mode!=='hud'||r.used||r.phase!=='run')return
+ const hits=r.fires.filter(f=>Math.abs(f.x-r.x)<=2.2).length
+ box('비행 정지　·　임무당 1회　·　사용 시 A 등급 제외','지원 요청','<div class="row"><button id="rain" '+(hits?'':'disabled')+'>항공 살수 ×'+hits+'<small>표시된 세로 구역</small></button><button id="boost">급수 +40 L<small>8초간 가속 +65%</small></button></div><button id="close">취소하고 비행</button>')
+ $('modal').classList.add('radio')
+ for(const k of ['rain','boost','close'])$(k).onclick=()=>{
+  if(k!=='close'&&r.support(k))started=true
+  screen('hud');hud();overlay()
+ }
+ overlay()
 }
 $('burst').onclick=()=>{
  if(mode!=='hud')return
@@ -135,7 +170,7 @@ function flat(){
  c.save();c.translate(homeBg?180:X(r.x),homeBg?330:Y(r.z)-20);c.scale(homeBg?4:1,homeBg?4:1);c.rotate(homeBg?1.02:Math.hypot(r.vx,r.vz)>.1?Math.atan2(-r.vx,-r.vz):0)
  function rect(x,y,w,h,f){c.fillStyle=f;c.fillRect(x,y,w,h)}
  rect(-3,9,6,32,'#eb4925');rect(-9,37,18,5,'#ffbd22')
- disc(0,-2,13,'#ffb61f','#192f37');disc(0,-7,9,'#153749');rect(-10,1,20,10,'#ea4024');rect(-2,1,4,10,'white');rect(-5,4,10,4,'white')
+ disc(0,-2,13,['#ffb61f','#24e9ff','#adf31b'][r.craft],'#192f37');disc(0,-7,9,'#153749');rect(-10,1,20,10,['#ea4024','#18769e','#122e53'][r.craft]);rect(-2,1,4,10,'white');rect(-5,4,10,4,'white')
  c.rotate(t*17);rect(-29,-1,58,2,'#112132be');rect(-1,-29,2,58,'#112132be');disc(0,0,3,'#fff');c.restore()
 }
 function overlay(){
@@ -143,6 +178,11 @@ function overlay(){
  if(!draw3)flat()
  if(homeBg)return
  const x=X(r.x),y=Y(r.z)
+ if(r.rain>0||$('modal').classList.contains('radio')){
+  const left=X(r.rain?r.strikeX:r.x)-44
+  c.fillStyle='#52e8ff44';c.fillRect(left,105,88,431)
+  c.strokeStyle='#afffff';c.lineWidth=2;c.setLineDash([8,6]);c.strokeRect(left,105,88,431);c.setLineDash([])
+ }
  if(r.fires.length&&r.water>0)disc(x,y,r.range*20,null,'#eaffff77',1)
  for(const f of r.fires){
   const a=X(f.x),b=Y(f.z)-36
