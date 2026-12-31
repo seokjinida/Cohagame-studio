@@ -1,15 +1,17 @@
-/* pictures into test/shots: every look at the start and hidden, and the scenes of the game. node test/shots.js */
+/* pictures into test/shots: every look at the start and hidden, and the scenes of the game. node test/shots.js [scenes|fixes] */
 const { open, LOOKS, path } = require('./lib.js'), OUT = path.join(__dirname, 'shots/'); require('fs').mkdirSync(OUT, { recursive: true });
 const shot = (page, n, clip) => page.screenshot({ path: OUT + n + '.jpg', type: 'jpeg', quality: 62, clip }), W = (p, ms) => p.waitForTimeout(ms);
 /* plays by hand: frames advance by exactly dt, so moments can be photographed on time */
-async function looks(ids) { if (process.argv[2] === 'scenes') return []; const { browser, page, errors } = await open(390, 844); for (const id of ids) {
+async function looks(ids) { if (process.argv[2]) return []; const { browser, page, errors } = await open(390, 844); for (const id of ids) {
   await page.evaluate(id => { __test.goto(id, true); __test.g.hold = true; }, id); await W(page, 350); await shot(page, `look-${id}-1start`);
-  await page.evaluate(() => { const a = __test.answer(); __test.setPaint(a.paints, a, a.pose); __test.fx.slid = true; __test.fx.goldT = 9; }); await W(page, 250); await shot(page, `look-${id}-2answer`);
+  await page.evaluate(() => { const a = __test.answer(); __test.setPaint(a.paints, a, a.pose); __test.fx.slid = true; }); await W(page, 250); await shot(page, `look-${id}-2answer`);
 } await browser.close(); return errors; }
-async function scenes(w, h) {
+async function scenes(w, h, part) {
+  if (process.argv[2] && process.argv[2] !== part) return [];
   const { browser, page, errors } = await open(w, h), t = w === 390 ? '' : '-' + w, ev = (f, a) => page.evaluate(f, a), S = async (n, ms) => { await W(page, ms || 0); await shot(page, n + t); }, phase = p => page.waitForFunction(p => __test.g.phase === p, p, { polling: 15 });
   /* a moment inside a phase: slow the game down near it */
   const at = async (n, t0) => { await ev(t0 => new Promise(r => { const T = __test, f = () => { if (T.g.t >= t0 - .02) { T.speed(0); requestAnimationFrame(() => requestAnimationFrame(r)); } else requestAnimationFrame(f); }; T.speed(.25); f(); }), t0); await shot(page, n + t); await ev(() => __test.speed(1)); };
+  if (part === 'fixes') { await fixes({ page, ev, S, phase, at, w, h }); await browser.close(); return errors; }
   await S('00-title', 700); await page.click('#go'); await phase('paint'); await S('01-first-lesson', 500);
   for (const [i, ms] of [[1, .03], [2, .09], [3, .16], [4, .30]]) { if (i === 1) await ev(() => { __test.speed(.0001); __test.g.soak(0); }); await ev(ms => { __test.speed(0); const f = __test.fx; f.soakT = f.glossT = f.jellyT = f.squashT = ms; __test.U.sp.value[0].z = ms >= .18 ? 1 : Math.max(.03, ms / .18) * .97; }, ms); await S(`02-soak-${i}`, 60); } await ev(() => __test.speed(1));
   await ev(() => { __test.g.soak(1); __test.g.soak(2); }); await S('03-ready', 700);
@@ -20,7 +22,7 @@ async function scenes(w, h) {
   await ev(() => __test.begin(Object.assign(__test.g.fresh(), { room: 3, belly: 1, eaten: ['S1'], gifts: ['socks', 'wrap'] }))); await S('11-room-night', 900);
   await ev(() => { __test.goto('C1', true, { gifts: ['socks'] }); __test.g.hold = true; }); await S('12-turn-lesson', 300); await ev(() => { __test.goto('S1', true); __test.g.hold = true; __test.g.soak(1); __test.g.soak(0); }); await S('13-stripes', 700);
   { const a = await ev(() => { __test.goto('K4', true); __test.g.hold = true; __test.g.soak(1); const p = __test.g.pos; return [p.x, p.y + __test.layout.TOP]; }); await page.mouse.move(a[0], a[1]); await page.mouse.down(); await page.mouse.move(a[0] + 50, a[1] - 20, { steps: 5 }); await S('14-sliding', 150); await page.mouse.up(); }
-  await ev(() => { const g = __test.g; g.run = Object.assign(g.fresh(), { room: 1, belly: 8, eaten: ['L1', 'L2'] }); __test.begin(g.run); }); await S('15-gift', 500);
+  await ev(() => { const g = __test.g; g.run = Object.assign(g.fresh(), { room: 1, belly: 8, eaten: ['L1', 'L2'] }); __test.begin(g.run); g.fast = true; }); await phase('gift'); await S('15-gift', 500);
   await ev(() => { const T = __test; T.goto('T1', true, { gifts: ['socks', 'wrap'] }); const a = T.answer(); T.setPaint(a.paints, a, a.pose); T.g.ice(); }); await phase('change'); await at('16-feast-changes', .5); await phase('paint'); await S('17-feast-2', 300);
   await ev(async () => { const T = __test, D = T.save.data; for (const l of T.SP.LOOKS) { if (['C3', 'S2', 'T1', 'T2'].includes(l.id)) continue; T.goto(l.id, true, { room: l.spot.room }); const a = T.answer(); T.setPaint(a.paints, l.id < 'L' ? { x: a.x + 5, y: a.y } : a, a.pose); T.event('photo', { id: l.spot.id, shown: T.g.score.shown }); } T.g.run = Object.assign(T.g.fresh(), { done: true, time: 641, room: 4 }); T.begin(T.g.run); }); await S('18-end-album', 2600);
   for (const r of [0, 2]) { await ev(r => __test.begin(Object.assign(__test.g.fresh(), { room: r, belly: 1, eaten: ['K1', 'K2', 'C1'] })), r); await S('19-room-' + r, 900); }
@@ -32,7 +34,26 @@ async function scenes(w, h) {
   { await ev(() => { __test.goto('C4', true, { belly: 2, gifts: ['keen'] }); __test.g.hold = true; const g = __test.g; g.turn(); }); await W(page, 500); await ev(() => { const g = __test.g, a = __test.answer(); g.pose = a.pose; __test.setPaint([null, null, null], { x: a.x + 30, y: a.y }, a.pose); }); const a = await ev(() => { const p = __test.g.pos; return [p.x, p.y + __test.layout.TOP]; }); await page.mouse.move(a[0], a[1]); await page.mouse.down(); await page.mouse.move(a[0] - 30, a[1], { steps: 10 }); await S('24-gift-glitter', 400); await page.mouse.up(); }
   await ev(() => { __test.goto('L4', true, { belly: 2 }); const g = __test.g; g.hold = false; g.soak(1); g.clock = .02; }); await page.waitForFunction(() => __test.g.phase === 'paint' && __test.g.free); await S('25-reason-white', 1300); await ev(() => { __test.g.stuck = 24.9; }); await S('26-dotted-place', 600);
   await ev(() => __test.begin(Object.assign(__test.g.fresh(), { room: 4 }))); await phase('paint'); await ev(() => { const a = __test.answer(); __test.setPaint(a.paints, a, a.pose); __test.g.ice(); }); await phase('change'); await phase('paint'); await S('27-feast-new-things', 250);
-  await ev(() => { __test.begin(Object.assign(__test.g.fresh(), { room: 1, belly: 8 })); __test.g.gift('keen'); }); await ev(() => { const g = __test.g; if (g.phase === 'gift') g.gift('keen'); }); await phase('door'); await at('28-door', .45);
+  await ev(() => { __test.begin(Object.assign(__test.g.fresh(), { room: 1, belly: 8 })); __test.g.fast = true; }); await phase('gift'); await ev(() => __test.g.gift('keen')); await phase('door'); await at('28-door', .45);
   await browser.close(); return errors;
 }
-Promise.all([looks(LOOKS.slice(0, 12).map(l => l.id)), looks(LOOKS.slice(12).map(l => l.id)), scenes(390, 844), scenes(360, 640)]).then(e => { console.log('errors', e.flat().length ? e.flat() : 'none'); });
+/* after the first formal review of a first meeting: what each fixed thing looks like */
+async function fixes({ page, ev, S, phase, at, w, h }) {
+  const drag = async (id, dx, dy, name, run) => { await ev(([id, run]) => { __test.goto(id, true, run || { belly: 2 }); __test.g.hold = true; }, [id, run]); await W(page, 200); const a = await ev(() => { const p = __test.g.pos; return [p.x, p.y + __test.layout.TOP]; }); await page.mouse.move(...a); await page.mouse.down(); await page.mouse.move(a[0] + dx, a[1] + dy, { steps: 10 }); await S(name, 200); await page.mouse.up(); await S(name + '-after', 500); };
+  await page.click('#go'); await phase('door'); await at('30-first-room', .6); await phase('paint'); await S('30-first-tap', 600); await ev(() => __test.g.ice()); await S('31-early-K1', 350); await ev(() => { __test.g.soak(1); __test.g.soak(2); }); await S('30-first-tap-head', 3000);
+  await ev(() => { __test.goto('L4', true, { belly: 2 }); __test.g.hold = true; __test.g.soak(1); __test.g.ice(); }); await S('31-early-place', 350); await ev(() => { __test.goto('S3', true, { belly: 2 }); const g = __test.g, a = __test.answer(); g.hold = true; __test.setPaint(a.paints, { x: a.x + 5, y: a.y }, a.pose); g.slide(g.pos.x + 9, g.pos.y); g.slideEnd(); g.ice(); }); await S('31-early-line', 350);
+  await drag('L2', 0, -260, '32-top'); await drag('L2', -260, 0, '32-left'); await drag('K4', 0, 330, '32-bottom'); await drag('L4', -60, 300, '32-arm');
+  const seen = (id, run) => ev(([id, run]) => { __test.goto(id, true, run); const g = __test.g; g.hold = false; g.soak(1); g.clock = .02; }, [id, run]);
+  await seen('L1', { belly: 2 }); await phase('caught'); await at('33-spared', 1.2); await phase('paint'); await seen('L4', { belly: 2 }); await phase('caught'); await phase('paint'); await S('34-place-arrow', 2200); await seen('L3', { belly: 2 }); await phase('caught'); await at('33-taken-1', .9); await at('33-taken-2', 1.15); await at('33-taken-3', 1.5); await phase('paint'); await S('33-taken-4', 100); await seen('L3', { belly: 2, gifts: ['wrap'] }); await phase('caught'); await at('33-wrap', 1.1); await phase('paint');
+  await ev(() => { const g = __test.g, p = g.pos, d = g.pos.x > 195 ? -30 : 30; for (let i = 1; i <= 2; i++) { g.slide(g.pos.x + d, g.pos.y - 15); g.slideEnd(); g.soak(0); } }); await S('35-two-tries', 2400);
+  await seen('C4', { belly: 2 }); await phase('caught'); await phase('paint'); await S('34-place-turn', 2200);
+  for (const id of ['S1', 'S3', 'S5', 'S4', 'S2']) { await ev(id => { __test.goto(id, true, { belly: 2 }); const g = __test.g, a = __test.answer(); g.hold = true; __test.setPaint(a.paints, { x: a.x + 7, y: a.y + 7 }, a.pose); g.slide(g.pos.x + 5, g.pos.y + 5); g.slideEnd(); }, id); await S('36-lines-' + id, 3600); }
+  await ev(() => { const g = __test.g, a = __test.answer(); g.hold = false; __test.setPaint(a.paints, a, a.pose); }); await S('40-eyes', 700); await ev(() => __test.g.ice()); await phase('eat'); await at('38-perfect-1', 1.4); await at('38-perfect-2', 2.0);
+  await ev(() => { __test.goto('L1', true, { belly: 7 }); const a = __test.answer(); let q = null; __test.g.hold = true; for (let d = 3; d < 16 && !q; d++) { __test.setPaint(a.paints, { x: a.x, y: a.y - d }, a.pose); if (__test.g.score.shown < 96 && __test.g.score.shown >= 90) q = d; } __test.g.ice(); }); await phase('eat'); await ev(() => { __test.g.hold = false; }); await at('38-plain', 1.2);
+  await phase('full'); await at('37-full-1', .6); await at('37-full-2', 1.3); await phase('gift'); await ev(() => __test.g.gift('socks')); await phase('door'); await at('37-door-1', .35); await at('37-door-2', .9); await at('37-door-3', 1.6);
+  await ev(() => __test.begin(Object.assign(__test.g.fresh(), { room: 2, belly: 1, eaten: ['C1', 'C2'] }))); await S('39-room', 1200);
+  await ev(() => { for (const id of ['K1', 'K2', 'K3']) { const T = __test; T.goto(id, true, { room: 0 }); const a = T.answer(); T.setPaint(a.paints, id === 'K3' ? { x: a.x + 6, y: a.y } : a, a.pose); T.event('photo', { id, shown: T.g.score.shown }); } __test.g.fill(0, []); }); await S('41-fill-room', 1200);
+  await ev(() => __test.g.choose('K4')); await phase('paint'); await ev(() => { const a = __test.answer(); __test.setPaint(a.paints, a, a.pose); __test.g.ice(); }); await phase('album'); await S('41-fill-end', 900); await page.click('#again'); await S('42-title-run', 600); await page.click('#anew'); await S('42-sure', 300); await page.click('#no');
+  await ev(() => __test.begin(Object.assign(__test.g.fresh(), { done: true, time: 641, room: 4 }))); await S('43-end', 900);
+}
+Promise.all([looks(LOOKS.slice(0, 12).map(l => l.id)), looks(LOOKS.slice(12).map(l => l.id)), ...['scenes', 'fixes'].flatMap(p => [scenes(390, 844, p), scenes(360, 640, p)])]).then(e => { console.log('errors', e.flat().length ? e.flat() : 'none'); });

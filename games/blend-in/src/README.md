@@ -9,7 +9,7 @@
 | `parts/sim.js` | 규칙 계산: `CFG`(수치 한곳), 몸 모양과 마스크, 스미기(`soak`), 안 보임 %, 자석, "착"(`slam`), 들킨 이유(`explain`), 끊긴 줄(`broken`). DOM 없음 |
 | `parts/look.js` | **아트가 바꾸는 곳**: 방별 색(`PAL`), 줄무늬(`STR`), 빛(`LIGHTS`, `ROOM_LIGHT`), 면 종류별 깊이와 겉장식(`KIND`, `DRESS`), 소품(`PROPS`, `PROP`), 간식 모형, 그림 글자(`ICON`) |
 | `parts/spots.js` | 숨을 곳 데이터(단위 H, design.md의 표와 같은 좌표): 방, 간식, 시작 자리(`start`, 다시 놓은 사탕은 `again`), 색 면. `answer`는 테스트만 읽는다 |
-| `parts/game.js` | 진행: 방, 간식, 단계, 발소리, 안내(배우는 자리는 `follow`), 막혔을 때의 점선 자리(`rightPlace`), 선물(`socks`, `keen`, `wrap`). 시간은 `tick(dt)`로만 흐른다 |
+| `parts/game.js` | 진행: 방, 간식, 단계, 발소리, 안내(배우는 자리는 `follow`), 막혔을 때의 점선 자리(`rightPlace`: 25초, 또는 들킨 뒤 헛수고 두 번)와 화살표(`toward`), 선물(`socks`, `keen`, `wrap`). 시간은 `tick(dt)`로만 흐른다 |
 | `parts/audio.js` | WebAudio 합성음 |
 | `parts/main.js` | three.js 렌더, 배경 읽기, 입력, 연출, 방 보기, 사진첩, 저장, `window.__test`(`?test=1`일 때만) |
 | `parts/shell.html` | 화면 요소와 CSS |
@@ -36,4 +36,6 @@
 | `node test/perf.js [CPU 느리게 배수]` | 눈길별 그리기 호출, 삼각형, 프레임당 스크립트 시간, 배경 읽기 시간 |
 | `node test/touch.js` | 실제 터치: 톡과 끌기, 1:1, 팔 끝, 90% 부근의 3~15 px 끌기, 잘못 누른 입력 (390x844, 360x640) |
 | `node test/meta.js` | 들킴, 시간 초과, 새로 고침, 선물, 잔칫상, 끝, 사진 채우기, 멈춤, 탭 숨김, WebGL 끊김, 저장 막힘 |
-| `node test/shots.js [scenes]` | `test/shots/`: 눈길 23개의 시작과 정답, 주요 장면 |
+| `node test/rescue.js [횟수]` | 들킨 뒤 글, 화살표, 점선만 따라 하면 23개 눈길 모두 숨는지 |
+| `node test/drags.js` | 실제 터치로 눈길 23개를 8방향 끝까지 끌기: 막히면 이유가 뜨는지, 놓은 뒤 14 px 넘게 움직이지 않는지 (오래 걸린다) |
+| `node test/shots.js [scenes\|fixes]` | `test/shots/`: 눈길 23개의 시작과 정답, 주요 장면, 첫 만남 검토 뒤 고친 화면(30~43번) |
