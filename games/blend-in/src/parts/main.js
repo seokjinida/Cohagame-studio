@@ -223,7 +223,7 @@ const fx0 = () => ({ drops: [], squash: 0, squashT: 9, soakT: 9, glossT: 9, jell
 let fx = fx0(), glDirty = true, animUntil = 0, speed = 1, sayT = 0, passN = 0, fps = { n: 0, t: 0 };
 const alive = s => { animUntil = Math.max(animUntil, performance.now() + s * 1000); };
 const heldBy = new Set(); function hold(why, yes) { yes ? heldBy.add(why) : heldBy.delete(why); A.pause(heldBy.has('hidden') || heldBy.has('land') || heldBy.has('pause')); }
-function say(t, s) { const e = $('say'); if (t) { e.textContent = t; e.classList.add('on'); sayT = s || 1.2; } else e.classList.remove('on'); stage.classList.toggle('saying', !!t); }
+function say(t, s) { const e = $('say'); if (t) { e.textContent = t; e.classList.toggle('long', t.includes('\n')); e.classList.add('on'); sayT = s || 1.2; } else e.classList.remove('on'); stage.classList.toggle('saying', !!t); }
 function setPaints(target, paints, per) { paints.forEach((p, i) => { p = p || S.WHITE; U[target + i].value = paintTex(p); per.value[i].set(p.px, p.py); U['r' + target].value.setComponent(i, p.at ? 1 : 0); }); }
 const bare = () => { setPaints('a', [null, null, null], U.pa); setPaints('b', [null, null, null], U.pb); for (const s of U.sp.value) s.z = 1; };
 
@@ -232,7 +232,7 @@ const save = window.GameMeta.createSave({ key: 'blend-in', version: 1, defaults:
 /* a save whose values have the wrong shape: only the broken parts are dropped */
 (function mend() {
   const d = D(), obj = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {}, num = (v, lo, hi) => typeof v === 'number' && isFinite(v) ? clamp(v, lo, hi) : lo, ids = SP.ROOMS.flatMap(r => r.teach.concat(r.pick)), GIFTS = window.BlendGame.GIFTS, gifts = l => (Array.isArray(l) ? l : []).map(k => k === 'dough' ? 'keen' : k).filter((k, i, a) => GIFTS.includes(k) && a.indexOf(k) === i), pick = (o, ok) => Object.fromEntries(Object.entries(obj(o)).filter(([k, v]) => ids.includes(k) && ok(v)));
-  d.sound = d.sound !== false; d.best = num(d.best, 0, 1e6); d.gifts = gifts(d.gifts); d.album = pick(d.album, a => a && typeof a.v === 'number' && isFinite(a.v)); for (const k in d.album) { const a = d.album[k]; a.v = clamp(Math.round(a.v), 0, 100); if (a.img && !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(a.img)) delete a.img; }
+  d.sound = d.sound !== false; d.best = num(d.best, 0, 1e6); d.gifts = gifts(d.gifts); d.album = pick(d.album, a => a && typeof a.v === 'number' && isFinite(a.v)); for (const k in d.album) { const a = d.album[k]; a.v = clamp(Math.round(a.v), 0, 100); if ('l' in a && ![0, 1, 2].includes(a.l)) delete a.l; if (a.img && !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(a.img)) delete a.img; }
   const r = d.run, R = r && Number.isInteger(r.room) && SP.ROOMS[r.room]; if (!R || r.done || r.fill) { d.run = null; return; }
   d.run = { room: r.room, belly: Math.floor(num(r.belly, 0, R.belly)), eaten: Array.isArray(r.eaten) ? r.eaten.filter((k, i, a) => ids.includes(k) && a.indexOf(k) === i) : [], lost: pick(r.lost, v => v === 0 || v === 1), gifts: gifts(r.gifts), wrapUsed: !!r.wrapUsed, feast: Math.floor(num(r.feast, 0, 3)), time: num(r.time, 0, 1e6), seen: Math.floor(num(r.seen, 0, 1e6)), got: pick(r.got, v => typeof v === 'number'), refilled: Math.floor(num(r.refilled, 0, 1e6)), extra: ids.includes(r.extra) ? r.extra : null, lined: ids.includes(r.lined) ? r.lined : null, moved: !!r.moved };
 })();
@@ -256,7 +256,7 @@ function event(type, d) {
     if (d === 'eat') { say(K.PASS[passN++ % K.PASS.length], 1.0); A.play('safe'); fx.cue = {}; fx.eaten = 0; bodyMesh.visible = true; U.gone.value = 0; A.musicOn(true); A.tense(0); }
     if (d === 'full') { A.play('up'); A.musicOn(true); fx.cue = {}; say('배부르다!', 1.9); }
     if (d === 'gift') say(''); if (d === 'door') { A.play('door'); fx.cue = {}; if (g.first) say(''); else { say('꼬르륵…', 1.3); A.play('hungry'); } }
-    if (d === 'gift') { A.play('gift'); $('cards').innerHTML = ''; for (const k of g.offers()) { const b = el('button', 'key card', ICON[k](56) + `<span><b>${GIFT[k][0]}</b>${GIFT[k][1]}</span>`); b.dataset.k = k; b.addEventListener('click', () => { A.init(); g.gift(k); }); $('cards').append(b); } }
+    if (d === 'gift') { A.play('gift'); $('cards').innerHTML = ''; for (const k of g.offers()) { const b = el('button', 'key card', ICON[k](56) + `<span><b>${GIFT[k][0]}</b>${GIFT[k][1].replace('\n', '<br>')}</span>`); b.dataset.k = k; b.addEventListener('click', () => { A.init(); g.gift(k); }); $('cards').append(b); } }
     if (d === 'done') { D().gifts = g.run.gifts.slice(); if (!D().best || g.run.time < D().best) D().best = Math.round(g.run.time); store(); A.play('end'); openEnd('done'); }
     if (d === 'album') openEnd('fill'); if (d !== 'done' && d !== 'album') $('end').classList.remove('on');
     hud();
@@ -289,7 +289,7 @@ function event(type, d) {
   if (type === 'changed') { fx.newT = 0; A.play('place'); }
   if (type === 'help') { A.play('photo'); buzz(15); hud(); }
 }
-const GIFT = { socks: ['방울 양말', '주인이 세 걸음 늦게 와요'], keen: ['눈썰미', '밀 때 잘 숨는 칸이 반짝여요'], wrap: ['찰떡 보자기', '방마다 한 번, 들켜도 간식을 안\u00a0뺏겨요'] };
+const GIFT = { socks: ['방울 양말', '주인이 세 걸음 늦게 와요'], keen: ['눈썰미', '밀 때 잘 숨는 칸이 반짝여요'], wrap: ['찰떡 보자기', '들켜도 간식을 한 번 지켜요\n방이 바뀌면 또 지켜 줘요'] };
 
 
 /* ---------------- HUD (DOM) ---------------- */
@@ -307,12 +307,12 @@ function hud(keepCells) {
     else { let h = ''; for (let i = 0; i < room.belly; i++) h += i < full ? '<i class="on"></i>' : i < full + next && sp ? `<i class="next">${ICON.line(sp.snack)}</i>` : '<i></i>'; $('cells').innerHTML = h; $('cells').classList.toggle('many', room.belly > 6); $('bn').textContent = room.name; $('cells').setAttribute('aria-label', full + '/' + room.belly); }
   }
   if (!sp) return;
-  $('ice').className = 'key' + (ok && painting ? ' ok' + (g.lesson && g.lesson.type === 'ice' ? ' call' : '') : ''); $('ices').textContent = event.not ? '아직 보여요' : ok ? '숨을 참아요' : CFG.pass + '%부터';
+  $('ice').className = 'key' + (ok && painting ? ' ok' + (g.lesson && g.lesson.type === 'ice' ? ' call' : '') : ''); $('ices').textContent = event.not ? '아직 보여요' : ok ? '바로 먹기' : CFG.pass + '%부터';
   $('turn').style.display = sp.turn ? '' : 'none'; $('turn').classList.toggle('call', !!(g.lesson && g.lesson.type === 'turn')); $('other').style.display = !sp.feast && (r.fill || !sp.teach) ? '' : 'none';
-  hudMeter(); $('eye').innerHTML = ok ? '<path d="M3 10Q12 19 21 10M6 14l-2 3M12 16v3M18 14l2 3" stroke="#3A2E2A" stroke-width="2.6" fill="none" stroke-linecap="round"/>' : '<path d="M2 12Q12 2 22 12Q12 22 2 12z" fill="#fff" stroke="#3A2E2A" stroke-width="2.4"/><circle cx="12" cy="12" r="3.6" fill="#3A2E2A"/>';
+  $('lab').textContent = ok ? '이제 안 들켜요' : '안 들켜요 ▲'; $('lab').classList.toggle('ok', ok); hudMeter(); $('eye').innerHTML = ok ? '<path d="M3 10Q12 19 21 10M6 14l-2 3M12 16v3M18 14l2 3" stroke="#3A2E2A" stroke-width="2.6" fill="none" stroke-linecap="round"/>' : '<path d="M2 12Q12 2 22 12Q12 22 2 12z" fill="#fff" stroke="#3A2E2A" stroke-width="2.4"/><circle cx="12" cy="12" r="3.6" fill="#3A2E2A"/>';
   if (painting) { $('steps').classList.toggle('none', !g.clockMax); $('free').innerHTML = g.free ? ICON.owner(36, 'lost') + '안경을 찾고 있어요 · 천천히 해요' : ''; }
   /* one line of words: why it shows (right above the button) or what the lesson says */
-  const N = painting && g.news && !g.help && !ok, R = N ? { text: S.NEWS } : painting && (event.not && !ok ? g.reason || event.not : g.reason && !g.help ? g.reason : null), L = R ? { text: R.text } : painting && g.lesson && g.lesson.text ? g.lesson : null; $('hint').classList.toggle('hide', !L); if (L) { $('hint').textContent = L.text; $('hint').classList.toggle('why', !!R); $('hint').classList.toggle('not', !!event.not); } $('lab').style.visibility = L && (R || VH < 740) ? 'hidden' : '';
+  const N = painting && g.news && !g.help && !ok, R = N ? { text: S.NEWS } : painting && (event.not && !ok ? g.reason || event.not : g.reason && !g.help ? g.reason : null), L = R ? { text: R.text } : painting && g.lesson && g.lesson.text ? g.lesson : null; $('hint').classList.toggle('hide', !L); if (L) { $('hint').textContent = L.text; $('hint').classList.toggle('wide', L.text.length > 24); $('hint').classList.toggle('why', !!R); $('hint').classList.toggle('not', !!event.not); } $('lab').style.visibility = L && (R || VH < 740) ? 'hidden' : '';
 }
 $('gifts').addEventListener('click', e => { const b = e.target.closest('button'); if (b) say(GIFT[b.dataset.k][1], 1.8); });
 
@@ -349,14 +349,15 @@ function dotted(q, u, shift) { q.beginPath(); outline().forEach((p, i) => i ? q.
 
 /* ---------------- photos, album, end ---------------- */
 function photo({ id, shown }) {
-  const o = D().album[id]; fx.photo = { t: 0 }; if (o && o.v >= shown && o.img) return; let img = null;
+  const o = D().album[id], look = g.spot.feast ? g.look : 0; fx.photo = { t: 0 }; let img = null;
   try {
     const vis = bodyMesh.visible, keep = [U.shade.value, U.gone.value], side = Math.round(bodyH * 1.34), X = clamp(Math.round(g.pos.x - side / 2), 0, Math.max(0, W - side)), Y = clamp(Math.round(g.pos.y + TOP - side / 2), TOP, TOP + SH - side);
     bodyMesh.visible = true; U.shade.value = U.gone.value = U.gloss.value = 0; U.al.value.set(1, 1, 1); U.squash.value.set(1, 1); U.shear.value.set(0, 0); U.pull.value.set(0, 0); placeBody(g.pos.x, g.pos.y + TOP, fx.turnA); applyCamera(BASE); renderer.render(scene, camera);
     const c = el('canvas'); c.width = c.height = 360; const q = c.getContext('2d'); q.drawImage($('gl'), X * pr, Y * pr, side * pr, side * pr, 0, 0, 360, 360); q.scale(360 / side, 360 / side); q.translate(g.pos.x - X, g.pos.y + TOP - Y); q.rotate(fx.turnA); c2 = q; try { eyes('open'); } finally { c2 = cx2; }
-    img = c.toDataURL('image/jpeg', .6); bodyMesh.visible = vis; [U.shade.value, U.gone.value] = keep; glDirty = true;
+    img = fx.photo.src = c.toDataURL('image/jpeg', .6); bodyMesh.visible = vis; [U.shade.value, U.gone.value] = keep; glDirty = true;
   } catch (e) { console.warn(e); }
-  const before = have(); D().album[id] = { v: Math.max(shown, o ? o.v : 0), img }; g.run.fresh = (g.run.fresh || []).concat(id); (event.got = event.got || new Set()).add(id); if (before < albumIds.length && have() === albumIds.length) event.full = true;      // the last empty place
+  /* what is shown now is always the place just passed. The album keeps the best one; of the table the latest layer reached (l), so in the end the third */
+  const before = have(), keep = o && o.img && (look < (o.l || 0) || look === (o.l || 0) && !g.spot.feast && o.v >= shown); D().album[id] = Object.assign({ v: Math.max(shown, o ? o.v : 0), img: keep ? o.img : img }, look || keep && o.l ? { l: keep ? o.l || 0 : look } : {}); g.run.fresh = (g.run.fresh || []).concat(id); (event.got = event.got || new Set()).add(id); if (before < albumIds.length && have() === albumIds.length) event.full = true;      // the last empty place
 }
 function openEnd(mode) {                 // done: the run is over | fill: a photo was added | book: from the title
   const box = $('album'), got = event.got || new Set(); box.innerHTML = ''; let k = 0;
@@ -487,7 +488,7 @@ function animate(dt) {
   }
   if (P === 'caught') {
     const part = g.reason.part, py = PY[part] * body.H, z = out3(seg(t, 0, .2)) * (1 - ease(seg(t, .85, 1.25))); aim(lerp(1, 1.34, z), lerp(fxx, W / 2, z), lerp(fyy, VH * .43, z));
-    once('p', t, .28, () => A.play('stretch')); once('b', t, .78, () => { A.play('boing'); buzz(40); fx.squash = .22; fx.squashT = 0; fx.jellyT = 0; U.jelly.value.set(0, py, 0, 0); }); if (!g.loses) once('e', t, CFG.tRobbed, () => say('이번엔 봐줬어요', 2.2));
+    once('p', t, .28, () => A.play('stretch')); once('b', t, .78, () => { A.play('boing'); buzz(40); fx.squash = .22; fx.squashT = 0; fx.jellyT = 0; U.jelly.value.set(0, py, 0, 0); }); if (!g.loses) once('e', t, CFG.tRobbed, () => say(g.spot.feast ? '잔칫상이라 봐줬어요' : g.pieces < 2 ? '하나뿐이라 봐줬어요' : '이미 뺏어서 봐줬어요', 2.2));
     const pl = t < .78 ? ease(seg(t, .3, .74)) : 0; U.grab.value.set(body.W * .16, py, 36); { const l = unrot(W * .30 * pl, W * .26 * pl); U.pull.value.set(l[0], l[1]); } fx.hand = pl;
   }
   if (P === 'eat') {
@@ -665,7 +666,7 @@ function eatFx(t, dt) {
   const ra = Math.min(1, t * 6) * (1 - seg(t, .75, 1.05)); if (ra > 0) { c2.save(); const p = toScreen(pose.x, pose.y - pose.hop); c2.beginPath(); c2.rect(0, 0, W, VH); c2.save(); c2.translate(p[0], p[1]); c2.rotate(fx.turnA); c2.scale(view.k, view.k); outline().forEach((q, i) => { const z = deform(q[0], q[1]); i ? c2.lineTo(z[0], z[1]) : c2.moveTo(z[0], z[1]); }); c2.closePath(); c2.restore(); c2.clip('evenodd'); c2.translate(p[0], p[1]); c2.rotate(t * .8); const G = c2.createRadialGradient(0, 0, body.H * .3, 0, 0, body.H * 1.25); G.addColorStop(0, `rgba(255,214,130,${.75 * ra})`); G.addColorStop(1, 'rgba(255,214,130,0)'); c2.fillStyle = G; c2.beginPath(); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; c2.moveTo(0, 0); c2.lineTo(Math.cos(a - .13) * 400, Math.sin(a - .13) * 400); c2.lineTo(Math.cos(a + .13) * 400, Math.sin(a + .13) * 400); } c2.fill(); c2.restore(); }
   const f = g.spot.feast, n = f ? 1 : g.ate; for (let i = 0; i < n; i++) { const u = seg(t, .32 + i * .27, .50 + i * .27); if (u <= 0 || u >= 1) continue; const L = g.spot.looks[g.look], p = SP.project(geo, L.snack[0] + pieceX(g.spot, i), L.snack[1]); icon(g.spot.snack, lerp(p[0], pose.x, u), lerp(p[1] + TOP, pose.y - body.H * .2, u) - Math.sin(u * Math.PI) * 40, 40); }
   if (!g.run.fill) { const sr = stage.getBoundingClientRect(); for (const b of fx.flyers) { b.t += dt; const u = b.t / .32, c = $('cells').children[Math.min(SP.ROOMS[g.run.room].belly, g.run.belly) - g.ate + fx.eaten] || $('cells').lastElementChild, r = c && c.getBoundingClientRect(); if (!r) continue; if (u >= 1) { b.done = 1; fx.eaten++; hud(); const e = $('cells').children[g.run.belly - g.ate + fx.eaten - 1]; if (e) e.classList.add('pop'); A.play('tick'); } else icon(g.spot.snack, lerp(pose.x, r.left - sr.left + 10, ease(u)), lerp(pose.y - body.H * .2, r.top - sr.top + 12, u * u), lerp(38, 20, u)); } fx.flyers = fx.flyers.filter(b => !b.done); }
-  if (fx.photo && t > .95) { const u = seg(t, .95, 1.15), v = ease(seg(t, 1.28 + CFG.tPraise, 1.58 + CFG.tPraise)), a = D().album[g.spot.id], x = lerp(W * .72, 40, v), y = lerp(Math.min(VH * .70, VH - BOT - 66), VH - 40, v), s = lerp(lerp(150, 92, out3(u)), 26, v); if (a && a.img) { if (!fx.photo.i) { fx.photo.i = new Image(); fx.photo.i.src = a.img; A.play('photo'); A.play('gold'); } c2.save(); c2.translate(x, y); c2.rotate(.06 + v * .4); c2.globalAlpha = Math.min(1, u * 2); c2.fillStyle = INK; c2.beginPath(); c2.roundRect(-s / 2 - 9, -s / 2 - 9, s + 18, s + 18, 6); c2.fill(); c2.fillStyle = '#fff'; c2.beginPath(); c2.roundRect(-s / 2 - 6, -s / 2 - 6, s + 12, s + 12, 5); c2.fill(); if (fx.photo.i.complete && fx.photo.i.naturalWidth) c2.drawImage(fx.photo.i, -s / 2, -s / 2, s, s); if (v < .4) { c2.globalAlpha = Math.min(1, u * 2) * (1 - v / .4); c2.font = '900 30px system-ui'; c2.textAlign = 'center'; c2.lineJoin = 'round'; c2.lineWidth = 9; c2.strokeStyle = INK; c2.strokeText('감쪽같아요!', 0, -s / 2 - 20); c2.fillStyle = '#FFD04A'; c2.fillText('감쪽같아요!', 0, -s / 2 - 20); } c2.restore(); if (v > 0) icon('album', 40, VH - 40, 44); } }
+  if (fx.photo && t > .95) { const u = seg(t, .95, 1.15), v = ease(seg(t, 1.28 + CFG.tPraise, 1.58 + CFG.tPraise)), x = lerp(W * .72, 40, v), y = lerp(Math.min(VH * .70, VH - BOT - 66), VH - 40, v), s = lerp(lerp(150, 92, out3(u)), 26, v); if (fx.photo.src) { if (!fx.photo.i) { fx.photo.i = new Image(); fx.photo.i.src = fx.photo.src; A.play('photo'); A.play('gold'); } c2.save(); c2.translate(x, y); c2.rotate(.06 + v * .4); c2.globalAlpha = Math.min(1, u * 2); c2.fillStyle = INK; c2.beginPath(); c2.roundRect(-s / 2 - 9, -s / 2 - 9, s + 18, s + 18, 6); c2.fill(); c2.fillStyle = '#fff'; c2.beginPath(); c2.roundRect(-s / 2 - 6, -s / 2 - 6, s + 12, s + 12, 5); c2.fill(); if (fx.photo.i.complete && fx.photo.i.naturalWidth) c2.drawImage(fx.photo.i, -s / 2, -s / 2, s, s); if (v < .4) { c2.globalAlpha = Math.min(1, u * 2) * (1 - v / .4); c2.font = '900 30px system-ui'; c2.textAlign = 'center'; c2.lineJoin = 'round'; c2.lineWidth = 9; c2.strokeStyle = INK; c2.strokeText('감쪽같아요!', 0, -s / 2 - 20); c2.fillStyle = '#FFD04A'; c2.fillText('감쪽같아요!', 0, -s / 2 - 20); } c2.restore(); if (v > 0) icon('album', 40, VH - 40, 44); } }
 }
 let vignette = 1;
 function gazeFx(t) {
