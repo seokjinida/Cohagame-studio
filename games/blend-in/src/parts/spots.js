@@ -84,23 +84,23 @@ const SPOTS = [
       빨강 1.32,.2~1.56,1.08 bookV / 파랑 1.56,.2~2,1.08 bookV / 노랑 .05,1.44~.38,2.3 block / 초록 .38,1.44~.78,2.3 block / 빨강 .78,1.44~1.12,2.3 block /
       파랑 1.12,1.44~1.28,2.3 block / 노랑 1.28,1.44~1.56,2.3 block / 초록 1.56,1.44~1.96,2.3 block` }] },
 { id: 'S1', room: 3, name: '줄무늬 벽지', snack: 'candy', value: 1, turn: true, teach: 'stripe',
-  looks: [{ snack: [1.86, 0.62], start: [0.94, 0.80], answer: [0, 1.08, 0.76],
+  looks: [{ snack: [1.86, 0.62], start: [0.94, 0.94], answer: [0, 1.08, 0.76],
     faces: `선반 0,0~2.05,.3 shelf / A 0,.3~2.05,.96 paper @0 / 장판 0,.96~2.05,1.36 floor / 깔개 0,1.36~2.05,1.76 rug / 장판 0,1.76~2.05,2.4 floor / 화분 0,.45~.34,1.2 pot` }] },
 { id: 'S4', room: 3, name: '창가의 빛기둥', snack: 'candy', value: 1, turn: true,
   looks: [{ snack: [1.02, 0.40], start: [0.80, 1.20], again: [.46, .54], answer: [1, 1.34, 1],
     faces: `어두운_벽 0,0~2.05,2.4 wall / 선반 0,0~2.05,.36 shelf / 밝은_빛 .08,.36~.3,1.62 light / 밝은_빛 1.14,.6~1.54,1.45 light / 장판 0,1.62~2.05,2.4 floor /
       문갑 .36,1.1~.82,1.62 crate / 액자 .38,.52~.8,.84 frame` }] },
 { id: 'S3', room: 3, name: '이불장', snack: 'yakgwa', value: 2, turn: true,
-  looks: [{ snack: [1.72, 1.00], start: [1.00, 1.62], answer: [0, 0.98, 1.24],
-    faces: `장롱 0,0~2.05,2.4 cabinet / 남색 .5,.1~1.46,.46 cushion / B .5,.46~1.46,.7 cushion @.1 / 보라 .5,.7~1.46,1.04 cushion / A .5,1.04~1.46,1.44 cushion @.26 /
+  looks: [{ snack: [1.72, 1.00], start: [1.00, 1.70], answer: [0, 0.98, 1.24],
+    faces: `장롱 0,0~2.05,2.4 cabinet / 남색 .5,.1~1.46,.46 cushion / B .5,.46~1.46,.75 cushion @.1 / 보라 .5,.75~1.46,1.04 cushion / A .5,1.04~1.46,1.44 cushion @.26 /
       남색 .5,1.44~1.46,1.78 cushion / 노랑 .5,1.78~1.46,2 cushion / 보라 .5,2~1.46,2.28 cushion` }] },
 { id: 'S2', room: 3, name: '가로줄 담요', snack: 'yakgwa', value: 2, turn: true,
-  looks: [{ snack: [1.72, 0.50], start: [1.02, 1.25], answer: [1, 1, 1.13],
+  looks: [{ snack: [1.72, 0.50], start: [1.18, 1.25], answer: [1, 1, 1.13],
     faces: `어두운_벽 0,0~2.05,2.4 wall / 선반 0,0~2.05,.3 shelf / 장판 0,2~2.05,2.4 floor / 남색 .46,.58~.8,1.68 quilt / D .8,.58~1.2,1.68 quilt @.05 /
       노랑 1.2,.58~1.51,1.68 quilt / 초록상자 1.62,1.2~1.98,2 crate / 초록상자 .04,.9~.34,2 crate` }] },
 { id: 'S5', room: 3, name: '조각보', snack: 'cake', value: 3, turn: true,
   looks: [{ snack: [1.02, 1.20], start: [1.45, 0.60], answer: [1, 0.84, 1.83],
-    faces: `천_바탕 0,0~2.05,2.4 cloth / 노랑 .05,.12~.35,.98 quilt / C .35,.12~.59,.98 quilt @.11 / 남색 .59,.12~.99,.98 quilt / 보라 1.09,.08~2,.42 quilt /
+    faces: `천_바탕 0,0~2.05,2.4 cloth / 노랑 .05,.12~.35,.98 quilt / C .35,.12~.59,.98 quilt @.11 / 남색 .59,.12~.82,.98 quilt / 보라 1.09,.08~2,.42 quilt /
       노랑 1.09,.42~2,.66 quilt / 남색 1.09,.66~2,1 quilt / 청록 1.09,1~2,1.2 quilt / 남색 .05,1.42~.29,2.28 quilt / 보라 .29,1.42~.63,2.28 quilt /
       A .63,1.42~1.03,2.28 quilt @.11 / 노랑 1.03,1.42~1.37,2.28 quilt / 청록 1.37,1.42~1.52,2.28 quilt / 남색 1.52,1.42~1.99,2.28 quilt /
       A .12,1.09~.6,1.32 quilt @.12` }] },

@@ -14,13 +14,13 @@ const CFG = {
   tSoak: 0.18, tTurn: 0.18,
   step: 2.2, steps: 8, sockSteps: 3,  // s per footprint; footprints
   tArrive: 1.35, tKnock: 1.0, tPass: 2.15, tSeen: 1.6, tAgain: 1.2, tCaught: 1.9, tRobbed: 0.8, tEat: 1.85, tPraise: 0.8, tChange: 1.8, tFull: 2.6, tDoor: 2.0, tFirst: 0.9, tXray: 1.0,
-  lineSay: 0.4, edge: 6, holdOut: 0.3,     // s at rest with broken stripes before the words and the arrow; px beyond the picture's edge before it is said; how far (H) the finger may be past the arm's reach before the body stops following
+  edge: 6, holdOut: 0.3,              // px beyond the picture's edge before it is said; how far (H) the finger may be past the arm's reach before the body stops following
   hint: 8, hintFirst: 3,              // s without progress; the very first lesson helps sooner
   settleIn: 0.3, mash: 0.5,           // s: a new screen takes no choice this long; taps closer together than this belong to one run of taps
   frameW: 2.05, frameH: 2.4, reach: 1.05, bodyRatio: 0.83, bodyHMax: 200,   // in H
   seam1: 0.30, seam2: 0.70,
   merge: 4,                           // OKLab: what counts as one colour behind a part
-  slideWhite: 0.30, slideStripe: 0.80, slideSoaked: 0.55, restWhite: 0.62,                     // opacity
+  slideWhite: 0.30, slideSoaked: 0.55, restWhite: 0.62,                     // opacity
   white: [251, 248, 242]
 };
 
@@ -122,7 +122,7 @@ function bgRows(bg, y0, y1) {            // neighbours are mostly equal: reuse t
   }
 }
 
-/* ---------- soaking: the widest single colour (or pattern) right behind a part ---------- */
+/* ---------- soaking: the widest single colour (or pattern) right behind a part, stripes exactly where they are ---------- */
 function solid(r, g, b) { return { kind: 'solid', rgb: [r, g, b], lab: lab(r, g, b), px: 1e6, py: 1e6, nx: 1, ny: 1, tile: Float32Array.from([r, g, b]), tileLab: Float32Array.from(lab(r, g, b)) }; }
 /* groups the given pixels: patterned pixels by pattern (both colours together), the rest by colour. Widest first; `of[i]` = group of pixel i */
 function groups(bg, px) {
@@ -144,16 +144,16 @@ function soak(bg, body, pose, x, y, part, grain) {
   const q = cl[b]; let paint;
   if (q.id) { let sx = 0, sy = 0, n = 0; px.forEach((k, i) => { if (of[i] === b) { sx += k % bg.w; sy += Math.floor(k / bg.w); n++; } }); paint = cutTile(bg, q.id, Math.round(sx / n), Math.round(sy / n)); }
   else paint = solid(q.s[0] / q.n, q.s[1] / q.n, q.s[2] / q.n);
-  return { paint: stamp(paint, pose), kinds: cl.filter(c => c.n > px.length * .07).length, share: q.n / px.length, rest: of.reduce((a, j, i) => (j !== b && a.push(i), a), []) };
+  return { paint: stamp(paint, pose, q.id && lineOff(bg, paint, x, y, q.id)), kinds: cl.filter(c => c.n > px.length * .07).length, share: q.n / px.length, rest: of.reduce((a, j, i) => (j !== b && a.push(i), a), []) };
 }
 const PARTMID = [-0.35, 0, 0.35];
-/* all three parts soaked right here: the paints, the real value, and the value if every stripe were joined up */
+/* all three parts soaked right here: the paints and the value they give */
 function soakAll(bg, body, pose, x, y, grain) {
   const s = [0, 1, 2].map(q => soak(bg, body, pose, x, y, q, grain)), cells = body.cells[pose][grain || 'mid']; let free = 0;
-  const parts = s.map((k, q) => k.paint.kind === 'solid' ? partSum(bg, cells, q, k.paint, x, y) / cells.area[q] : k.share); parts.forEach((v, q) => { free += v * body.share[q]; });
+  const parts = s.map((k, q) => partSum(bg, cells, q, k.paint, x, y) / cells.area[q]); parts.forEach((v, q) => { free += v * body.share[q]; });
   return { soaks: s, paints: s.map(k => k.paint), free: free * 100, parts: parts.map(v => v * 100) };
 }
-/* exactly one period of the pattern, whose origin will sit on the body centre */
+/* exactly one period of the pattern, from its origin on */
 function cutTile(bg, id, x, y) {
   const p = bg.patterns[id], ax = p.axis !== 'y', ay = p.axis !== 'x';
   const nx = ax ? Math.round(p.px * 2) : 1, ny = ay ? Math.round(p.py * 2) : 1;
@@ -177,13 +177,14 @@ function cutTile(bg, id, x, y) {
 }
 const WHITE = solid(CFG.white[0], CFG.white[1], CFG.white[2]);
 function mod(a, n) { return ((a % n) + n) % n; }
-/* a pattern keeps the screen direction it had when it was applied, and turns with the body afterwards */
-function stamp(p, pose) { return p.kind === 'solid' ? p : Object.assign({}, p, { at: pose, src: p.src || p }); }
+/* a pattern keeps the place (dx, dy: its origin, from the body centre) and the direction it had on the screen when it was applied, and moves and turns with the body afterwards */
+function stamp(p, pose, off) { return p.kind === 'solid' ? p : Object.assign({}, p, { at: pose, dx: off ? off.x : 0, dy: off ? off.y : 0, src: p.src || p }); }
 /* index of a paint's colour; x,y = screen offset from the body centre while the body is in `pose` */
 function tileAt(p, x, y, pose) {
   if (p.kind === 'solid') return 0;
   x += 0.5; y += 0.5;
   if (p.at !== undefined && p.at !== pose) { const t = pose ? y : -y; y = pose ? -x : x; x = t; }
+  x -= p.dx || 0; y -= p.dy || 0;
   const i = p.nx === 1 ? 0 : Math.floor(mod(x, p.px) / p.px * p.nx) % p.nx;
   const j = p.ny === 1 ? 0 : Math.floor(mod(y, p.py) / p.py * p.ny) % p.ny;
   return (j * p.nx + i) * 3;
@@ -263,46 +264,33 @@ function slam(bg, body, paints, pose, geo, pos) {
 }
 
 /* ---------- why was it seen: the first of the four that is true ---------- */
-const LINE = '줄이 어긋났어요 · 밀어서 이어요', NEWS = '새 물건이 놓였어요 · 다시 숨어요', SUBJ = ['머리가', '배가', '발이'], NAME = ['머리', '배', '발'];
+const NEWS = '새 물건이 놓였어요 · 다시 숨어요', SUBJ = ['머리가', '배가', '발이'], NAME = ['머리', '배', '발'];
 const cloth = (bg, a, b) => a === b || !!(a && b && bg.patterns[a].name && bg.patterns[a].name === bg.patterns[b].name);   // the same cloth hanging in two places
-/* how far the lines of a striped part are from the lines behind it (px, the short way round) */
-function lineOff(bg, paint, pose, x, y, id) { const q = bg.patterns[id], near = (d, per) => d - Math.round(d / per) * per; return { x: q.axis !== 'y' ? near(q.ox - x, q.px) : 0, y: q.axis !== 'x' ? near(q.oy - y, q.py) : 0 }; }
-/* two parts with stripes of different cloths: is there no push within reach that joins both? Then only another place helps */
-function clash(bg, body, paints, pose, pos, geo) {
-  const l = [0, 1, 2].filter(q => paints[q] && paints[q].kind === 'pattern').map(q => ({ a: paints[q], b: soak(bg, body, pose, pos.x, pos.y, q, 'coarse').paint })).filter(o => o.b.kind === 'pattern' && cloth(bg, o.a.id, o.b.id) && o.a.at === o.b.at);
-  if (l.length < 2) return false; const near = (x, y) => l.every(o => { const f = lineOff(bg, o.a, pose, x, y, o.b.id); return Math.hypot(f.x, f.y) < 4; }), cut = v => Math.abs(v) >= 1e5 ? 0 : v;
-  return !l.some(o => { const f = lineOff(bg, o.a, pose, pos.x, pos.y, o.b.id), P = bg.patterns[o.b.id]; return [0, -1, 1].some(k => { const x = pos.x + f.x + k * (P.axis === 'y' ? 0 : cut(P.px)), y = pos.y + f.y + k * (P.axis === 'x' ? 0 : cut(P.py)); return near(x, y) && (!geo || reachable(geo, pose, Math.round(x), Math.round(y))); }); });
-}
-/* a striped part whose lines do not meet the lines behind it: {part, x, y} = the shortest push within reach that joins them, or null */
-function broken(bg, body, paints, pose, pos, geo) {
-  if (geo && clash(bg, body, paints, pose, pos, geo)) return null;
-  for (let q = 0; q < 3; q++) { const a = paints[q]; if (!a || a.kind !== 'pattern') continue; const b = soak(bg, body, pose, pos.x, pos.y, q, 'coarse').paint; if (b.kind !== 'pattern' || !cloth(bg, a.id, b.id) || a.at !== b.at) continue; const o = lineOff(bg, a, pose, pos.x, pos.y, b.id); if (Math.hypot(o.x, o.y) < 1) continue; const P = bg.patterns[b.id], cut = v => Math.abs(v) >= 1e5 ? 0 : v, to = [0, -1, 1].map(k => ({ part: q, x: o.x + k * (P.axis === 'y' ? 0 : cut(P.px)), y: o.y + k * (P.axis === 'x' ? 0 : cut(P.py)) })).sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y)); return geo && to.find(t => reachable(geo, pose, Math.round(pos.x + t.x), Math.round(pos.y + t.y))) || to[0]; }
-  return null;
+/* how far the lines of a striped part (as it was put on, or before: from the body centre) are from the lines behind it (px, the short way round) */
+function lineOff(bg, paint, x, y, id) { const q = bg.patterns[id], near = (d, per) => d - Math.round(d / per) * per; return { x: q.axis !== 'y' ? near(q.ox - x - (paint.dx || 0), q.px) : 0, y: q.axis !== 'x' ? near(q.oy - y - (paint.dy || 0), q.py) : 0 }; }
+/* is `a` what soaking would put on here (b)? '' = yes, 'colour' = another colour or cloth, 'line' = the same stripes, but not where they are behind the part */
+function differs(bg, a, b, pos) {
+  if (a.kind !== b.kind || (a.kind === 'pattern' ? !cloth(bg, a.id, b.id) : dist(a.lab, b.lab) > CFG.dFull)) return 'colour'; if (a.kind === 'solid') return '';
+  if (a.at !== b.at) return 'line'; const o = lineOff(bg, a, pos.x, pos.y, b.id); return Math.hypot(o.x, o.y) >= 1 ? 'line' : '';
 }
 /* soaking this part again would change nothing: it already has what is behind it */
-function settled(bg, body, paints, pose, pos, q) { const a = paints[q]; if (!a) return false; const b = soak(bg, body, pose, pos.x, pos.y, q, 'coarse').paint; return a.kind === b.kind && (a.kind === 'pattern' ? cloth(bg, a.id, b.id) && a.at === b.at : dist(a.lab, b.lab) <= CFG.dFull); }
+function settled(bg, body, paints, pose, pos, q) { return !!paints[q] && !differs(bg, paints[q], soak(bg, body, pose, pos.x, pos.y, q, 'coarse').paint, pos); }
 /* bare: all parts that are still white. placeFirst: in a lesson the place comes before the white
- * {kind: place|white|colour|line, part, text, rest: cells of the part no single colour can cover, move: only for `line`} */
-function explain(bg, body, paints, pose, pos, placeFirst, geo) {
-  const m = measure(bg, body, paints, pose, pos.x, pos.y), here = soakAll(bg, body, pose, pos.x, pos.y), r = { kind: '', part: 0, text: '', value: m.value, rest: null, move: null, bare: [0, 1, 2].filter(q => !paints[q]) };
+ * {kind: place|white|colour|line, part, text, rest: cells of the part no single colour can cover}; line: the right cloth, but its stripes are off */
+function explain(bg, body, paints, pose, pos, placeFirst) {
+  const m = measure(bg, body, paints, pose, pos.x, pos.y), here = soakAll(bg, body, pose, pos.x, pos.y), r = { kind: '', part: 0, text: '', value: m.value, rest: null, bare: [0, 1, 2].filter(q => !paints[q]) };
   const place = () => {
     let w = 0, wl = -1; here.parts.forEach((v, q) => { const l = (100 - v) * body.share[q]; if (l > wl) { wl = l; w = q; } }); const k = here.soaks[w];
     r.kind = 'place'; r.part = w; r.rest = k.rest; r.text = NAME[w] + ' 뒤에 색이 ' + (k.kinds > 2 ? '여럿이에요' : '둘이에요') + ' · 몸을 옮겨요'; return r;
   };
   if (r.bare.length === 3 && !(placeFirst && here.free < CFG.pass)) { r.kind = 'white'; r.part = m.lost.indexOf(Math.max(...m.lost)); r.text = '온몸이 하얘요 · 하얀 칸을 눌러요'; return r; }
   if (here.free < CFG.pass) return place();
-  const byLoss = (a, b) => m.lost[b] - m.lost[a];
-  const wrong = [0, 1, 2].filter(q => { const a = paints[q], b = here.paints[q]; return !a || a.kind !== b.kind || (a.kind === 'pattern' ? !cloth(bg, a.id, b.id) || a.at !== b.at : dist(a.lab, b.lab) > CFG.dFull); }).sort(byLoss);                       // white or another colour than behind it: the part that is off the most comes first
-  const lined = [0, 1, 2].filter(q => !wrong.includes(q) && paints[q].kind === 'pattern').sort(byLoss);
-  if (!wrong.length && !lined.length) return place();
-  if (wrong.length && !paints[wrong[0]]) { r.kind = 'white'; r.part = wrong[0]; r.text = SUBJ[wrong[0]] + ' 아직 하얘요 · 하얀 칸을 눌러요'; return r; }
-  if (wrong.length) { r.kind = 'colour'; r.part = wrong[0]; r.text = NAME[r.part] + ' 색이 뒤와 달라요 · 톡!'; return r; }
-  const off = lineOff(bg, paints[lined[0]], pose, pos.x, pos.y, here.paints[lined[0]].id); if (Math.hypot(off.x, off.y) < 1) return place();      // the lines are joined: what shows is a border
-  if (clash(bg, body, paints, pose, pos, geo)) { r.kind = 'place'; r.part = lined[0]; r.rest = []; r.clash = true; r.text = '줄이 서로 안 맞아요 · 몸을 옮겨요'; return r; }
-  r.kind = 'line'; r.part = lined[0]; r.text = LINE; r.move = off; return r;
+  const off = [0, 1, 2].map(q => paints[q] ? differs(bg, paints[q], here.paints[q], pos) : 'white'), wrong = [0, 1, 2].filter(q => off[q]).sort((a, b) => m.lost[b] - m.lost[a]);      // the part that is off the most comes first
+  if (!wrong.length) return place(); r.part = wrong[0]; r.kind = off[r.part];
+  r.text = r.kind === 'white' ? SUBJ[r.part] + ' 아직 하얘요 · 하얀 칸을 눌러요' : NAME[r.part] + (r.kind === 'line' ? ' 줄이 어긋났어요 · 톡!' : ' 색이 뒤와 달라요 · 톡!'); return r;
 }
 
-const api = { CFG, LINE, NEWS, lab, dist, hex, mapUV, halfW, ROWS, PARTMID, makeBody, makeBg, bgRows, groups, cutTile, solid, soak, soakAll, stamp, WHITE, tileAt, toScreen, toBody, bounds, clampPos, reachable, measure, partSum, cellScore, magnet, slam, cloth, clash, broken, settled, explain, inside };
+const api = { CFG, NEWS, lab, dist, hex, mapUV, halfW, ROWS, PARTMID, makeBody, makeBg, bgRows, groups, cutTile, solid, soak, soakAll, stamp, WHITE, tileAt, toScreen, toBody, bounds, clampPos, reachable, measure, partSum, cellScore, magnet, slam, cloth, lineOff, settled, explain, inside };
 root.BlendSim = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
