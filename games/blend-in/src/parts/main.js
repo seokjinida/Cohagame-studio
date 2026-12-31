@@ -234,7 +234,7 @@ const save = window.GameMeta.createSave({ key: 'blend-in', version: 1, defaults:
   const d = D(), obj = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {}, num = (v, lo, hi) => typeof v === 'number' && isFinite(v) ? clamp(v, lo, hi) : lo, ids = SP.ROOMS.flatMap(r => r.teach.concat(r.pick)), GIFTS = window.BlendGame.GIFTS, gifts = l => (Array.isArray(l) ? l : []).map(k => k === 'dough' ? 'keen' : k).filter((k, i, a) => GIFTS.includes(k) && a.indexOf(k) === i), pick = (o, ok) => Object.fromEntries(Object.entries(obj(o)).filter(([k, v]) => ids.includes(k) && ok(v)));
   d.sound = d.sound !== false; d.best = num(d.best, 0, 1e6); d.gifts = gifts(d.gifts); d.album = pick(d.album, a => a && typeof a.v === 'number' && isFinite(a.v)); for (const k in d.album) { const a = d.album[k]; a.v = clamp(Math.round(a.v), 0, 100); if ('l' in a && ![0, 1, 2].includes(a.l)) delete a.l; if (a.img && !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(a.img)) delete a.img; }
   const r = d.run, R = r && Number.isInteger(r.room) && SP.ROOMS[r.room]; if (!R || r.done || r.fill) { d.run = null; return; }
-  d.run = { room: r.room, belly: Math.floor(num(r.belly, 0, R.belly)), eaten: Array.isArray(r.eaten) ? r.eaten.filter((k, i, a) => ids.includes(k) && a.indexOf(k) === i) : [], lost: pick(r.lost, v => v === 0 || v === 1), gifts: gifts(r.gifts), wrapUsed: !!r.wrapUsed, feast: Math.floor(num(r.feast, 0, 3)), time: num(r.time, 0, 1e6), seen: Math.floor(num(r.seen, 0, 1e6)), got: pick(r.got, v => typeof v === 'number'), refilled: Math.floor(num(r.refilled, 0, 1e6)), extra: ids.includes(r.extra) ? r.extra : null, lined: ids.includes(r.lined) ? r.lined : null, moved: !!r.moved };
+  d.run = { room: r.room, belly: Math.floor(num(r.belly, 0, R.belly)), eaten: Array.isArray(r.eaten) ? r.eaten.filter((k, i, a) => ids.includes(k) && a.indexOf(k) === i) : [], lost: pick(r.lost, v => v === 0 || v === 1), gifts: gifts(r.gifts), wrapUsed: !!r.wrapUsed, feast: Math.floor(num(r.feast, 0, 3)), time: num(r.time, 0, 1e6), seen: Math.floor(num(r.seen, 0, 1e6)), got: pick(r.got, v => typeof v === 'number'), refilled: Math.floor(num(r.refilled, 0, 1e6)), extra: ids.includes(r.extra) ? r.extra : null, moved: !!r.moved };
 })();
 function store() {
   if (g.run && !g.run.fill && g.phase !== 'title') D().run = g.run.done ? null : g.run;
@@ -256,7 +256,7 @@ function event(type, d) {
     if (d === 'eat') { say(K.PASS[passN++ % K.PASS.length], 1.0); A.play('safe'); fx.cue = {}; fx.eaten = 0; bodyMesh.visible = true; U.gone.value = 0; A.musicOn(true); A.tense(0); }
     if (d === 'full') { A.play('up'); A.musicOn(true); fx.cue = {}; say('배부르다!', 1.9); }
     if (d === 'gift') say(''); if (d === 'door') { A.play('door'); fx.cue = {}; if (g.first) say(''); else { say('꼬르륵…', 1.3); A.play('hungry'); } }
-    if (d === 'gift') { A.play('gift'); $('cards').innerHTML = ''; for (const k of g.offers()) { const b = el('button', 'key card', ICON[k](56) + `<span><b>${GIFT[k][0]}</b>${GIFT[k][1].replace('\n', '<br>')}</span>`); b.dataset.k = k; b.addEventListener('click', () => { A.init(); g.gift(k); }); $('cards').append(b); } }
+    if (d === 'gift') { A.play('gift'); $('cards').innerHTML = ''; for (const k of g.offers()) { const b = el('button', 'key card', ICON[k](56) + `<span><b>${GIFT[k][0]}</b>${giftText(k, g.run.room + 1, false).replace('\n', '<br>')}</span>`); b.dataset.k = k; b.addEventListener('click', () => { A.init(); g.gift(k); }); $('cards').append(b); } }
     if (d === 'done') { D().gifts = g.run.gifts.slice(); if (!D().best || g.run.time < D().best) D().best = Math.round(g.run.time); store(); A.play('end'); openEnd('done'); }
     if (d === 'album') openEnd('fill'); if (d !== 'done' && d !== 'album') $('end').classList.remove('on');
     hud();
@@ -289,7 +289,12 @@ function event(type, d) {
   if (type === 'changed') { fx.newT = 0; A.play('place'); }
   if (type === 'help') { A.play('photo'); buzz(15); hud(); }
 }
-const GIFT = { socks: ['방울 양말', '주인이 세 걸음 늦게 와요'], keen: ['눈썰미', '밀 때 잘 숨는 칸이 반짝여요'], wrap: ['찰떡 보자기', '들켜도 간식을 한 번 지켜요\n방이 바뀌면 또 지켜 줘요'] };
+const GIFT = { socks: ['방울 양말', '주인이 세 걸음 늦게 와요'], keen: ['눈썰미', '밀 때 잘 숨는 칸이 반짝여요'], wrap: ['찰떡 보자기'] };
+/* the wrap works once in every room that is still to come, and at the table nothing is ever taken: said with the names of the rooms. r: the room it is about */
+function giftText(k, r = g.run.room, used = g.run.wrapUsed) {
+  if (k !== 'wrap') return GIFT[k][1]; const R = SP.ROOMS[r], next = !g.run.fill && SP.ROOMS[r + 1] && !SP.ROOMS[r + 1].feast ? SP.ROOMS[r + 1].name + '에서 또 한 번 지켜요' : ''; if (R.feast) return '잔칫상에서는 안 뺏겨요';
+  return used ? R.name + '에서는 썼어요' + (next && '\n' + next) : next ? R.name + '에서 들키면 한 번,\n' + next : R.name + '에서 들켜도\n간식을 한 번 지켜요';
+}
 
 
 /* ---------------- HUD (DOM) ---------------- */
@@ -317,13 +322,13 @@ function hud(keepCells) {
   /* one line of words: why it shows (right above the button) or what the lesson says */
   const N = painting && g.news && !g.help && !ok, R = N ? { text: S.NEWS } : painting && !ok && (event.not ? g.reason || event.not : g.reason && !g.help ? g.reason : null), L = R ? { text: R.text } : painting && !ok && g.lesson && g.lesson.text ? g.lesson : null; $('hint').classList.toggle('hide', !L); if (L) { $('hint').textContent = L.text; $('hint').classList.toggle('wide', L.text.length > 24); $('hint').classList.toggle('why', !!R); $('hint').classList.toggle('not', !!event.not); } $('lab').style.visibility = L && (R || VH < 740) ? 'hidden' : '';
 }
-$('gifts').addEventListener('click', e => { const b = e.target.closest('button'); if (b) say(GIFT[b.dataset.k][1], 1.8); });
+$('gifts').addEventListener('click', e => { const b = e.target.closest('button'); if (b) say(giftText(b.dataset.k), 1.8); });
 
 /* ---------------- the room: a wooden case, one compartment for every place, as the owner sees it ---------------- */
 const thumbs = new Map(); let cells = [], todo = [];
 const POST = 16, BEAM = 15;
 function openRoom() {
-  const R = SP.ROOMS[g.run.room], fill = g.run.fill, ids = g.ids(), n = ids.length, rows = Math.ceil(n / 2), w = Math.floor((W - POST * 3) / 2), area = VH - TOP - (VH < 740 ? 46 : 62), h = Math.min(Math.floor((area - 20 - BEAM * rows) / rows), Math.round(w * 1.19)), side = (W - POST * 4 - w) / 2, shelf = $('shelf'); cells = []; todo = []; shelf.innerHTML = ''; $('room').dataset.r = g.run.room;
+  const R = SP.ROOMS[g.run.room], fill = g.run.fill, ids = g.ids(), n = ids.length, rows = Math.ceil(n / 2), w = Math.floor((W - POST * 3) / 2), area = VH - TOP - (VH < 740 ? fill ? 56 : 46 : 62), h = Math.min(Math.floor((area - 20 - BEAM * rows) / rows), Math.round(w * 1.19)), side = (W - POST * 4 - w) / 2, shelf = $('shelf'); cells = []; todo = []; shelf.innerHTML = ''; $('room').dataset.r = g.run.room;
   const y0 = 0; if (prCap > 1 && fps.t > 2 && fps.n / fps.t < 26) { prCap = prCap > 1.5 ? 1.5 : 1; fps = { n: 0, t: 0 }; setTimeout(relayout, 0); } fps = { n: 0, t: 0 };
   const wood = (c, x, y, a, b) => { const e = el('i', c); e.style.cssText = `left:${x}px;top:${y}px;width:${a}px;height:${b}px`; shelf.append(e); };
   const cellAt = (b, sp, id, x, y, w, pcs) => { const k = Math.min(Math.floor((W - POST * 3) / 2) / CFG.frameW, h / CFG.frameH) / bodyH, G = SP.geometry(sp.looks[0], W, SH, bodyH), fw = id ? (w - CFG.frameW * bodyH * k) / 2 : (w - .92 * bodyH * k) / 2; b.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`; shelf.append(b);
@@ -338,7 +343,7 @@ function openRoom() {
     if (alone) [0, 1].forEach(s => { const e = el('div', 'nook'), z = K.SIDE[g.run.room]; cellAt(e, { id: 'SIDE' + g.run.room + s, room: g.run.room, props: z[1 + s], looks: [{ snack: [3.9, .3], start: [1, 1.2], faces: [[z[0], 0, 0, 2.05, 2.4, 'wall']] }] }, '', s ? W - POST - side : POST, y, side, 0); });
   });
   for (let r = 0; r < rows; r++) { const y = y0 + 20 + r * (h + BEAM); for (const x of r === rows - 1 && n % 2 ? [0, POST + side, W - POST * 2 - side, W - POST] : [0, POST + w, W - POST]) wood('post', x, y, POST, h); wood('beam', 0, y + h, W, BEAM); } wood('beam', 0, y0, W, 20);
-  $('pick').textContent = fill ? '채울 자리를 골라요' : '간식을 골라요';
+  $('shut').hidden = !fill; $('pick').textContent = fill ? '채울 자리를 골라요' : '간식을 골라요';
 }
 let from = null;                         // the cell the camera grows out of
 $('room').addEventListener('pointerdown', e => { if (!e.target.closest('.cell:not(:disabled)')) for (const c of cells) if (!c.b.disabled) { c.b.classList.remove('hop'); void c.b.offsetWidth; c.b.classList.add('hop'); } });
@@ -384,7 +389,7 @@ const begin = run => { $('title').classList.remove('on'); $('end').classList.rem
 
 /* ---------------- choosing on a screen (cells, cards, buttons of a sheet): the press must have begun on that screen, not right as it came up,
  * and not in the run of quick taps that began before it. A tap of its own, or after a short rest, always counts ---------------- */
-const CHOICE = '#shelf .cell,.sheet button,#zoom,.party #end', press0 = { up: 0, last: -9e9, stamp: -9e9, chain: false, seq: 0, ok: false };
+const CHOICE = '#shelf .cell,#shut,.sheet button,#zoom,.party #end', press0 = { up: 0, last: -9e9, stamp: -9e9, chain: false, seq: 0, ok: false };
 let screenSeq = 0; const newScreen = () => { screenSeq++; press0.up = performance.now(); };
 stage.addEventListener('pointerdown', e => { const t = performance.now(), p = press0, gap = Math.min(t - p.last, Math.max(0, e.timeStamp - p.stamp)); p.stamp = e.timeStamp;      // the finger's own times: a slow frame does not stretch the gap
   p.chain = gap < CFG.mash * 1000 && (p.chain || p.last < p.up) || t - p.up < CFG.settleIn * 1000; p.last = t; p.seq = screenSeq; p.ok = !p.chain; const c = !p.ok && e.target.closest && e.target.closest('.cell:not(:disabled)'); if (c) { c.classList.remove('hop'); void c.offsetWidth; c.classList.add('hop'); } }, true);
@@ -421,6 +426,7 @@ press('go', () => { A.play('door'); begin(D().run); }); const again = () => { if
 press('anew', again); press('yes', () => { $('sure').classList.remove('on'); A.play('door'); begin(null); }); press('no', () => $('sure').classList.remove('on')); press('book', () => openEnd('book'));
 press('again', e => { if ($('again').dataset.m === 'book') { $('end').classList.remove('on'); stage.classList.remove('book'); } else if ($('again').dataset.m === 'fill') openTitle(); else again(); });
 function goFill(room, id) { $('title').classList.remove('on'); $('end').classList.remove('on'); from = null; g.fill(room, D().gifts, id); }      // id: an empty place of the album was pressed
+press('shut', () => { A.play('tick'); openTitle(); openEnd('book'); });      // back to the album
 press('fillgo', () => goFill(+$('fillgo').dataset.room));
 press('pause', () => { if (ptr) return; $('paused').classList.add('on'); hold('pause', true); }); press('cont', () => { $('paused').classList.remove('on'); hold('pause', false); }); press('home', () => { store(); openTitle(); });
 A.setOn(D().sound); window.GameMeta.soundToggle({ button: $('snd'), get: () => D().sound, set: v => { D().sound = v; save.save(); }, onChange: v => { A.init(); A.setOn(v); } });
@@ -491,7 +497,7 @@ function animate(dt) {
   }
   if (P === 'caught') {
     const part = g.reason.part, py = PY[part] * body.H, z = out3(seg(t, 0, .2)) * (1 - ease(seg(t, .85, 1.25))); aim(lerp(1, 1.34, z), lerp(fxx, W / 2, z), lerp(fyy, VH * .43, z));
-    once('p', t, .28, () => A.play('stretch')); once('b', t, .78, () => { A.play('boing'); buzz(40); fx.squash = .22; fx.squashT = 0; fx.jellyT = 0; U.jelly.value.set(0, py, 0, 0); }); if (!g.loses) once('e', t, CFG.tRobbed, () => say(g.spot.feast ? '잔칫상이라 봐줬어요' : g.pieces < 2 ? '하나뿐이라 봐줬어요' : '이미 뺏어서 봐줬어요', 2.2));
+    once('p', t, .28, () => A.play('stretch')); once('b', t, .78, () => { A.play('boing'); buzz(40); fx.squash = .22; fx.squashT = 0; fx.jellyT = 0; U.jelly.value.set(0, py, 0, 0); }); if (!g.loses) once('e', t, CFG.tRobbed, () => { const w = !g.run.wrapUsed && $('gifts').querySelector('[data-k=wrap]'); if (w) w.classList.add('hop'); say((g.spot.feast ? '잔칫상이라 봐줬어요' : g.pieces < 2 ? '하나뿐이라 봐줬어요' : '이미 뺏어서 봐줬어요') + (w ? '\n보자기는 그대로예요' : ''), 2.2); });
     const pl = t < .78 ? ease(seg(t, .3, .74)) : 0; U.grab.value.set(body.W * .16, py, 36); { const l = unrot(W * .30 * pl, W * .26 * pl); U.pull.value.set(l[0], l[1]); } fx.hand = pl;
   }
   if (P === 'eat') {
@@ -591,7 +597,7 @@ function draw(dt) {
     if (drag) { path(outline()); c2.lineWidth = 2; c2.strokeStyle = 'rgba(255,255,255,.85)'; c2.stroke(); for (const s of [CFG.seam1, CFG.seam2]) for (const q of [-1, 1]) { const x = q * (body.W / 2 + 4), y = (s - .5) * body.H; c2.beginPath(); c2.moveTo(x, y); c2.lineTo(x + q * 13, y); c2.lineWidth = 6; c2.strokeStyle = 'rgba(255,255,255,.9)'; c2.stroke(); c2.lineWidth = 2.5; c2.strokeStyle = INK; c2.stroke(); } }
     if (fx.bounce < .45) partPoly.forEach((q, i) => { const u = seg(fx.bounce, i * .07, i * .07 + .28); if (u > 0 && u < 1) { path(q); c2.lineWidth = 5 * Math.sin(u * Math.PI); c2.strokeStyle = '#fff'; c2.stroke(); } });
   });
-  if (P === 'paint' && g.paints.some(p => p && p.kind === 'pattern')) brokenLines();
+  if (P === 'paint' && !hud.ok && g.paints.some(p => p && p.kind === 'pattern')) brokenLines();      // not while green: nothing is wrong then
   if (R && (P === 'caught' && t < 1.1 || P === 'paint' && !drag)) reason(R, now);
   if (fx.blink) { const b = fx.blink; b.t += dt; if (b.t > .8) fx.blink = null; else if (Math.floor(b.t / .2) % 2 === 0) inBody(() => { path(partPoly[b.part]); c2.fillStyle = 'rgba(224,64,46,.35)'; c2.fill(); c2.lineWidth = 4; c2.strokeStyle = '#E0402E'; c2.stroke(); }); }
   if (P === 'paint' && fx.sweep < .3 * fx.sweeps) sweepLight((fx.sweep % .3) / .3);
