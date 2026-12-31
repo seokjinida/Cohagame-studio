@@ -1595,7 +1595,7 @@ const save = window.GameMeta.createSave({ key: 'blend-in', version: 1, defaults:
   const d = D(), obj = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {}, num = (v, lo, hi) => typeof v === 'number' && isFinite(v) ? clamp(v, lo, hi) : lo, ids = SP.ROOMS.flatMap(r => r.teach.concat(r.pick)), GIFTS = window.BlendGame.GIFTS, gifts = l => (Array.isArray(l) ? l : []).map(k => k === 'dough' ? 'keen' : k).filter((k, i, a) => GIFTS.includes(k) && a.indexOf(k) === i), pick = (o, ok) => Object.fromEntries(Object.entries(obj(o)).filter(([k, v]) => ids.includes(k) && ok(v)));
   d.sound = d.sound !== false; d.best = num(d.best, 0, 1e6); d.gifts = gifts(d.gifts); d.album = pick(d.album, a => a && typeof a.v === 'number' && isFinite(a.v)); for (const k in d.album) { const a = d.album[k]; a.v = clamp(Math.round(a.v), 0, 100); if ('l' in a && ![0, 1, 2].includes(a.l)) delete a.l; if (a.img && !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(a.img)) delete a.img; }
   const r = d.run, R = r && Number.isInteger(r.room) && SP.ROOMS[r.room]; if (!R || r.done || r.fill) { d.run = null; return; }
-  d.run = { room: r.room, belly: Math.floor(num(r.belly, 0, R.belly)), eaten: Array.isArray(r.eaten) ? r.eaten.filter((k, i, a) => ids.includes(k) && a.indexOf(k) === i) : [], lost: pick(r.lost, v => v === 0 || v === 1), gifts: gifts(r.gifts), wrapUsed: !!r.wrapUsed, feast: Math.floor(num(r.feast, 0, 3)), time: num(r.time, 0, 1e6), seen: Math.floor(num(r.seen, 0, 1e6)), got: pick(r.got, v => typeof v === 'number'), refilled: Math.floor(num(r.refilled, 0, 1e6)), extra: ids.includes(r.extra) ? r.extra : null, moved: !!r.moved };
+  d.run = { room: r.room, belly: Math.floor(num(r.belly, 0, R.belly)), eaten: Array.isArray(r.eaten) ? r.eaten.filter((k, i, a) => ids.includes(k) && a.indexOf(k) === i) : [], lost: pick(r.lost, v => v === 0 || v === 1), gifts: gifts(r.gifts), wrapUsed: !!r.wrapUsed, feast: Math.floor(num(r.feast, 0, 3)), time: num(r.time, 0, 1e6), seen: Math.floor(num(r.seen, 0, 1e6)), got: pick(r.got, v => typeof v === 'number'), refilled: Math.floor(num(r.refilled, 0, 1e6)), extra: ids.includes(r.extra) ? r.extra : null, moved: !!r.moved, robbed: !!r.robbed };
 })();
 function store() {
   if (g.run && !g.run.fill && g.phase !== 'title') D().run = g.run.done ? null : g.run;
@@ -1642,13 +1642,18 @@ function event(type, d) {
   if (type === 'notyet') { fx.no = 0; fx.blink = { part: d.part, t: 0 }; A.play('no'); event.not = d.why; hud(); const h = $('hint'); h.classList.remove('jump'); void h.offsetWidth; h.classList.add('jump'); clearTimeout(event.n); event.n = setTimeout(() => { event.not = null; hud(); }, 2600); }
   if (type === 'print') { const f = $('face').firstElementChild; if (f) { f.classList.remove('bob'); void f.offsetWidth; f.classList.add('bob'); } const s = $('prints').children[d - 1]; if (s) s.classList.add('on'); const socks = g.printsMax > CFG.steps && d <= CFG.sockSteps; A.play('step', d / g.printsMax); if (socks) A.play('socks'); A.tense(d / g.printsMax); if (d >= g.printsMax - 2) { $('steps').classList.add('near'); if (d === g.printsMax - 2) $('face').innerHTML = ICON.owner(38, 'peek'); A.play('rattle'); } }
   if (type === 'clock') { footprints(d); A.tense(0); A.play('rattle'); hud(); }
-  if (type === 'robbed') { A.play('robbed'); const c = $('cells').children[g.run.belly + d]; if (c && c.classList.contains('next')) { c.classList.add('fall'); A.play('drop'); } hud(true); const q = SP.SNACKS[g.spot.snack]; say(q.name + ' 1' + q.unit + '을 뺏겼어요', 2.4); }
+  if (type === 'robbed') { A.play('robbed'); const c = $('cells').children[g.run.belly + d]; if (c && c.classList.contains('next')) { c.classList.add('fall'); A.play('drop'); } hud(true); const q = SP.SNACKS[g.spot.snack]; const calm = calming(); say(q.name + ' 1' + q.unit + '을 뺏겼어요' + (calm ? '\n모자라면 주인이 또 놓아 둬요' : ''), calm ? 3.2 : 2.4); }
   if (type === 'saved') { A.play('boing'); say('보자기가 간식을 지켰어요', 2.4); hud(); }
   if (type === 'back') { fx.xray = 0; A.musicOn(true); }
   if (type === 'photo') photo(d);
   if (type === 'change') { say('주인이 상을 더 차려요', 1.5); fx.cue = {}; fx.slid = true; $('steps').classList.add('none'); const sp = g.spot; dropping = []; work = (function* () { yield* setSteps(sp, d, d); showPieces(sp, d, 1); for (const q of dropping) q.m.position.y = q.y + 4; glDirty = true; const keep = dropping; openView(sp, d, 1); dropping = keep; })(); }     // read while the things are still falling
   if (type === 'changed') { fx.newT = 0; A.play('place'); }
   if (type === 'help') { A.play('photo'); buzz(15); hud(); }
+}
+/* a piece was just taken: the first time in a run, and when what is left in the room no longer fills the belly, the words say that more will come (it always does) */
+function calming() {
+  const r = g.run; if (r.fill) return false; const first = !r.robbed, rest = g.left().reduce((n, id) => n + SP.spot(id).value - (r.lost[id] || 0), 0), need = SP.ROOMS[r.room].belly - r.belly;
+  if (first) { r.robbed = true; store(); } return first || rest < need && rest + 1 >= need;
 }
 const GIFT = { socks: ['방울 양말', '주인이 세 걸음 늦게 와요'], keen: ['눈썰미', '밀 때 잘 숨는 칸이 반짝여요'], wrap: ['찰떡 보자기'] };
 /* the wrap works once in every room that is still to come, and at the table nothing is ever taken: said with the names of the rooms. r: the room it is about */
