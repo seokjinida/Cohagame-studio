@@ -297,9 +297,12 @@ $('face').innerHTML = ICON.owner(38, 'hum'); $('door').innerHTML = ICON.door;
 function footprints(n) {
   const s = $('prints'); s.innerHTML = ''; $('steps').classList.remove('near'); $('face').innerHTML = ICON.owner(38, 'hum'); for (let i = 0; i < n; i++) { const e = el('span', n > CFG.steps && i < CFG.sockSteps ? 'sock' : '', ICON.print); e.style.left = (i + .55) / n * 100 + '%'; s.append(e); }
 }
-function hudMeter() { const p = g.score.shown, ok = p >= CFG.pass; $('meter').className = ok ? 'ok' : ''; }
+/* on every step and frame of a slide: words, button, eye and bar go with the score the verdict uses, written anew only when 90% is crossed.
+ * Green goes away at once; it comes back when the score has held for tGreen, so that a finger trembling on the border does not make the words flicker */
+const tGreen = 60; let greenAt = 0;
+function hudMeter() { const ok = g.score.shown >= CFG.pass, now = performance.now(); if (ok === hud.ok) { greenAt = 0; return; } if (ok && g.sliding) { greenAt = greenAt || now; if (now - greenAt < tGreen) return; } greenAt = 0; hud(true); }
 function hud(keepCells) {
-  const r = g.run; if (!r) return; const P = g.phase, room = SP.ROOMS[r.room], painting = P === 'paint', ok = g.score.shown >= CFG.pass, sp = g.spot;
+  const r = g.run; if (!r) return; const P = g.phase, room = SP.ROOMS[r.room], painting = P === 'paint', ok = hud.ok = g.score.shown >= CFG.pass, sp = g.spot;
   $('gifts').innerHTML = r.gifts.map(k => `<button data-k="${k}" aria-label="${GIFT[k][0]}" class="${k === 'wrap' && r.wrapUsed ? 'used' : ''}">${ICON[k](27)}</button>`).join('');
   if (!keepCells) {
     const flying = P === 'eat' && !r.fill ? (sp && sp.feast ? 1 : g.ate) - fx.eaten : 0, full = r.belly - Math.max(0, flying), next = sp && ['arrive', 'paint', 'caught', 'gaze', 'change'].includes(P) ? (sp.feast ? 1 : g.pieces) : flying;
@@ -309,10 +312,10 @@ function hud(keepCells) {
   if (!sp) return;
   $('ice').className = 'key' + (ok && painting ? ' ok' + (g.lesson && g.lesson.type === 'ice' ? ' call' : '') : ''); $('ices').textContent = event.not ? '아직 보여요' : ok ? '바로 먹기' : CFG.pass + '%부터';
   $('turn').style.display = sp.turn ? '' : 'none'; $('turn').classList.toggle('call', !!(g.lesson && g.lesson.type === 'turn')); $('other').style.display = !sp.feast && (r.fill || !sp.teach) ? '' : 'none';
-  $('lab').textContent = ok ? '이제 안 들켜요' : '안 들켜요 ▲'; $('lab').classList.toggle('ok', ok); hudMeter(); $('eye').innerHTML = ok ? '<path d="M3 10Q12 19 21 10M6 14l-2 3M12 16v3M18 14l2 3" stroke="#3A2E2A" stroke-width="2.6" fill="none" stroke-linecap="round"/>' : '<path d="M2 12Q12 2 22 12Q12 22 2 12z" fill="#fff" stroke="#3A2E2A" stroke-width="2.4"/><circle cx="12" cy="12" r="3.6" fill="#3A2E2A"/>';
+  $('lab').textContent = ok ? '이제 안 들켜요' : '안 들켜요 ▲'; $('lab').classList.toggle('ok', ok); $('meter').className = ok ? 'ok' : ''; $('eye').innerHTML = ok ? '<path d="M3 10Q12 19 21 10M6 14l-2 3M12 16v3M18 14l2 3" stroke="#3A2E2A" stroke-width="2.6" fill="none" stroke-linecap="round"/>' : '<path d="M2 12Q12 2 22 12Q12 22 2 12z" fill="#fff" stroke="#3A2E2A" stroke-width="2.4"/><circle cx="12" cy="12" r="3.6" fill="#3A2E2A"/>';
   if (painting) { $('steps').classList.toggle('none', !g.clockMax); $('free').innerHTML = g.free ? ICON.owner(36, 'lost') + '안경을 찾고 있어요 · 천천히 해요' : ''; }
   /* one line of words: why it shows (right above the button) or what the lesson says */
-  const N = painting && g.news && !g.help && !ok, R = N ? { text: S.NEWS } : painting && (event.not && !ok ? g.reason || event.not : g.reason && !g.help ? g.reason : null), L = R ? { text: R.text } : painting && g.lesson && g.lesson.text ? g.lesson : null; $('hint').classList.toggle('hide', !L); if (L) { $('hint').textContent = L.text; $('hint').classList.toggle('wide', L.text.length > 24); $('hint').classList.toggle('why', !!R); $('hint').classList.toggle('not', !!event.not); } $('lab').style.visibility = L && (R || VH < 740) ? 'hidden' : '';
+  const N = painting && g.news && !g.help && !ok, R = N ? { text: S.NEWS } : painting && !ok && (event.not ? g.reason || event.not : g.reason && !g.help ? g.reason : null), L = R ? { text: R.text } : painting && !ok && g.lesson && g.lesson.text ? g.lesson : null; $('hint').classList.toggle('hide', !L); if (L) { $('hint').textContent = L.text; $('hint').classList.toggle('wide', L.text.length > 24); $('hint').classList.toggle('why', !!R); $('hint').classList.toggle('not', !!event.not); } $('lab').style.visibility = L && (R || VH < 740) ? 'hidden' : '';
 }
 $('gifts').addEventListener('click', e => { const b = e.target.closest('button'); if (b) say(GIFT[b.dataset.k][1], 1.8); });
 
@@ -500,7 +503,8 @@ function animate(dt) {
   }
   if (P === 'change') for (const [i, d] of dropping.entries()) { const at = .15 + (i % 8) * .14, u = seg(t, at, at + .28); d.m.position.y = d.y + (1 - out3(u)) * 3.2 * (u < 1 ? 1 : 0); once('p' + i, t, at + .22, () => { if (i % 2 === 0) A.play('place'); }); }
   view.k = k; view.tx = tx; view.ty = ty; U.squash.value.set(sx, sy);
-  if (P !== 'gaze') { const tgt = g.score.value; fx.meter = Math.abs(tgt - fx.meter) < .3 ? tgt : lerp(fx.meter, tgt, 1 - Math.exp(-dt * 26)); $('fill').style.transform = `scaleX(${fx.meter / 100})`; $('pct').textContent = (fx.meter === tgt ? g.score.shown : Math.floor(fx.meter)) + '%'; }
+  if (P === 'paint' && g.sliding) hudMeter();
+  if (P !== 'gaze') { const tgt = g.score.value; fx.meter = Math.abs(tgt - fx.meter) < .3 ? tgt : lerp(fx.meter, tgt, 1 - Math.exp(-dt * 26)); $('fill').style.transform = `scaleX(${fx.meter / 100})`; $('pct').textContent = (fx.meter === tgt || g.sliding ? g.score.shown : Math.floor(fx.meter)) + '%'; }
   if (P === 'paint' && g.clockMax) $('face').style.left = (1 - g.clock / g.clockMax) * 100 + '%';
   placeBody(pose.x, pose.y - pose.hop, fx.turnA);
 }
