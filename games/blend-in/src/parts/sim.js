@@ -263,7 +263,7 @@ function slam(bg, body, paints, pose, geo, pos) {
 }
 
 /* ---------- why was it seen: the first of the four that is true ---------- */
-const LINE = '줄이 어긋났어요 · 밀어서 이어요', LINE1 = '줄무늬는 몸 한가운데부터 스며요 · 밀어서 이어요', NEWS = '새 물건이 놓였어요 · 다시 숨어요', SUBJ = ['머리가', '배가', '발이'], NAME = ['머리', '배', '발'];
+const LINE = '줄이 어긋났어요 · 밀어서 이어요', NEWS = '새 물건이 놓였어요 · 다시 숨어요', SUBJ = ['머리가', '배가', '발이'], NAME = ['머리', '배', '발'];
 const cloth = (bg, a, b) => a === b || !!(a && b && bg.patterns[a].name && bg.patterns[a].name === bg.patterns[b].name);   // the same cloth hanging in two places
 /* how far the lines of a striped part are from the lines behind it (px, the short way round) */
 function lineOff(bg, paint, pose, x, y, id) { const q = bg.patterns[id], near = (d, per) => d - Math.round(d / per) * per; return { x: q.axis !== 'y' ? near(q.ox - x, q.px) : 0, y: q.axis !== 'x' ? near(q.oy - y, q.py) : 0 }; }
@@ -302,7 +302,7 @@ function explain(bg, body, paints, pose, pos, placeFirst, geo) {
   r.kind = 'line'; r.part = lined[0]; r.text = LINE; r.move = off; return r;
 }
 
-const api = { CFG, LINE, LINE1, NEWS, lab, dist, hex, mapUV, halfW, ROWS, PARTMID, makeBody, makeBg, bgRows, groups, cutTile, solid, soak, soakAll, stamp, WHITE, tileAt, toScreen, toBody, bounds, clampPos, reachable, measure, partSum, cellScore, magnet, slam, cloth, clash, broken, settled, explain, inside };
+const api = { CFG, LINE, NEWS, lab, dist, hex, mapUV, halfW, ROWS, PARTMID, makeBody, makeBg, bgRows, groups, cutTile, solid, soak, soakAll, stamp, WHITE, tileAt, toScreen, toBody, bounds, clampPos, reachable, measure, partSum, cellScore, magnet, slam, cloth, clash, broken, settled, explain, inside };
 root.BlendSim = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
