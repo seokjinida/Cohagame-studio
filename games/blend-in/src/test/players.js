@@ -24,9 +24,15 @@ const novice = (o = {}) => st => {
   const gold = r() < .2, last = { n: 0 };
   while (st.alive()) {
     if (ok(st)) { if (w(1.1, .4) && (!gold || g.score.shown >= CFG.gold || st.wait(2.5 * f)) && ok(st)) st.ice(); continue; }
-    if (g.help && !st.blindHelp) { if (last.h !== g.help) { last.h = g.help; if (!w(1.5)) continue; } if (g.pose !== g.help.pose) { if (!w(1.2, .2)) continue; turn(st); } if (Math.hypot(g.pos.x - g.help.x, g.pos.y - g.help.y) > 3) { if (!w(1.8, .2)) continue; aim(g.help, .04); continue; } if (!w(1.6, .25)) continue; soak3(st); continue; }          // the dotted place: turn, push there, tap the three parts
+    if (g.help && !st.blindHelp) { if (last.h !== g.help) { last.h = g.help; if (!w(1.5)) continue; } if (g.pose !== g.help.pose) { if (!w(1.2, .2)) continue; turn(st); } if (Math.hypot(g.pos.x - g.help.x, g.pos.y - g.help.y) > 3) { if (!w(1.8, .2)) continue; aim(g.help, .04); continue; } if (!w(1.6, .25)) continue; if (g.lesson && g.lesson.type === 'line') { slide(st, g.pos.x + g.lesson.move.x, g.pos.y + g.lesson.move.y); continue; } soak3(st); continue; }          // the dotted place: turn, push there, tap the three parts
     const R = g.reason;
     if (R && R !== last.r) { last.r = R; if (!w(2.6)) continue; plan = null; if (R.kind === 'place' && !nearest()) { if (cur) tried.push(cur); cur = null; } }
+    const A = R && R.kind === 'place' && !g.help && !st.blindHelp && g.lesson;                  // the arrow (or the glowing turn button) after being seen: 8 of 10 times it is followed
+    if (!cur && A && (A.type === 'toward' || A.type === 'turn') && r() < .8) {
+      if (A.type === 'turn') { if (!w(1.4, .2)) continue; turn(st); continue; }
+      const m = A.move, side = Math.abs(m.y) > Math.abs(m.x) ? [0, Math.sign(m.y)] : [Math.sign(m.x), 0], q = rank().filter(p => p.pose === g.pose && (p.x - g.pos.x) * side[0] + (p.y - g.pos.y) * side[1] > .06 * H(st)).slice(0, 4).sort((a, b) => Math.hypot(a.x - g.pos.x, a.y - g.pos.y) - Math.hypot(b.x - g.pos.x, b.y - g.pos.y))[0];   // it only shows the side: the nearest likely place there
+      if (!w(2.0, .25)) continue; if (q) { aim(q, .037); cur = q; } else { aim({ x: g.pos.x + side[0] * .2 * H(st), y: g.pos.y + side[1] * .2 * H(st) }, .03); cur = { x: g.pos.x, y: g.pos.y, pose: g.pose }; } fresh = true; last.n = 0; continue;
+    }
     if (!cur) { if (!plan || !plan.length) { plan = rank(); if (!plan.length) { tried.length = 0; plan = rank(); if (!plan.length) { st.wait(1); continue; } } } if (g.run.gifts.includes('keen') && r() < .8) {
         const z = plan[0].pose, l = plan.filter(p => p.pose === z); if (z !== g.pose) { if (!w(1.6, .2)) continue; turn(st); } if (!w(2.2, .2)) continue; let hit = null; st.slides++;
         for (const p of l) { plan.splice(plan.indexOf(p), 1); const e = .037 * H(st), n = glitter(st, { x: p.x + r.n() * e, y: p.y + r.n() * e }); if (!w(1.3, .25)) break; if (n === 3) { hit = p; break; } tried.push(p); } if (g.phase !== 'paint') continue; g.slideEnd(); if (!hit) continue; cur = hit; fresh = true; last.n = 0; continue;

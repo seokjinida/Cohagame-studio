@@ -7,15 +7,16 @@ const CFG = {
   pass: 90, gold: 97,                 // %
   dFull: 4, dZero: 12,                // OKLab x100 distance: full score / zero
   // tap or drag (px, s): a press that stays within `tap` soaks. A quick poke may roll a little further, a slow push is a drag a little sooner.
-  tap: 10, tapQuick: 12, quickS: 0.12, tapSlow: 8, slowS: 0.35, fine: 3, bodyPad: 6, rubber: 9, catchUp: 0.07,
-  magnet: 8, magnetPattern: 10, helpSnap: 16,    // px
-  help: 25, single: 0.85,             // s without passing before one right place is dotted; share of a part that counts as one single colour (gift)
+  tap: 10, tapQuick: 12, quickS: 0.12, tapSlow: 8, slowS: 0.35, fine: 3, bodyPad: 6, rubber: 4, catchUp: 0.07,
+  magnet: 8, magnetPattern: 10, helpSnap: 10,    // px; with the rubber no release ever moves the body more than 14 px
+  help: 25, helpTries: 2, single: 0.85,             // s without passing, or tries at wrong places after being seen, before one right place is dotted; share of a part that counts as one single colour (gift)
   slam: 0.12, tSlam: 0.12, tVanish: 0.25,       // "착": furthest pull (H), its time, time until the body is gone
   tSoak: 0.18, tTurn: 0.18,
   step: 2.2, steps: 8, sockSteps: 3,  // s per footprint; footprints
-  tArrive: 1.35, tKnock: 1.0, tPass: 2.15, tSeen: 1.6, tAgain: 1.2, tCaught: 1.4, tRobbed: 0.8, tEat: 1.85, tChange: 1.8, tDoor: 0.8, tXray: 1.0,
-  lineHint: 3, lineShow: 2.5, holdOut: 0.3,     // s at rest with broken stripes before the hint, its time; how far (H) the finger may be past the arm's reach before the body stops following
+  tArrive: 1.35, tKnock: 1.0, tPass: 2.15, tSeen: 1.6, tAgain: 1.2, tCaught: 1.9, tRobbed: 0.8, tEat: 1.85, tPerfect: 0.8, tChange: 1.8, tFull: 2.6, tDoor: 2.0, tFirst: 0.9, tXray: 1.0,
+  lineSay: 0.4, lineHint: 3, edge: 6, holdOut: 0.3,     // s at rest with broken stripes before the words, before the arrow; px beyond the picture's edge before it is said; how far (H) the finger may be past the arm's reach before the body stops following
   hint: 8, hintFirst: 3,              // s without progress; the very first lesson helps sooner
+  settleIn: 0.3, mash: 0.5,           // s: a new screen takes no choice this long; taps closer together than this belong to one run of taps
   frameW: 2.05, frameH: 2.4, reach: 1.05, bodyRatio: 0.83, bodyHMax: 200,   // in H
   seam1: 0.30, seam2: 0.70,
   merge: 4,                           // OKLab: what counts as one colour behind a part
@@ -262,12 +263,19 @@ function slam(bg, body, paints, pose, geo, pos) {
 }
 
 /* ---------- why was it seen: the first of the four that is true ---------- */
-const SUBJ = ['머리가', '배가', '발이'], NAME = ['머리', '배', '발'];
+const LINE = '줄이 어긋났어요 · 밀어서 이어요', SUBJ = ['머리가', '배가', '발이'], NAME = ['머리', '배', '발'];
 const cloth = (bg, a, b) => a === b || !!(a && b && bg.patterns[a].name && bg.patterns[a].name === bg.patterns[b].name);   // the same cloth hanging in two places
 /* how far the lines of a striped part are from the lines behind it (px, the short way round) */
 function lineOff(bg, paint, pose, x, y, id) { const q = bg.patterns[id], near = (d, per) => d - Math.round(d / per) * per; return { x: q.axis !== 'y' ? near(q.ox - x, q.px) : 0, y: q.axis !== 'x' ? near(q.oy - y, q.py) : 0 }; }
+/* two parts with stripes of different cloths: is there no push within reach that joins both? Then only another place helps */
+function clash(bg, body, paints, pose, pos, geo) {
+  const l = [0, 1, 2].filter(q => paints[q] && paints[q].kind === 'pattern').map(q => ({ a: paints[q], b: soak(bg, body, pose, pos.x, pos.y, q, 'coarse').paint })).filter(o => o.b.kind === 'pattern' && cloth(bg, o.a.id, o.b.id) && o.a.at === o.b.at);
+  if (l.length < 2) return false; const near = (x, y) => l.every(o => { const f = lineOff(bg, o.a, pose, x, y, o.b.id); return Math.hypot(f.x, f.y) < 4; }), cut = v => Math.abs(v) >= 1e5 ? 0 : v;
+  return !l.some(o => { const f = lineOff(bg, o.a, pose, pos.x, pos.y, o.b.id), P = bg.patterns[o.b.id]; return [0, -1, 1].some(k => { const x = pos.x + f.x + k * (P.axis === 'y' ? 0 : cut(P.px)), y = pos.y + f.y + k * (P.axis === 'x' ? 0 : cut(P.py)); return near(x, y) && (!geo || reachable(geo, pose, Math.round(x), Math.round(y))); }); });
+}
 /* a striped part whose lines do not meet the lines behind it: {part, x, y} = the shortest push within reach that joins them, or null */
 function broken(bg, body, paints, pose, pos, geo) {
+  if (geo && clash(bg, body, paints, pose, pos, geo)) return null;
   for (let q = 0; q < 3; q++) { const a = paints[q]; if (!a || a.kind !== 'pattern') continue; const b = soak(bg, body, pose, pos.x, pos.y, q, 'coarse').paint; if (b.kind !== 'pattern' || !cloth(bg, a.id, b.id) || a.at !== b.at) continue; const o = lineOff(bg, a, pose, pos.x, pos.y, b.id); if (Math.hypot(o.x, o.y) < 2) continue; const P = bg.patterns[b.id], cut = v => Math.abs(v) >= 1e5 ? 0 : v, to = [0, -1, 1].map(k => ({ part: q, x: o.x + k * (P.axis === 'y' ? 0 : cut(P.px)), y: o.y + k * (P.axis === 'x' ? 0 : cut(P.py)) })).sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y)); return geo && to.find(t => reachable(geo, pose, Math.round(pos.x + t.x), Math.round(pos.y + t.y))) || to[0]; }
   return null;
 }
@@ -275,7 +283,7 @@ function broken(bg, body, paints, pose, pos, geo) {
 function settled(bg, body, paints, pose, pos, q) { const a = paints[q]; if (!a) return false; const b = soak(bg, body, pose, pos.x, pos.y, q, 'coarse').paint; return a.kind === b.kind && (a.kind === 'pattern' ? cloth(bg, a.id, b.id) && a.at === b.at : dist(a.lab, b.lab) <= CFG.dFull); }
 /* bare: all parts that are still white. placeFirst: in a lesson the place comes before the white
  * {kind: place|white|colour|line, part, text, rest: cells of the part no single colour can cover, move: only for `line`} */
-function explain(bg, body, paints, pose, pos, placeFirst) {
+function explain(bg, body, paints, pose, pos, placeFirst, geo) {
   const m = measure(bg, body, paints, pose, pos.x, pos.y), here = soakAll(bg, body, pose, pos.x, pos.y), r = { kind: '', part: 0, text: '', value: m.value, rest: null, move: null, bare: [0, 1, 2].filter(q => !paints[q]) };
   const place = () => {
     let w = 0, wl = -1; here.parts.forEach((v, q) => { const l = (100 - v) * body.share[q]; if (l > wl) { wl = l; w = q; } }); const k = here.soaks[w];
@@ -290,10 +298,11 @@ function explain(bg, body, paints, pose, pos, placeFirst) {
   if (!wrong.length && !lined.length) return place();
   if (wrong.length) { r.kind = 'colour'; r.part = wrong[0]; r.text = NAME[r.part] + ' 색이 뒤와 달라요 · 톡!'; return r; }
   const off = lineOff(bg, paints[lined[0]], pose, pos.x, pos.y, here.paints[lined[0]].id); if (Math.hypot(off.x, off.y) < 1) return place();      // the lines are joined: what shows is a border
-  r.kind = 'line'; r.part = lined[0]; r.text = '줄이 끊겼어요 · 밀어서 이어요'; r.move = off; return r;
+  if (clash(bg, body, paints, pose, pos, geo)) { r.kind = 'place'; r.part = lined[0]; r.rest = []; r.clash = true; r.text = '줄이 서로 안 맞아요 · 몸을 옮겨요'; return r; }
+  r.kind = 'line'; r.part = lined[0]; r.text = LINE; r.move = off; return r;
 }
 
-const api = { CFG, lab, dist, hex, mapUV, halfW, ROWS, PARTMID, makeBody, makeBg, bgRows, groups, cutTile, solid, soak, soakAll, stamp, WHITE, tileAt, toScreen, toBody, bounds, clampPos, reachable, measure, partSum, cellScore, magnet, slam, cloth, broken, settled, explain, inside };
+const api = { CFG, LINE, lab, dist, hex, mapUV, halfW, ROWS, PARTMID, makeBody, makeBg, bgRows, groups, cutTile, solid, soak, soakAll, stamp, WHITE, tileAt, toScreen, toBody, bounds, clampPos, reachable, measure, partSum, cellScore, magnet, slam, cloth, clash, broken, settled, explain, inside };
 root.BlendSim = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
