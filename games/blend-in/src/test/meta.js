@@ -29,6 +29,7 @@ const jobs = {
   },
   /* quick taps that run on from the meal, and a finger put down before the screen came up, choose nothing; a tap of its own does */
   async mash() {
+    for (const w of [390, 360]) { const { browser, page } = await open(w, w === 390 ? 844 : 640), { ev, W } = await tools(page); for (const press of [false, true]) { await ev(p => { __test.goto('S1', true); __test.g.hold = true; __test.g.soak(0); if (p) { __test.g.soak(1); __test.g.soak(2); __test.g.ice(); } }, press); await W(650); ok(await ev(() => { const e = document.getElementById('hint'), r = e.getBoundingClientRect(); return e.textContent === __test.S.LINE1 && !e.classList.contains('hide') && r.left >= 4 && r.right <= innerWidth - 4 && e.scrollWidth <= e.clientWidth; }), `@${w}: the words about the first stripes are whole`, await ev(() => { const r = document.getElementById('hint').getBoundingClientRect(); return [r.left | 0, r.right | 0]; })); } await browser.close(); }
     const { browser, ctx, page, errors } = await open(390, 844), { ev, W, phase } = await tools(page), cdp = await ctx.newCDPSession(page), T = (type, pts, at) => cdp.send('Input.dispatchTouchEvent', { type, timestamp: at || Date.now() / 1000, touchPoints: pts.map(([x, y]) => ({ x, y })) }), tap = async (x, y, at) => { await T('touchStart', [[x, y]], at); await W(20); await T('touchEnd', [], at && at + .02); };      // at: given times, so a slow test machine does not stretch the gaps
     const at = sel => ev(q => { const r = document.querySelector(q).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel);
     for (const [want, run, id, sel] of [['room', { room: 1 }, 'L1', '.cell[data-id=L4]'], ['gift', { room: 1, belly: 7 }, 'L1', '#cards button'], ['done', { room: 4, feast: 2, gifts: ['socks', 'wrap'], time: 600 }, 'T3', '#fillgo'], ['album', { room: 0, fill: true }, 'K4', '#fillgo']]) {
@@ -48,7 +49,7 @@ const jobs = {
   /* the words about the new things on the table stay until the body moves or soaks; the empty places of the album are doors */
   async table() {
     for (const [w, h] of [[390, 844], [360, 640]]) {
-      const { browser, page, errors } = await open(w, h), { ev, W, phase, on } = await tools(page), words = () => ev(() => { const e = document.getElementById('hint'), r = e.getBoundingClientRect(); return e.classList.contains('hide') || r.left < 2 || r.right > innerWidth - 2 || e.scrollWidth > e.clientWidth + 1 ? '' : e.textContent; }), N = '새 물건이 놓였어요 · 다시 숨어요';
+      const { browser, page, errors } = await open(w, h), { ev, W, phase, on } = await tools(page), click = async id => { await W(420); await page.click('#' + id); }, words = () => ev(() => { const e = document.getElementById('hint'), r = e.getBoundingClientRect(); return e.classList.contains('hide') || r.left < 2 || r.right > innerWidth - 2 || e.scrollWidth > e.clientWidth + 1 ? '' : e.textContent; }), N = '새 물건이 놓였어요 · 다시 숨어요';
       for (const k of [0, 1]) for (const act of ['tap', 'push', 'turn']) {
         await ev(k => { __test.goto('T' + (k + 1), true, { room: 4, feast: k }); hide(); }, k); await phase('change'); await phase('paint'); await W(2600); ok(await words() === N, `@${w} table ${k + 2}: the words are there after 2.6 s`, await words());
         if (act === 'tap') { await ev(() => { const g = __test.g; g.ice(); }); await W(200); ok(await words() === N, '  also right after a refused 얼음!'); await ev(() => { __test.g.clock = .05; }); await phase('caught'); await phase('paint'); await W(300); ok(await words() === N && await ev(() => __test.g.news), '  also after being seen'); }
@@ -58,6 +59,7 @@ const jobs = {
       ok(await ev(() => { const e = document.getElementById('took'), a = e.getBoundingClientRect(), b = document.getElementById('letter').getBoundingClientRect(); return e.textContent === '걸린 시간 7분 23초' && a.right < innerWidth && a.left > b.right && a.height < 34; }), '  걸린 시간 7분 23초, one line, clear of the letter'); ok(await ev(() => !document.querySelector('.ph.gold')), '  every photo has the same frame');
       await page.click('#album .ph:not(.void)'); await W(60); ok(await on('end') && await ev(() => !!document.querySelector('.ph.shake')), '  a photo without a picture only shakes');
       for (const id of ['L4', 'S5', 'T']) { await page.click(`#album button[data-id=${id}]`); await phase('paint'); ok(await ev(id => __test.g.spot.id === id && __test.g.run.fill, id), `  the empty place ${id} is entered at once`); await ev(() => { __test.save.data.album = { K1: { v: 95 } }; __test.begin(Object.assign(__test.g.fresh(), { done: true, time: 443, room: 4 })); }); await phase('done'); await W(700); }
+      await ev(() => { __test.save.data.best = 0; __test.save.data.album = { K1: { v: 95 } }; __test.openTitle(); }); await click('book'); await W(400); await page.click('#album .ph.void:nth-child(9)'); await W(90); ok(await on('end') && await ev(() => document.querySelectorAll('.ph.void.shake').length === 1), '  a place that cannot be entered yet only shakes');
       ok(!errors.length, 'console errors', errors); await browser.close();
     }
   },
@@ -72,6 +74,19 @@ const jobs = {
       await click('again'); await W(100); ok(await ev(() => /21\/21다 모았어요!/.test(document.getElementById('book').textContent) && [...document.querySelectorAll('#menu button,#book i')].filter(b => b.offsetParent).every(b => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0; })), '  the title says so'); await click('book'); await W(200); ok(!await ev(() => document.getElementById('stage').classList.contains('party')), '  no second cheer'); await fill([]); await phase('album'); await W(200); ok(!await ev(() => document.getElementById('stage').classList.contains('party')), '  nor for a photo taken again');
       await fill(['L1']); await phase('album'); await W(900); await page.mouse.click(w / 2, h / 2); await W(100); ok(!await ev(() => document.getElementById('stage').classList.contains('party')) && await on('end') && !await on('zoom'), '  a tap goes on to the album'); ok(!errors.length, 'console errors', errors); await browser.close();
     }
+  },
+  /* the table: the photo shown is the layer just passed; the album ends with the third, also when the run was cut in between or an old photo is there */
+  async layers() {
+    const { browser, page, errors } = await open(390, 844), { ev, W, phase, click } = await tools(page);
+    const pass = async () => { await phase('paint'); const p = await ev(() => { const a = __test.answer(); hide(); return a.pose; }); await phase('eat'); await W(150); return ev(async p => { const i = new Image(); i.src = __test.fx.photo.src; await i.decode(); const c = document.createElement('canvas'); c.width = c.height = 360; const q = c.getContext('2d', { willReadFrequently: true }); q.drawImage(i, 0, 0); const at = (x, y) => [...q.getImageData(x, y, 1, 1).data].slice(0, 3); return { src: i.src, look: __test.g.look, three: p ? [at(75, 200), at(180, 215), at(285, 200)] : [at(180, 70), at(150, 180), at(180, 290)] }; }, p); };
+    const near = (a, b) => Math.hypot(...a.map((v, i) => v - b[i])) < 75, W3 = [[[55, 84, 134], [224, 164, 53], [142, 89, 166]], [null, [46, 150, 142], null], [[196, 69, 63], null, [46, 150, 142]]], same = async () => ev(() => { const a = __test.save.data.album.T; return [a.img === __test.fx.photo.src, a.l || 0]; });
+    await ev(() => __test.begin(Object.assign(__test.g.fresh(), { room: 4 })));
+    for (const cut of [false, true]) { const seen = []; for (const k of [0, 1, 2]) {
+      const r = await pass(); seen.push(r.src); ok(r.look === k && r.three.every((c, i) => !W3[k][i] || near(c, W3[k][i])), `${cut ? 'cut and taken up' : 'one go'}, layer ${k + 1}: the photo is of this layer`, r.three); const q = await same(); ok(cut && k < 2 || q[0] && q[1] === k, '  the album has it', q);
+      if (cut && k < 2) { await page.reload(); await W(700); await ev(() => { window.hide = () => { const a = __test.answer(); __test.setPaint(a.paints, a, a.pose); return __test.g.ice(); }; }); await click('go'); await phase('arrive'); } }
+      await phase('done'); await W(300); ok(new Set(seen).size === 3 && await ev(s => __test.save.data.album.T.img === s && JSON.parse(localStorage.getItem('blend-in')).album.T.img === s, seen[2]), '  at the end the album has the third'); if (!cut) await ev(() => { const a = __test.save.data.album.T; delete a.l; __test.begin(Object.assign(__test.g.fresh(), { room: 4 })); }); }
+    const third = await ev(() => __test.save.data.album.T.img); await ev(() => __test.begin(Object.assign(__test.g.fresh(), { room: 4 }))); const r = await pass(); ok(r.src !== third && await ev(s => __test.save.data.album.T.img === s, third), 'a new run: layer 1 is shown, the album still has the third');
+    ok(!errors.length, 'console errors', errors); await browser.close();
   },
   /* broken saves: only the broken part is dropped */
   async broken() {
