@@ -54,11 +54,8 @@ if mode == 'bg':
                 A, B = (lab(np.array(c)) for c in stripes[P['name']])
                 sa, sb = score(np.hypot.reduce(L - A, axis=2)), score(np.hypot.reduce(L - B, axis=2))
                 for c0 in range(int(np.ceil(per))):
-                    first = ((pos - c0) / per) % 1 < .5; T = np.where(first[None, :] if ax == 'x' else first[:, None], sa, sb); F = FF(T); sel = (np.abs((np.arange(len(pos)) - c0 + per / 2) % per - per / 2) < .51)
-                    for p in range(3):
-                        r = cor(F, p)
-                        if ax == 'x': top[p][:, sel] = np.maximum(top[p][:, sel], r[:, sel])
-                        else: top[p][sel] = np.maximum(top[p][sel], r[sel])
+                    first = ((pos - c0) / per) % 1 < .5; T = np.where(first[None, :] if ax == 'x' else first[:, None], sa, sb); F = FF(T)          # 다른 데서 스민 줄무늬를 밀고 올 수 있으므로 모든 줄 위치를 본다
+                    for p in range(3): top[p] = np.maximum(top[p], cor(F, p))
             tot = sum(top[p] * ar[p] for p in range(3)) / sum(ar) * 100; y, x = np.mgrid[:h, :w]; a0, b0 = (H / 2, .415 * H) if pose else (.415 * H, H / 2)
             okay = (x >= G['fx'] + a0) & (x <= G['fx'] + 2.05 * H - a0) & (y >= G['fy'] + b0) & (y <= G['fy'] + 2.4 * H - b0) & (np.hypot(x - G['snack']['x'], y - G['snack']['y']) <= G['R']); best[pose] = np.where(okay, tot, -1)
         z, axx, ayy = q['answer']; X, Y = G['fx'] + axx * H, G['fy'] + ayy * H; peaks = []; B = {k: v.copy() for k, v in best.items()}
