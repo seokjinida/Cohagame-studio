@@ -227,11 +227,13 @@ function missed(s, f) { const K = CFG.swim; if (s.probe || f.pull >= 0 || f.leav
 function sideGap(s, f, at = s.p) { let d = 1e9; for (const q of f.cells) { const o = cellOff(q), x = f.p.x + o.x - at.x, z = f.p.z + o.z - at.z; for (const m of s.members) { const h = Math.hypot(x - m.off.x, z - m.off.z); if (h < d) d = h; } } return d; }
 /* only open arms hold on: flying past with arms folded never picks anybody up. A friend who swam to me takes my hand in any case, once I have pressed again since (whoever never lets go gets nobody) */
 function touch(s, f) { const dy = f.p.y - s.p.y; if (Math.abs(dy) > CFG.catchY) return ''; const rel = V.len(V.sub(s.v, f.v)), vc = vCatch(s), side = sideGap(s, f); if (rel <= vc) return side <= reach(s) && (!s.hold || (f.swim && s.taps > f.taps)) ? 'catch' : ''; return Math.hypot(side, dy) <= CFG.bumpR ? 'bump' : ''; }
-/* what happens if I let go right now: the real step is run ahead on a copy, so the sign cannot disagree with the rule */
+/* what happens to this friend if I let go right now: the real step is run ahead on a copy, so the sign cannot disagree with the rule. Everybody else around is in the copy too: when another one takes my hand first, it runs on, to see whether this one is caught as well */
 function letGo(s, f) {
   if (f.fly || f.leave || f.spin > 0 || s.stun > 0) return '';
-  const g = { ...f }, q = { ...s, v: { ...s.v }, probe: true, friends: [g, ...s.friends.filter(o => o !== f && o.pull < 0 && !o.fly && !o.leave && Math.abs(o.p.y - f.p.y) < 30 && Math.hypot(o.p.x - f.p.x, o.p.z - f.p.z) < 24).map(o => ({ ...o }))], ev: [], sheets: [], stats: { bumps: 0, catches: [], presses: 0 } }, up = g.p.y > s.p.y, n = up ? 360 : 180;
-  for (let i = 0; i < n; i++) { step(q, { hold: false, x: 0, z: 0 }, 1 / 60); for (const e of q.ev) if (e.k === 'reach') return 'catch'; else if (e.k === 'bump') return 'bump'; if (!up && q.v.y > g.v.y && q.p.y > g.p.y + CFG.catchY + 1) return ''; if (up && q.p.y > g.p.y + CFG.catchY + 1) return ''; }
+  const copy = o => ({ ...o, fly: o.fly ? { ...o.fly } : null }), g = copy(f), sheet = curSheet(s), K = CFG.grace, t0 = s.t, q = { ...s, v: { ...s.v }, probe: true, members: s.members.map(m => ({ ...m })), kind: { ...s.kind }, friends: s.friends.filter(o => o === f || (o.pull < 0 && !o.leave && Math.abs(o.p.y - f.p.y) < 50)).map(o => o === f ? g : copy(o)), ev: [], sheets: [], stats: { bumps: 0, catches: [], presses: 0 } }, up = g.p.y > s.p.y, n = (up ? 360 : 180) + Math.ceil((Math.max(0, s.slow) + Math.max(0, s.stop)) * 60); let other = 0;
+  for (let i = 0; i < n; i++) { step(q, { hold: false, x: 0, z: 0 }, 1 / 60); if (s.jump > 4 && sheet) { /* too late: the hole counts before the hands meet */ const h = q.alt + q.p.y - sheet.alt; if (h <= CFG.focus && !(q.t - t0 < K.drop - .05 && h > CFG.focus - K.to)) return ''; }
+    for (const e of q.ev.splice(0)) if (e.k === 'reach') { if (e.id === f.id) return 'catch'; other++; } else if (e.k === 'bump' && !other) return 'bump'; if (g.leave || (!up && q.v.y > g.v.y && q.p.y > g.p.y + CFG.catchY + 1)) return ''; if (up && q.p.y > g.p.y + CFG.catchY + 1) return '';
+    if (s.jump < 3 && q.alt + q.p.y <= CFG.deploy && !q.friends.some(o => o.pull >= 0)) return ''; /* the jump is over first */ }
   return '';
 }
 const glide = s => { const k = 2 * s.gift.acc * weight(count(s)), h = Math.hypot(s.v.x, s.v.z); return { x: s.p.x + s.v.x * h / k, z: s.p.z + s.v.z * h / k }; };
@@ -240,8 +242,7 @@ function hoop(s, f) { const v = f.v.y - s.v.y; return s.hold && s.p.y > f.p.y &&
 function sign(s, f) { if (f.sgT === s.t && !s.probe) return f.sg; const r = letGo(s, f), g = glide(s); f.sgT = s.t; return f.sg = r === 'bump' ? 'late' : r === 'catch' ? 'open' : sideGap(s, f, g) <= reach(s) ? 'over' : 'far'; }
 
 function beginPull(s, f, rel) {
-  if (s.probe) { f.pull = 0; s.ev.push({ k: 'reach' }); return; }
-  f.pv = bestCell(s, f); f.cell = f.pv; f.pull = 0; f.from = V.sub(f.p, s.p); f.rel = rel; f.gold = s.perfect === f.id; s.perfect = 0; s.ev.push({ k: 'reach', id: f.id });
+  f.pv = bestCell(s, f); f.cell = f.pv; f.pull = 0; f.from = V.sub(f.p, s.p); f.rel = rel; f.gold = !s.probe && s.perfect === f.id; s.miss = null; s.perfect = 0; s.ev.push({ k: 'reach', id: f.id });
   if (f.gold) { s.boost = true; s.stats.perfect++; } s.row = 0; s.slow = 0;
   if (f.pair) { for (const o of s.friends) if (o.pair && o.pair !== f.pair && o.pull < 0 && !o.leave) o.leave = .01; }
 }
@@ -259,7 +260,7 @@ function bump(s, f, rel) {
 /* ================================================================ one step. inp: {hold, x, z}: tilt as a world direction of length 0..1 */
 function step(s, inp, dt) {
   s.t += dt; const real = dt;
-  if (!s.probe) { if (s.stop > 0) { s.stop -= dt; dt *= CFG.hitStopK; } else if (s.slow > 0) { s.slow -= dt; dt *= s.slowK; } }
+  if (s.stop > 0) { s.stop -= dt; dt *= CFG.hitStopK; } else if (s.slow > 0) { s.slow -= dt; dt *= s.slowK; } /* in the copy of letGo too: smaller steps end a hair further off */
   if (s.state === 'bed') return bed(s, real);
   const hold = s.state === 'fall' && !!inp.hold && s.stun <= 0, T = s.probe ? null : target(s, s.cur), sheet = curSheet(s);
   if (!s.probe) { if (inp.hold && !s.finger) s.taps++; s.finger = !!inp.hold; } /* the finger itself: a bump does not count as letting go */
@@ -269,7 +270,7 @@ function step(s, inp, dt) {
     if (s.hold && hp && gap <= 0 && s.crossed !== T.id) { s.crossed = T.id; s.hoopAt = s.t; s.ev.push({ k: 'hoop' }); }
     if (s.hold && hp && gap <= Math.max(0, -s.v.y * .12) && s.slowFor !== T.id && ((s.jump === 1 && count(s) === 1 && !s.stats.catches.length) || s.row >= 2)) { const q = s.row >= 2 ? CFG.slowBump : CFG.slowHoop; s.slowK = q[0]; s.slow = q[1]; s.slowFor = T.id; }
     if (!hold && s.hold) { s.push = false; if (T && hp && ((s.crossed === T.id && s.t - s.hoopAt <= CFG.perfect) || (gap > 0 && gap <= (T.v.y - s.v.y) * CFG.perfect))) s.perfect = T.id;
-      if (T) { const g = sign(s, T), H = s.p.y - T.p.y, sd = sideGap(s, T, glide(s)), R = reach(s), K = CFG.tell; if (g === 'open') { s.sure = { id: T.id, t: s.t }; s.keep = s.t + CFG.grace.drop; } else if (g !== 'late' && T.v.y - s.v.y > 6) { const why = sd > R ? (H < hp + 4 && H > K.low && sd < R + K.far ? 'far' : '') : H > hp && H < hp + K.early ? 'early' : ''; s.miss = why ? { id: T.id, why, t: s.t } : null; } } }
+      if (T) { const g = sign(s, T), H = s.p.y - T.p.y, sd = sideGap(s, T, glide(s)), R = reach(s), K = CFG.tell, mate = T.pair && s.friends.find(o => o !== T && o.pair === T.pair && o.pull < 0 && !o.leave); if (g === 'open' || (mate && sign(s, mate) === 'open')) { s.sure = { id: T.id, t: s.t }; s.keep = s.t + CFG.grace.drop; } else if (g !== 'late' && T.v.y - s.v.y > 6) { const why = sd > R ? (H < hp + 4 && H > K.low && sd < R + K.far ? 'far' : '') : H > hp && H < hp + K.early ? 'early' : ''; s.miss = why ? { id: T.id, why, t: s.t } : null; } } }
     if (hold) s.miss = null; if (s.miss && s.t - s.miss.t > CFG.tell.after) { const f = s.friends.find(f => f.id === s.miss.id && f.pull < 0 && !f.leave); if (f) { s.ev.push({ k: 'miss', why: s.miss.why, id: f.id }); s.stats.miss = (s.stats.miss || 0) + 1; missed(s, f); } s.miss = null; }
     if (T && !T.fly) { const H = s.p.y - T.p.y; if (H > CFG.swim.above) s.over = T.id; else if (H < CFG.swim.below && s.over === T.id) { s.over = 0; missed(s, T); } }
     if (s.jump > 4 && sheet && T && hold) { const H = toSheet(s) - CFG.focus; if (H < CFG.grace.from && H > -CFG.grace.to && sign(s, T) === 'open') s.keep = s.t + CFG.grace.hold; }
@@ -285,6 +286,7 @@ function step(s, inp, dt) {
   s.alt -= CFG.fallFriend * dt;
   if (!s.probe) for (const m of s.members) { const o = cellOff(m.cell); if (Math.abs(m.off.x - o.x) + Math.abs(m.off.z - o.z) + Math.abs(m.off.y) > 1e-4) m.off = V.add(m.off, V.mul(V.sub(o, m.off), ease(CFG.offT, dt))); }
   for (const f of s.friends.slice()) { if (f.pull >= 0) { f.pull += dt / CFG.pullT; const u = Math.min(1, f.pull), e = u * u * (3 - 2 * u); f.p = V.add(s.p, V.add(V.mul(f.from, 1 - e), V.mul(cellOff(f.cell), e))); f.v = { ...s.v }; if (f.pull >= 1) endPull(s, f); } else friendMove(f, s, dt); }
+  if (!s.probe) for (const f of s.friends) f.sgT = -1; /* everybody moved: a sign worked out before the move would be one picture old */
   if (!s.probe && s.jump === 3) stream(s, dt);
   if (s.state !== 'fall') return s;
   const shut = sheet && s.jump > 4 && holeNear(s);
@@ -332,7 +334,7 @@ function director(s) {
   if (s.jump === 4 && !curSheet(s) && !s.friends.some(f => f.pull >= 0)) { if (s.sheets.length < CFG.J4.sheets + (s.extra || 0)) sheet4(s); else if (friendsOf(s) >= s.goal) finish(s); else toBed(s); }
   if (s.jump === 5) { if (s.boltAt && s.t >= s.boltAt) { s.boltAt = 0; strike(s); } }
   if (s.jump === 6 && s.stage < CFG.J6.waves && !focusHole(s)) { const live = s.friends.filter(f => !f.leave).length; if (!live && !s.doneAt) s.doneAt = s.t; if (live) s.doneAt = 0; if ((s.doneAt && s.t - s.doneAt >= CFG.J6.rest) || s.t - s.waveAt >= CFG.J6.every) { s.doneAt = 0; wave6(s); } }
-  if (s.jump !== 4 && s.jump !== 3 && s.t - s.lastGot > CFG.helpT && !(q && holeNear(s))) { const f = catchable(s).filter(f => !f.swim).sort((a, b) => sideGap(s, a) + Math.abs(a.p.y - s.p.y) - sideGap(s, b) - Math.abs(b.p.y - s.p.y))[0]; if (f && s.t - s.lastGot < CFG.helpT + 8 && letGo(s, f) === 'catch') return; /* never swims off while the sign is yellow */ if (f) { const a = s.r() * TAU, l = CFG.helpSide * .8; f.fly = { a: { ...f.p }, b: { x: Math.cos(a) * l, y: -CFG.helpY, z: Math.sin(a) * l }, rel: true, t: 0, T: 1.4 }; f.come = false; f.vy = 0; f.calm = f.kind !== 'plain' ? true : f.calm; s.ev.push({ k: 'help' }); } s.lastGot = s.t; }
+  if (s.jump !== 4 && s.jump !== 3 && s.t - s.lastGot > CFG.helpT && !(q && holeNear(s))) { const f = catchable(s).filter(f => !f.swim).sort((a, b) => sideGap(s, a) + Math.abs(a.p.y - s.p.y) - sideGap(s, b) - Math.abs(b.p.y - s.p.y))[0]; if (s.sure && s.t - s.sure.t < 6) return; if (f && s.t - s.lastGot < CFG.helpT + 8 && letGo(s, f) === 'catch') return; /* never swims off while the sign is yellow */ if (f) { const a = s.r() * TAU, l = CFG.helpSide * .8; f.fly = { a: { ...f.p }, b: { x: Math.cos(a) * l, y: -CFG.helpY, z: Math.sin(a) * l }, rel: true, t: 0, T: 1.4 }; f.come = false; f.vy = 0; f.calm = f.kind !== 'plain' ? true : f.calm; s.ev.push({ k: 'help' }); } s.lastGot = s.t; }
 }
 /* the moment the star meets a cloud. Whoever was red in the last picture is held back, always; and when that is me, I bounce and the same cloud comes again: nobody passes beside a hole */
 function cross(s, q) { const last = s.red && s.red.q === q ? s.red : null;

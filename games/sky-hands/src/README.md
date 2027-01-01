@@ -20,7 +20,8 @@
 | 명령 | 하는 일 |
 |---|---|
 | `node test/pace.js 1 30 new` | 초보 모델의 전체 시간과 진행 공백. `good hold none creep below`도 된다. `CFG='{"J4":{"rounds":5}}'`로 다른 수치를 재 본다 |
-| `node test/checks.js signs\|window\|play\|lanterns\|beside\|easier\|camera\|holes\|saves` | 표시와 판정, 잡는 시간 폭, 겹침, 카메라, 등불과 앉은 친구, 구멍 옆으로 지나가지 못함, 서툰 사람 돕기, 내가 늘 화면 안, 망가진 저장과 옛 다섯 점프 저장 |
+| `node test/checks.js signs\|yellow\|window\|play\|lanterns\|beside\|easier\|camera\|holes\|saves` | 표시와 판정, 노랑인 친구가 꼭 잡히는지와 짝의 큰 원(`yellow`), 잡는 시간 폭, 겹침, 카메라, 등불과 앉은 친구, 구멍 옆으로 지나가지 못함, 서툰 사람 돕기, 내가 늘 화면 안, 망가진 저장과 옛 다섯 점프 저장 |
+| `node test/words.js 360 640` (또는 `390 844`) | 그 자리에 뜨는 글이 화면 밖으로 잘리거나 높이 막대, 안내 글, 그림과 겹치지 않는지 |
 | `node test/four.js 40 hands\|grid\|keep` | 점프 5의 잇는 방식, 걸릴 덩어리를 두고 가기와 억지로 잇기 비교 |
 | `node test/lanterns.js 20 first-timer` | 점프 3의 시간, 켠 수, 빈 하늘 (이름을 빼면 모든 봇) |
 | `node test/pictures.js` | 옷 9가지와 사진 여섯 장 |
