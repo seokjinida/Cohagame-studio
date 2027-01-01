@@ -19,6 +19,7 @@ const AU = { muted: false, sleep() { if (A) A.suspend(); }, wake() { if (A) A.re
   lamps(from, n) { const P = [0, 2, 4, 7, 9]; for (let i = 0; i < Math.min(n, 12); i++) { const k = from + i, f = 294 * Math.pow(2, (P[k % 5] + 12 * (k / 5 | 0)) / 12); AU.tone(f, i * .035, .5, .22, 'sine', f * 1.01); AU.tone(f * 2, i * .035, .12, .07); } },
   chord(of) { const b = [294, 370, 440, 587][Math.min(3, of / 6 | 0)]; [1, 1.25, 1.5, 2].forEach(m => AU.tone(b * m, .06, .9, .09)); AU.noise(3200, .02, .25, .25, 2); },
   swarm(n) { const b = 294 * Math.pow(2, (n % 5) * 2 / 12); [1, 1.25, 1.5, 2, 2.5, 3].forEach((m, i) => AU.tone(b * m, .05 + i * .06, 1.3, .13)); AU.noise(900, 0, .5, .6, .7); AU.noise(4000, .15, .6, .25, 2); },
+  miss() { AU.tone(330, 0, .14, .18, 'sine', 250); },
   soft() { AU.noise(240, 0, .35, 1.1, .7); AU.tone(170, 0, .32, .4, 'sine', 90); AU.tone(300, .18, .2, .16, 'sine', 460); },
   bolt() { AU.noise(1400, 0, .12, 1.4, .5); AU.noise(120, .05, 1.1, 1.8, .6); }, bump() { AU.tone(150, 0, .25, .7, 'sine', 45); AU.tone(420, 0, .18, .3, 'sine', 190); AU.noise(400, 0, .15, .6); },
   won() { [523, 659, 784, 1047].forEach((f, i) => AU.tone(f, .05 + i * .09, 1, .16)); },

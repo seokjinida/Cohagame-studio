@@ -36,17 +36,20 @@ html,body{height:100%;overflow:hidden;background:#FBE6D2;overscroll-behavior:non
 .pol{background:#fff;box-shadow:0 3px 8px #1e2a5a55;padding:6px;border:0;font-family:inherit;color:inherit;letter-spacing:inherit}.pol .in{width:100%;height:100%;background:#9fdce8 center/cover;overflow:hidden;position:relative}.pol svg{width:100%;height:100%;display:block}button.pol{pointer-events:auto;cursor:pointer}
 .pips{display:flex;gap:8px;justify-content:center;align-items:center}.pips i{width:30px;height:38px;border:2px dashed #1E2A5A88;border-radius:3px;font-size:14px;line-height:34px;font-weight:800;text-align:center;font-style:normal;color:#1E2A5Aaa}.pips i.on{border:3px solid #fff;background:#9fdce8 center/cover;box-shadow:0 2px 4px #1e2a5a55;color:#fff;text-shadow:0 0 3px #1E2A5A,0 0 3px #1E2A5A;line-height:32px}.pips i.now{animation:pop .5s .4s}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.cell{height:132px;text-align:center;font-weight:800;font-size:14px;line-height:22px;display:flex;flex-direction:column}.cell>*{flex:1;min-height:0}.cell>.nm{flex:none;height:22px}.cell.no>.bx{border:2px dashed #1E2A5A66;border-radius:8px;opacity:.6;display:flex;align-items:center;justify-content:center}.cell svg{width:100%;height:100%}.s .cell{height:104px}
+.g12 .cell{height:108px}.s .g12 .cell{height:84px}
+.pop{position:absolute;font-size:20px;white-space:nowrap;transform:translate(-50%,-50%);animation:popup 1.1s both;-webkit-text-stroke-width:5px}.pop.good{font-size:30px;color:#FFD21F}@keyframes popup{0%{opacity:0;margin-top:14px}12%{opacity:1;margin-top:0}75%{opacity:1;margin-top:-14px}100%{opacity:0;margin-top:-24px}}
+#chips{left:10px;top:calc(var(--sf) + 60px);width:84px;display:flex;flex-wrap:wrap;gap:4px}.s #chips{top:calc(var(--sf) + 50px);width:80px}#chips.hide{display:none}#chips svg.now{animation:pulse 1s infinite;transform-box:fill-box;transform-origin:center}
 .scroll{overflow-x:auto;touch-action:pan-x;pointer-events:auto;scrollbar-width:none}.scroll::-webkit-scrollbar{display:none}
-.stamp{position:absolute;right:8px;top:8px;width:64px;height:64px;border:3px solid #F0322B;border-radius:50%;color:#F0322B;font-weight:900;font-size:15px;line-height:18px;padding-top:11px;text-align:center;transform:rotate(12deg);background:#fff9;animation:thud .3s .6s both}@keyframes thud{from{transform:rotate(12deg) scale(2.4);opacity:0}}
+.stamp{position:absolute;right:8px;top:8px;width:64px;height:64px;border:3px solid #F0322B;border-radius:50%;color:#F0322B;font-weight:900;font-size:15px;line-height:18px;padding-top:11px;text-align:center;transform:rotate(12deg);background:#fff9;animation:thud .3s .1s both}@keyframes thud{from{transform:rotate(12deg) scale(2.4);opacity:0}}
 .gm-toast{position:absolute;left:50%;bottom:calc(var(--sb) + 110px);transform:translateX(-50%);z-index:9;background:#FFF6E2;border:3px solid #1E2A5A;border-radius:16px;padding:10px 16px;font-weight:800;font-size:16px;white-space:nowrap;transition:opacity .3s;pointer-events:none}.gm-toast.out{opacity:0}
 #turn{position:fixed;pointer-events:auto;inset:0;z-index:20;background:#FBE6D2;display:none;align-items:center;justify-content:center;font-size:22px;font-weight:900}
 @media (orientation:landscape) and (pointer:coarse) and (max-height:520px){#turn{display:flex}}
-.shrink{animation:shrink .5s ease-out}@keyframes late{0%,80%{opacity:0}100%{opacity:1}}.late{animation:late .9s both}
+.shrink{animation:shrink .5s ease-out}
 @keyframes shrink{from{transform:scale(1.5) rotate(0);opacity:.2}}
 </style>
 </head>
 <body>
 <div id="stage"><canvas id="gl"></canvas>
-<div id="hud" class="ui hide"><div id="jump" class="ol"></div><div id="cnt"></div><div id="cards"></div><svg id="bar"></svg><div id="edge" class="hide"></div><div id="sw"></div><svg id="lift" class="hide" viewBox="0 0 56 56"></svg></div>
+<div id="hud" class="ui hide"><div id="jump" class="ol"></div><div id="cnt"></div><div id="chips" class="hide"></div><div id="cards"></div><svg id="bar"></svg><div id="edge" class="hide"></div><div id="sw"></div><div id="pops" style="inset:0"></div><svg id="lift" class="hide" viewBox="0 0 56 56"></svg></div>
 <div id="say" class="ui ol"></div><div id="pad" class="ui hide"></div><div id="knob" class="ui hide"></div><svg id="ringer" class="ui hide" viewBox="0 0 96 96"></svg><svg id="hold" class="ui hide" viewBox="0 0 56 56"></svg>
 <button id="bloom" class="ui btn main hide">꽃 피우기</button><div id="layer" class="ui"></div><button id="set" class="ui" aria-label="설정"></button><div id="win" class="ui hide"></div><div id="count" class="ui ol hide"></div><div id="flash" class="ui"></div><div id="turn" class="ui">세로로 돌려 주세요</div></div>
