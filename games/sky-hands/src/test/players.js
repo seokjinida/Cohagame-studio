@@ -49,6 +49,7 @@ function make(seed, o = {}) {
     if (!b) return rest(); at3 = b.q.id; let dx = b.x - x0 + g() * 1.6 * E, dz = b.z - z0 + g() * 1.6 * E; for (const q of L) for (const o of q.balls) { const H = s.p.y - q.y - o.dy; if (H < 0 || H > 24) continue; if (!met.has(o)) { met.add(o); if (r() < .25 * E) blind.add(o); } if (blind.has(o)) continue; const near = Math.min(...s.members.map(m => Math.hypot(G.x + m.off.x - o.x, G.z + m.off.z - o.z))); if (near < o.r + 1) { const X = x0 - o.x, Z = z0 - o.z, k = Math.hypot(X, Z) || 1; dx += X / k * 6; dz += Z / k * 6; } }
     const l = Math.hypot(dx, dz); if (l < 1.8) return rest(); const a = Math.atan2(dz, dx) + g() * 14 / 57.3 * E, m = S.clamp(l / 9, .3, 1); inp = { hold: true, x: Math.cos(a) * m, z: Math.sin(a) * m, l3: Math.min(.7, .18 + l / 22) }; return inp; }
   return { get plan() { return { f, cell, hole }; }, act(s, dt) {
+    if (style === 'hold' && (s.stun > 0 || s.state !== 'fall')) return inp = { ...inp, hold: true }; /* the finger really never leaves the glass */
     if (style === 'none' || s.state !== 'fall') return rest();
     if (s.stun > 0) { stun = true; return rest(); } if (stun) { stun = false; wait = .8 * react * E; errs(s); cell = null; }
     if (s.jump === 3) { if (style === 'still') return rest(); if (style === 'hold') return inp = { ...lanterns(s, dt), hold: true }; return lanterns(s, dt); }

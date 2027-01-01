@@ -17,7 +17,7 @@ const input = () => { if (!pad || pad.dead) return { hold: false, x: 0, z: 0 }; 
 
 /* ---- the order of things */
 const run = () => D().run, octo = () => D().done > 0;
-function build(j, seed, carry) { counting = null; UI.count(''); s = S.create(j, seed, carry, { octo: octo() }); T0 = null; sg = ''; plans = []; cleanBad = null; badNow = false; boltT = 9; left = 0; acc = 0; bl = null; ghostHoop = null; late = []; lampAt = flyAt = -9; lampRun = 0; W.reset(); UI.hud(false); UI.hush(); UI.bloomBtn(false); UI.cards('', ''); UI.edge(null); UI.swarms([]); UI.lift(null); UI.holdHand(false); UI.pad(null); W.theme(LOOK3D.THEME[j]); tuneRatio(); }
+function build(j, seed, carry) { counting = null; UI.count(''); s = S.create(j, seed, carry, { octo: octo() }); T0 = null; sg = ''; plans = []; cleanBad = null; badNow = false; boltT = 9; left = 0; acc = 0; bl = null; ghostHoop = null; ghostT = 0; late = []; lampAt = flyAt = -9; lampRun = 0; W.reset(); UI.hud(false); UI.hush(); UI.bloomBtn(false); UI.cards('', ''); UI.edge(null); UI.swarms([]); UI.lift(null); UI.holdHand(false); UI.pad(null); W.theme(LOOK3D.THEME[j]); tuneRatio(); }
 function toTitle() { mode = 'title'; solo = null; const r = run(); build(r ? r.jump : 1, r ? r.seed : 7, r ? r.carry : []); if (r) s.beds = 0; c = S.camCreate(); title0 = performance.now(); doorLock = performance.now() + 400; UI.title({ album: D().album, owned: D().owned, resume: r ? r.jump : 0, ok: save.ok }); UI.gear(true); UI.on('album', () => album('title')); UI.on('closet', () => closet('title')); UI.on('anew', () => { AU.tap(); UI.confirm(); settingsOpen = true; UI.on('no', () => { UI.window(''); settingsOpen = false; doorLock = performance.now() + 300; }); UI.on('yes', () => { UI.window(''); settingsOpen = false; D().run = null; D().said = []; store(); toTitle(); }); }); AU.hum([], false); }
 function begin() { if (!run()) { const r = newRun(); r.seed = s.seed === 7 ? rndSeed() : s.seed; D().run = r; D().said = []; store(); if (!solo) build(1, r.seed, []); } jumpOff(); }
 function door(j, seed, carry) { mode = 'door'; build(j, seed, carry); c = S.camCreate(); doorT = 0; doorLock = performance.now() + 400; UI.door(j); UI.gear(true); AU.hum(carry.map(f => f.who), true); }
@@ -61,27 +61,30 @@ function resume() { counting = { t: 2 }; UI.count('2'); }
 function think() {
   if (s.jump === 3) { plans = []; const on = mode === 'play' && s.state === 'fall'; cleanBad = on ? S.sitting(s) : null; badNow = on && cleanBad.size > 0; if (mode === 'play') UI.cards('', ''); return; }
   const q = S.curSheet(s), j = s.jump, on = mode === 'play' && q && (j >= 5 || (j === 4 && S.focusHole(s))) && s.state === 'fall'; if (!on) { if (plans.length) plans = []; cleanBad = null; if (mode === 'play') UI.cards('', ''); return; }
-  const f = T0 && T0.pull < 0 && T0.pv && !S.focusHole(s) ? T0 : null, add = f ? f.cells.map(c => S.plus(c, f.pv)) : [], k = s.members.map(m => key(m.cell)).join(' ') + '/' + add.map(key).join(' ') + '/' + q.k + (s.easy ? '!' : ''); badNow = S.focusHole(s);
+  const f = T0 && T0.pull < 0 && T0.pv && !S.focusHole(s) ? T0 : null, add = f ? f.cells.map(c => S.plus(c, f.pv)) : [], k = s.members.map(m => key(m.cell)).join(' ') + '/' + add.map(key).join(' ') + '/' + q.k + '.' + (q.tries || 0) + (s.easy ? '!' : ''); badNow = S.focusHole(s);
   if (k !== plans.k) { plans = q.holes.map(h => { const me = S.cellsOf(s), sl = S.slack(s), all = me.concat(add), fit = S.bestFit(all, h, sl), out = (cells, ft) => new Set(cells.filter(c => { const p = S.cellOff(c); return S.holeD(h, h.x + p.x + ft.x, h.z + p.z + ft.z) > sl; }).map(key)), bad = out(all, fit); return { h, me, add, fit, bad, worse: add.length > 0 && bad.size > S.bestFit(me, h, sl).n }; }); plans.k = k; }
   if (badNow) { cleanBad = new Set(S.reds(s).map(m => key(m.cell))); } else { const b = plans.slice().sort((a, b) => a.bad.size - b.bad.size)[0]; cleanBad = b.bad; }
-  if (j >= 5) { const [w, h] = UI.cardSize(j), near = badNow && j === 6 ? plans.indexOf(plans.find(p => p.h === S.holeFor(s, q, S.glide(s)))) : -1, ck = plans.k + near + badNow; if (ck !== think.k) { const hit = think.n && think.n < s.members.length; think.k = ck; think.n = s.members.length; UI.cards(plans.map((p, i) => UI.card({ hole: p.h, me: p.me, add: p.add, fit: p.fit, bad: p.bad, worse: p.worse, w, h, cls: near < 0 ? '' : i === near ? 'on' : 'off' })).join(''), ck, hit ? 'hit' : ''); } }
+  if (j >= 5) { const [w, h] = UI.cardSize(j), near = badNow && j === 6 ? plans.indexOf(plans.find(p => p.h === S.holeFor(s, q, S.glide(s)))) : -1, ck = plans.k + near + badNow; if (ck !== think.k) { const hit = think.n && think.n < s.members.length; think.k = ck; think.n = s.members.length; UI.cards(plans.map((p, i) => UI.card({ hole: p.h, me: p.me, add: p.add, fit: p.fit, bad: p.bad, worse: p.worse, grow: performance.now() < widen, w, h, cls: near < 0 ? '' : i === near ? 'on' : 'off' })).join(''), ck, hit ? 'hit' : ''); } }
 }
 
 /* ---- events from the rules: picture, sound and touch in the same frame */
 const WORD = { umbrella: '우산 덕에 빨리 멈춰요', big: '무거워서 빨리 떨어져요', dog: '강아지 덕에 옆으로 휙', octo: '문어 팔은 멀리 닿아요' }, NUM = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
+const swims = f => f && f.swim && s.t - f.missAt < .1; /* "I am coming" is said instead */
 function events() {
   for (const e of s.ev.splice(0)) switch (e.k) {
     case 'push': W.fx.push(s); AU.push(); AU.buzz(20); break;
     case 'hoop': if (T0) W.fx.hoop(s, T0); AU.hoop(); AU.buzz(10); break;
     case 'catch': if (e.add > 1) pop('+' + e.add, e.at, 1); W.fx.catch(s, e); AU.clap(e.whos, e.gold); AU.buzz(25); c.pop = .25; ghostT = 0; if (WORD[e.kind] && e.whos.length === 1) once('kind-' + e.kind, WORD[e.kind], 2, { ms: 2000 }); break;
-    case 'bump': W.fx.bump(s, e); AU.bump(); AU.buzz(40); if (e.hoop) { const f = s.friends.find(f => f.id === e.id); if (f) { const n = W.near(s, f); ghostHoop = { f, h: e.hoop, x: n.x, z: n.z }; ghostT = 2; } } pop('너무 늦었어요', e.at); break;
-    case 'miss': { const f = s.friends.find(f => f.id === e.id); if (f) { const n = W.near(s, f); pop(e.why === 'far' ? '너무 멀어요' : '너무 일러요', { x: n.x, y: f.p.y, z: n.z }); AU.miss(); } break; }
+    case 'bump': W.fx.bump(s, e); AU.bump(); AU.buzz(40); if (e.hoop) { const f = s.friends.find(f => f.id === e.id); if (f) { const n = W.near(s, f); ghostHoop = { f, h: e.hoop, x: n.x, z: n.z }; ghostT = 2; } } if (!swims(s.friends.find(f => f.id === e.id))) pop('너무 늦었어요', e.at); break;
+    case 'miss': { const f = s.friends.find(f => f.id === e.id); if (f && !swims(f)) { const n = W.near(s, f); pop(e.why === 'far' ? '너무 멀어요' : '너무 일러요', { x: n.x, y: f.p.y, z: n.z }); AU.miss(); } break; }
     case 'bolt': boltT = 0; W.fx.bolt(s); AU.bolt(); AU.buzz(30); once('bolt', '구멍에 맞게 이어요', 0, { ms: 5000 }); break;
     case 'cloud': { W.fx.cloud(s, e, e.sheet); AU.pass(e.clean); AU.buzz(20); if (e.lost) { AU.snag(e.lost); AU.buzz(30); if (e.through) once('snag', '빨간 친구는 걸려요', 1, { ms: 2800 }); } if (s.jump === 5 && e.through) { UI.say('통과!', 0, { ms: 1400, now: true }); AU.chord(20); } break; }
     case 'bed': { AU.bed(); AU.buzz(40); W.fx.bed(s); UI.say(e.why === 'hole' ? '구멍을 놓쳤어요' : e.why === 'few' ? (NUM[e.left] || e.left) + ' 명 모자라요' : s.jump === 3 ? `등불 ${e.left}개만 더!` : (NUM[e.left] || e.left) + ' 명만 더!', 0, { ms: 2200, now: true }); UI.blink(); keepPenalty(); break; }
     case 'lamp': { if (s.t - lampAt > .7) lampRun = 0; lampAt = s.t; const was = lampRun; lampRun += e.n; AU.lamps(was % 15, e.n); if ((was / 15 | 0) < (lampRun / 15 | 0)) { AU.chord(lampRun % 24); AU.buzz(20); } if (s.t - flyAt > .16) { flyAt = s.t; const p = S.project(c, e.at, UI.W, UI.H); UI.lampFly(p.x, p.y); } break; }
     case 'join': AU.swarm(e.n); AU.buzz([15, 30, 25]); pop('+' + (e.back || 1), e.at, 1); break;
     case 'sit': AU.soft(); AU.buzz(25); once('sit', '빨간 친구는 앉아요', 1, { ms: 2800 }); break; case 'soft': AU.soft(); AU.buzz(25); c.pop = .25; break;
+    case 'swim': { const f = s.friends.find(f => f.id === e.id); if (f) { const n = W.near(s, f); pop('내가 갈게요!', { x: n.x, y: f.p.y, z: n.z }, 1); } break; }
+    case 'again': UI.say('구멍이 넓어졌어요', 0, { ms: 2600, now: true }); widen = performance.now() + 1300; break;
     case 'help': break; case 'wave': break; case 'won': break;
   }
 }
@@ -107,7 +110,7 @@ function tick(dt, inp) { since += dt;
   else { if (c.swoop > 0) c.swoop -= dt; const rate = CFG.cam.degps; CFG.cam.degps = c.swoop > 0 ? 60 : rate; S.camStep(c, s, T0, UI.W / UI.H, dt, cm, D().calm); CFG.cam.degps = rate; }
 }
 function place(anchor) { Object.assign(c, S.basis(c.pitch * Math.PI / 180)); const th = Math.tan(CFG.fov * Math.PI / 360); c.anchor = anchor; c.pos = V.add(V.sub(c.look, V.mul(c.f, c.dist)), V.mul(c.u, -(1 - 2 * anchor) * th * c.dist)); }
-function openFlower() { bl.open = 0; bl.bud = 0; AU.bloom(S.friendsOf(s)); if (s.jump === 6) AU.fire(); AU.buzz(60); W.fx.bloom(s, s.jump === 6 && S.friendsOf(s) >= 29); UI.ringer(null); UI.holdHand(false); UI.hush(); }
+function openFlower() { bl.open = 0; bl.bud = 0; AU.bloom(S.friendsOf(s)); if (s.jump === 6) AU.fire(); AU.buzz(60); W.fx.bloom(s, s.jump === 6 && S.count(s) >= CFG.J6.want); UI.ringer(null); UI.holdHand(false); UI.hush(); }
 
 function draw(dt) {
   if (['photo', 'end', 'album'].includes(mode)) return; think(); if (manual) dt = Math.min(.5, since); since = 0;
@@ -121,7 +124,7 @@ function draw(dt) {
     if (bl.open >= .62 + S.shape(s).w / 6 * .06 && !bl.shot) { bl.shot = true; bl.img = takePhoto(); UI.flash(.35, .12); AU.snap(); } if (bl.shot && bl.open > (s.jump === 6 ? 2.6 : 1.15) + S.shape(s).w / 6 * .06) finishJump(bl.img); }
   else if (mode === 'door') { UI.holdHand(doorT > 1.5); AU.wind(46, true); }
 }
-let lampAt = -9, lampRun = 0, flyAt = -9;
+let widen = 0, lampAt = -9, lampRun = 0, flyAt = -9;
 /* no lantern to be seen ahead: point at the next ones */
 function edges3() { if (s.state !== 'fall') return UI.swarms([]); let n = null; for (const q of s.swarms) for (const l of q.lamps) { const H = s.p.y - q.y - l.dy; if (l.lit || H < 2 || H > 60) continue; const p = S.project(c, { x: l.x, y: q.y + l.dy, z: l.z }, UI.W, UI.H); if (p.z > 1 && p.x > 0 && p.x < UI.W && p.y > 0 && p.y < UI.H) return UI.swarms([]); if (!n || H < n.H) n = { H, id: q.id, ...p }; } UI.swarms(n ? [n] : []); }
 const inBtn = () => { const r = stage.getBoundingClientRect(); return px > r.right - 140 && py > r.bottom - 130; };

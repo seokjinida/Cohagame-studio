@@ -17,7 +17,7 @@ html,body{height:100%;overflow:hidden;background:#FBE6D2;overscroll-behavior:non
 #cnt{left:0;right:0;top:calc(var(--sf) + 12px);height:32px;text-align:center}#cnt>div{display:inline-flex;align-items:center;gap:2px;height:32px;position:relative}#cnt b{font-size:20px;margin-left:5px;white-space:nowrap}
 #cnt svg.new{animation:pop .35s}#cnt.blink svg.lamp,#cnt.blink svg.no{animation:blink .5s 2}@keyframes pop{40%{transform:scale(1.35)}}@keyframes blink{50%{opacity:.2}}
 #cnt i{position:absolute;top:4px;animation:drop .5s forwards ease-in}@keyframes drop{to{transform:translateY(70px) rotate(70deg);opacity:0}}
-#cards{left:0;right:0;top:calc(var(--sf) + 58px);display:flex;justify-content:center;gap:10px}#cards svg{display:block;transition:transform .2s,opacity .2s}#cards.in svg{animation:grow .2s}#cards.hit svg{animation:hit .25s}#cards svg.on{transform:scale(1.06)}#cards svg.off{opacity:.45}@keyframes grow{from{transform:scale(.2)}}@keyframes hit{40%{transform:scale(1.05)}}
+#cards{left:0;right:0;top:calc(var(--sf) + 58px);display:flex;justify-content:center;gap:10px}#cards svg{display:block;transition:transform .2s,opacity .2s}#cards.in svg{animation:grow .2s}#cards.hit svg{animation:hit .25s}.wider{animation:wider .9s .2s ease-out backwards}@keyframes wider{from{stroke-width:var(--was)}}#cards svg.on{transform:scale(1.06)}#cards svg.off{opacity:.45}@keyframes grow{from{transform:scale(.2)}}@keyframes hit{40%{transform:scale(1.05)}}
 .pulse{animation:pulse .8s infinite;transform-box:fill-box;transform-origin:center}@keyframes pulse{50%{transform:scale(1.15)}}
 #say{left:16px;right:52px;padding-left:36px;text-align:center;font-size:24px;line-height:30px;top:calc(var(--sf) + 180px);transition:transform .15s,opacity .15s;transform:scale(.6);opacity:0}#say.on{transform:none;opacity:1}#say.top{top:calc(var(--sf) + 62px)}
 #bar{right:6px;top:calc(var(--sf) + 190px);width:34px;height:300px;overflow:visible}#bar.low{animation:jig .25s infinite}#bar.low #bed{transform:scale(1.5)}#bar.calm{animation:none}@keyframes jig{25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}#bed{transform-box:fill-box;transform-origin:center;transition:transform .3s}
@@ -861,19 +861,21 @@ const CFG = {
   deploy: 1000, bedUp: 1500, bedT: 2.2, easyBeds: 2, easy: { reach: 1, v: 14, slack: 1.6 },
   helpT: 20, helpY: 25, helpSide: 6, slowHoop: [.4, .5], slowBump: [.5, .5],
   slack: .8, wob: .5, focus: 380, frame: 45,
-  J: { 1: { alt: 5000, goal: 4, sky: 4 }, 2: { alt: 7600, goal: 7, sky: 10 }, 3: { alt: 8400, goal: 0, sky: 15 }, 4: { alt: 6200, goal: 12, sky: 16 }, 5: { alt: 11000, goal: 7, fill: 14 }, 6: { alt: 8000, goal: 0, sky: 29 } },
+  J: { 1: { alt: 5000, goal: 4, sky: 4 }, 2: { alt: 7600, goal: 7, sky: 10 }, 3: { alt: 8400, goal: 0, sky: 15 }, 4: { alt: 6200, goal: 12, sky: 16 }, 5: { alt: 11000, goal: 6, fill: 14 }, 6: { alt: 8000, goal: 0, sky: 29 } },
   J2: { rounds: 3, pairY: 50, pairGap: 12, pairSide: 13 },
   /* two rivers of lanterns rise past me, always: flow is their speed when I am calm in the frame, give how much of my own diving they do not follow */
   J3: { goal: 300, each: 35, n: 7, fan: 9, lanes: 2, first: 32, later: 30, ahead: 78, flow: 13, give: .3, light: 2.2, easy: 1, band: 5, past: 16, depth: 27, gap: 6, long: 24, calm: 17, apart: [13, 26], ball: 3.5, ballAt: 5.5, ballEvery: .2, ballBand: 4, seats: 3, push: 4, pushT: .33, pushRest: .5, look: 30 },
   J4: { first: 500, gap: 400, sheets: 12, more: 3, round: 1, long: 3.2, longK: 1.35, longMax: 13, seats: 2, own: 2.6, ownAt: [3, 7, 11], apart: [18, 26], sure: 2.5 },
-  J5: { first: 3.5, next: 2.5, below: 2300, again: 1400, need: [7, 8, 9, 10], slide: 1.4, down: [15, 75], side: [8, 20], round: 1.9, long: 2.8, longK: 1.0, three: 2.8, threeK: .75, maxPieces: 6, near: 15 },
-  J6: { cloud: 2000, star: 2.4, starL: 17, dragon: 4.6, dragonL: 18, apart: 30, waves: 5, lines: 2, down: [40, 70], side: [10, 20], rest: 2, every: 24, again: 900, want: 30 },
+  J5: { first: 3.5, next: 2.5, below: 2300, again: 1400, need: [6, 7, 8, 9], least: 2, wider: 1.3,  slide: 1.4, down: [15, 75], side: [8, 20], round: 1.9, long: 2.8, longK: 1.0, three: 2.8, threeK: .75, maxPieces: 6, near: 15 },
+  J6: { cloud: 2000, star: 2.4, starL: 17, dragon: 4.6, dragonL: 18, apart: 30, waves: 5, lines: 2, down: [40, 70], side: [10, 20], rest: 2, every: 24, again: 900, want: 25 },
   grace: { from: 60, to: 200, hold: .5, drop: 2.6 },       /* the hole never takes a friend away from me while the sign is yellow */
+  /* missed twice: the friend swims to me. share: how much of my own fall and rise it goes along with (what is left between us is slower, so yellow lasts longer) */
+  swim: { after: 2, tries: 2, side: 6, near: 2.5, share: .5, k: .6, up: 5, down: 9, gate: 1.5, above: 5, below: -5 },
   drawIn: { from: 220, r: 2.5, v: .5 },
   tell: { after: .35, early: 14, far: 8, low: -6 },       /* why a friend was missed: said when I did not press again */
   rush: { to: 200, k: 4, v: 60 },                          /* everybody is here: the next cloud comes up quickly instead of a wait */
   fov: 60,
-  cam: { far: 64, near: 42, hFar: 40, hNear: 8, hole: 78, fest: 66, festAnchor: .42, festMin: 56, still: 54, anchor: .32, holeAnchor: .36, degps: 15, distK: 2.6, min: 18, max: 60, holeMin: 42, holeMax: 66, holeTop: .09, holeFar: 76, holeSide: .12, holeDist: .25, holeEdge: 1.5, edge: 2.2, under: .27, above: 34, aboveAnchor: .5, side: .18, dist: .6, keepX: .8, keepTop: .62, keepLow: .82 },
+  cam: { far: 64, near: 42, hFar: 40, hNear: 8, hole: 78, fest: 66, festAnchor: .42, festMin: 56, still: 54, anchor: .32, holeAnchor: .36, degps: 15, distK: 2.6, min: 18, max: 60, holeMin: 42, holeMax: 66, holeTop: .09, holeFar: 76, holeSide: .12, holeDist: .25, holeEdge: 1.5, edge: 2.2, under: .27, above: 34, aboveAnchor: .5, side: .18, dist: .6, keepX: .8, keepTop: .62, keepCard: .37, keepLow: .82 },
 };
 const V = { sub: (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z }), add: (a, b) => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z }), mul: (a, k) => ({ x: a.x * k, y: a.y * k, z: a.z * k }), dot: (a, b) => a.x * b.x + a.y * b.y + a.z * b.z, len: a => Math.hypot(a.x, a.y, a.z) };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), DEG = Math.PI / 180, TAU = Math.PI * 2;
@@ -916,7 +918,7 @@ const fresh = (s, kind) => { const u = used(s), w = ORDER.find(i => !u.has(i)); 
 function create(jump, seed, carry = [], opt = {}) {
   const s = { seed, jump, t: 0, alt: CFG.J[jump].alt, state: 'fall', p: P0(), v: { x: 0, y: 6, z: 0 }, tx: 0, tz: 0, open: 1, hold: false, stun: 0, stop: 0, kind: {}, octo: !!opt.octo,
     members: [{ who: 0, cell: [0, 0], off: P0() }], friends: [], sheets: [], stuck: [], wait: [], ev: [], r: rng(seed * 991 + jump * 77), stage: 0, next: 0, beds: 0, easy: false, lastGot: 0, row: 0, slow: 0, slowK: 1, perfect: 0, boost: false, push: false, hoopAt: -9, cur: 0,
-    lit: 0, swarms: [], lanes: [], sat: [], free: 0, passed: 0, keep: -9, red: null, sure: null, miss: null,
+    taps: 0, finger: false, over: 0, lit: 0, swarms: [], lanes: [], sat: [], free: 0, passed: 0, keep: -9, red: null, sure: null, miss: null,
     stats: { bumps: 0, catches: [], presses: 0, sheets: [], beds: 0, perfect: 0, rounds: [] } };
   for (const c of carry) { s.members.push({ who: c.who, cell: c.cell.slice(), off: cellOff(c.cell) }); s.kind[c.who] = c.kind || 'plain'; }
   s.goal = CFG.J[jump].goal; gifts(s); if (jump === 5) while (count(s) - 1 < CFG.J[5].fill) { const c = openCells(s).sort((a, b) => dist0(a) - dist0(b))[0], w = fresh(s, 'plain'); s.members.push({ who: w, cell: c, off: cellOff(c) }); s.kind[w] = 'plain'; }
@@ -1054,6 +1056,7 @@ function friendMove(f, s, dt) {
   const o = f.p;
   if (f.fly) { const y = f.fly; y.t = Math.min(1, y.t + dt / y.T); const e = y.t * y.t * (3 - 2 * y.t), b = y.rel ? V.add(s.p, y.b) : y.b; f.p = V.add(V.mul(y.a, 1 - e), V.mul(b, e)); f.home = { ...f.p }; if (y.t >= 1) { f.fly = null; f.kindOff = false; } f.v = P0(); return; }
   if (f.leave) { f.leave += dt; f.home = { ...f.home, y: f.home.y + 30 * dt * Math.min(1, f.leave) }; f.p = { ...f.home }; return; }
+  if (f.swim && f.spin <= 0) { const K = CFG.swim, [x, z] = nearPair(s, f, s.p), l = Math.hypot(x, z), v = l > K.near ? Math.min(K.side, (l - K.near) * 2) / l : 0, H = s.p.y - o.y, vy = K.share * s.v.y + clamp(K.k * H, -K.down, K.up); f.home = { x: f.home.x - x * v * dt, y: f.home.y + vy * dt, z: f.home.z - z * v * dt }; f.p = { ...f.home }; if (dt > 0) f.v = V.mul(V.sub(f.p, o), 1 / dt); return; }
   const K = CFG.kinds, H = s.p.y - f.home.y; let dx = 0, dz = 0, vy = 0; f.home = { ...f.home };
   if (f.spin > 0) { f.spin -= dt; f.home.x += f.kx * dt; f.home.z += f.kz * dt; }
   if (!f.calm) { if (f.kind === 'umbrella') vy = CFG.umbrellaUp; if (f.kind === 'big') vy = H > K.big.far ? 0 : -(s.gift.dive - K.big.flee); if (f.kind === 'dog') { const a = s.t * TAU / K.dog.T + f.ph; dx = K.dog.r * Math.sin(a); dz = K.dog.r * Math.cos(a); } }
@@ -1061,10 +1064,12 @@ function friendMove(f, s, dt) {
   if (f.come) { const stop = f.vy * f.vy / (2 * CFG.accBrake); f.vy = toward(f.vy, -H > CFG.comeTo + stop ? -CFG.comeV : 0, CFG.accBrake * dt); if (-H <= CFG.comeTo + .5 && f.vy > -.5) { f.come = false; f.vy = 0; } vy = f.vy; }
   f.home.y += vy * dt; f.p = { x: f.home.x + dx, y: f.home.y, z: f.home.z + dz }; if (dt > 0) f.v = V.mul(V.sub(f.p, o), 1 / dt);
 }
+/* this friend was missed: too early, too far, bumped, or flown past */
+function missed(s, f) { const K = CFG.swim; if (s.probe || f.pull >= 0 || f.leave || s.t - (f.missAt === undefined ? -9 : f.missAt) < K.gate) return; f.missAt = s.t; f.missed = (f.missed || 0) + 1; if (f.missed < K.after || f.swim) return; f.swim = true; f.taps = s.taps; f.calm = true; f.come = false; f.vy = 0; f.home = { ...f.p }; s.ev.push({ k: 'swim', id: f.id }); }
 /* do the star and a group touch, and how? every pair of people counts */
 function sideGap(s, f, at = s.p) { let d = 1e9; for (const q of f.cells) { const o = cellOff(q), x = f.p.x + o.x - at.x, z = f.p.z + o.z - at.z; for (const m of s.members) { const h = Math.hypot(x - m.off.x, z - m.off.z); if (h < d) d = h; } } return d; }
-/* only open arms hold on: flying past with arms folded never picks anybody up */
-function touch(s, f) { const dy = f.p.y - s.p.y; if (Math.abs(dy) > CFG.catchY) return ''; const rel = V.len(V.sub(s.v, f.v)), vc = vCatch(s), side = sideGap(s, f); if (rel <= vc) return side <= reach(s) && !s.hold ? 'catch' : ''; return Math.hypot(side, dy) <= CFG.bumpR ? 'bump' : ''; }
+/* only open arms hold on: flying past with arms folded never picks anybody up. A friend who swam to me takes my hand in any case, once I have pressed again since (whoever never lets go gets nobody) */
+function touch(s, f) { const dy = f.p.y - s.p.y; if (Math.abs(dy) > CFG.catchY) return ''; const rel = V.len(V.sub(s.v, f.v)), vc = vCatch(s), side = sideGap(s, f); if (rel <= vc) return side <= reach(s) && (!s.hold || (f.swim && s.taps > f.taps)) ? 'catch' : ''; return Math.hypot(side, dy) <= CFG.bumpR ? 'bump' : ''; }
 /* what happens if I let go right now: the real step is run ahead on a copy, so the sign cannot disagree with the rule */
 function letGo(s, f) {
   if (f.fly || f.leave || f.spin > 0 || s.stun > 0) return '';
@@ -1091,7 +1096,7 @@ function bump(s, f, rel) {
   let b = null, bd = 1e9; for (const q of f.cells) { const o = cellOff(q); for (const m of s.members) { const x = s.p.x + m.off.x - f.p.x - o.x, z = s.p.z + m.off.z - f.p.z - o.z, l = Math.hypot(x, z); if (l < bd) { bd = l; b = [x, z, f.p.x + o.x, f.p.z + o.z]; } } }
   let [dx, dz] = b, h = Math.hypot(dx, dz); if (h < .2) { dx = f.id % 2 ? 1 : -1; dz = .3; h = Math.hypot(dx, dz); } dx /= h; dz /= h;
   s.v = { x: dx * CFG.bumpSide, y: CFG.bumpUp * (s.p.y >= f.p.y ? 1 : -1), z: dz * CFG.bumpSide }; s.stun = CFG.stun; s.stop = .06; s.stats.bumps++; s.row++; s.boost = s.push = false; s.perfect = 0;
-  f.spin = CFG.stun; f.kx = -dx * CFG.bumpPush / CFG.stun; f.kz = -dz * CFG.bumpPush / CFG.stun; s.ev.push({ k: 'bump', id: f.id, rel, at: { x: b[2], y: (s.p.y + f.p.y) / 2, z: b[3] }, hoop: hoop({ ...s, hold: true, v: { x: 0, y: -rel, z: 0 } }, f) });
+  f.spin = CFG.stun; f.kx = -dx * CFG.bumpPush / CFG.stun; f.kz = -dz * CFG.bumpPush / CFG.stun; missed(s, f); s.ev.push({ k: 'bump', id: f.id, rel, at: { x: b[2], y: (s.p.y + f.p.y) / 2, z: b[3] }, hoop: hoop({ ...s, hold: true, v: { x: 0, y: -rel, z: 0 } }, f) });
 }
 
 /* ================================================================ one step. inp: {hold, x, z}: tilt as a world direction of length 0..1 */
@@ -1100,6 +1105,7 @@ function step(s, inp, dt) {
   if (!s.probe) { if (s.stop > 0) { s.stop -= dt; dt *= CFG.hitStopK; } else if (s.slow > 0) { s.slow -= dt; dt *= s.slowK; } }
   if (s.state === 'bed') return bed(s, real);
   const hold = s.state === 'fall' && !!inp.hold && s.stun <= 0, T = s.probe ? null : target(s, s.cur), sheet = curSheet(s);
+  if (!s.probe) { if (inp.hold && !s.finger) s.taps++; s.finger = !!inp.hold; } /* the finger itself: a bump does not count as letting go */
   if (!s.probe && s.state === 'fall') {
     const hp = T ? hoop(s, T) : 0, gap = T ? s.p.y - T.p.y - hp : 0;
     if (hold && !s.hold) { s.stats.presses++; s.tx = s.tz = 0; s.perfect = 0; s.hoopAt = -9; s.crossed = 0; if (s.boost) { s.boost = false; s.push = true; s.v.y = Math.min(s.v.y, -CFG.pushV); s.ev.push({ k: 'push' }); } }
@@ -1107,7 +1113,8 @@ function step(s, inp, dt) {
     if (s.hold && hp && gap <= Math.max(0, -s.v.y * .12) && s.slowFor !== T.id && ((s.jump === 1 && count(s) === 1 && !s.stats.catches.length) || s.row >= 2)) { const q = s.row >= 2 ? CFG.slowBump : CFG.slowHoop; s.slowK = q[0]; s.slow = q[1]; s.slowFor = T.id; }
     if (!hold && s.hold) { s.push = false; if (T && hp && ((s.crossed === T.id && s.t - s.hoopAt <= CFG.perfect) || (gap > 0 && gap <= (T.v.y - s.v.y) * CFG.perfect))) s.perfect = T.id;
       if (T) { const g = sign(s, T), H = s.p.y - T.p.y, sd = sideGap(s, T, glide(s)), R = reach(s), K = CFG.tell; if (g === 'open') { s.sure = { id: T.id, t: s.t }; s.keep = s.t + CFG.grace.drop; } else if (g !== 'late' && T.v.y - s.v.y > 6) { const why = sd > R ? (H < hp + 4 && H > K.low && sd < R + K.far ? 'far' : '') : H > hp && H < hp + K.early ? 'early' : ''; s.miss = why ? { id: T.id, why, t: s.t } : null; } } }
-    if (hold) s.miss = null; if (s.miss && s.t - s.miss.t > CFG.tell.after) { const f = s.friends.find(f => f.id === s.miss.id && f.pull < 0 && !f.leave); if (f) { s.ev.push({ k: 'miss', why: s.miss.why, id: f.id }); s.stats.miss = (s.stats.miss || 0) + 1; } s.miss = null; }
+    if (hold) s.miss = null; if (s.miss && s.t - s.miss.t > CFG.tell.after) { const f = s.friends.find(f => f.id === s.miss.id && f.pull < 0 && !f.leave); if (f) { s.ev.push({ k: 'miss', why: s.miss.why, id: f.id }); s.stats.miss = (s.stats.miss || 0) + 1; missed(s, f); } s.miss = null; }
+    if (T && !T.fly) { const H = s.p.y - T.p.y; if (H > CFG.swim.above) s.over = T.id; else if (H < CFG.swim.below && s.over === T.id) { s.over = 0; missed(s, T); } }
     if (s.jump > 4 && sheet && T && hold) { const H = toSheet(s) - CFG.focus; if (H < CFG.grace.from && H > -CFG.grace.to && sign(s, T) === 'open') s.keep = s.t + CFG.grace.hold; }
   }
   s.hold = hold; s.stun = Math.max(0, s.stun - dt); s.open += ((hold ? 0 : 1) - s.open) * ease(CFG.poseT, dt);
@@ -1152,7 +1159,9 @@ function bed(s, dt) { const a = s.bedT; s.bedT += dt; const u = Math.min(1, s.be
     if (s.jump < 3) { s.friends = s.friends.filter(f => !f.leave); s.friends.forEach((f, i) => { const a = s.r() * TAU, l = f.pair ? 9 : 5; f.home = { x: clamp(s.p.x + Math.cos(a) * l, -24, 24), y: s.p.y - 30 - s.r() * 20, z: clamp(s.p.z + Math.sin(a) * l, -24, 24) }; f.p = { ...f.home }; f.come = false; f.vy = 0; f.spin = 0; }); }
     const q = s.again; s.again = null; /* the same cloud comes once more */
     if (s.jump === 4) { if (q) { q.done = false; q.tries = (q.tries || 0) + 1; q.alt = s.alt + s.p.y - CFG.J4.first; } else { s.extra = (s.extra || 0) + CFG.J4.more; const was = s.sheets.length; sheet4(s); s.sheets[was].alt = s.alt + s.p.y - CFG.J4.first; } }
-    if (s.jump > 4 && q) { const five = s.jump === 5, K = five ? CFG.J5 : CFG.J6, list = s.wait.splice(0), N0 = count(s); list.push(...singles(s, s.stuck.splice(0), list.length)); scatter(s, list, CFG.J5.slide); q.done = false; q.tries = (q.tries || 0) + 1; q.alt = s.alt + s.p.y - (list.length ? K.again : 500); if (five) s.stats.rounds.push({ type: q.holes[0].type, pieces: list.length, N: N0 + list.reduce((a, g) => a + g.whos.length, 0), t: s.t, cloud: s.passed, need: s.goal, again: true }); } }
+    if (s.jump > 4 && q) { const five = s.jump === 5, K = five ? CFG.J5 : CFG.J6, list = s.wait.splice(0), N0 = count(s); list.push(...singles(s, s.stuck.splice(0), list.length)); scatter(s, list, CFG.J5.slide); q.done = false; q.tries = (q.tries || 0) + 1;
+      for (const f of s.friends) { f.missed = CFG.swim.after - 1; if (q.tries >= CFG.swim.tries) { f.missed++; f.swim = true; f.taps = s.taps; } } if (five) { /* every time the hole is wider and one friend fewer is enough */ q.holes = q.holes.map(h => ({ ...h, R: h.R + K.wider, R0: h.R0 || h.R, was: h.R, fk: '' })); s.goal = Math.max(K.least, K.need[s.passed] - q.tries); s.ev.push({ k: 'again', tries: q.tries, need: s.goal }); }
+      q.alt = s.alt + s.p.y - (list.length ? K.again : 500); if (five) s.stats.rounds.push({ type: q.holes[0].type, pieces: list.length, N: N0 + list.reduce((a, g) => a + g.whos.length, 0), t: s.t, cloud: s.passed, need: s.goal, again: true }); } }
   return s; }
 function director(s) {
   const pulling = s.friends.some(f => f.pull >= 0), low = s.alt + s.p.y <= CFG.deploy; s.friends = s.friends.filter(f => !f.leave || f.leave < 2.5);
@@ -1166,7 +1175,7 @@ function director(s) {
   if (s.jump === 4 && !curSheet(s) && !s.friends.some(f => f.pull >= 0)) { if (s.sheets.length < CFG.J4.sheets + (s.extra || 0)) sheet4(s); else if (friendsOf(s) >= s.goal) finish(s); else toBed(s); }
   if (s.jump === 5) { if (s.boltAt && s.t >= s.boltAt) { s.boltAt = 0; strike(s); } }
   if (s.jump === 6 && s.stage < CFG.J6.waves && !focusHole(s)) { const live = s.friends.filter(f => !f.leave).length; if (!live && !s.doneAt) s.doneAt = s.t; if (live) s.doneAt = 0; if ((s.doneAt && s.t - s.doneAt >= CFG.J6.rest) || s.t - s.waveAt >= CFG.J6.every) { s.doneAt = 0; wave6(s); } }
-  if (s.jump !== 4 && s.jump !== 3 && s.t - s.lastGot > CFG.helpT && !(q && holeNear(s))) { const f = catchable(s).sort((a, b) => sideGap(s, a) + Math.abs(a.p.y - s.p.y) - sideGap(s, b) - Math.abs(b.p.y - s.p.y))[0]; if (f && s.t - s.lastGot < CFG.helpT + 8 && letGo(s, f) === 'catch') return; /* never swims off while the sign is yellow */ if (f) { const a = s.r() * TAU, l = CFG.helpSide * .8; f.fly = { a: { ...f.p }, b: { x: Math.cos(a) * l, y: -CFG.helpY, z: Math.sin(a) * l }, rel: true, t: 0, T: 1.4 }; f.come = false; f.vy = 0; f.calm = f.kind !== 'plain' ? true : f.calm; s.ev.push({ k: 'help' }); } s.lastGot = s.t; }
+  if (s.jump !== 4 && s.jump !== 3 && s.t - s.lastGot > CFG.helpT && !(q && holeNear(s))) { const f = catchable(s).filter(f => !f.swim).sort((a, b) => sideGap(s, a) + Math.abs(a.p.y - s.p.y) - sideGap(s, b) - Math.abs(b.p.y - s.p.y))[0]; if (f && s.t - s.lastGot < CFG.helpT + 8 && letGo(s, f) === 'catch') return; /* never swims off while the sign is yellow */ if (f) { const a = s.r() * TAU, l = CFG.helpSide * .8; f.fly = { a: { ...f.p }, b: { x: Math.cos(a) * l, y: -CFG.helpY, z: Math.sin(a) * l }, rel: true, t: 0, T: 1.4 }; f.come = false; f.vy = 0; f.calm = f.kind !== 'plain' ? true : f.calm; s.ev.push({ k: 'help' }); } s.lastGot = s.t; }
 }
 /* the moment the star meets a cloud. Whoever was red in the last picture is held back, always; and when that is me, I bounce and the same cloud comes again: nobody passes beside a hole */
 function cross(s, q) { const last = s.red && s.red.q === q ? s.red : null;
@@ -1179,7 +1188,7 @@ function cross(s, q) { const last = s.red && s.red.q === q ? s.red : null;
   if (s.jump > 4) { for (const f of s.friends) if (!f.leave && f.pull < 0) s.wait.push({ whos: f.whos, cells: f.cells }); if (s.jump === 6 && !through) { /* lines still to come stay where they were */ } s.friends = s.friends.filter(f => f.pull >= 0); }
   if (s.jump === 5) Object.assign(s.stats.rounds[s.stats.rounds.length - 1], { passed: friendsOf(s), lost: out.length, me, ok: through, left: s.wait.reduce((a, w) => a + w.whos.length, 0), leftPieces: s.wait.length, t1: s.t });
   if (!through) { s.again = q; return toBed(s, me ? 'hole' : 'few'); }
-  if (s.jump === 5) { if (s.passed < CFG.J5.need.length) s.boltAt = s.t + CFG.J5.next; else finish(s); }
+  if (s.jump === 5) { if (s.passed < CFG.J5.need.length) { s.boltAt = s.t + CFG.J5.next; s.goal = CFG.J5.need[s.passed]; } else finish(s); }
   if (s.jump === 6) { s.through = count(s); s.flower = h.type; s.rest = [...s.stuck, ...s.wait.flatMap(f => f.whos)]; finish(s); } }
 
 /* ================================================================ the name of a shape, first match wins */
@@ -1224,7 +1233,7 @@ function camStep(c, s, T, aspect, dt, mode = 'play', still = false) {
     const hx = (b - a) / 2 + K.edge, sp = Math.sin(pitch * DEG), up = (sh.mid.z - n + 1.5) * sp; const need = hx / (th * aspect) + Math.cos(pitch * DEG) * (sh.w / 2 - 1); if (need > c.dist) kd = .3; dist = Math.max(dist, need); if (s.jump > 4 && !above) anchor = Math.max(anchor, Math.min(.46, K.under + up / (2 * th * dist))); }
   if (!c.init) { c.pitch = pitch; c.dist = dist; c.look = { ...look }; c.anchor = anchor; c.init = true; }
   c.pitch += clamp((pitch - c.pitch) * ease(.35, dt), -rate * dt, rate * dt); c.dist += (dist - c.dist) * ease(kd, dt); c.anchor += (anchor - c.anchor) * ease(.3, dt); c.look = V.add(c.look, V.mul(V.sub(look, c.look), ease(ks, dt)));
-  Object.assign(c, basis(c.pitch * DEG)); const d = c.dist * (1 - (c.punch || 0)); c.pos = V.add(V.sub(c.look, V.mul(c.f, d)), V.mul(c.u, -(1 - 2 * c.anchor) * th * d)); if (mode === 'play') { /* whatever happens, I am in the picture */ const d = V.sub(s.p, c.pos), z = Math.max(4, V.dot(d, c.f)), wx = z * th * aspect, wy = z * th, x = d.x, y = V.dot(d, c.u), ox = x - clamp(x, -wx * K.keepX, wx * K.keepX), oy = y - clamp(y, -wy * K.keepLow, wy * K.keepTop); if (ox || oy) { const m = V.add({ x: ox, y: 0, z: 0 }, V.mul(c.u, oy)); c.look = V.add(c.look, m); c.pos = V.add(c.pos, m); } } return c;
+  Object.assign(c, basis(c.pitch * DEG)); const d = c.dist * (1 - (c.punch || 0)); c.pos = V.add(V.sub(c.look, V.mul(c.f, d)), V.mul(c.u, -(1 - 2 * c.anchor) * th * d)); if (mode === 'play') { /* whatever happens, I am in the picture */ const d = V.sub(s.p, c.pos), z = Math.max(4, V.dot(d, c.f)), wx = z * th * aspect, wy = z * th, x = d.x, y = V.dot(d, c.u), top = s.jump > 4 ? K.keepCard : K.keepTop, ox = x - clamp(x, -wx * K.keepX, wx * K.keepX), oy = y - clamp(y, -wy * K.keepLow, wy * top); if (ox || oy) { const m = V.add({ x: ox, y: 0, z: 0 }, V.mul(c.u, oy)); c.look = V.add(c.look, m); c.pos = V.add(c.pos, m); } } return c;
 }
 function project(c, p, w, h) { const d = V.sub(p, c.pos), z = V.dot(d, c.f), k = h / 2 / Math.tan(CFG.fov * DEG / 2) / Math.max(.1, z); return { x: w / 2 + d.x * k, y: h / 2 - V.dot(d, c.u) * k, z, k }; }
 
@@ -1267,7 +1276,7 @@ const api = { DEFAULTS, JUMPS, migrate, clean, star, least }; if (typeof module 
 (function () {
 const T = window.THREE, K = window.SKYLOOK, { CFG, V, clamp, cellOff, key } = SIM, PAL = K.PAL, V3 = (x, y, z) => new T.Vector3(x, y, z);
 const LOOK = { minPx: 18, seatPx: 32, ground: .35, lowFrom: 15, drift: 9, wind: [6, 24], deckSee: 850, doorUp: 34, doorT: .45 };
-const THEME = ['', 'morning', 'noon', 'sunset', 'peaks', 'storm', 'night'], WAVE = [3, 5, 2, 4, 1];
+const THEME = ['', 'morning', 'noon', 'sunset', 'peaks', 'storm', 'night'], WAVE = [3, 5, 2, 4, 1], GOLD = ['#FFC928', '#FFE27A', '#FFB000'];
 const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), BACK = new T.Quaternion().setFromEuler(new T.Euler(.45, 0, Math.PI)), UP = V3(0, 1, 0), NOQ = new T.Quaternion(), LEAN = new T.Quaternion().setFromEuler(new T.Euler(.42, 0, 0));
 const OUTFITS = [['파란 망토', 'back'], ['빨간 헬멧', 'head'], ['무지개 연기', 'trail'], ['토끼 귀', 'head'], ['나비 날개', 'back'], ['딸기 옷', 'suit'], ['왕관', 'head'], ['별 망토', 'back'], ['밤하늘 옷', 'suit']];
 const SUITS = K.SUITS;
@@ -1307,8 +1316,8 @@ function makeWorld(cv) {
     push(s) { over = .6; goldT = .6; },
     bolt(s) { bolt.strike(s.p.x + 4, s.p.y, s.p.z - 2, s.p.y + 34, t); },
     cloud(s, e, q) { kit.pass(s.p, Math.max(4, SIM.shape(s).w / 2), e.clean); for (const c of q.caught) { lost.push({ ...c, y: s.p.y, t: 0 }); den.push({ x: c.x, y: s.p.y + .4, z: c.z, rot: c.who * 2.1, t: 0 }); burst({ x: c.x, y: s.p.y, z: c.z }, 6, th.cloud[0], 7, { T: .6, s: .8 }); } },
-    bloom(s, all) { bloomS = { all, t: 0 }; const L = s.members.slice().sort((a, b) => Math.hypot(a.off.x, a.off.z) - Math.hypot(b.off.x, b.off.z)).map(m => ({ ...V.add(s.p, m.off), color: colors(s, m.who)[s.jump === 6 ? 0 : 1] })); kit.bloom(L);
-      if (s.jump === 6) { const o = { x: s.p.x, y: s.p.y - 26, z: s.p.z }, w = SIM.shape(s).w, flat = K.fireworkFlower(s.members.map(m => ({ x: m.off.x, z: m.off.z, color: colors(s, m.who)[0] })), { x: 0, y: 0, z: 0 }, Math.max(50, w * 2.4)); kit.burst(o, flat.map(q => ({ ...q, x: o.x + q.x, y: o.y, z: o.z - q.y, s: q.s * 1.5 }))); } },
+    bloom(s, all) { bloomS = { all, t: 0 }; const L = s.members.slice().sort((a, b) => Math.hypot(a.off.x, a.off.z) - Math.hypot(b.off.x, b.off.z)).map(m => ({ ...V.add(s.p, m.off), color: all ? GOLD[m.who % 3] : colors(s, m.who)[s.jump === 6 ? 0 : 1] })); kit.bloom(L);
+      if (s.jump === 6) { const o = { x: s.p.x, y: s.p.y - 26, z: s.p.z }, w = SIM.shape(s).w, flat = K.fireworkFlower(s.members.map(m => ({ x: m.off.x, z: m.off.z, color: all ? GOLD[m.who % 3] : colors(s, m.who)[0] })), { x: 0, y: 0, z: 0 }, Math.max(50, w * 2.4)); kit.burst(o, flat.map(q => ({ ...q, x: o.x + q.x, y: o.y, z: o.z - q.y, s: q.s * 1.5 }))); } },
     bed(s) { bedY = s.p.y - 1.2; }
   };
   function colors(s, who) { if (!who) return view.suit ? SUITS[view.suit] : PAL.me; if (s.kind[who] === 'octo') return PAL.octopus; if (s.jump === 6 && s.stage && s.waveOf && s.waveOf[who]) return PAL.friends[WAVE[s.waveOf[who] - 1]]; return PAL.friends[(who - 1) % 6]; }
@@ -1351,7 +1360,7 @@ function makeWorld(cv) {
     B.set(balls); const k = s.state === 'won' ? clamp((v.glowT || 0) / 2, 0, 1) : 0; if (k > 0) { if (!fest.sky) fest.sky = K.makeLanternSky(S, th); /* and some close round the star, so that the picture from above has them too */ for (let i = 0; i < 80; i++) { const a = i * 2.4, r = 9 + 15 * Math.sqrt(i / 80), y = -48 + ((i * 17.3 + (v.glowT || 0) * 3) % 38); if (!fest.near) L.set(160 + i, 0, 0, 0, i / 80 < k ? 1 : 0, true); L.move(160 + i, s.p.x + Math.cos(a) * r, s.p.y + y, s.p.z + Math.sin(a) * r); } fest.near = k >= 1; fest.sky.update(t, k, s.p.x, s.p.y, s.p.z, H); } else if (fest.sky) fest.sky.mesh.visible = false; land.light(k, 1); }
   /* one friend or a whole group in the air */
   function floater(s, v, f, dt, name, face, sm) {
-    let u = vis.get(f.id); if (!u) vis.set(f.id, u = { L: K.armPose('wave1', -1, t), R: K.armPose('wave1', 1, t), o: 1 }); u.seen = t; const a = 1 - Math.exp(-dt / .07), fold = f.fly || f.come; u.L = mix(u.L, K.armPose(fold ? 'fold' : name, -1, t + f.id), a); u.R = mix(u.R, K.armPose(fold ? 'fold' : name, 1, t + f.id), a); u.o += ((fold ? 0 : 1) - u.o) * a;
+    let u = vis.get(f.id); if (!u) vis.set(f.id, u = { L: K.armPose('wave1', -1, t), R: K.armPose('wave1', 1, t), o: 1 }); u.seen = t; const a = 1 - Math.exp(-dt / .07), fold = f.fly || f.come; u.L = mix(u.L, K.armPose(fold ? 'fold' : name, -1, t + f.id), a); u.R = mix(u.R, K.armPose(fold ? 'fold' : name, 1, t + f.id), a); if (f.swim && f.pull < 0) { /* swims: one arm after the other */ const A = .5 + .5 * Math.sin(t * 7); u.L = mix(K.armPose('fold', -1, t), K.armPose('wide', -1, t), A); u.R = mix(K.armPose('wide', 1, t), K.armPose('fold', 1, t), A); } u.o += ((fold ? 0 : 1) - u.o) * a;
     if (V.dot(V.sub(f.p, v.cam.pos), v.cam.f) < 9) return; const many = f.cells.length > 1, pull = f.pull >= 0, e = pull ? Math.min(1, f.pull) : 0; f.cells.forEach((c, i) => { const o = cellOff(c), p = { x: f.p.x + o.x, y: f.p.y, z: f.p.z + o.z }, k = px(p), kind = s.kind[f.whos[i]] || f.kind, sc = Math.min(many ? 1.25 : 4, Math.max(1, (f.seat ? LOOK.seatPx : LOOK.minPx) / (2.4 * k))) * (kind === 'big' ? 1.28 : 1) * (v.dim ? .01 : 1), q = BACK.clone(); if (f.spin > 0) q.multiply(q1.setFromAxisAngle(V3(0, 0, 1), f.spin * 12)); if (fold) q.copy(K.bodyQuat(.1, -1, -.3, q1)); if (f.kind === 'dog' && !fold) q.premultiply(q1.setFromAxisAngle(UP, Math.sin(t * 2) * .2));
       const B = kind === 'dog' ? 'dogs' : kind === 'octo' ? 'octos' : s.members.length >= LOOK.lowFrom ? 'lo' : 'hi'; put(of(B), { pos: V3(p.x, p.y + Math.sin(t * 2 + f.id + i) * .08, p.z), quat: q, scale: sc * (1 - e) + e * (kind === 'big' ? 1.28 : 1), colors: colors(s, f.whos[i]), open: u.o, face: f.spin > 0 ? 4 : face, phase: f.id * 2.3 + i, armL: kind === 'octo' ? long(u.L) : u.L, armR: kind === 'octo' ? long(u.R) : u.R, head: K.headQuat(q, V3(0, 1, .55), V3(0, .4, -1)) });
       if (kind === 'umbrella' && !f.leave) um.push({ pos: V3(p.x, p.y + .2 * sc, p.z + .74 * sc), quat: LEAN, scale: sc, color: colors(s, f.whos[i])[0], open: u.o }); if (f.leave) ch.push({ pos: V3(p.x, p.y, p.z), quat: NOQ, scale: sc, color: colors(s, f.whos[i])[0], open: Math.min(1, f.leave * 2.5) }); if (s.jump === 6 && !f.leave) { const h = Math.sin(t * 9 + i * 2) * .2; bits.put(p.x + .9 * sc, p.y + 1, p.z - .9 * sc, 1.1 + h, '#FFE573', .7, 3); }
@@ -1404,7 +1413,7 @@ function makeWorld(cv) {
     if (goldT > 0 && dt > 0) { goldT -= dt; kit.gold(s.members.map(m => V.add(s.p, m.off))); }
     if (v.mode === 'door' && !(c.f && c.pos)) return; if (v.mode === 'door') { if (!door) door = K.makeDoor(S, th); door.mesh.visible = true; const q = V.add(c.pos, V.mul(c.f, 13)); door.mesh.position.set(q.x, q.y - 3.5, q.z); doorY = q.y - 3.5; } else if (door && door.mesh.visible) { door.mesh.position.y = doorY + LOOK.doorUp * s.t; if (v.mode !== 'play' || s.t > LOOK.doorT) door.mesh.visible = false; }
     if (v.mode === 'play' && s.state === 'bed') { if (!bedM) bedM = K.makeCloudBed(S, th, full); const b = s.bedT, k = b < .25 ? b / .25 : Math.exp(-(b - .25) * 5) * Math.cos((b - .25) * 11); bedM.mesh.visible = b < 1.1; bedM.set(s.p.x, bedY - Math.max(0, b - .3) * 60, s.p.z); bedM.press(k, s.p.x, s.p.z, Math.max(4, SIM.shape(s).w / 2)); } else if (bedM) bedM.mesh.visible = false;
-    bolt.update(t); if (s.jump === 5) { const k = clamp(1 - (v.boltT || 9) / .8, 0, 1); land.light(k > 0 ? 1 : 0, .6 * k); } else if (s.jump === 6) { const u = v.bloomT >= 0 ? clamp(v.bloomT / .8, 0, 1) : 0; land.light(u, SIM.count(s) >= 30 ? 1 : .35); }
+    bolt.update(t); if (s.jump === 5) { const k = clamp(1 - (v.boltT || 9) / .8, 0, 1); land.light(k > 0 ? 1 : 0, .6 * k); } else if (s.jump === 6) { const u = v.bloomT >= 0 ? clamp(v.bloomT / .8, 0, 1) : 0; land.light(u, SIM.count(s) >= CFG.J6.want ? 1 : .35); }
   }
   const blocks = (c, p, a, b) => { const P = SIM.project(c, p, W, H), r = p.s * P.k + 20; for (const q of [a, b, V.mul(V.add(a, b), .5)]) { const o = SIM.project(c, q, W, H); if (P.z < o.z && Math.hypot(P.x - o.x, P.y - o.y) < r) return true; } return false; };
   return { draw, size, theme, fx, R, get fest() { return fest; }, LOOK, near, colors, get view() { return view; }, get info() { return R.info.render; }, get ratio() { return ratio; }, set ratio(v) { ratio = v; }, reset() { if (fest) { fest.near = false; fest.L.clear(); fest.slot.clear(); } den = []; goldT = 0; if (kit) kit.clear(); if (bolt) bolt.update(1e6); parts = []; lost = []; drift = []; hoopPop = null; rip = null; for (const d of decks.values()) dropDeck(d); decks.clear(); }, rebuild() { name = ''; const n = view.theme || (view.s && THEME[view.s.jump]); decks.clear(); S = null; if (n) theme(n); } };
@@ -1471,6 +1480,7 @@ const lampI = `<svg class="lamp" width="22" height="26" viewBox="0 0 22 26"><pat
 const LINE = [[-4, -3, -2, -1, 0, 1, 2, 3, 4].flatMap(q => [[q, 0], [q, 1]])], S7 = [[0, 0], [1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]];
 const SH = { starflower: [0, 1, 2, 3].flatMap(i => i ? SIM.NB.map(d => [d[0] * i, d[1] * i]) : [[0, 0]]), dragonflower: LINE[0], ring: S7.slice(1), line: [[0, 0], [1, 0], [2, 0], [-1, 0], [-2, 0]], bloom: S7, star: [[0, 0], [1, 0], [2, 0], [-1, 1], [-2, 2], [0, -1], [0, -2]], butterfly: [[0, 0], [1, 0], [-1, 0], [1, 1], [-2, 1], [2, -1], [-1, -1]], train: [[0, 0], [1, 0], [2, 0], [-1, 0], [0, 1], [1, 1], [-2, 1]], starfish: [[0, 0], [1, 0], [-1, 0], [0, 1], [-1, 1], [2, 0], [0, 2], [-2, 1], [-1, -1]], bird: [[0, 0], [-1, 0], [1, 0], [-2, 1], [-1, 1], [1, 1], [0, 1], [1, -1], [2, 0], [-2, 0]], rocket: [[0, 0], [-1, 1], [0, 1], [-1, 2], [0, -1], [1, -1], [2, -2], [0, -2], [1, -2], [-2, 3]], cloud: [[0, 0], [1, 0], [0, 1], [2, 0], [1, 1], [-1, 2]] };
 const flower = (L, pale = 1) => { const P = L.map(cellOff), m = Math.max(...P.map(p => Math.hypot(p.x, p.z))) + 2; return `<svg viewBox="${-m} ${-m * 1.2} ${2 * m} ${2.4 * m}">${P.map((p, i) => `<g transform="translate(${p.x} ${p.z}) scale(1.05)"><path d="M-1.05 -.85L-.3 -.25L.3 -.25L1.05 -.85M0 -.2V.35M-.6 1.15L-.18 .4L.18 .4L.6 1.15" stroke="${pale ? N + '66' : F[i % 6]}" stroke-width=".5" stroke-linecap="round" fill="none"/><circle cy="-.72" r=".42" fill="${pale ? N + '66' : '#FFF6E2'}"/></g>`).join('')}</svg>`; };
+const goldI = bloomI.replace(/fill="#[0-9A-Fa-f]{6}" stroke/g, `fill="${PAL.ok}" stroke`);
 /* a shape that is still missing, as a shadow */
 const shade = L => { const P = L.map(cellOff), on = new Set(L.map(key)), x0 = Math.min(...P.map(p => p.x)) - 1.8, x1 = Math.max(...P.map(p => p.x)) + 1.8, z0 = Math.min(...P.map(p => p.z)) - 1.8, z1 = Math.max(...P.map(p => p.z)) + 1.8; return `<svg viewBox="${x0} ${z0} ${x1 - x0} ${z1 - z0}"><g stroke="#8A91B4" stroke-width="1.100" stroke-linecap="round" fill="#8A91B4">${L.flatMap((c, i) => SIM.NB.slice(0, 3).filter(d => on.has(key(SIM.plus(c, d)))).map(d => { const b = cellOff(SIM.plus(c, d)); return `<path d="M${P[i].x} ${P[i].z}L${b.x} ${b.z}"/>`; })).join('')}${P.map(p => `<circle cx="${p.x}" cy="${p.z}" r=".8"/>`).join('')}</g></svg>`; };
 /* ---- the shape picture. o: {hole, me:[cells], add:[cells], fit:{x,z}, bad:Set, worse, w, h}: fit and bad come from the rules */
@@ -1479,7 +1489,8 @@ function card(o) {
   for (const g of h.segs) { ex = Math.max(ex, Math.abs(g[0]) + e, Math.abs(g[2]) + e); ey = Math.max(ey, Math.abs(g[1]) + e, Math.abs(g[3]) + e); } for (const c of all) { const p = pos(c); ex = Math.max(ex, Math.abs(p[0]) + 1.9); ey = Math.max(ey, Math.abs(p[1]) + 1.9); }
   const k = Math.min((o.w / 2 - 6) / ex, (o.h / 2 - 6) / ey, 6), X = v => (o.w / 2 + v * k).toFixed(1), Y = v => (o.h / 2 + v * k).toFixed(1), rd = Math.min(8, k * 1.36), line = o.gold ? C.ok : o.add.length ? (o.worse ? C.bad : C.ok) : '#fff';
   let s = `<svg class="${o.cls || ''}" width="${o.w}" height="${o.h}" viewBox="0 0 ${o.w} ${o.h}"><rect x=".75" y=".75" width="${o.w - 1.5}" height="${o.h - 1.5}" rx="17" fill="${line}" stroke="${N}" stroke-width="1.5"/><rect x="5" y="5" width="${o.w - 10}" height="${o.h - 10}" rx="13" fill="${C.cloud}"/>`;
-  for (const g of h.segs) s += `<path d="M${X(g[0])} ${Y(g[1])}L${+X(g[2]) + .01} ${Y(g[3])}" stroke="${N}" stroke-width="${2 * (h.R + M) * k}" stroke-linecap="round"/>`;
+  for (const g of h.segs) s += `<path d="M${X(g[0])} ${Y(g[1])}L${+X(g[2]) + .01} ${Y(g[3])}" stroke="${h.R0 ? '#E0A100' : N}" stroke-width="${2 * (h.R + M) * k}" stroke-linecap="round"${o.grow ? ` class="wider" style="--was:${2 * (h.was + M) * k}px"` : ''}/>`;
+  if (h.R0) for (const g of h.segs) s += `<path d="M${X(g[0])} ${Y(g[1])}L${+X(g[2]) + .01} ${Y(g[3])}" stroke="${N}" stroke-width="${2 * (h.R0 + M) * k}" stroke-linecap="round"/>`;
   const link = (L, c0) => { const on = new Set(L.map(key)); for (const c of L) for (const d of SIM.NB.slice(0, 3)) { const e2 = SIM.plus(c, d); if (on.has(key(e2)) && !bad(c) && !bad(e2)) { const a = pos(c), b = pos(e2); s += `<path d="M${X(a[0])} ${Y(a[1])}L${X(b[0])} ${Y(b[1])}" stroke="${c0}" stroke-width="${rd * .8}"/>`; } } }; const me = o.gold ? C.ok : '#fff'; link(o.me, me); link(o.add, C.ok);
   const dot = (c, y) => { const p = pos(c), x = +X(p[0]), z = +Y(p[1]); if (bad(c)) { const a = Math.max(3.2, rd * .9); return `<g ${y ? 'class="pulse"' : ''}><circle cx="${x}" cy="${z}" r="${a * 1.55}" fill="${y ? C.ok : '#fff'}"/><path d="M${x - a * .8} ${z - a * .8}l${a * 1.6} ${a * 1.6}m0 ${-a * 1.6}l${-a * 1.6} ${a * 1.6}" stroke="${C.bad}" stroke-width="${Math.max(2.2, rd * .5)}" stroke-linecap="round"/></g>`; } return `<g ${y ? 'class="pulse"' : ''}><circle cx="${x}" cy="${z}" r="${rd * (y ? 1.12 : 1)}" fill="${y ? C.ok : me}"/>${!y && !c[0] && !c[1] ? `<circle cx="${x}" cy="${z}" r="${rd * .52}" fill="${N}"/>` : ''}</g>`; };
   for (const c of o.me) s += dot(c, 0); for (const c of o.add) s += dot(c, 1); return s + '</svg>';
@@ -1493,8 +1504,8 @@ const ui = { NAMES, SH, card, size, hold, finger, get small() { return small; },
     const hk = s.jump > 4 && q ? q.holes[0].type + q.k : ''; if (hk !== shown.hole) { shown.hole = hk; $('bhole').innerHTML = hk ? holeI(s.jump === 6 ? 'round' : q.holes[0].type) : ''; } if (hk) $('bhole').setAttribute('transform', `translate(17 ${y(q.alt)})`);
     const low = s.jump < 4 && s.alt + s.p.y < 1800 && (s.jump === 3 ? s.lit < CFG.J3.goal : SIM.friendsOf(s) < s.goal); $('bar').classList.toggle('low', low); $('bar').classList.toggle('calm', !!d.calm);
     const sub = s.jump === 4 ? `구름 ${Math.min(CFG.J4.sheets + (s.extra || 0), s.sheets.length)}/${CFG.J4.sheets + (s.extra || 0)}` : '', jk = s.jump + sub; if (jk !== shown.jump) { shown.jump = jk; $('jump').innerHTML = `점프 ${s.jump}/6${sub ? `<small>${sub}</small>` : ''}`; }
-    { const ck = s.jump === 5 ? s.passed + '' : ''; if (ck !== shown.chips) { shown.chips = ck; $('chips').classList.toggle('hide', !ck); if (ck) $('chips').innerHTML = CFG.J5.need.map((n, i) => cloudI(n, i < s.passed ? 'done' : i === s.passed ? 'now' : '')).join(''); } }
-    if (s.jump === 3 || s.jump === 6) { const three = s.jump === 3, g = three ? CFG.J3.goal : CFG.J6.want, v = Math.min(three ? s.lit : SIM.count(s), g), ck = 'L' + v; if (ck !== shown.cnt) { const up = shown.cnt && shown.cnt[0] === 'L' && v > +shown.cnt.slice(1); shown.cnt = ck; shown.n = undefined; const icon = three ? lampI : bloomI; $('cnt').innerHTML = `<div>${up ? icon.replace('"lamp"', '"lamp new"') : icon}<b class="ol">${v >= g ? '✓ ' : ''}${three ? '등불 ' : ''}${v}/${g}${three ? '' : '명'}</b></div>`; } return; }
+    { const ck = s.jump === 5 ? s.passed + '/' + (s.goal || '') : ''; if (ck !== shown.chips) { shown.chips = ck; $('chips').classList.toggle('hide', !ck); if (ck) $('chips').innerHTML = CFG.J5.need.map((n, i) => cloudI(i === s.passed && s.goal ? s.goal : n, i < s.passed ? 'done' : i === s.passed ? 'now' : '')).join(''); } }
+    if (s.jump === 3 || s.jump === 6) { const three = s.jump === 3, g = three ? CFG.J3.goal : CFG.J6.want, v = three ? Math.min(s.lit, g) : SIM.count(s), ck = 'L' + v; if (ck !== shown.cnt) { const up = shown.cnt && shown.cnt[0] === 'L' && v > +shown.cnt.slice(1); shown.cnt = ck; shown.n = undefined; const icon = three ? lampI : v >= g ? goldI : bloomI; $('cnt').innerHTML = `<div>${up ? icon.replace('"lamp"', '"lamp new"') : icon}<b class="ol">${v >= g ? '✓ ' : ''}${three ? '등불 ' : ''}${v}/${g}${three ? '' : '명'}</b></div>`; } return; }
     const n = SIM.friendsOf(s), ck = n + '|' + s.goal + '|' + s.jump; if (ck !== shown.cnt) { const was = shown.n === undefined ? n : shown.n; shown.cnt = ck; shown.n = n; const g = s.goal, w = g > 10 ? (small ? 8 : 11) : g > 7 ? (small ? 13 : 16) : 16, col = i => d.color(i); let c = ''; if (g) for (let i = 0; i < g; i++) c += person(i < n ? col(i) : F[0], w, i >= n, i < n && i >= was ? 'new' : ''); else c = person(F[0], 18, false, n > was ? 'new' : ''); let fall = ''; if (n < was) for (let i = n; i < Math.min(was, n + 12); i++) fall += `<i style="left:${Math.min(i, (g || 1) - 1) * (w + 2)}px;animation-delay:${(i - n) * .02}s">${person(d.bolt ? col(i) : PAL.bad, w)}</i>`; $('cnt').innerHTML = `<div>${c}<b class="ol">${g ? (n >= g ? '✓ ' + n + '명' : n + ' / ' + g) : n + '명'}</b>${fall}</div>`; } },
   /* swarms out of sight, one drop each */
   swarms(list) { const box = $('sw'), have = [...box.children]; for (const e of have) if (!list.some(q => 'w' + q.id === e.dataset.k) && !e.classList.contains('go')) { e.classList.add('go'); setTimeout(() => e.remove(), 320); } let was = null; for (const p of list.slice(0, 2).sort((a, b) => a.y - b.y)) { let e = have.find(x => x.dataset.k === 'w' + p.id && !x.classList.contains('go')); if (!e) { e = document.createElement('div'); e.dataset.k = 'w' + p.id; box.append(e); }
@@ -1555,7 +1566,7 @@ const input = () => { if (!pad || pad.dead) return { hold: false, x: 0, z: 0 }; 
 
 /* ---- the order of things */
 const run = () => D().run, octo = () => D().done > 0;
-function build(j, seed, carry) { counting = null; UI.count(''); s = S.create(j, seed, carry, { octo: octo() }); T0 = null; sg = ''; plans = []; cleanBad = null; badNow = false; boltT = 9; left = 0; acc = 0; bl = null; ghostHoop = null; late = []; lampAt = flyAt = -9; lampRun = 0; W.reset(); UI.hud(false); UI.hush(); UI.bloomBtn(false); UI.cards('', ''); UI.edge(null); UI.swarms([]); UI.lift(null); UI.holdHand(false); UI.pad(null); W.theme(LOOK3D.THEME[j]); tuneRatio(); }
+function build(j, seed, carry) { counting = null; UI.count(''); s = S.create(j, seed, carry, { octo: octo() }); T0 = null; sg = ''; plans = []; cleanBad = null; badNow = false; boltT = 9; left = 0; acc = 0; bl = null; ghostHoop = null; ghostT = 0; late = []; lampAt = flyAt = -9; lampRun = 0; W.reset(); UI.hud(false); UI.hush(); UI.bloomBtn(false); UI.cards('', ''); UI.edge(null); UI.swarms([]); UI.lift(null); UI.holdHand(false); UI.pad(null); W.theme(LOOK3D.THEME[j]); tuneRatio(); }
 function toTitle() { mode = 'title'; solo = null; const r = run(); build(r ? r.jump : 1, r ? r.seed : 7, r ? r.carry : []); if (r) s.beds = 0; c = S.camCreate(); title0 = performance.now(); doorLock = performance.now() + 400; UI.title({ album: D().album, owned: D().owned, resume: r ? r.jump : 0, ok: save.ok }); UI.gear(true); UI.on('album', () => album('title')); UI.on('closet', () => closet('title')); UI.on('anew', () => { AU.tap(); UI.confirm(); settingsOpen = true; UI.on('no', () => { UI.window(''); settingsOpen = false; doorLock = performance.now() + 300; }); UI.on('yes', () => { UI.window(''); settingsOpen = false; D().run = null; D().said = []; store(); toTitle(); }); }); AU.hum([], false); }
 function begin() { if (!run()) { const r = newRun(); r.seed = s.seed === 7 ? rndSeed() : s.seed; D().run = r; D().said = []; store(); if (!solo) build(1, r.seed, []); } jumpOff(); }
 function door(j, seed, carry) { mode = 'door'; build(j, seed, carry); c = S.camCreate(); doorT = 0; doorLock = performance.now() + 400; UI.door(j); UI.gear(true); AU.hum(carry.map(f => f.who), true); }
@@ -1599,27 +1610,30 @@ function resume() { counting = { t: 2 }; UI.count('2'); }
 function think() {
   if (s.jump === 3) { plans = []; const on = mode === 'play' && s.state === 'fall'; cleanBad = on ? S.sitting(s) : null; badNow = on && cleanBad.size > 0; if (mode === 'play') UI.cards('', ''); return; }
   const q = S.curSheet(s), j = s.jump, on = mode === 'play' && q && (j >= 5 || (j === 4 && S.focusHole(s))) && s.state === 'fall'; if (!on) { if (plans.length) plans = []; cleanBad = null; if (mode === 'play') UI.cards('', ''); return; }
-  const f = T0 && T0.pull < 0 && T0.pv && !S.focusHole(s) ? T0 : null, add = f ? f.cells.map(c => S.plus(c, f.pv)) : [], k = s.members.map(m => key(m.cell)).join(' ') + '/' + add.map(key).join(' ') + '/' + q.k + (s.easy ? '!' : ''); badNow = S.focusHole(s);
+  const f = T0 && T0.pull < 0 && T0.pv && !S.focusHole(s) ? T0 : null, add = f ? f.cells.map(c => S.plus(c, f.pv)) : [], k = s.members.map(m => key(m.cell)).join(' ') + '/' + add.map(key).join(' ') + '/' + q.k + '.' + (q.tries || 0) + (s.easy ? '!' : ''); badNow = S.focusHole(s);
   if (k !== plans.k) { plans = q.holes.map(h => { const me = S.cellsOf(s), sl = S.slack(s), all = me.concat(add), fit = S.bestFit(all, h, sl), out = (cells, ft) => new Set(cells.filter(c => { const p = S.cellOff(c); return S.holeD(h, h.x + p.x + ft.x, h.z + p.z + ft.z) > sl; }).map(key)), bad = out(all, fit); return { h, me, add, fit, bad, worse: add.length > 0 && bad.size > S.bestFit(me, h, sl).n }; }); plans.k = k; }
   if (badNow) { cleanBad = new Set(S.reds(s).map(m => key(m.cell))); } else { const b = plans.slice().sort((a, b) => a.bad.size - b.bad.size)[0]; cleanBad = b.bad; }
-  if (j >= 5) { const [w, h] = UI.cardSize(j), near = badNow && j === 6 ? plans.indexOf(plans.find(p => p.h === S.holeFor(s, q, S.glide(s)))) : -1, ck = plans.k + near + badNow; if (ck !== think.k) { const hit = think.n && think.n < s.members.length; think.k = ck; think.n = s.members.length; UI.cards(plans.map((p, i) => UI.card({ hole: p.h, me: p.me, add: p.add, fit: p.fit, bad: p.bad, worse: p.worse, w, h, cls: near < 0 ? '' : i === near ? 'on' : 'off' })).join(''), ck, hit ? 'hit' : ''); } }
+  if (j >= 5) { const [w, h] = UI.cardSize(j), near = badNow && j === 6 ? plans.indexOf(plans.find(p => p.h === S.holeFor(s, q, S.glide(s)))) : -1, ck = plans.k + near + badNow; if (ck !== think.k) { const hit = think.n && think.n < s.members.length; think.k = ck; think.n = s.members.length; UI.cards(plans.map((p, i) => UI.card({ hole: p.h, me: p.me, add: p.add, fit: p.fit, bad: p.bad, worse: p.worse, grow: performance.now() < widen, w, h, cls: near < 0 ? '' : i === near ? 'on' : 'off' })).join(''), ck, hit ? 'hit' : ''); } }
 }
 
 /* ---- events from the rules: picture, sound and touch in the same frame */
 const WORD = { umbrella: '우산 덕에 빨리 멈춰요', big: '무거워서 빨리 떨어져요', dog: '강아지 덕에 옆으로 휙', octo: '문어 팔은 멀리 닿아요' }, NUM = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
+const swims = f => f && f.swim && s.t - f.missAt < .1; /* "I am coming" is said instead */
 function events() {
   for (const e of s.ev.splice(0)) switch (e.k) {
     case 'push': W.fx.push(s); AU.push(); AU.buzz(20); break;
     case 'hoop': if (T0) W.fx.hoop(s, T0); AU.hoop(); AU.buzz(10); break;
     case 'catch': if (e.add > 1) pop('+' + e.add, e.at, 1); W.fx.catch(s, e); AU.clap(e.whos, e.gold); AU.buzz(25); c.pop = .25; ghostT = 0; if (WORD[e.kind] && e.whos.length === 1) once('kind-' + e.kind, WORD[e.kind], 2, { ms: 2000 }); break;
-    case 'bump': W.fx.bump(s, e); AU.bump(); AU.buzz(40); if (e.hoop) { const f = s.friends.find(f => f.id === e.id); if (f) { const n = W.near(s, f); ghostHoop = { f, h: e.hoop, x: n.x, z: n.z }; ghostT = 2; } } pop('너무 늦었어요', e.at); break;
-    case 'miss': { const f = s.friends.find(f => f.id === e.id); if (f) { const n = W.near(s, f); pop(e.why === 'far' ? '너무 멀어요' : '너무 일러요', { x: n.x, y: f.p.y, z: n.z }); AU.miss(); } break; }
+    case 'bump': W.fx.bump(s, e); AU.bump(); AU.buzz(40); if (e.hoop) { const f = s.friends.find(f => f.id === e.id); if (f) { const n = W.near(s, f); ghostHoop = { f, h: e.hoop, x: n.x, z: n.z }; ghostT = 2; } } if (!swims(s.friends.find(f => f.id === e.id))) pop('너무 늦었어요', e.at); break;
+    case 'miss': { const f = s.friends.find(f => f.id === e.id); if (f && !swims(f)) { const n = W.near(s, f); pop(e.why === 'far' ? '너무 멀어요' : '너무 일러요', { x: n.x, y: f.p.y, z: n.z }); AU.miss(); } break; }
     case 'bolt': boltT = 0; W.fx.bolt(s); AU.bolt(); AU.buzz(30); once('bolt', '구멍에 맞게 이어요', 0, { ms: 5000 }); break;
     case 'cloud': { W.fx.cloud(s, e, e.sheet); AU.pass(e.clean); AU.buzz(20); if (e.lost) { AU.snag(e.lost); AU.buzz(30); if (e.through) once('snag', '빨간 친구는 걸려요', 1, { ms: 2800 }); } if (s.jump === 5 && e.through) { UI.say('통과!', 0, { ms: 1400, now: true }); AU.chord(20); } break; }
     case 'bed': { AU.bed(); AU.buzz(40); W.fx.bed(s); UI.say(e.why === 'hole' ? '구멍을 놓쳤어요' : e.why === 'few' ? (NUM[e.left] || e.left) + ' 명 모자라요' : s.jump === 3 ? `등불 ${e.left}개만 더!` : (NUM[e.left] || e.left) + ' 명만 더!', 0, { ms: 2200, now: true }); UI.blink(); keepPenalty(); break; }
     case 'lamp': { if (s.t - lampAt > .7) lampRun = 0; lampAt = s.t; const was = lampRun; lampRun += e.n; AU.lamps(was % 15, e.n); if ((was / 15 | 0) < (lampRun / 15 | 0)) { AU.chord(lampRun % 24); AU.buzz(20); } if (s.t - flyAt > .16) { flyAt = s.t; const p = S.project(c, e.at, UI.W, UI.H); UI.lampFly(p.x, p.y); } break; }
     case 'join': AU.swarm(e.n); AU.buzz([15, 30, 25]); pop('+' + (e.back || 1), e.at, 1); break;
     case 'sit': AU.soft(); AU.buzz(25); once('sit', '빨간 친구는 앉아요', 1, { ms: 2800 }); break; case 'soft': AU.soft(); AU.buzz(25); c.pop = .25; break;
+    case 'swim': { const f = s.friends.find(f => f.id === e.id); if (f) { const n = W.near(s, f); pop('내가 갈게요!', { x: n.x, y: f.p.y, z: n.z }, 1); } break; }
+    case 'again': UI.say('구멍이 넓어졌어요', 0, { ms: 2600, now: true }); widen = performance.now() + 1300; break;
     case 'help': break; case 'wave': break; case 'won': break;
   }
 }
@@ -1645,7 +1659,7 @@ function tick(dt, inp) { since += dt;
   else { if (c.swoop > 0) c.swoop -= dt; const rate = CFG.cam.degps; CFG.cam.degps = c.swoop > 0 ? 60 : rate; S.camStep(c, s, T0, UI.W / UI.H, dt, cm, D().calm); CFG.cam.degps = rate; }
 }
 function place(anchor) { Object.assign(c, S.basis(c.pitch * Math.PI / 180)); const th = Math.tan(CFG.fov * Math.PI / 360); c.anchor = anchor; c.pos = V.add(V.sub(c.look, V.mul(c.f, c.dist)), V.mul(c.u, -(1 - 2 * anchor) * th * c.dist)); }
-function openFlower() { bl.open = 0; bl.bud = 0; AU.bloom(S.friendsOf(s)); if (s.jump === 6) AU.fire(); AU.buzz(60); W.fx.bloom(s, s.jump === 6 && S.friendsOf(s) >= 29); UI.ringer(null); UI.holdHand(false); UI.hush(); }
+function openFlower() { bl.open = 0; bl.bud = 0; AU.bloom(S.friendsOf(s)); if (s.jump === 6) AU.fire(); AU.buzz(60); W.fx.bloom(s, s.jump === 6 && S.count(s) >= CFG.J6.want); UI.ringer(null); UI.holdHand(false); UI.hush(); }
 
 function draw(dt) {
   if (['photo', 'end', 'album'].includes(mode)) return; think(); if (manual) dt = Math.min(.5, since); since = 0;
@@ -1659,7 +1673,7 @@ function draw(dt) {
     if (bl.open >= .62 + S.shape(s).w / 6 * .06 && !bl.shot) { bl.shot = true; bl.img = takePhoto(); UI.flash(.35, .12); AU.snap(); } if (bl.shot && bl.open > (s.jump === 6 ? 2.6 : 1.15) + S.shape(s).w / 6 * .06) finishJump(bl.img); }
   else if (mode === 'door') { UI.holdHand(doorT > 1.5); AU.wind(46, true); }
 }
-let lampAt = -9, lampRun = 0, flyAt = -9;
+let widen = 0, lampAt = -9, lampRun = 0, flyAt = -9;
 /* no lantern to be seen ahead: point at the next ones */
 function edges3() { if (s.state !== 'fall') return UI.swarms([]); let n = null; for (const q of s.swarms) for (const l of q.lamps) { const H = s.p.y - q.y - l.dy; if (l.lit || H < 2 || H > 60) continue; const p = S.project(c, { x: l.x, y: q.y + l.dy, z: l.z }, UI.W, UI.H); if (p.z > 1 && p.x > 0 && p.x < UI.W && p.y > 0 && p.y < UI.H) return UI.swarms([]); if (!n || H < n.H) n = { H, id: q.id, ...p }; } UI.swarms(n ? [n] : []); }
 const inBtn = () => { const r = stage.getBoundingClientRect(); return px > r.right - 140 && py > r.bottom - 130; };

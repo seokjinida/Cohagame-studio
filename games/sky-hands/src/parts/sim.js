@@ -18,19 +18,21 @@ const CFG = {
   deploy: 1000, bedUp: 1500, bedT: 2.2, easyBeds: 2, easy: { reach: 1, v: 14, slack: 1.6 },
   helpT: 20, helpY: 25, helpSide: 6, slowHoop: [.4, .5], slowBump: [.5, .5],
   slack: .8, wob: .5, focus: 380, frame: 45,
-  J: { 1: { alt: 5000, goal: 4, sky: 4 }, 2: { alt: 7600, goal: 7, sky: 10 }, 3: { alt: 8400, goal: 0, sky: 15 }, 4: { alt: 6200, goal: 12, sky: 16 }, 5: { alt: 11000, goal: 7, fill: 14 }, 6: { alt: 8000, goal: 0, sky: 29 } },
+  J: { 1: { alt: 5000, goal: 4, sky: 4 }, 2: { alt: 7600, goal: 7, sky: 10 }, 3: { alt: 8400, goal: 0, sky: 15 }, 4: { alt: 6200, goal: 12, sky: 16 }, 5: { alt: 11000, goal: 6, fill: 14 }, 6: { alt: 8000, goal: 0, sky: 29 } },
   J2: { rounds: 3, pairY: 50, pairGap: 12, pairSide: 13 },
   /* two rivers of lanterns rise past me, always: flow is their speed when I am calm in the frame, give how much of my own diving they do not follow */
   J3: { goal: 300, each: 35, n: 7, fan: 9, lanes: 2, first: 32, later: 30, ahead: 78, flow: 13, give: .3, light: 2.2, easy: 1, band: 5, past: 16, depth: 27, gap: 6, long: 24, calm: 17, apart: [13, 26], ball: 3.5, ballAt: 5.5, ballEvery: .2, ballBand: 4, seats: 3, push: 4, pushT: .33, pushRest: .5, look: 30 },
   J4: { first: 500, gap: 400, sheets: 12, more: 3, round: 1, long: 3.2, longK: 1.35, longMax: 13, seats: 2, own: 2.6, ownAt: [3, 7, 11], apart: [18, 26], sure: 2.5 },
-  J5: { first: 3.5, next: 2.5, below: 2300, again: 1400, need: [7, 8, 9, 10], slide: 1.4, down: [15, 75], side: [8, 20], round: 1.9, long: 2.8, longK: 1.0, three: 2.8, threeK: .75, maxPieces: 6, near: 15 },
-  J6: { cloud: 2000, star: 2.4, starL: 17, dragon: 4.6, dragonL: 18, apart: 30, waves: 5, lines: 2, down: [40, 70], side: [10, 20], rest: 2, every: 24, again: 900, want: 30 },
+  J5: { first: 3.5, next: 2.5, below: 2300, again: 1400, need: [6, 7, 8, 9], least: 2, wider: 1.3,  slide: 1.4, down: [15, 75], side: [8, 20], round: 1.9, long: 2.8, longK: 1.0, three: 2.8, threeK: .75, maxPieces: 6, near: 15 },
+  J6: { cloud: 2000, star: 2.4, starL: 17, dragon: 4.6, dragonL: 18, apart: 30, waves: 5, lines: 2, down: [40, 70], side: [10, 20], rest: 2, every: 24, again: 900, want: 25 },
   grace: { from: 60, to: 200, hold: .5, drop: 2.6 },       /* the hole never takes a friend away from me while the sign is yellow */
+  /* missed twice: the friend swims to me. share: how much of my own fall and rise it goes along with (what is left between us is slower, so yellow lasts longer) */
+  swim: { after: 2, tries: 2, side: 6, near: 2.5, share: .5, k: .6, up: 5, down: 9, gate: 1.5, above: 5, below: -5 },
   drawIn: { from: 220, r: 2.5, v: .5 },
   tell: { after: .35, early: 14, far: 8, low: -6 },       /* why a friend was missed: said when I did not press again */
   rush: { to: 200, k: 4, v: 60 },                          /* everybody is here: the next cloud comes up quickly instead of a wait */
   fov: 60,
-  cam: { far: 64, near: 42, hFar: 40, hNear: 8, hole: 78, fest: 66, festAnchor: .42, festMin: 56, still: 54, anchor: .32, holeAnchor: .36, degps: 15, distK: 2.6, min: 18, max: 60, holeMin: 42, holeMax: 66, holeTop: .09, holeFar: 76, holeSide: .12, holeDist: .25, holeEdge: 1.5, edge: 2.2, under: .27, above: 34, aboveAnchor: .5, side: .18, dist: .6, keepX: .8, keepTop: .62, keepLow: .82 },
+  cam: { far: 64, near: 42, hFar: 40, hNear: 8, hole: 78, fest: 66, festAnchor: .42, festMin: 56, still: 54, anchor: .32, holeAnchor: .36, degps: 15, distK: 2.6, min: 18, max: 60, holeMin: 42, holeMax: 66, holeTop: .09, holeFar: 76, holeSide: .12, holeDist: .25, holeEdge: 1.5, edge: 2.2, under: .27, above: 34, aboveAnchor: .5, side: .18, dist: .6, keepX: .8, keepTop: .62, keepCard: .37, keepLow: .82 },
 };
 const V = { sub: (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z }), add: (a, b) => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z }), mul: (a, k) => ({ x: a.x * k, y: a.y * k, z: a.z * k }), dot: (a, b) => a.x * b.x + a.y * b.y + a.z * b.z, len: a => Math.hypot(a.x, a.y, a.z) };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), DEG = Math.PI / 180, TAU = Math.PI * 2;
@@ -73,7 +75,7 @@ const fresh = (s, kind) => { const u = used(s), w = ORDER.find(i => !u.has(i)); 
 function create(jump, seed, carry = [], opt = {}) {
   const s = { seed, jump, t: 0, alt: CFG.J[jump].alt, state: 'fall', p: P0(), v: { x: 0, y: 6, z: 0 }, tx: 0, tz: 0, open: 1, hold: false, stun: 0, stop: 0, kind: {}, octo: !!opt.octo,
     members: [{ who: 0, cell: [0, 0], off: P0() }], friends: [], sheets: [], stuck: [], wait: [], ev: [], r: rng(seed * 991 + jump * 77), stage: 0, next: 0, beds: 0, easy: false, lastGot: 0, row: 0, slow: 0, slowK: 1, perfect: 0, boost: false, push: false, hoopAt: -9, cur: 0,
-    lit: 0, swarms: [], lanes: [], sat: [], free: 0, passed: 0, keep: -9, red: null, sure: null, miss: null,
+    taps: 0, finger: false, over: 0, lit: 0, swarms: [], lanes: [], sat: [], free: 0, passed: 0, keep: -9, red: null, sure: null, miss: null,
     stats: { bumps: 0, catches: [], presses: 0, sheets: [], beds: 0, perfect: 0, rounds: [] } };
   for (const c of carry) { s.members.push({ who: c.who, cell: c.cell.slice(), off: cellOff(c.cell) }); s.kind[c.who] = c.kind || 'plain'; }
   s.goal = CFG.J[jump].goal; gifts(s); if (jump === 5) while (count(s) - 1 < CFG.J[5].fill) { const c = openCells(s).sort((a, b) => dist0(a) - dist0(b))[0], w = fresh(s, 'plain'); s.members.push({ who: w, cell: c, off: cellOff(c) }); s.kind[w] = 'plain'; }
@@ -211,6 +213,7 @@ function friendMove(f, s, dt) {
   const o = f.p;
   if (f.fly) { const y = f.fly; y.t = Math.min(1, y.t + dt / y.T); const e = y.t * y.t * (3 - 2 * y.t), b = y.rel ? V.add(s.p, y.b) : y.b; f.p = V.add(V.mul(y.a, 1 - e), V.mul(b, e)); f.home = { ...f.p }; if (y.t >= 1) { f.fly = null; f.kindOff = false; } f.v = P0(); return; }
   if (f.leave) { f.leave += dt; f.home = { ...f.home, y: f.home.y + 30 * dt * Math.min(1, f.leave) }; f.p = { ...f.home }; return; }
+  if (f.swim && f.spin <= 0) { const K = CFG.swim, [x, z] = nearPair(s, f, s.p), l = Math.hypot(x, z), v = l > K.near ? Math.min(K.side, (l - K.near) * 2) / l : 0, H = s.p.y - o.y, vy = K.share * s.v.y + clamp(K.k * H, -K.down, K.up); f.home = { x: f.home.x - x * v * dt, y: f.home.y + vy * dt, z: f.home.z - z * v * dt }; f.p = { ...f.home }; if (dt > 0) f.v = V.mul(V.sub(f.p, o), 1 / dt); return; }
   const K = CFG.kinds, H = s.p.y - f.home.y; let dx = 0, dz = 0, vy = 0; f.home = { ...f.home };
   if (f.spin > 0) { f.spin -= dt; f.home.x += f.kx * dt; f.home.z += f.kz * dt; }
   if (!f.calm) { if (f.kind === 'umbrella') vy = CFG.umbrellaUp; if (f.kind === 'big') vy = H > K.big.far ? 0 : -(s.gift.dive - K.big.flee); if (f.kind === 'dog') { const a = s.t * TAU / K.dog.T + f.ph; dx = K.dog.r * Math.sin(a); dz = K.dog.r * Math.cos(a); } }
@@ -218,10 +221,12 @@ function friendMove(f, s, dt) {
   if (f.come) { const stop = f.vy * f.vy / (2 * CFG.accBrake); f.vy = toward(f.vy, -H > CFG.comeTo + stop ? -CFG.comeV : 0, CFG.accBrake * dt); if (-H <= CFG.comeTo + .5 && f.vy > -.5) { f.come = false; f.vy = 0; } vy = f.vy; }
   f.home.y += vy * dt; f.p = { x: f.home.x + dx, y: f.home.y, z: f.home.z + dz }; if (dt > 0) f.v = V.mul(V.sub(f.p, o), 1 / dt);
 }
+/* this friend was missed: too early, too far, bumped, or flown past */
+function missed(s, f) { const K = CFG.swim; if (s.probe || f.pull >= 0 || f.leave || s.t - (f.missAt === undefined ? -9 : f.missAt) < K.gate) return; f.missAt = s.t; f.missed = (f.missed || 0) + 1; if (f.missed < K.after || f.swim) return; f.swim = true; f.taps = s.taps; f.calm = true; f.come = false; f.vy = 0; f.home = { ...f.p }; s.ev.push({ k: 'swim', id: f.id }); }
 /* do the star and a group touch, and how? every pair of people counts */
 function sideGap(s, f, at = s.p) { let d = 1e9; for (const q of f.cells) { const o = cellOff(q), x = f.p.x + o.x - at.x, z = f.p.z + o.z - at.z; for (const m of s.members) { const h = Math.hypot(x - m.off.x, z - m.off.z); if (h < d) d = h; } } return d; }
-/* only open arms hold on: flying past with arms folded never picks anybody up */
-function touch(s, f) { const dy = f.p.y - s.p.y; if (Math.abs(dy) > CFG.catchY) return ''; const rel = V.len(V.sub(s.v, f.v)), vc = vCatch(s), side = sideGap(s, f); if (rel <= vc) return side <= reach(s) && !s.hold ? 'catch' : ''; return Math.hypot(side, dy) <= CFG.bumpR ? 'bump' : ''; }
+/* only open arms hold on: flying past with arms folded never picks anybody up. A friend who swam to me takes my hand in any case, once I have pressed again since (whoever never lets go gets nobody) */
+function touch(s, f) { const dy = f.p.y - s.p.y; if (Math.abs(dy) > CFG.catchY) return ''; const rel = V.len(V.sub(s.v, f.v)), vc = vCatch(s), side = sideGap(s, f); if (rel <= vc) return side <= reach(s) && (!s.hold || (f.swim && s.taps > f.taps)) ? 'catch' : ''; return Math.hypot(side, dy) <= CFG.bumpR ? 'bump' : ''; }
 /* what happens if I let go right now: the real step is run ahead on a copy, so the sign cannot disagree with the rule */
 function letGo(s, f) {
   if (f.fly || f.leave || f.spin > 0 || s.stun > 0) return '';
@@ -248,7 +253,7 @@ function bump(s, f, rel) {
   let b = null, bd = 1e9; for (const q of f.cells) { const o = cellOff(q); for (const m of s.members) { const x = s.p.x + m.off.x - f.p.x - o.x, z = s.p.z + m.off.z - f.p.z - o.z, l = Math.hypot(x, z); if (l < bd) { bd = l; b = [x, z, f.p.x + o.x, f.p.z + o.z]; } } }
   let [dx, dz] = b, h = Math.hypot(dx, dz); if (h < .2) { dx = f.id % 2 ? 1 : -1; dz = .3; h = Math.hypot(dx, dz); } dx /= h; dz /= h;
   s.v = { x: dx * CFG.bumpSide, y: CFG.bumpUp * (s.p.y >= f.p.y ? 1 : -1), z: dz * CFG.bumpSide }; s.stun = CFG.stun; s.stop = .06; s.stats.bumps++; s.row++; s.boost = s.push = false; s.perfect = 0;
-  f.spin = CFG.stun; f.kx = -dx * CFG.bumpPush / CFG.stun; f.kz = -dz * CFG.bumpPush / CFG.stun; s.ev.push({ k: 'bump', id: f.id, rel, at: { x: b[2], y: (s.p.y + f.p.y) / 2, z: b[3] }, hoop: hoop({ ...s, hold: true, v: { x: 0, y: -rel, z: 0 } }, f) });
+  f.spin = CFG.stun; f.kx = -dx * CFG.bumpPush / CFG.stun; f.kz = -dz * CFG.bumpPush / CFG.stun; missed(s, f); s.ev.push({ k: 'bump', id: f.id, rel, at: { x: b[2], y: (s.p.y + f.p.y) / 2, z: b[3] }, hoop: hoop({ ...s, hold: true, v: { x: 0, y: -rel, z: 0 } }, f) });
 }
 
 /* ================================================================ one step. inp: {hold, x, z}: tilt as a world direction of length 0..1 */
@@ -257,6 +262,7 @@ function step(s, inp, dt) {
   if (!s.probe) { if (s.stop > 0) { s.stop -= dt; dt *= CFG.hitStopK; } else if (s.slow > 0) { s.slow -= dt; dt *= s.slowK; } }
   if (s.state === 'bed') return bed(s, real);
   const hold = s.state === 'fall' && !!inp.hold && s.stun <= 0, T = s.probe ? null : target(s, s.cur), sheet = curSheet(s);
+  if (!s.probe) { if (inp.hold && !s.finger) s.taps++; s.finger = !!inp.hold; } /* the finger itself: a bump does not count as letting go */
   if (!s.probe && s.state === 'fall') {
     const hp = T ? hoop(s, T) : 0, gap = T ? s.p.y - T.p.y - hp : 0;
     if (hold && !s.hold) { s.stats.presses++; s.tx = s.tz = 0; s.perfect = 0; s.hoopAt = -9; s.crossed = 0; if (s.boost) { s.boost = false; s.push = true; s.v.y = Math.min(s.v.y, -CFG.pushV); s.ev.push({ k: 'push' }); } }
@@ -264,7 +270,8 @@ function step(s, inp, dt) {
     if (s.hold && hp && gap <= Math.max(0, -s.v.y * .12) && s.slowFor !== T.id && ((s.jump === 1 && count(s) === 1 && !s.stats.catches.length) || s.row >= 2)) { const q = s.row >= 2 ? CFG.slowBump : CFG.slowHoop; s.slowK = q[0]; s.slow = q[1]; s.slowFor = T.id; }
     if (!hold && s.hold) { s.push = false; if (T && hp && ((s.crossed === T.id && s.t - s.hoopAt <= CFG.perfect) || (gap > 0 && gap <= (T.v.y - s.v.y) * CFG.perfect))) s.perfect = T.id;
       if (T) { const g = sign(s, T), H = s.p.y - T.p.y, sd = sideGap(s, T, glide(s)), R = reach(s), K = CFG.tell; if (g === 'open') { s.sure = { id: T.id, t: s.t }; s.keep = s.t + CFG.grace.drop; } else if (g !== 'late' && T.v.y - s.v.y > 6) { const why = sd > R ? (H < hp + 4 && H > K.low && sd < R + K.far ? 'far' : '') : H > hp && H < hp + K.early ? 'early' : ''; s.miss = why ? { id: T.id, why, t: s.t } : null; } } }
-    if (hold) s.miss = null; if (s.miss && s.t - s.miss.t > CFG.tell.after) { const f = s.friends.find(f => f.id === s.miss.id && f.pull < 0 && !f.leave); if (f) { s.ev.push({ k: 'miss', why: s.miss.why, id: f.id }); s.stats.miss = (s.stats.miss || 0) + 1; } s.miss = null; }
+    if (hold) s.miss = null; if (s.miss && s.t - s.miss.t > CFG.tell.after) { const f = s.friends.find(f => f.id === s.miss.id && f.pull < 0 && !f.leave); if (f) { s.ev.push({ k: 'miss', why: s.miss.why, id: f.id }); s.stats.miss = (s.stats.miss || 0) + 1; missed(s, f); } s.miss = null; }
+    if (T && !T.fly) { const H = s.p.y - T.p.y; if (H > CFG.swim.above) s.over = T.id; else if (H < CFG.swim.below && s.over === T.id) { s.over = 0; missed(s, T); } }
     if (s.jump > 4 && sheet && T && hold) { const H = toSheet(s) - CFG.focus; if (H < CFG.grace.from && H > -CFG.grace.to && sign(s, T) === 'open') s.keep = s.t + CFG.grace.hold; }
   }
   s.hold = hold; s.stun = Math.max(0, s.stun - dt); s.open += ((hold ? 0 : 1) - s.open) * ease(CFG.poseT, dt);
@@ -309,7 +316,9 @@ function bed(s, dt) { const a = s.bedT; s.bedT += dt; const u = Math.min(1, s.be
     if (s.jump < 3) { s.friends = s.friends.filter(f => !f.leave); s.friends.forEach((f, i) => { const a = s.r() * TAU, l = f.pair ? 9 : 5; f.home = { x: clamp(s.p.x + Math.cos(a) * l, -24, 24), y: s.p.y - 30 - s.r() * 20, z: clamp(s.p.z + Math.sin(a) * l, -24, 24) }; f.p = { ...f.home }; f.come = false; f.vy = 0; f.spin = 0; }); }
     const q = s.again; s.again = null; /* the same cloud comes once more */
     if (s.jump === 4) { if (q) { q.done = false; q.tries = (q.tries || 0) + 1; q.alt = s.alt + s.p.y - CFG.J4.first; } else { s.extra = (s.extra || 0) + CFG.J4.more; const was = s.sheets.length; sheet4(s); s.sheets[was].alt = s.alt + s.p.y - CFG.J4.first; } }
-    if (s.jump > 4 && q) { const five = s.jump === 5, K = five ? CFG.J5 : CFG.J6, list = s.wait.splice(0), N0 = count(s); list.push(...singles(s, s.stuck.splice(0), list.length)); scatter(s, list, CFG.J5.slide); q.done = false; q.tries = (q.tries || 0) + 1; q.alt = s.alt + s.p.y - (list.length ? K.again : 500); if (five) s.stats.rounds.push({ type: q.holes[0].type, pieces: list.length, N: N0 + list.reduce((a, g) => a + g.whos.length, 0), t: s.t, cloud: s.passed, need: s.goal, again: true }); } }
+    if (s.jump > 4 && q) { const five = s.jump === 5, K = five ? CFG.J5 : CFG.J6, list = s.wait.splice(0), N0 = count(s); list.push(...singles(s, s.stuck.splice(0), list.length)); scatter(s, list, CFG.J5.slide); q.done = false; q.tries = (q.tries || 0) + 1;
+      for (const f of s.friends) { f.missed = CFG.swim.after - 1; if (q.tries >= CFG.swim.tries) { f.missed++; f.swim = true; f.taps = s.taps; } } if (five) { /* every time the hole is wider and one friend fewer is enough */ q.holes = q.holes.map(h => ({ ...h, R: h.R + K.wider, R0: h.R0 || h.R, was: h.R, fk: '' })); s.goal = Math.max(K.least, K.need[s.passed] - q.tries); s.ev.push({ k: 'again', tries: q.tries, need: s.goal }); }
+      q.alt = s.alt + s.p.y - (list.length ? K.again : 500); if (five) s.stats.rounds.push({ type: q.holes[0].type, pieces: list.length, N: N0 + list.reduce((a, g) => a + g.whos.length, 0), t: s.t, cloud: s.passed, need: s.goal, again: true }); } }
   return s; }
 function director(s) {
   const pulling = s.friends.some(f => f.pull >= 0), low = s.alt + s.p.y <= CFG.deploy; s.friends = s.friends.filter(f => !f.leave || f.leave < 2.5);
@@ -323,7 +332,7 @@ function director(s) {
   if (s.jump === 4 && !curSheet(s) && !s.friends.some(f => f.pull >= 0)) { if (s.sheets.length < CFG.J4.sheets + (s.extra || 0)) sheet4(s); else if (friendsOf(s) >= s.goal) finish(s); else toBed(s); }
   if (s.jump === 5) { if (s.boltAt && s.t >= s.boltAt) { s.boltAt = 0; strike(s); } }
   if (s.jump === 6 && s.stage < CFG.J6.waves && !focusHole(s)) { const live = s.friends.filter(f => !f.leave).length; if (!live && !s.doneAt) s.doneAt = s.t; if (live) s.doneAt = 0; if ((s.doneAt && s.t - s.doneAt >= CFG.J6.rest) || s.t - s.waveAt >= CFG.J6.every) { s.doneAt = 0; wave6(s); } }
-  if (s.jump !== 4 && s.jump !== 3 && s.t - s.lastGot > CFG.helpT && !(q && holeNear(s))) { const f = catchable(s).sort((a, b) => sideGap(s, a) + Math.abs(a.p.y - s.p.y) - sideGap(s, b) - Math.abs(b.p.y - s.p.y))[0]; if (f && s.t - s.lastGot < CFG.helpT + 8 && letGo(s, f) === 'catch') return; /* never swims off while the sign is yellow */ if (f) { const a = s.r() * TAU, l = CFG.helpSide * .8; f.fly = { a: { ...f.p }, b: { x: Math.cos(a) * l, y: -CFG.helpY, z: Math.sin(a) * l }, rel: true, t: 0, T: 1.4 }; f.come = false; f.vy = 0; f.calm = f.kind !== 'plain' ? true : f.calm; s.ev.push({ k: 'help' }); } s.lastGot = s.t; }
+  if (s.jump !== 4 && s.jump !== 3 && s.t - s.lastGot > CFG.helpT && !(q && holeNear(s))) { const f = catchable(s).filter(f => !f.swim).sort((a, b) => sideGap(s, a) + Math.abs(a.p.y - s.p.y) - sideGap(s, b) - Math.abs(b.p.y - s.p.y))[0]; if (f && s.t - s.lastGot < CFG.helpT + 8 && letGo(s, f) === 'catch') return; /* never swims off while the sign is yellow */ if (f) { const a = s.r() * TAU, l = CFG.helpSide * .8; f.fly = { a: { ...f.p }, b: { x: Math.cos(a) * l, y: -CFG.helpY, z: Math.sin(a) * l }, rel: true, t: 0, T: 1.4 }; f.come = false; f.vy = 0; f.calm = f.kind !== 'plain' ? true : f.calm; s.ev.push({ k: 'help' }); } s.lastGot = s.t; }
 }
 /* the moment the star meets a cloud. Whoever was red in the last picture is held back, always; and when that is me, I bounce and the same cloud comes again: nobody passes beside a hole */
 function cross(s, q) { const last = s.red && s.red.q === q ? s.red : null;
@@ -336,7 +345,7 @@ function cross(s, q) { const last = s.red && s.red.q === q ? s.red : null;
   if (s.jump > 4) { for (const f of s.friends) if (!f.leave && f.pull < 0) s.wait.push({ whos: f.whos, cells: f.cells }); if (s.jump === 6 && !through) { /* lines still to come stay where they were */ } s.friends = s.friends.filter(f => f.pull >= 0); }
   if (s.jump === 5) Object.assign(s.stats.rounds[s.stats.rounds.length - 1], { passed: friendsOf(s), lost: out.length, me, ok: through, left: s.wait.reduce((a, w) => a + w.whos.length, 0), leftPieces: s.wait.length, t1: s.t });
   if (!through) { s.again = q; return toBed(s, me ? 'hole' : 'few'); }
-  if (s.jump === 5) { if (s.passed < CFG.J5.need.length) s.boltAt = s.t + CFG.J5.next; else finish(s); }
+  if (s.jump === 5) { if (s.passed < CFG.J5.need.length) { s.boltAt = s.t + CFG.J5.next; s.goal = CFG.J5.need[s.passed]; } else finish(s); }
   if (s.jump === 6) { s.through = count(s); s.flower = h.type; s.rest = [...s.stuck, ...s.wait.flatMap(f => f.whos)]; finish(s); } }
 
 /* ================================================================ the name of a shape, first match wins */
@@ -381,7 +390,7 @@ function camStep(c, s, T, aspect, dt, mode = 'play', still = false) {
     const hx = (b - a) / 2 + K.edge, sp = Math.sin(pitch * DEG), up = (sh.mid.z - n + 1.5) * sp; const need = hx / (th * aspect) + Math.cos(pitch * DEG) * (sh.w / 2 - 1); if (need > c.dist) kd = .3; dist = Math.max(dist, need); if (s.jump > 4 && !above) anchor = Math.max(anchor, Math.min(.46, K.under + up / (2 * th * dist))); }
   if (!c.init) { c.pitch = pitch; c.dist = dist; c.look = { ...look }; c.anchor = anchor; c.init = true; }
   c.pitch += clamp((pitch - c.pitch) * ease(.35, dt), -rate * dt, rate * dt); c.dist += (dist - c.dist) * ease(kd, dt); c.anchor += (anchor - c.anchor) * ease(.3, dt); c.look = V.add(c.look, V.mul(V.sub(look, c.look), ease(ks, dt)));
-  Object.assign(c, basis(c.pitch * DEG)); const d = c.dist * (1 - (c.punch || 0)); c.pos = V.add(V.sub(c.look, V.mul(c.f, d)), V.mul(c.u, -(1 - 2 * c.anchor) * th * d)); if (mode === 'play') { /* whatever happens, I am in the picture */ const d = V.sub(s.p, c.pos), z = Math.max(4, V.dot(d, c.f)), wx = z * th * aspect, wy = z * th, x = d.x, y = V.dot(d, c.u), ox = x - clamp(x, -wx * K.keepX, wx * K.keepX), oy = y - clamp(y, -wy * K.keepLow, wy * K.keepTop); if (ox || oy) { const m = V.add({ x: ox, y: 0, z: 0 }, V.mul(c.u, oy)); c.look = V.add(c.look, m); c.pos = V.add(c.pos, m); } } return c;
+  Object.assign(c, basis(c.pitch * DEG)); const d = c.dist * (1 - (c.punch || 0)); c.pos = V.add(V.sub(c.look, V.mul(c.f, d)), V.mul(c.u, -(1 - 2 * c.anchor) * th * d)); if (mode === 'play') { /* whatever happens, I am in the picture */ const d = V.sub(s.p, c.pos), z = Math.max(4, V.dot(d, c.f)), wx = z * th * aspect, wy = z * th, x = d.x, y = V.dot(d, c.u), top = s.jump > 4 ? K.keepCard : K.keepTop, ox = x - clamp(x, -wx * K.keepX, wx * K.keepX), oy = y - clamp(y, -wy * K.keepLow, wy * top); if (ox || oy) { const m = V.add({ x: ox, y: 0, z: 0 }, V.mul(c.u, oy)); c.look = V.add(c.look, m); c.pos = V.add(c.pos, m); } } return c;
 }
 function project(c, p, w, h) { const d = V.sub(p, c.pos), z = V.dot(d, c.f), k = h / 2 / Math.tan(CFG.fov * DEG / 2) / Math.max(.1, z); return { x: w / 2 + d.x * k, y: h / 2 - V.dot(d, c.u) * k, z, k }; }
 
