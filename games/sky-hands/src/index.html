@@ -727,7 +727,7 @@ const CFG = {
   deploy: 1000, bedUp: 1500, bedT: 2.2, easyBeds: 2, easy: { reach: 1, v: 14, slack: 1.6 },
   helpT: 20, helpY: 25, helpSide: 6, slowHoop: [.4, .5], slowBump: [.5, .5],
   slack: .8, wob: .5, focus: 380, frame: 45,
-  J: { 1: { alt: 5000, goal: 4, sky: 4 }, 2: { alt: 7600, goal: 7, sky: 10 }, 3: { alt: 5300, goal: 11, sky: 15 }, 4: { alt: 11000, goal: 9, fill: 12 }, 5: { alt: 7000, goal: 0, sky: 29 } },
+  J: { 1: { alt: 5000, goal: 4, sky: 4 }, 2: { alt: 7600, goal: 7, sky: 10 }, 3: { alt: 5300, goal: 11, sky: 15 }, 4: { alt: 11000, goal: 8, fill: 12 }, 5: { alt: 7000, goal: 0, sky: 29 } },
   J2: { rounds: 3, pairY: 50, pairGap: 15, pairSide: 13 },
   J3: { first: 500, gap: 400, sheets: 10, more: 3, round: 2.2, long: 2.6, longK: 1.35, longMax: 13, seats: 2, own: 2.6, ownAt: [4, 9], apart: [18, 26], sure: 2.5 },
   J4: { first: 3.5, next: 2.5, below: 2300, again: 1400, rounds: 4, slide: 1.4, down: [15, 75], side: [8, 20], round: 1.9, long: 2.8, longK: 1.0, three: 2.7, threeK: .75, maxPieces: 6, near: 15 },
@@ -1040,7 +1040,7 @@ const int = (v, a, b, d) => Number.isFinite(v) ? Math.max(a, Math.min(b, Math.ro
 /* a star is good when every person is known once, every place is taken once, and everybody holds on to me */
 function star(list, jump) { if (!Array.isArray(list)) return []; const seen = new Set([0]), cells = new Set(['0,0']), out = []; for (const c of list.slice(0, 29)) { if (!obj(c) || !Number.isInteger(c.who) || c.who < 1 || c.who > 29 || seen.has(c.who) || !Array.isArray(c.cell) || c.cell.length !== 2 || !c.cell.every(v => Number.isInteger(v) && Math.abs(v) < 40)) continue; const k = c.cell.join(); if (cells.has(k)) continue; seen.add(c.who); cells.add(k); out.push({ who: c.who, kind: KINDS.includes(c.kind) ? c.kind : 'plain', cell: c.cell.slice() }); }
   const mine = S.flood([[0, 0], ...out.map(c => c.cell)]).find(g => g.some(c => c[0] === 0 && c[1] === 0)).map(String); return out.filter(c => mine.includes(String(c.cell))); }
-const least = { 1: 0, 2: 1, 3: 6, 4: 10, 5: 8 };
+const least = { 1: 0, 2: 1, 3: 6, 4: 10, 5: 7 };
 function photo(p) { p = obj(p); if (!p || !S.SHAPES.includes(p.shape)) return null; return { shape: p.shape, n: int(p.n, 0, 29, 0), jump: int(p.jump, 1, 5, 1), beds: int(p.beds, 0, 999, 0), img: pic(p.img) }; }
 function clean(d) {
   d = obj(d) || {}; const o = JSON.parse(JSON.stringify(DEFAULTS)); o.v = d.v; for (const k of ['sound', 'calm']) if (typeof d[k] === 'boolean') o[k] = d[k]; o.done = int(d.done, 0, 9999, 0);

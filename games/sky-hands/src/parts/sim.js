@@ -18,7 +18,7 @@ const CFG = {
   deploy: 1000, bedUp: 1500, bedT: 2.2, easyBeds: 2, easy: { reach: 1, v: 14, slack: 1.6 },
   helpT: 20, helpY: 25, helpSide: 6, slowHoop: [.4, .5], slowBump: [.5, .5],
   slack: .8, wob: .5, focus: 380, frame: 45,
-  J: { 1: { alt: 5000, goal: 4, sky: 4 }, 2: { alt: 7600, goal: 7, sky: 10 }, 3: { alt: 5300, goal: 11, sky: 15 }, 4: { alt: 11000, goal: 9, fill: 12 }, 5: { alt: 7000, goal: 0, sky: 29 } },
+  J: { 1: { alt: 5000, goal: 4, sky: 4 }, 2: { alt: 7600, goal: 7, sky: 10 }, 3: { alt: 5300, goal: 11, sky: 15 }, 4: { alt: 11000, goal: 8, fill: 12 }, 5: { alt: 7000, goal: 0, sky: 29 } },
   J2: { rounds: 3, pairY: 50, pairGap: 15, pairSide: 13 },
   J3: { first: 500, gap: 400, sheets: 10, more: 3, round: 2.2, long: 2.6, longK: 1.35, longMax: 13, seats: 2, own: 2.6, ownAt: [4, 9], apart: [18, 26], sure: 2.5 },
   J4: { first: 3.5, next: 2.5, below: 2300, again: 1400, rounds: 4, slide: 1.4, down: [15, 75], side: [8, 20], round: 1.9, long: 2.8, longK: 1.0, three: 2.7, threeK: .75, maxPieces: 6, near: 15 },
