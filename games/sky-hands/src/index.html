@@ -1212,7 +1212,7 @@ const AU = { muted: false, sleep() { if (A) A.suspend(); }, wake() { if (A) A.re
   bolt() { AU.noise(1400, 0, .12, 1.4, .5); AU.noise(120, .05, 1.1, 1.8, .6); }, bump() { AU.tone(150, 0, .25, .7, 'sine', 45); AU.tone(420, 0, .18, .3, 'sine', 190); AU.noise(400, 0, .15, .6); },
   won() { [523, 659, 784, 1047].forEach((f, i) => AU.tone(f, .05 + i * .09, 1, .16)); },
   bud() { [262, 330, 392].forEach((f, i) => AU.tone(f, i * .05, .5, .12, 'sine', f * 1.12)); }, bloom(n) { [392, 523, 659, 784, 1047, 1319].slice(0, 4 + Math.min(2, n / 8 | 0)).forEach((f, i) => AU.tone(f, i * .05, 1.6, .17)); AU.noise(500, 0, .3, .9, .6); }, snap() { AU.noise(3800, 0, .03, 1.2, 2); AU.noise(2600, .07, .04, 1, 2); }, bed() { AU.noise(180, 0, .5, 1.4, .6); AU.tone(110, .25, .6, .4, 'sine', 420); }, fire() { for (let i = 0; i < 5; i++) { AU.noise(700, .3 + i * .16, .25, .5, .6); AU.noise(4200, .36 + i * .16, .4, .18, 1); } }, tap() { AU.tone(700, 0, .05, .15, 'triangle'); },
-  buzz(p) { if (!AU.muted && navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} } };
+  buzz(p) { if (!AU.muted && navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) try { navigator.vibrate(p); } catch (e) {} } };
 window.AU = AU;
 })();
 
