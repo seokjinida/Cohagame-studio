@@ -23,10 +23,14 @@
 ## 하늘과 땅
 | ID | 설명 | 규격 | 상태 | 함수 / 사진 |
 |---|---|---|---|---|
-| themes_5 | 점프 5번의 빛과 색 | 표, 점프 번호 순서는 `JUMPS` | 견본 | `THEMES`, `JUMPS` / 01, 10~13 |
-| sky_dome | 점프마다 다른 하늘 끝: 언덕, 바다와 섬, 눈 봉우리, 비구름, 도시와 별과 달 | 560 삼각형 이하 | 견본 | `makeSky` / 09, 22~25 |
+| themes_6 | 점프 6번의 빛과 색 | 표, 점프 번호 순서는 `JUMPS` | 견본 | `THEMES`, `JUMPS` / 01, 10~13, 27 |
+| sky_dome | 점프마다 다른 하늘 끝: 언덕, 바다와 섬, 눈 봉우리, 비구름, 도시와 별과 달 | 560 삼각형 이하 | 견본 | `makeSky` / 09, 22~25, 34 |
 | ground_morning | 꽃밭, 숲, 강, 길, 마을 | 2048 x 2048 한 번 굽기 | 견본 | `bakeFields`, `makeGround` / 01 |
 | ground_noon | 얕은 바다, 모래 섬과 야자, 돛단배 | 같음 | 견본 | `bakeSea` / 10 |
+| ground_sunset | 노을 골짜기: 계단 논, 강, 마을 | 같음, 투명도 칸이 마을 불빛 | 견본 | `bakeValley`, `land.light` / 27 |
+| balloon | 위에서 본 푹신한 열기구, 무늬 4가지, 눌림, 불빛 | 800 삼각형 안팎, 8개까지 한 번에 | 견본 | `makeBalloons(S, th, 8)`: `update(t)`, `set([{x,y,z,r,kind,rot,press,px,pz,glow}])`, `top(q)` / 32 |
+| lantern | 종이 등불: 꺼짐, 표시됨, 켜짐 | 170 삼각형, 240개까지 두 번에 | 견본 | `makeLanterns(S, th, 240)`: `update(t, 화면높이)`, `set`, `move`, `hint`, `light`, `wave`, `hide`, `clear` / 28~31 |
+| lantern_sky | 마지막 장면의 하늘 가득 등불 | 1,800 삼각형, 한 번에 | 견본 | `makeLanternSky(S, th)`: `update(t, k, x, y, z, 화면높이)` / 33 |
 | ground_peaks | 눈 봉우리, 골짜기 숲, 호수 | 같음 | 견본 | `bakePeaks` / 11 |
 | ground_storm | 잿빛 들판, 구름 사이로 번지는 번개 빛 | `bakeFields`에 `storm` 색 | 견본 | `land.light` / 04, 12 |
 | ground_night | 도시, 굽은 강, 켜지는 불빛 | 2048 x 2048, 투명도 칸이 불빛 | 견본 | `bakeCity`, `land.light` / 05, 13, 14 |
@@ -54,6 +58,7 @@
 | ID | 설명 | 상태 |
 |---|---|---|
 | fx_wind, fx_open, fx_clap, fx_bump, fx_gold, fx_pass | 바람 줄, 공기 고리, 착, 별, 금빛 꼬리, 구멍 통과. 모두 합쳐 한 번 그리기 | 견본: `makeFx` / 18, 19 |
+| fx_lantern, fx_swarm | 등불 하나 켜짐, 무리 다 켜짐 | 견본: `fx.lantern(p)`, `fx.swarm(p, r)` / 29 |
 | fx_bolt | 번개 줄기와 번쩍임(흰색 35%까지, 0.28초) | 견본: `makeBolt` / 12 |
 | fx_petals, fx_firework | 꽃잎 조각, 대형과 같은 모양의 불꽃 | 견본: `fx.bloom`, `fx.burst`, `fireworkFlower` / 13, 20 |
 | parachute | 낙하산(여덟 폭, 옷 색과 크림색) | 견본: `makeCanopies(S, th, 'chute')` / 21 |
