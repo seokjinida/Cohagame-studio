@@ -11,6 +11,7 @@ const AU = { muted: false,
   fold() { AU.noise(900, 0, .16, .35); }, open() { AU.noise(260, 0, .28, 1.1, .8); AU.tone(120, 0, .16, .35, 'sine', 60); },
   hoop() { AU.tone(1900, 0, .05, .3, 'square'); },
   clap(n) { AU.noise(1700, 0, .09, 1.5, .8); AU.tone(190, 0, .1, .5, 'sine', 90); const ch = [392, 494, 587, 784, 988]; for (let i = 0; i < Math.min(5, n); i++) AU.tone(ch[i], .03 + i * .05, .9, .16); },
+  warn() { for (let i = 0; i < 8; i++) AU.noise(3200, i * .2, .07, .35, 4); }, bolt() { AU.noise(1400, 0, .12, 1.8, .5); AU.noise(120, .05, 1.1, 1.8, .6); },
   bump() { AU.tone(150, 0, .25, .7, 'sine', 45); AU.noise(400, 0, .15, .9); },
   won() { [523, 659, 784, 1047].forEach((f, i) => AU.tone(f, .15 + i * .1, 1.1, .2)); }, chute() { AU.noise(300, 0, .5, 1.1, .5); },
   buzz(p) { if (!AU.muted && navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} } };

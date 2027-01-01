@@ -13,6 +13,8 @@ html,body{height:100%;overflow:hidden;background:#8fc8ee;overscroll-behavior:non
 #faces{top:14px;left:0;right:0;display:flex;gap:8px;justify-content:center}
 #faces i{width:30px;height:30px;border-radius:50%;border:3px solid #fff;background:#fff8;display:block;transition:transform .2s}
 #faces i.on{transform:scale(1.15);box-shadow:0 2px 5px #0003}
+#faces.num span{font-weight:900;font-size:24px;color:#fff;-webkit-text-stroke:5px #1d2f5c;paint-order:stroke fill}
+#bloom{pointer-events:auto;right:14px;bottom:40px;display:none;min-width:112px;height:64px;border:3px solid #1d2f5c;border-radius:20px;background:#ffc62e;color:#1d2f5c;font-weight:800;font-size:18px;font-family:inherit}
 #alt{right:12px;top:110px;height:300px;width:10px;border-radius:6px;background:#ffffff99;border:2px solid #1d2f5c}
 #alt b{position:absolute;left:-7px;width:20px;height:20px;border-radius:50%;background:#ffc62e;border:3px solid #1d2f5c;margin-top:-10px}
 #alt svg{position:absolute;left:-10px;bottom:-32px;width:26px;height:26px}
@@ -34,7 +36,7 @@ html,body{height:100%;overflow:hidden;background:#8fc8ee;overscroll-behavior:non
 <div id="faces" class="ui"></div>
 <div id="alt" class="ui"><b></b><svg viewBox="0 0 26 26" fill="none" stroke="#1d2f5c" stroke-width="2"><path d="M2 12a11 10 0 0 1 22 0z" fill="#fff"/><path d="M2 12l11 12 11-12M9 12l4 12 4-12"/></svg></div>
 <div id="say" class="ui"></div><div id="big" class="ui"></div><div id="pad" class="ui"></div><div id="knob" class="ui"></div><div id="edge" class="ui"></div>
-<button id="again" class="ui">다시 뛰기</button><button id="gear" class="ui">시험</button><div id="panel" class="ui"></div></div>
+<button id="again" class="ui">다시 뛰기</button><button id="bloom" class="ui">꽃 피우기</button><button id="gear" class="ui">시험</button><div id="panel" class="ui"></div></div>
 <script>
 /* three.js r170, MIT License, Copyright 2010-2024 Three.js Authors. module export turned into window.THREE */
 (function(){/**
@@ -64,7 +66,15 @@ const CFG = {
   comeAt: 12, comeTo: 8, comeV: 16,               /* a friend left far above dives back by itself */
   edge: 26, edgeMax: 30, edgeAcc: 24,
   hexX: 3.0, hexZ: 2.6, tall: 2.4,                /* hexagonal star, me in cell (0,0); body length */
-  startAlt: 3300, deployAlt: 900, friends: 3,
+  vEasy: 14, easyN: 2,                            /* jump 1: the first friends forgive more */
+  startAlt: 3300, deployAlt: 900, friends: 3, offT: .12, openV: 1,
+  /* jump 3, cloud sheets */
+  J3: { startAlt: 5600, deploy: 1000, first: 600, gap: 520, sheets: 7, more: 2, goal: 8, with: 2, see: 300, slack: .8, ample: 3.5, tight: 1.9,
+    apart: [18, 26], slotR: 2.0, roundPad: 1.5, maxSnag: 3, wob: .5, slow: .45, pitch: 78, anchor: .36 },
+  /* jump 5, lightning */
+  J5: { startAlt: 6500, deploy: 1000, goal: 9, groups: [4, 3, 2, 2], burst: 3, fly: 1.4, down: [15, 75], side: [8, 20], every: 11, warn: 2, r: 3, drop: 20, dropT: 1 },
+  /* trial: lightning that matters. It comes sooner and goes for whoever is farthest from me; big groups sink away, pairs float up */
+  hot: { first: 2.5, every: 5.5, warn: 1.6, r: 3.5, sink: { 4: -2.5, 3: -1, 2: 1.2, 1: 0 } },
   hitStop: .10, hitStopK: .25,
   colH: 60, hoopR: 3.5,                           /* smoke column, release hoop */
   fov: 60,
@@ -94,13 +104,21 @@ function place(seed) {
   }
   return out;
 }
+const P0 = () => ({ x: 0, y: 0, z: 0 });
+/* a friend, or several who already hold hands: cells/whos describe the group, p is where its first cell is */
+let uid = 1000;
+function group(s, o) { const f = { id: o.id || uid++, kind: o.kind || 'calm', home: { x: o.x, y: o.y, z: o.z }, p: { x: o.x, y: o.y, z: o.z }, v: P0(), spin: 0, kx: 0, kz: 0, come: false, held: false, pull: -1, ph: o.ph || 0, cells: o.cells || [[0, 0]], whos: o.whos || [o.id] }; s.friends.push(f); return f; }
 function create(seed = 0, opt = {}) {
-  return { seed, t: 0, alt: CFG.startAlt, state: 'fall', p: { x: 0, y: 0, z: 0 }, v: { x: 0, y: 6, z: 0 }, tx: 0, tz: 0,
-    open: 1, hold: false, stun: 0, stop: 0, members: [{ who: 0, cell: [0, 0], off: { x: 0, y: 0, z: 0 } }], ev: [],
-    stats: { bumps: 0, catches: [], presses: 0 },
-    friends: (opt.place || place(seed)).map((f, i) => ({ id: i + 1, kind: f.kind, home: { x: f.x, y: f.y, z: f.z }, p: { x: f.x, y: f.y, z: f.z }, v: { x: 0, y: 0, z: 0 },
-      spin: 0, kx: 0, kz: 0, come: false, held: false, pull: -1, ph: i * 1.7 + seed })) };
+  const jump = opt.jump || 1, s = { seed, jump, t: 0, alt: jump === 3 ? CFG.J3.startAlt : jump === 5 ? CFG.J5.startAlt : CFG.startAlt, state: 'fall', p: P0(), v: { x: 0, y: 6, z: 0 }, tx: 0, tz: 0,
+    open: 1, hold: false, stun: 0, stop: 0, members: [{ who: 0, cell: [0, 0], off: P0() }], ev: [], r: rng(seed * 991 + jump), variant: opt.variant || 'fixed',
+    stats: { bumps: 0, catches: [], presses: 0, log: [] }, friends: [], sheets: [], bolt: null, boltT: 0 };
+  s.start = s.alt; s.deploy = jump === 3 ? CFG.J3.deploy : jump === 5 ? CFG.J5.deploy : CFG.deployAlt;
+  if (jump === 1) (opt.place || place(seed)).forEach((f, i) => group(s, { ...f, id: i + 1, ph: i * 1.7 + seed }));
+  if (jump === 3) { const d = NB[s.r() * 6 | 0]; grow(s, CFG.J3.with, opt.start || (s.r() < .5 ? 'line' : 'round'), d); nextSheet(s); }
+  if (jump === 5) { grow(s, CFG.J5.groups.reduce((a, b) => a + b, 0), 'round', NB[0]); s.boltT = -1; }
+  return s;
 }
+function grow(s, n, how, d) { for (let i = 1; i <= n; i++) { let c; if (how === 'line') c = [d[0] * (i & 1 ? (i + 1) / 2 : -i / 2), d[1] * (i & 1 ? (i + 1) / 2 : -i / 2)]; else c = openCells(s).sort((a, b) => { const A = cellOff(a), B = cellOff(b); return A.x * A.x + A.z * A.z - B.x * B.x - B.z * B.z || a[0] - b[0]; })[0]; s.members.push({ who: i, cell: c, off: cellOff(c) }); } s.nextWho = n + 1; }
 const cellOff = ([q, r]) => ({ x: CFG.hexX * (q + r / 2), y: 0, z: -CFG.hexZ * r });
 const NB = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, 1]], key = c => c[0] + ',' + c[1];
 const memberPos = (s, m) => V.add(s.p, m.off);
@@ -115,63 +133,74 @@ function motion(v, hold, tx, tz, n, dt, gain = 1) {
   const dx = h * tx - v.x, dz = h * tz - v.z, d = Math.hypot(dx, dz), a = Math.min(1, CFG.accSide * k * dt / (d || 1));
   v.x += dx * a; v.z += dz * a;
 }
-function friendMove(f, s, dt) {
+const friendMove = (f, s, dt) => { const o = f.p; if (f.fly) { const y = f.fly; y.t = Math.min(1, y.t + dt / y.T); const e = y.t * y.t * (3 - 2 * y.t); f.p = f.home = V.add(V.mul(y.a, 1 - e), V.mul(y.b, e)); if (y.t >= 1) f.fly = null; f.v = P0(); return; } drift(f, s, dt); };
+function drift(f, s, dt) {
   const o = { ...f.p }, t = s.t; let dx = 0, dy = 0, dz = 0;
   if (f.kind === 'bob') dy = 1.6 * Math.sin(t * 1.1 + f.ph);
   if (f.kind === 'drift') { dx = 2.5 * Math.sin(t * .6 + f.ph); dz = 2.5 * Math.cos(t * .6 + f.ph); }
-  if (f.spin > 0) { f.spin -= dt; f.home.x += f.kx * dt; f.home.z += f.kz * dt; }
+  f.home = { ...f.home }; if (f.spin > 0) { f.spin -= dt; f.home.x += f.kx * dt; f.home.z += f.kz * dt; }
+  if (s.variant === 'hot' && s.jump === 5 && Math.abs(f.home.y - s.p.y) < 70) f.home.y += (CFG.hot.sink[f.cells.length] || 0) * dt;
   const up = f.home.y - s.p.y;
   if (up > CFG.comeAt) f.come = true;
   if (f.come) { f.cv = toward(f.cv || 0, up > CFG.comeTo + (f.cv || 0) ** 2 / (2 * CFG.accBrake) ? -CFG.comeV : 0, CFG.accBrake * dt); f.home.y += f.cv * dt; if (up <= CFG.comeTo + .5 && f.cv > -.5) { f.come = false; f.cv = 0; } }
   f.p = { x: f.home.x + dx, y: f.home.y + dy, z: f.home.z + dz };
   if (dt > 0) f.v = V.mul(V.sub(f.p, o), 1 / dt);
 }
+const taken = s => { const u = new Set(s.members.map(m => key(m.cell))); for (const f of s.friends) if (f.pull >= 0 && !f.held) for (const c of f.cells) u.add(key([c[0] + f.cell[0], c[1] + f.cell[1]])); return u; };
 /* empty cells touching the star */
-function openCells(s) {
-  const used = new Set(s.members.map(m => key(m.cell))), out = new Map();
-  for (const m of s.members) for (const n of NB) { const c = [m.cell[0] + n[0], m.cell[1] + n[1]]; if (!used.has(key(c))) out.set(key(c), c); }
+function openCells(s, used = taken(s)) {
+  const out = new Map();
+  for (const k of used) { const m = k.split(',').map(Number); for (const n of NB) { const c = [m[0] + n[0], m[1] + n[1]]; if (!used.has(key(c))) out.set(key(c), c); } }
   return [...out.values()];
 }
-function bestCell(s, fp) { let b = null, bd = 1e9; for (const c of openCells(s)) { const o = cellOff(c), d = Math.hypot(fp.x - s.p.x - o.x, fp.z - s.p.z - o.z); if (d < bd) { bd = d; b = c; } } return b; }
+/* where a friend or a whole group would be fitted in: shortest shift, no overlap, at least one shared edge. at = star position to assume */
+function bestCell(s, f, at = s.p) {
+  const used = taken(s), cells = f.cells || [[0, 0]], fp = f.p || f, tried = new Set(); let b = null, bd = 1e9;
+  for (const o of openCells(s, used)) for (const k of cells) { const c = [o[0] - k[0], o[1] - k[1]], id = key(c); if (tried.has(id)) continue; tried.add(id);
+    if (cells.some(q => used.has(key([q[0] + c[0], q[1] + c[1]])))) continue;
+    const w = cellOff(c), d = Math.hypot(fp.x - at.x - w.x, fp.z - at.z - w.z); if (d < bd) { bd = d; b = c; } }
+  return b;
+}
+/* who still hangs together with me; the others as separate groups of members */
+function islands(s) { const left = new Map(s.members.map(m => [key(m.cell), m])), out = []; const flood = m => { const g = [], st = [m]; left.delete(key(m.cell)); while (st.length) { const q = st.pop(); g.push(q); for (const n of NB) { const k = key([q.cell[0] + n[0], q.cell[1] + n[1]]), x = left.get(k); if (x) { left.delete(k); st.push(x); } } } return g; }; out.push(flood(s.members[0])); while (left.size) out.push(flood(left.values().next().value)); return out; }
 /* middle and width of the star */
 function shape(s) { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const m of s.members) { a = Math.min(a, m.off.x); b = Math.max(b, m.off.x); c = Math.min(c, m.off.z); d = Math.max(d, m.off.z); } return { mid: { x: (a + b) / 2, y: 0, z: (c + d) / 2 }, w: Math.max(b - a, d - c) + CFG.tall }; }
-/* would a friend at fp with relative velocity rv touch the star, and how? p = star position to test */
-function touch(s, p, fp, rel) {
-  let side = 1e9, near = 1e9;
-  for (const m of s.members) { const dx = fp.x - p.x - m.off.x, dy = fp.y - p.y - m.off.y, dz = fp.z - p.z - m.off.z; side = Math.min(side, Math.hypot(dx, dz)); near = Math.min(near, Math.hypot(dx, dy, dz)); }
-  const dy = fp.y - p.y;
-  if (rel <= CFG.vCatch && side <= CFG.catchSide && Math.abs(dy) <= CFG.catchY) return 'catch';
-  if (rel > CFG.vCatch && near <= CFG.bumpR) return 'bump';
-  return '';
+const vCatch = s => s.jump === 1 && count(s) <= CFG.easyN ? CFG.vEasy : CFG.vCatch;
+/* do the star and a group touch, and how? every pair of people counts */
+function touch(s, f, rel) {
+  let side = 1e9, near = 1e9; const dy = f.p.y - s.p.y; if (Math.abs(dy) > CFG.catchY) return '';
+  for (const q of f.cells) { const o = cellOff(q); for (const m of s.members) { const h = Math.hypot(f.p.x + o.x - s.p.x - m.off.x, f.p.z + o.z - s.p.z - m.off.z); if (h < side) side = h; } }
+  near = Math.hypot(side, dy); const vc = vCatch(s);
+  if (rel <= vc && side <= CFG.catchSide) return 'catch';
+  return rel > vc && near <= CFG.bumpR ? 'bump' : '';
 }
-/* what happens if I let go right now */
+/* what happens if I let go right now: the real step is run ahead on a copy, so the sign cannot disagree with the rule */
 function letGo(s, f) {
-  const p = { ...s.p }, v = { ...s.v }, q = { ...f.p }, dt = 1 / 60, n = count(s);
-  for (let t = 0; t < 2.2; t += dt) {
-    const r0 = touch(s, p, q, V.len(V.sub(v, f.v))); if (r0) return r0;
-    motion(v, false, 0, 0, n, dt);
-    p.x += v.x * dt; p.y += v.y * dt; p.z += v.z * dt; q.x += f.v.x * dt; q.y += f.v.y * dt; q.z += f.v.z * dt;
-  }
+  if (f.fly || f.spin > 0 || s.stun > 0) return '';
+  const g = { ...f }, q = { ...s, v: { ...s.v }, probe: true, friends: [g], ev: [], sheets: [], bolt: null, stats: { bumps: 0, catches: [], presses: 0, log: [] } };
+  for (let i = 0; i < 150; i++) { step(q, { hold: false, x: 0, z: 0 }, 1 / 60); for (const e of q.ev) if (e.k === 'reach') return 'catch'; else if (e.k === 'bump') return 'bump'; if (g.pull >= 0) return 'catch'; if (q.v.y > 0 && q.p.y > g.p.y + CFG.catchY + 2) return ''; }
   return '';
 }
 /* where I stop sideways if I let go now */
 const glide = s => { const k = 2 * CFG.accSide * weight(count(s)), h = Math.hypot(s.v.x, s.v.z); return { x: s.p.x + s.v.x * h / k, z: s.p.z + s.v.z * h / k }; };
 /* height above the friend at which to let go (0: already slow enough, or not holding) */
-function hoop(s, f) { const v = f.v.y - s.v.y; return s.hold && s.p.y > f.p.y && v > CFG.vCatch ? (v * v - 4) / (2 * CFG.accBrake * weight(count(s))) + 2 : 0; }
+function hoop(s, f) { const v = f.v.y - s.v.y; return s.hold && s.p.y > f.p.y && v > vCatch(s) ? (v * v - 4) / (2 * CFG.accBrake * weight(count(s))) + 2 : 0; }
 /* the friend's sign: far, over (my shadow is in the circle), open (let go now and it is a catch), late (even letting go now is a bump) */
 function sign(s, f) {
   const r = letGo(s, f); if (r === 'bump') return 'late'; if (r === 'catch') return 'open';
-  const g = glide(s); return s.members.some(m => Math.hypot(g.x + m.off.x - f.p.x, g.z + m.off.z - f.p.z) <= CFG.catchSide) ? 'over' : 'far';
+  const g = glide(s); return f.cells.some(c => { const o = cellOff(c); return s.members.some(m => Math.hypot(g.x + m.off.x - f.p.x - o.x, g.z + m.off.z - f.p.z - o.z) <= CFG.catchSide); }) ? 'over' : 'far';
 }
 function beginPull(s, f, rel) {
-  f.pull = 0; f.cell = bestCell(s, f.p); f.from = V.sub(f.p, s.p); s.ev.push({ k: 'reach', id: f.id, rel });
+  if (s.probe) { f.pull = 0; s.ev.push({ k: 'reach' }); return; }
+  const c = bestCell(s, f); f.cell = c; f.pull = 0; f.from = V.sub(f.p, s.p); s.ev.push({ k: 'reach', id: f.id, rel });
   f.rel = rel;
 }
 function endPull(s, f) {
-  f.held = true; f.pull = -1; s.members.push({ who: f.id, cell: f.cell, off: cellOff(f.cell) });
-  s.stop = CFG.hitStop; s.stats.catches.push({ t: s.t, rel: f.rel });
-  s.ev.push({ k: 'catch', id: f.id, n: count(s), rel: f.rel });
-  if (s.friends.every(q => q.held)) { s.state = 'won'; s.ev.push({ k: 'won' }); }
+  f.held = true; f.pull = -1; f.cells.forEach((q, i) => { const c = [q[0] + f.cell[0], q[1] + f.cell[1]]; s.members.push({ who: f.whos[i], cell: c, off: V.add(cellOff(q), V.sub(f.p, s.p)) }); });
+  s.stop = CFG.hitStop; s.stats.catches.push({ t: s.t, rel: f.rel, n: f.cells.length });
+  s.ev.push({ k: 'catch', id: f.id, n: count(s), rel: f.rel, add: f.cells.length });
+  if (s.jump === 5 && !s.boltT) s.boltT = s.t + (s.variant === 'hot' ? CFG.hot.first : CFG.J5.every);
+  if (s.jump !== 3 && s.friends.every(q => q.held)) { s.state = 'won'; s.ev.push({ k: 'won' }); }
 }
 function bump(s, f, rel) {
   let dx = s.p.x - f.p.x, dz = s.p.z - f.p.z, h = Math.hypot(dx, dz); if (h < .2) { dx = f.id % 2 ? 1 : -1; dz = .3; h = Math.hypot(dx, dz); } dx /= h; dz /= h;
@@ -182,7 +211,7 @@ function bump(s, f, rel) {
 }
 /* inp: {hold, x, z}: tilt as a world direction of length 0..1 */
 function step(s, inp, dt) {
-  s.t += dt; if (s.stop > 0) { s.stop -= dt; dt *= CFG.hitStopK; }
+  s.t += dt; if (s.probe) s.stop = 0; if (s.stop > 0) { s.stop -= dt; dt *= CFG.hitStopK; }
   const hold = s.state === 'fall' && !!inp.hold && s.stun <= 0;
   if (hold && !s.hold) { s.stats.presses++; s.tx = 0; s.tz = 0; }
   s.hold = hold; s.stun = Math.max(0, s.stun - dt);
@@ -190,7 +219,8 @@ function step(s, inp, dt) {
   const k = ease(CFG.tiltT, dt); s.tx += ((hold ? inp.x : 0) - s.tx) * k; s.tz += ((hold ? inp.z : 0) - s.tz) * k;
   if (s.state === 'won') { s.v.y = toward(s.v.y, 0, 14 * dt); s.v.x = toward(s.v.x, 0, 20 * dt); s.v.z = toward(s.v.z, 0, 20 * dt); }
   else if (s.stun <= 0) motion(s.v, hold, s.tx, s.tz, count(s), dt);
-  const T = hold ? target(s, s.cur) : null; s.help = { x: 0, z: 0 };
+  for (const m of s.members) { const o = cellOff(m.cell), e = ease(CFG.offT, dt); if (!s.probe && (m.off.y || Math.abs(m.off.x - o.x) + Math.abs(m.off.z - o.z) > 1e-4)) m.off = V.add(m.off, V.mul(V.sub(o, m.off), e)); }
+  const T = hold && s.jump !== 3 ? target(s, s.cur) : null; s.help = { x: 0, z: 0 };
   if (T) { const g = glide(s), dx = T.p.x - g.x, dz = T.p.z - g.z, h = Math.hypot(dx, dz); if (h < CFG.catchSide + CFG.assistR && h > .3) s.help = { x: dx / h * CFG.assist, z: dz / h * CFG.assist }; }
   s.p = V.add(s.p, V.mul({ x: s.v.x + s.help.x, y: s.v.y, z: s.v.z + s.help.z }, dt));
   const r = Math.hypot(s.p.x, s.p.z); s.gust = clamp((r - CFG.edge) / (CFG.edgeMax - CFG.edge), 0, 1);
@@ -204,19 +234,91 @@ function step(s, inp, dt) {
     } else friendMove(f, s, dt);
   }
   if (s.state !== 'fall') return s;
-  if (!s.friends.some(f => f.pull >= 0)) for (const f of s.friends) {
-    if (f.held || f.spin > 0 || s.stun > 0) continue;
-    const rel = V.len(V.sub(s.v, f.v)), t = touch(s, s.p, f.p, rel);
+  if (s.jump === 3) clouds(s); if (s.jump === 5 && !s.probe) storm(s);
+  if (s.jump === 3) { cloudsAfter(s); return s; }
+  if (!s.friends.some(f => f.pull >= 0 && !f.held)) for (const f of s.friends) {
+    if (f.held || f.fly || f.spin > 0 || s.stun > 0) continue;
+    const rel = V.len(V.sub(s.v, f.v)), t = touch(s, f, rel);
     if (t === 'catch') { beginPull(s, f, rel); break; }
     if (t === 'bump') { bump(s, f, rel); break; }
   }
-  if (s.alt + s.p.y <= CFG.deployAlt) { s.state = 'lost'; s.ev.push({ k: 'lost', left: s.friends.filter(f => !f.held).length }); }
+  if (!s.probe && s.jump !== 3 && s.alt + s.p.y <= s.deploy) { if (s.jump === 5 && count(s) > CFG.J5.goal) finish(s); else { s.state = 'lost'; s.ev.push({ k: 'lost', left: s.jump === 5 ? CFG.J5.goal + 1 - count(s) : s.friends.filter(f => !f.held).length }); } }
   return s;
+}
+const finish = s => { if (s.state === 'fall') { s.state = 'won'; s.ev.push({ k: 'won' }); } };
+
+/* ---- jump 3: cloud sheets with two holes ---- */
+/* a hole is a set of thick strokes: inside = closer than R to one of them. x,z = where the star's own cell (0,0) belongs when it is centred */
+const segD = (x, z, g) => { const ax = g[2] - g[0], az = g[3] - g[1], l = ax * ax + az * az, u = l ? clamp(((x - g[0]) * ax + (z - g[1]) * az) / l, 0, 1) : 0; return Math.hypot(x - g[0] - ax * u, z - g[1] - az * u); };
+const holeD = (h, x, z) => { let d = 1e9; for (const g of h.segs) d = Math.min(d, segD(x - h.x, z - h.z, g)); return d - h.R; };
+function segsOf(cells) { const u = new Set(cells.map(key)), out = []; for (const c of cells) { const a = cellOff(c); out.push([a.x, a.z, a.x, a.z]); for (const n of NB) { const d = [c[0] + n[0], c[1] + n[1]]; if (u.has(key(d))) { const b = cellOff(d); out.push([a.x, a.z, b.x, b.z]); } } } return out; }
+function shapeCells(type, n) { const out = []; if (type === 'round') { const q = { members: [{ cell: [0, 0] }], friends: [] }; grow(q, n - 1, 'round', NB[0]); return q.members.map(m => m.cell); }
+  for (let i = 0; i < n; i++) { const k = (i & 1 ? (i + 1) / 2 : -i / 2); out.push(type === 'longX' ? [k, 0] : [-Math.floor(k / 2), k]); } return out; }
+/* fewest friends left behind if this star went through at its best spot, and that spot */
+function bestFit(s, h) { let best = { n: 99, x: 0, z: 0, slack: -9 }; for (let dx = -12; dx <= 12; dx += 1) for (let dz = -12; dz <= 12; dz += 1) { let n = 0, w = 1e9; for (const m of s.members) { const o = cellOff(m.cell), d = CFG.J3.slack - holeD(h, h.x + dx + o.x, h.z + dz + o.z); if (d < 0) n++; w = Math.min(w, d); } if (n < best.n || (n === best.n && w > best.slack)) best = { n, x: dx, z: dz, slack: w }; } return best; }
+const snagged = (s, sh, at) => s.members.filter(m => !sh.holes.some(h => holeD(h, at.x + m.off.x, at.z + m.off.z) <= CFG.J3.slack));
+const NAMES = ['longX', 'longZ', 'round'];
+function nextSheet(s, k = s.sheets.length) {
+  const K = CFG.J3, r = s.r, n = count(s), a = r() * 6.283, d = (K.apart[0] + (K.apart[1] - K.apart[0]) * r()) / 2, cx = (r() - .5) * 8, cz = (r() - .5) * 8;
+  const A = { x: cx + Math.cos(a) * d * .8, z: cz + Math.sin(a) * d }, B = { x: 2 * cx - A.x, z: 2 * cz - A.z }, sheet = { k, alt: (s.sheets.length ? s.sheets[s.sheets.length - 1].alt - K.gap : s.start - K.first), done: false, holes: [] };
+  const mk = (q, type, cells, R, seats, segs) => { const h = { x: q.x, z: q.z, type, R, segs: segs || segsOf(cells), seats: [] }; h.fit = bestFit(s, h); sheet.holes.push(h); h.want = seats; return h; };
+  if (s.variant === 'design') { /* one hole cut to my present star with room to spare, one cut for another shape */
+    mk(A, 'ample', s.members.map(m => m.cell), K.ample, 1); let pick = null;
+    for (const t of NAMES.slice().sort(() => r() - .5)) { const h = mk(B, t, shapeCells(t, n), K.tight, 2); sheet.holes.pop(); if (h.fit.n >= 1 && h.fit.n <= 3) { pick = h; break; } pick = pick && pick.fit.n ? pick : h; } sheet.holes.push(pick);
+  } else { /* holes do not care about my star: two of three shapes, each with two friends */
+    const two = NAMES.slice().sort(() => r() - .5).slice(0, 2), m = Math.max(5, n + 1);
+    two.forEach((t, i) => { const q = i ? B : A, L = Math.min(13, 1.5 * (m - 1) * .8);
+      if (t === 'round') mk(q, t, null, (1.5 * Math.sqrt(m) + K.roundPad), 2, [[0, 0, 0, 0]]); else mk(q, t, null, K.slotR, 2, t === 'longX' ? [[-L, 0, L, 0]] : [[0, -L, 0, L]]); });
+  }
+  /* friends sit on the rim. in long holes at the two ends, so that taking them makes the star longer */
+  const back = (s.stuck || []).splice(0), easy = s.variant === 'design' ? sheet.holes[0] : sheet.holes.slice().sort((a, b) => a.fit.n - b.fit.n)[0];
+  for (const h of sheet.holes) { const w = []; for (let i = 0; i < h.want; i++) w.push(s.nextWho++); if (h === easy) w.push(...back);
+    const a0 = h.type === 'longX' ? 0 : h.type === 'longZ' ? Math.PI / 2 : r() * 6.283; w.forEach((who, i) => { const b = a0 + (i < 2 ? i * (h.type === 'round' ? 1.1 : Math.PI) : .8 + i * 1.3); let l = 0; while (holeD(h, h.x + Math.cos(b) * l, h.z + Math.sin(b) * l) < .9 && l < 40) l += .25; h.seats.push({ who, x: h.x + Math.cos(b) * l, z: h.z + Math.sin(b) * l }); }); }
+  s.sheets.push(sheet); return sheet;
+}
+const sheetY = (s, q) => q.alt - s.alt;
+const curSheet = s => s.sheets.find(q => !q.done) || null;
+function clouds(s) {
+  const q = curSheet(s); if (!q || s.p.y > sheetY(s, q)) return; const K = CFG.J3; q.done = true;
+  let out = snagged(s, q, s.p); const me = out.includes(s.members[0]), dist = m => Math.min(...q.holes.map(h => holeD(h, s.p.x + m.off.x, s.p.z + m.off.z)));
+  out = out.filter(m => m.who); if (me && !out.length && count(s) > 1) out = [s.members[1]];
+  out.sort((a, b) => dist(b) - dist(a)); out = out.slice(0, K.maxSnag);
+  const hole = q.holes.slice().sort((a, b) => holeD(a, s.p.x, s.p.z) - holeD(b, s.p.x, s.p.z))[0];
+  q.caught = out.map(m => ({ who: m.who, x: s.p.x + m.off.x, z: s.p.z + m.off.z }));
+  if (out.length) { s.members = s.members.filter(m => !out.includes(m)); s.stuck = out.map(m => m.who);
+    const isl = islands(s); if (isl.length > 1) { s.members = isl[0]; for (const g of isl.slice(1)) for (const m of g) { const at = { x: s.p.x + m.off.x, y: 0, z: s.p.z + m.off.z }; m.cell = bestCell(s, at); s.members.push(m); } } s.stop = K.slow; }
+  if (me) s.stun = K.wob;
+  const hit = me ? [] : hole.seats; for (const t of hit) { const f = group(s, { id: t.who, x: t.x, y: s.p.y, z: t.z }); beginPull(s, f, 0); } hole.taken = hit.length; q.took = hole; q.me = me;
+  s.stats.log.push({ k: q.k, type: hole.type, fit: hole.fit.n, lost: out.length, got: hit.length, me, n: count(s) + hit.length, t: s.t, w: shape(s).w });
+  s.ev.push({ k: 'sheet', lost: out.length, got: hit.length, me }); s.friends = s.friends.filter(f => !f.held); q.pass = s.t;
+  s.due = true;
+}
+/* the next sheet is cut once the new friends are in */
+function cloudsAfter(s) { if (!s.due || s.friends.some(f => f.pull >= 0 && !f.held)) return; s.due = false; const K = CFG.J3, k = s.sheets.length;
+  if (k >= K.sheets && count(s) > K.goal) return finish(s); if (k >= K.sheets + K.more * 3) { s.state = 'lost'; s.ev.push({ k: 'lost', left: K.goal + 1 - count(s) }); return; }
+  if (k >= K.sheets && (k - K.sheets) % K.more === 0) { s.stats.beds = (s.stats.beds || 0) + 1; s.ev.push({ k: 'bed', left: K.goal + 1 - count(s) }); } nextSheet(s); }
+
+/* ---- jump 5: lightning ---- */
+function breakOff(s, g, y, side, T) { /* members g become a group that slides to a new place */
+  const c0 = g[0].cell, a = V.add(s.p, g[0].off), f = group(s, { x: a.x, y: a.y, z: a.z, cells: g.map(m => [m.cell[0] - c0[0], m.cell[1] - c0[1]]), whos: g.map(m => m.who) });
+  const l = Math.hypot(a.x + side.x, a.z + side.z), lim = Math.min(1, 22 / (l || 1)); f.fly = { a, b: { x: (a.x + side.x) * lim, y: a.y - y, z: (a.z + side.z) * lim }, t: 0, T }; return f; }
+const FORM = { 4: [[[0, 0], [1, 0], [2, 0], [3, 0]], [[0, 0], [1, 0], [0, 1], [1, 1]], [[0, 0], [1, 0], [2, 0], [2, 1]], [[0, 0], [0, 1], [0, 2], [1, 2]]], 3: [[[0, 0], [1, 0], [2, 0]], [[0, 0], [1, 0], [0, 1]], [[0, 0], [0, 1], [1, 1]]], 2: [[[0, 0], [1, 0]], [[0, 0], [0, 1]], [[0, 0], [1, -1]]] };
+function storm(s) {
+  const K = s.variant === 'hot' ? { ...CFG.J5, ...CFG.hot } : CFG.J5, r = s.r;
+  if (s.boltT === -1) { if (s.t < K.burst) return; const rest = s.members.slice(1).map(m => m.who), a0 = r() * 6.283, ys = [0, 1, 2, 3].sort(() => r() - .5); let i = 0; const at = s.members; s.members = [s.members[0]]; s.ev.push({ k: 'burst' });
+    K.groups.forEach((n, j) => { const cells = FORM[n][r() * FORM[n].length | 0], whos = rest.slice(i, i += n), from = V.add(s.p, at[i].off), a = a0 + j * 1.571 + (r() - .5) * .7, l = K.side[0] + (K.side[1] - K.side[0]) * r(), y = K.down[0] + (K.down[1] - K.down[0]) * (ys[j] + r()) / 4;
+      const f = group(s, { x: from.x, y: from.y, z: from.z, cells, whos }); f.fly = { a: { ...from }, b: { x: s.p.x + Math.cos(a) * l, y: s.p.y - y, z: s.p.z + Math.sin(a) * l }, t: 0, T: K.fly }; }); s.boltT = 0; s.born = s.t; return; }
+  if (s.bolt) { const b = s.bolt; if (s.t - b.t0 < K.warn) return; s.bolt = null;
+    const hit = s.members.filter(m => Math.hypot(s.p.x + m.off.x - b.x, s.p.z + m.off.z - b.z) <= K.r), hurt = hit.filter(m => m.who);
+    if (hit.includes(s.members[0])) s.stun = CFG.stun; s.stats.bolts = (s.stats.bolts || 0) + 1; let lost = 0;
+    if (hurt.length) { s.members = s.members.filter(m => !hurt.includes(m)); const isl = islands(s); s.members = isl[0]; for (const g of [...hurt.map(m => [m]), ...isl.slice(1)]) { lost += g.length; const o = g[0].off, l = Math.hypot(o.x, o.z) || 1; breakOff(s, g, K.drop, { x: o.x / l * 5, z: o.z / l * 5 }, K.dropT); } s.stats.hits = (s.stats.hits || 0) + 1; s.stats.boltLost = (s.stats.boltLost || 0) + lost; }
+    s.friends = s.friends.filter(f => !f.held); s.ev.push({ k: 'bolt', x: b.x, z: b.z, lost }); s.stats.log.push({ bolt: 1, lost, n: count(s), w: shape(s).w }); return; }
+  if (s.boltT > 0 && s.t >= s.boltT) { s.boltT = s.t + K.every; const m = s.variant === 'hot' ? s.members.slice(1).sort((a, b) => Math.hypot(b.off.x, b.off.z) - Math.hypot(a.off.x, a.off.z))[r() * 2 | 0] : s.members[1 + (r() * (count(s) - 1) | 0)]; if (m) { s.bolt = { x: s.p.x + m.off.x, z: s.p.z + m.off.z, t0: s.t, who: m.who }; s.ev.push({ k: 'warn' }); } }
 }
 /* whom the signs are about */
 function target(s, cur) {
   const g = glide(s); let b = null, bs = 1e9;
-  for (const f of s.friends) if (!f.held) { const q = f.pull >= 0 ? -99 : Math.hypot(g.x - f.p.x, g.z - f.p.z) + .3 * Math.abs(s.p.y - f.p.y) - (f.id === cur ? 4 : 0); if (q < bs) { bs = q; b = f; } }
+  for (const f of s.friends) if (!f.held && !f.fly && s.jump !== 3) { const q = f.pull >= 0 ? -99 : Math.min(...f.cells.map(c => { const o = cellOff(c); return Math.hypot(g.x - f.p.x - o.x, g.z - f.p.z - o.z); })) + .3 * Math.abs(s.p.y - f.p.y) - (f.id === cur ? 4 : 0); if (q < bs) { bs = q; b = f; } }
   s.cur = b ? b.id : 0; return b;
 }
 
@@ -225,17 +327,18 @@ const camCreate = () => ({ init: false, pitch: 0, dist: 0, anchor: .32, look: { 
 function camStep(c, s, T, mode, aspect, dt) {
   const th = Math.tan(CFG.fov * DEG / 2), H = T ? s.p.y - T.p.y : 0, sh = shape(s), w = sh.w, me = V.add(s.p, sh.mid); let look = me, dist, pitch, anchor, kl = CFG.camSide;
   /* C: look down on a friend below (A), turn level when the friend is above (B) */
+  const won = s.state === 'won'; if (won) { T = null; mode = 'A'; } if (s.jump === 3) mode = 'A';
   if (mode === 'C') { c.up = T && (c.up ? H < 1 : H < -2); mode = c.up ? 'B' : 'A'; }
   if (mode === 'B' && T) {
     const K = CFG.B; pitch = K.pitch; anchor = .5; kl = .3; look = V.add(me, V.mul(V.sub(T.p, me), K.bias)); const b = basis(pitch * DEG); dist = K.min + w;
     for (const q of [me, T.p]) { const d = V.sub(q, look), f = V.dot(d, b.f); dist = Math.max(dist, (Math.abs(V.dot(d, b.u)) + 2) * K.fit / th - f, (Math.abs(d.x) + 1.5) * K.fit / (th * aspect) - f); }
     dist = Math.min(K.max, dist);
   } else {
-    const K = CFG.A; pitch = K.near + (K.far - K.near) * clamp((H - K.hNear) / (K.hFar - K.hNear), 0, 1); anchor = K.anchor;
+    const K = CFG.A; pitch = K.near + (K.far - K.near) * clamp((H - K.hNear) / (K.hFar - K.hNear), 0, 1); anchor = K.anchor; if (s.jump === 3) { pitch = CFG.J3.pitch; anchor = CFG.J3.anchor; } if (won) { pitch = 84; anchor = .45; }
     dist = clamp(w * K.distK, K.min, K.max) + (H < 0 ? K.up * Math.min(K.upMax, -H) : 0);
   }
   if (!c.init) { c.pitch = pitch; c.dist = dist; c.look = { ...look }; c.anchor = anchor; c.init = true; }
-  c.pitch += clamp((pitch - c.pitch) * ease(.35, dt), -CFG.A.degps * dt, CFG.A.degps * dt);
+  c.pitch += clamp((pitch - c.pitch) * ease(.35, dt), -CFG.A.degps * (won ? 4 : 1) * dt, CFG.A.degps * (won ? 4 : 1) * dt);
   c.dist += (dist - c.dist) * ease(mode === 'B' ? .35 : CFG.camDist, dt); c.anchor += (anchor - c.anchor) * ease(.3, dt);
   c.look = V.add(c.look, V.mul(V.sub(look, c.look), ease(kl, dt)));
   Object.assign(c, basis(c.pitch * DEG)); const d = c.dist * (1 - (c.punch || 0));
@@ -248,7 +351,7 @@ function project(c, p, w, h) {
   const d = V.sub(p, c.pos), z = V.dot(d, c.f), k = h / 2 / Math.tan(CFG.fov * DEG / 2) / Math.max(.1, z);
   return { x: w / 2 + d.x * k, y: h / 2 - V.dot(d, c.u) * k, z, k };
 }
-const api = { CFG, V, rng, ease, clamp, place, create, step, motion, touch, letGo, glide, hoop, sign, target, memberPos, cellOff, openCells, bestCell, shape, weight, count, camCreate, camStep, project, basis };
+const api = { vCatch, group, finish, holeD, bestFit, snagged, curSheet, sheetY, nextSheet, islands, CFG, V, rng, ease, clamp, place, create, step, motion, touch, letGo, glide, hoop, sign, target, memberPos, cellOff, openCells, bestCell, shape, weight, count, camCreate, camStep, project, basis };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SIM = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -258,11 +361,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = api; else 
    makeWorld(canvas) -> {draw(view)}; it only reads the sim, never changes it. */
 (function () {
 const T = window.THREE, { CFG, V } = SIM, rnd = SIM.rng(42);
-const LOOK = { minPx: 30, groundK: .35, clouds: 11, wind: [6, 24], colW: .45, colCut: true,
+const LOOK = { minPx: 30, groundK: .35, clouds: 11, wind: [6, 24], colW: .45, colCut: true, ghostAt: 'group',
   me: 0xffc62e, friends: [0xf0574a, 0x21a79a, 0x8a5bd6, 0xf08a2c, 0x3f7fe0, 0xe0609f], skin: 0xf3c49c, navy: 0x1d2f5c, ok: 0xffd21f, bad: 0xe5352b };
 const lam = c => new T.MeshLambertMaterial({ color: c }), flat = (c, o = 1, x = {}) => new T.MeshBasicMaterial({ color: c, transparent: o < 1 || !!x.map, opacity: o, side: T.DoubleSide, depthWrite: false, fog: false, ...x });
-const geo = { cap: {}, s: new T.SphereGeometry(1, 12, 9) };
-const cap = (r, l) => geo.cap[r + '_' + l] || (geo.cap[r + '_' + l] = new T.CapsuleGeometry(r, l, 3, 8));
+const geo = { cap: {}, s: new T.SphereGeometry(1, 10, 7) };
+const cap = (r, l) => geo.cap[r + '_' + l] || (geo.cap[r + '_' + l] = new T.CapsuleGeometry(r, l, 2, 7));
 const mats = {}, M = c => mats[c] || (mats[c] = lam(c));
 const DOWN = new T.Vector3(0, -1, 0), tv = new T.Vector3(), tq = new T.Quaternion();
 
@@ -272,7 +375,7 @@ function makePerson(color) {
   const add = (p, ge, m, x, y, z, sx = 1, sy = 1, sz = 1) => { const q = new T.Mesh(ge, m); q.position.set(x, y, z); q.scale.set(sx, sy, sz); p.add(q); return q; };
   const suit = M(color), dark = M(LOOK.navy), skin = M(LOOK.skin), white = M(0xffffff);
   const t = add(b, cap(.27, .5), suit, 0, 0, 0, 1.15, 1, .8); t.rotation.x = Math.PI / 2;
-  add(b, new T.BoxGeometry(.46, .2, .6), dark, 0, .26, -.05);                       /* parachute pack */
+  add(b, geo.box || (geo.box = new T.BoxGeometry(.46, .2, .6)), dark, 0, .26, -.05);                       /* parachute pack */
   const head = new T.Group(); head.position.set(0, .03, -.78); b.add(head);
   add(head, geo.s, white, 0, .05, 0, .33, .31, .33); add(head, geo.s, M(color), 0, .17, -.02, .28, .22, .29);
   add(head, geo.s, skin, 0, -.12, -.03, .28, .24, .28);                               /* the face looks to -y */
@@ -304,14 +407,35 @@ function posePerson(g, o) { /* o: open 0..1, sign, t, k (blend), flap */
 }
 function canvasTex(w, h, f) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; }
 
+/* people are never added to the scene one by one: every body part with the same geometry goes out in one instanced draw */
+function makeBatch(scene, max) {
+  const root = new T.Group(), sets = new Map();
+  return { root, flush() { for (const b of sets.values()) b.n = 0; root.updateMatrixWorld(true);
+    root.traverseVisible(o => { if (!o.isMesh) return; let b = sets.get(o.geometry); if (!b) { b = { n: 0, m: new T.InstancedMesh(o.geometry, new T.MeshLambertMaterial(), max) }; b.m.frustumCulled = false; b.m.setColorAt(0, o.material.color); scene.add(b.m); sets.set(o.geometry, b); } if (b.n < max) { b.m.setMatrixAt(b.n, o.matrixWorld); b.m.setColorAt(b.n++, o.material.color); } });
+    for (const b of sets.values()) { b.m.count = b.n; b.m.visible = b.n > 0; b.m.instanceMatrix.needsUpdate = true; b.m.instanceColor.needsUpdate = true; } } };
+}
+/* a cloud sheet: white deck with the holes cut out, bright rim, and puffs for thickness */
+function makeSheet(S, q, noise) {
+  const g = new T.Group(), D = 150, N = 1024, k = N / D, cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext('2d'); x.translate(N / 2, N / 2); x.scale(k, k);
+  const gr = x.createRadialGradient(0, 0, 10, 0, 0, D / 2); gr.addColorStop(0, '#fff'); gr.addColorStop(.72, '#fbfdff'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(-D / 2, -D / 2, D, D);
+  for (let i = 0; i < 260; i++) { const a = noise() * 6.28, r = Math.sqrt(noise()) * 62, w = 2 + noise() * 5; x.fillStyle = `rgba(150,178,210,${.05 + noise() * .09})`; x.beginPath(); x.ellipse(Math.cos(a) * r, Math.sin(a) * r, w, w * .6, 0, 0, 7); x.fill(); }
+  x.lineCap = x.lineJoin = 'round'; const cut = (w, col, op) => { x.globalCompositeOperation = op; x.strokeStyle = col; for (const h of q.holes) { x.lineWidth = (h.R + w) * 2; for (const [a, b, c, d] of h.segs) { x.beginPath(); x.moveTo(h.x + a, h.z + b); x.lineTo(h.x + c + .001, h.z + d); x.stroke(); } } };
+  cut(1.5, 'rgba(120,160,205,.55)', 'source-over'); cut(.45, '#33518c', 'source-over'); cut(0, '#000', 'destination-out'); x.globalCompositeOperation = 'source-over';
+  const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; const geoP = new T.PlaneGeometry(D, D); geoP.rotateX(-Math.PI / 2);
+  const m = new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false, side: T.DoubleSide }), top = new T.Mesh(geoP, m), low = new T.Mesh(geoP, new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false, color: 0xb9cfe6 })); low.position.y = -6; low.renderOrder = 1; top.renderOrder = 2; g.add(low, top);
+  /* rim puffs, never inside a hole */
+  const pts = []; for (let i = 0; i < 900 && pts.length < 90; i++) { const h = q.holes[i & 1], a = noise() * 6.28, r = 2 + noise() * 24, X = h.x + Math.cos(a) * r, Z = h.z + Math.sin(a) * r, d = Math.min(...q.holes.map(o => SIM.holeD(o, X, Z))), w = 1 + noise() * 1.6; if (d > w + .5 && d < w + 5) pts.push([X, Z, w]); }
+  const pm = new T.MeshLambertMaterial({ color: 0xffffff, emissive: 0xa9bdd0, emissiveIntensity: .5, transparent: true }), im = new T.InstancedMesh(geo.s, pm, pts.length), O = new T.Object3D(); pts.forEach(([X, Z, w], i) => { O.position.set(X, -.6, Z); O.scale.set(w * 1.25, w * .75, w * 1.1); O.updateMatrix(); im.setMatrixAt(i, O.matrix); }); im.frustumCulled = false; im.renderOrder = 3; g.add(im);
+  S.add(g); return { g, fade(a) { m.opacity = a; low.material.opacity = a * .9; pm.opacity = a; g.visible = a > .01; }, kill() { S.remove(g); t.dispose(); m.dispose(); low.material.dispose(); pm.dispose(); geoP.dispose(); } };
+}
 function makeWorld(canvas) {
   const R = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); R.setClearColor(0x8fc8ee);
   const S = new T.Scene(), cam = new T.PerspectiveCamera(CFG.fov, .46, .5, 9000); cam.rotation.order = 'YXZ';
   S.fog = new T.Fog(0xbfe0f2, 250, 5200);
   S.add(new T.HemisphereLight(0xffffff, 0x9fc4d8, 2.3)); const sun = new T.DirectionalLight(0xfff0d0, 1.9); sun.position.set(-3, 6, 4); S.add(sun);
   /* sky dome: horizon glow at eye level */
-  const sky = new T.Mesh(new T.SphereGeometry(8000, 24, 16), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, vertexShader: 'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: 'varying vec3 p;void main(){float h=normalize(p).y;vec3 c=mix(vec3(.90,.97,1.),vec3(.20,.52,.86),smoothstep(0.,.55,h));gl_FragColor=vec4(c,1.);}' })); S.add(sky);
+  const sky = new T.Mesh(new T.SphereGeometry(8000, 24, 16), new T.ShaderMaterial({ uniforms: { k: { value: 0 } }, side: T.BackSide, depthWrite: false, fog: false, vertexShader: 'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: 'uniform float k;varying vec3 p;void main(){float h=normalize(p).y;vec3 c=mix(vec3(.90,.97,1.),vec3(.20,.52,.86),smoothstep(0.,.55,h));c=mix(c,c*vec3(.38,.42,.62),k);gl_FragColor=vec4(c,1.);}' })); S.add(sky);
   /* ground: patchwork fields, river, woods, village */
   const gt = canvasTex(1024, 1024, (x, w) => { x.fillStyle = '#9cc46f'; x.fillRect(0, 0, w, w); const cs = ['#a9cf78', '#c9d67e', '#8ab866', '#dccf86', '#9ac77c', '#b7c96a', '#7dae62'];
     for (let j = 0; j < 12; j++) for (let i = 0; i < 12; i++) { x.fillStyle = cs[rnd() * cs.length | 0]; const a = i * 86 + 2, b = j * 86 + 2; x.fillRect(a, b, 82, 82); if (rnd() < .5) { x.strokeStyle = 'rgba(70,110,50,.16)'; x.lineWidth = 3; for (let k = 8; k < 82; k += 9) { x.beginPath(); if (i + j & 1) { x.moveTo(a + k, b); x.lineTo(a + k, b + 82); } else { x.moveTo(a, b + k); x.lineTo(a + 82, b + k); } x.stroke(); } }
@@ -324,7 +448,7 @@ function makeWorld(canvas) {
   const cloudG = new T.SphereGeometry(1, 10, 7), cm = new T.MeshLambertMaterial({ color: 0xffffff, emissive: 0x9fb4c4, emissiveIntensity: .55, transparent: true, opacity: .82 }), puffs = new T.InstancedMesh(cloudG, cm, LOOK.clouds * 5), clouds = []; puffs.frustumCulled = false; S.add(puffs);
   for (let i = 0; i < LOOK.clouds; i++) clouds.push({ y: -300 + i * 400 / LOOK.clouds, x: 0, z: 0, s: 1, p: [0, 1, 2, 3, 4].map(k => [(k - 2) * 1.5, rnd() * .6, rnd() * 1.6 - .8, 1.1 + rnd() * .9]), fresh: true });
   const wind = new T.InstancedMesh(new T.BoxGeometry(.045, 1, .045), flat(0xffffff, .55), 24), lines = [...Array(24)].map(() => ({ x: 0, y: rnd() * 60 - 40, z: 0, l: 1 })); wind.frustumCulled = false; S.add(wind);
-  const O = new T.Object3D();
+  const O = new T.Object3D(), tc = new T.Color();
   /* signs */
   const colTex = canvasTex(32, 256, (x, w, h) => { for (let y = 0; y < h; y++) { const u = 1 - y / h, a = (.95 - .45 * u) * (.72 + .28 * Math.sin(u * 6 * 2 * Math.PI)); x.fillStyle = `rgba(255,255,255,${a})`; x.fillRect(0, y, w, 1); } });
   const colG = new T.CylinderGeometry(LOOK.colW, LOOK.colW * .8, CFG.colH, 10, 1, true); colG.translate(0, CFG.colH / 2, 0);
@@ -336,16 +460,17 @@ function makeWorld(canvas) {
   const rings = { far: ringOf(.22, 0xffffff, true), over: ringOf(.32, 0xffffff), open: ringOf(.75, LOOK.ok), late: saw };
   /* my shadow on the friend's level: same outline as the star */
   const man = canvasTex(128, 128, x => { x.strokeStyle = x.fillStyle = '#fff'; x.lineCap = 'round'; x.beginPath(); x.ellipse(64, 62, 15, 24, 0, 0, 7); x.fill(); x.beginPath(); x.arc(64, 25, 13, 0, 7); x.fill(); x.lineWidth = 12; x.beginPath(); for (const s of [-1, 1]) { x.moveTo(64 + s * 12, 46); x.lineTo(64 + s * 38, 42); x.lineTo(64 + s * 42, 18); x.moveTo(64 + s * 8, 80); x.lineTo(64 + s * 24, 116); } x.stroke(); });
-  const shM = flat(LOOK.navy, .62, { map: man }), shG = new T.PlaneGeometry(2.9, 2.9); shG.rotateX(-Math.PI / 2); const shadows = [], people = new Map(), cols = [];
+  const shM = flat(0xffffff, .66, { map: man }), ghM = flat(0xffffff, .8, { map: man }), shG = new T.PlaneGeometry(2.9, 2.9); shG.rotateX(-Math.PI / 2); const shade = new T.InstancedMesh(shG, shM, 64), ghost = new T.InstancedMesh(shG, ghM, 24); for (const q of [shade, ghost]) { q.frustumCulled = false; q.setColorAt(0, new T.Color(1, 1, 1)); q.renderOrder = 6; S.add(q); } const batch = makeBatch(S, 400), people = new Map(), cols = [], decks = new Map(), stuck = []; let warnT = 0;
+  const bolt = new T.Mesh(new T.CylinderGeometry(.5, 1.1, 90, 6, 1, true), flat(0xeaf6ff, .95)), zap = new T.Group(), zapE = flat(0x52c8ff, .95), zapF = flat(0x52c8ff, .3); zap.add(new T.Mesh(new T.RingGeometry(.94, 1.06, 40), zapE), new T.Mesh(new T.CircleGeometry(1, 40), zapF)); const zap2 = new T.Mesh(new T.RingGeometry(.93, 1, 40), zapE); zap.add(zap2); zap.rotation.x = -Math.PI / 2; zap.renderOrder = 7; bolt.position.y = 1e4; S.add(zap, bolt); let boltT = 9; const boltAt = new T.Vector3();
   const dotM = flat(LOOK.ok, .95), dotG = new T.SphereGeometry(.24, 10, 8), dots = [new T.Mesh(dotG, dotM), new T.Mesh(dotG, dotM)]; dots.forEach(d => S.add(d));
   const chute = c => { const g = new T.Group(), d = new T.Mesh(new T.SphereGeometry(2.3, 14, 7, 0, 6.3, 0, 1.25), new T.MeshLambertMaterial({ color: c, side: T.DoubleSide })); d.position.y = 3.6; g.add(d); for (let i = 0; i < 6; i++) { const a = i * 1.047, l = new T.Mesh(new T.CylinderGeometry(.02, .02, 4.3, 4), M(0xffffff)); l.position.set(Math.cos(a) * 1.05, 2.3, Math.sin(a) * 1.05); l.rotation.set(Math.sin(a) * -.5, 0, Math.cos(a) * -.5 * -1); l.rotation.z = -Math.cos(a) * .48; l.rotation.x = Math.sin(a) * .48; g.add(l); } return g; };
-  function person(id) { let p = people.get(id); if (!p) { const c = id ? LOOK.friends[(id - 1) % LOOK.friends.length] : LOOK.me; p = makePerson(c); p.userData.jolt = 9; people.set(id, p); S.add(p); } return p; }
+  function person(id) { let p = people.get(id); if (!p) { const c = id ? LOOK.friends[(id - 1) % LOOK.friends.length] : LOOK.me; p = makePerson(c); p.userData.jolt = 9; people.set(id, p); batch.root.add(p); } p.visible = true; p.userData.on = true; return p; }
   function column(i, c) { if (!cols[i]) { cols[i] = new T.Mesh(colG, flat(c, 1, { map: colTex.clone(), opacity: .85 })); S.add(cols[i]); } return cols[i]; }
   const q1 = new T.Quaternion(), q2 = new T.Quaternion(), E = new T.Euler(), BACK = new T.Quaternion().setFromEuler(new T.Euler(0, 0, Math.PI)), m3 = new T.Matrix4();
   function bodyQ(out, hx, hy, hz) { /* head toward (hx,hy,hz), back to the camera side */
     const f = new T.Vector3(hx, hy, hz).normalize(), z = f.clone().negate(), up = new T.Vector3(0, 1, -.35), x = up.cross(z).normalize(), y = z.clone().cross(x); return out.setFromRotationMatrix(m3.makeBasis(x, y, z)); }
   let w = 0, h = 0, last = 0;
-  function reset() { for (const p of people.values()) S.remove(p); people.clear(); for (const c of cols) S.remove(c); cols.length = 0; for (const c of clouds) c.fresh = true; }
+  function reset() { boltT = 9; for (const p of people.values()) batch.root.remove(p); people.clear(); for (const d of decks.values()) d.kill(); decks.clear(); stuck.length = 0; for (const c of cols) S.remove(c); cols.length = 0; for (const c of clouds) c.fresh = true; }
   function size(W, H, dpr) { w = W; h = H; R.setPixelRatio(dpr); R.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); }
   /* view: {s, c, target, aids, t, dt, chute 0..1} */
   function draw(o) {
@@ -353,57 +478,74 @@ function makeWorld(canvas) {
     cam.position.set(c.pos.x + (o.shake || 0), c.pos.y, c.pos.z); cam.rotation.set(-c.pitch * Math.PI / 180, 0, 0); cam.updateMatrixWorld(); sky.position.copy(cam.position);
     const alt = s.alt + me.y, gy = me.y - alt * LOOK.groundK; ground.position.set(0, gy, 0); haze.position.set(0, gy + 2, 0); hazeM.opacity = SIM.clamp(alt / CFG.startAlt * .5, .1, .5);
     const speed = CFG.fallFriend - s.v.y, px = p => SIM.project(c, p, w, h);
+    for (const g of people.values()) { g.visible = g.userData.on = false; }
+    const dusk = s.jump === 5 ? 1 : 0; if (o.dusk !== dusk) { ground.material.color.set(dusk ? 0x7787b0 : 0xffffff); hazeM.color.set(dusk ? 0x4a5c8c : 0xcfe8f5); S.fog.color.set(dusk ? 0x4a5c8c : 0xbfe0f2); cm.color.set(dusk ? 0x8d9cc4 : 0xffffff); cm.emissive.set(dusk ? 0x39466e : 0x9fb4c4); sky.material.uniforms.k.value = dusk; }
     /* people: me and the held ones */
     const inStar = new Map(s.members.map(m => [m.who, m])), lean = n > 1 ? .5 : 1, closed = 1 - s.open;
     const headAim = (g, baseX, baseZ) => { const l = Math.hypot(s.tx, s.tz), a = CFG.tiltMax * Math.PI / 180 * l; bodyQ(q1, baseX, 0, baseZ); const dx = l ? s.tx / l * Math.sin(a) : 0, dz = l ? s.tz / l * Math.sin(a) : 0; bodyQ(q2, dx, -Math.cos(a) - .05, dz - .25); q1.slerp(q2, closed * lean); g.userData.q.slerp(q1, Math.min(1, k * 1.6)); };
     for (const m of s.members) { const g = person(m.who), u = g.userData; u.jolt += dt; const wob = Math.exp(-6 * u.jolt) * Math.sin(u.jolt * 20) * .8;
       g.position.set(me.x + m.off.x, me.y + m.off.y + wob, me.z + m.off.z); g.scale.setScalar(1);
       const l = Math.hypot(m.off.x, m.off.z); headAim(g, l ? -m.off.x / l : 0, l ? -m.off.z / l : -1); g.quaternion.copy(u.q); if (!m.who && s.stun > 0) g.quaternion.multiply(q2.setFromEuler(E.set(s.stun / CFG.stun * 6.283, 0, 0))); u.aim[0] = u.aim[1] = null; }
-    /* free friends float on their backs, face to the camera */
-    for (const f of s.friends) if (!f.held) { const g = person(f.id), u = g.userData, pr = px(f.p); u.jolt = 9; g.position.set(f.p.x, f.p.y, f.p.z); g.scale.setScalar(Math.max(1, LOOK.minPx / (CFG.tall * pr.k))); u.aim[0] = u.aim[1] = null;
-      if (f.pull >= 0) { const d = V.sub(me, f.p), l = Math.hypot(d.x, d.z) || 1; bodyQ(q1, d.x / l, 0, d.z / l); } else { q1.copy(BACK); q1.premultiply(q2.setFromEuler(E.set(.3, 0, 0))); if (f.spin > 0) q1.multiply(q2.setFromEuler(E.set(0, 0, f.spin / CFG.stun * 6.283))); }
-      u.q.slerp(q1, f.spin > 0 ? 1 : Math.min(1, k * 1.3)); g.quaternion.copy(u.q); u.pulling = f.pull >= 0; }
+    /* free friends float on their backs, face to the camera; a group holds hands belly down like a small star */
+    for (const f of s.friends) if (!f.held) f.cells.forEach((cell, i) => { const g = person(f.whos[i]), u = g.userData, pr = px(f.p), co = SIM.cellOff(cell), grp = f.cells.length > 1; u.jolt = 9; g.position.set(f.p.x + co.x, f.p.y, f.p.z + co.z); g.scale.setScalar(grp ? Math.min(1.25, Math.max(1, LOOK.minPx / (CFG.tall * pr.k))) : Math.max(1, LOOK.minPx / (CFG.tall * pr.k))); u.aim[0] = u.aim[1] = null;
+      if (f.pull >= 0 && !grp) { const d = V.sub(me, f.p), l = Math.hypot(d.x, d.z) || 1; bodyQ(q1, d.x / l, 0, d.z / l); } else if (grp) { const n = f.cells.length, cx = f.cells.reduce((a, c) => a + SIM.cellOff(c).x, 0) / n - co.x, cz = f.cells.reduce((a, c) => a + SIM.cellOff(c).z, 0) / n - co.z, l = Math.hypot(cx, cz); bodyQ(q1, l > .1 ? cx / l : .05, 0, l > .1 ? cz / l : -1); } else { q1.copy(BACK); q1.premultiply(q2.setFromEuler(E.set(.3, 0, 0))); }
+      if (f.spin > 0) q1.multiply(q2.setFromEuler(E.set(0, 0, f.spin / CFG.stun * 6.283))); if (f.fly) q1.multiply(q2.setFromEuler(E.set(0, 0, (1 - f.fly.t) ** 2 * 9)));
+      u.q.slerp(q1, f.spin > 0 || f.fly ? 1 : Math.min(1, k * 1.3)); g.quaternion.copy(u.q); });
     /* hands: every held or reaching friend holds the neighbour closest to me */
     const meG = person(0), used = {};
-    const link = (id, cell) => { const g = person(id); let par = 0, bd = 1e9; for (const m of s.members) { if (m.who === id) continue; const a = m.cell[0] - cell[0], b = m.cell[1] - cell[1]; if (Math.abs(a) <= 1 && Math.abs(b) <= 1 && Math.abs(a + b) <= 1) { const d = Math.hypot(m.off.x, m.off.z); if (d < bd) { bd = d; par = m.who; } } }
-      const P = person(par), A = g.position, B = P.position, mid = new T.Vector3().lerpVectors(A, B, .56), pu = P.userData; used[par] = used[par] || [];
+    const link = (id, cell, pool) => { const g = person(id); let par = -1, bd = 1e9; for (const m of pool) { if (m.who === id) continue; const a = m.cell[0] - cell[0], b = m.cell[1] - cell[1]; if (Math.abs(a) <= 1 && Math.abs(b) <= 1 && Math.abs(a + b) <= 1) { const d = Math.hypot(m.off.x, m.off.z); if (d < bd) { bd = d; par = m.who; } } }
+      if (par < 0) return; const P = person(par), A = g.position, B = P.position, mid = new T.Vector3().lerpVectors(A, B, .56), pu = P.userData; used[par] = used[par] || [];
       const side = new T.Vector3(1, 0, 0).applyQuaternion(pu.q), i = side.dot(tv.copy(A).sub(B)) > 0 ? 1 : 0, mine = new T.Vector3(1, 0, 0).applyQuaternion(g.userData.q), j = mine.dot(tv.copy(B).sub(A)) > 0 ? 1 : 0;
       const free = !used[par].includes(i) ? i : !used[par].includes(1 - i) ? 1 - i : -1; if (free >= 0) { used[par].push(free); pu.aim[free] = mid; }
       (used[id] = used[id] || []).push(j); g.userData.aim[j] = free >= 0 ? mid : new T.Vector3().lerpVectors(A, B, .72); if (!used[id].includes(1 - j)) { g.userData.aim[1 - j] = g.userData.aim[j].clone().add(tv.set(.12, .05, .12)); used[id].push(1 - j); } };
-    for (const m of s.members) if (m.who) link(m.who, m.cell);
-    for (const f of s.friends) if (f.pull >= 0 && !f.held) link(f.id, f.cell);
+    for (const m of s.members) if (m.who) link(m.who, m.cell, s.members);
+    for (const f of s.friends) if (!f.held) { if (f.pull >= 0) { if (f.cells.length === 1) link(f.whos[0], f.cell, s.members); } if (f.cells.length > 1 && !f.fly) { const pool = f.cells.map((c, i) => ({ who: f.whos[i], cell: c, off: SIM.cellOff(c) })); pool.slice(1).forEach(m => link(m.who, m.cell, pool)); } }
     for (const m of s.members) posePerson(person(m.who), { open: s.open, t: t + m.who, k });
     const sg = Tg && !(Tg.pull >= 0) ? SIM.sign(s, Tg) : '';
     tip.visible = false;
     s.friends.forEach((f, i) => { const on = !f.held && f.pull < 0;
-      if (!f.held) { let sign = 'wave1'; if (f === Tg && on && aids.sign) sign = { far: 'wave1', over: 'wave2', open: 'wide', late: 'cover' }[sg]; if (!aids.sign) sign = ''; if (f.spin > 0) sign = 'cover'; if (!on) sign = ''; posePerson(person(f.id), { open: 1, sign, t: t + i, k }); }
-      const cl = column(i, LOOK.friends[i % 6]); cl.visible = on && aids.column; if (cl.visible) { const sc = f === Tg ? 1 : .7;
+      if (!f.held) { let sign = 'wave1'; if (f === Tg && on && aids.sign) sign = { far: 'wave1', over: 'wave2', open: 'wide', late: 'cover' }[sg]; if (!aids.sign) sign = ''; if (f.spin > 0) sign = 'cover'; if (!on) sign = ''; f.whos.forEach((w, j) => posePerson(person(w), { open: 1, sign: f.cells.length > 1 && sign.startsWith('wave') ? '' : sign, t: t + i + j, k })); }
+      const fc = f.fc || (f.fc = LOOK.friends[(f.whos[0] - 1) % 6]), cl = column(i, fc); cl.visible = on && aids.column && !f.fly && s.jump !== 3; cl.material.color.set(fc); if (cl.visible) { const sc = f === Tg ? 1 : .7;
         /* cut at my own level: its end is exactly as high as I am, so its length is the height gap and the way to its end is the sideways gap */
-        const H = me.y - f.p.y, len = LOOK.colCut ? Math.max(.6, Math.min(CFG.colH * 1.6, Math.abs(H) - .8)) : CFG.colH; cl.position.set(f.p.x, f.p.y + (H >= 0 || !LOOK.colCut ? .4 : -.4), f.p.z); cl.scale.set(sc, len / CFG.colH * (H >= 0 || !LOOK.colCut ? 1 : -1), sc);
+        const H = me.y - f.p.y, len = LOOK.colCut ? Math.max(.6, Math.min(CFG.colH * 1.6, Math.abs(H) - .8)) : CFG.colH; const fm = f.fm || (f.fm = f.cells.reduce((a, q) => { const w = SIM.cellOff(q); return { x: a.x + w.x / f.cells.length, z: a.z + w.z / f.cells.length }; }, { x: 0, z: 0 })); cl.position.set(f.p.x + fm.x, f.p.y + (H >= 0 || !LOOK.colCut ? .4 : -.4), f.p.z + fm.z); cl.scale.set(sc, len / CFG.colH * (H >= 0 || !LOOK.colCut ? 1 : -1), sc);
         const tx = cl.material.map; if (tx) { tx.repeat.y = len / CFG.colH; }
-        if (f === Tg && LOOK.colCut) { tip.visible = Math.hypot(me.x - f.p.x, me.z - f.p.z) > 2.2; tip.position.set(f.p.x, me.y, f.p.z); tip.material.color.set(LOOK.friends[i % 6]); } cl.material.opacity = f === Tg ? .9 : .55; } });
+        if (f === Tg && LOOK.colCut) { tip.visible = Math.hypot(me.x - f.p.x - fm.x, me.z - f.p.z - fm.z) > 2.2; tip.position.set(f.p.x + fm.x, me.y, f.p.z + fm.z); tip.material.color.set(fc); } cl.material.opacity = f === Tg ? .9 : .55; } });
+    for (let i = s.friends.length; i < cols.length; i++) cols[i].visible = false;
     /* signs for the one target */
-    const live = Tg && !(Tg.pull >= 0) && s.state === 'fall', g0 = SIM.glide(s), bc = live ? SIM.bestCell(s, Tg.p) : null, bo = bc && SIM.cellOff(bc);
-    while (shadows.length < n) { const q = new T.Mesh(shG, shM); shadows.push(q); S.add(q); }
-    shadows.forEach((q, i) => { const m = s.members[i]; q.visible = !!(live && aids.column && m); if (q.visible) { q.position.set(g0.x + m.off.x, Tg.p.y - .35, g0.z + m.off.z); q.rotation.y = m.who ? Math.atan2(m.off.x, m.off.z) : 0; const z = .75 + .25 * s.open; q.scale.set(z, 1, 1); } });
-    dots[0].visible = !!live && aids.column && Math.hypot(g0.x - Tg.p.x, g0.z - Tg.p.z) < 14; dots[1].visible = dots[0].visible; if (dots[0].visible) { dots[0].position.set(me.x + bo.x * .55, me.y, me.z + bo.z * .55); dots[1].position.set(g0.x + bo.x * .6, Tg.p.y - .3, g0.z + bo.z * .6); }
-    const hh = live ? SIM.hoop(s, Tg) : 0; hoop.visible = !!(hh && aids.hoop); if (hoop.visible) { const gone = me.y < Tg.p.y + hh; hoop.position.set(Tg.p.x, Tg.p.y + hh, Tg.p.z); hoop.material.color.set(gone ? LOOK.ok : 0xffffff); }
-    for (const r in rings) { const g = rings[r]; g.visible = !!(live && aids.sign && r === sg); if (g.visible) { const was = last === r ? 1 : 1.3; g.userData.z = last === r ? (g.userData.z || 1) + (1 - (g.userData.z || 1)) * k * 2 : was; g.position.set(Tg.p.x, Tg.p.y - .2, Tg.p.z); g.scale.setScalar(r === 'far' || r === 'over' ? 1 : g.userData.z); if (r === 'late') g.rotation.z = t * 2; } } last = live ? sg : '';
+    const live = Tg && !(Tg.pull >= 0) && s.state === 'fall', g0 = SIM.glide(s), bc = live ? SIM.bestCell(s, Tg, { ...me, ...g0 }) : null, bo = bc && SIM.cellOff(bc);
+    const sh3 = s.jump === 3 && s.state === 'fall' ? SIM.curSheet(s) : null, shY = sh3 ? SIM.sheetY(s, sh3) : 0, see3 = sh3 && me.y - shY < CFG.J3.see, bad = see3 && aids.snag ? SIM.snagged(s, sh3, g0) : [];
+    shade.visible = !!((live || see3) && aids.column); if (shade.visible) { const z = .75 + .25 * s.open; s.members.forEach((m, i) => { O.position.set(g0.x + m.off.x, see3 ? shY + 1.2 : Tg.p.y - .35, g0.z + m.off.z); O.rotation.set(0, m.who ? Math.atan2(m.off.x, m.off.z) : 0, 0); O.scale.set(z, 1, 1); O.updateMatrix(); shade.setMatrixAt(i, O.matrix); shade.setColorAt(i, tc.set(bad.includes(m) ? 0xff1f14 : dusk ? 0xd5e2ff : LOOK.navy)); }); shade.count = n; shade.instanceMatrix.needsUpdate = true; shade.instanceColor.needsUpdate = true; }
+    /* where we would fit together. 'group': my star in yellow beside the group, on its level. 'me': the group in its colour beside my star */
+    ghost.visible = !!(live && aids.ghost && s.jump === 5 && bc && sg !== 'late' && Math.hypot(g0.x - Tg.p.x, g0.z - Tg.p.z) < 16); if (ghost.visible) { const atG = LOOK.ghostAt === 'group', b0 = SIM.cellOff(bc), list = atG ? s.members.slice(0, 24).map(m => [Tg.p.x - b0.x + m.off.x, Tg.p.y - .1, Tg.p.z - b0.z + m.off.z, Math.atan2(m.off.x, m.off.z || 1e-6)]) : Tg.cells.map(q => { const w = SIM.cellOff([q[0] + bc[0], q[1] + bc[1]]); return [me.x + w.x, me.y - .1, me.z + w.z, Math.atan2(w.x, w.z)]; });
+      list.forEach(([x, y, z, a], i) => { O.position.set(x, y, z); O.rotation.set(0, a, 0); O.scale.set(1, 1, 1); O.updateMatrix(); ghost.setMatrixAt(i, O.matrix); ghost.setColorAt(i, tc.set(atG ? LOOK.ok : Tg.fc || 0xffffff)); }); ghost.count = list.length; ghost.instanceMatrix.needsUpdate = true; ghost.instanceColor.needsUpdate = true; ghM.opacity = .8 + .2 * Math.sin(t * 7); }
+    /* cloud sheets and the friends on their rims */
+    for (const q of s.sheets) { const y = SIM.sheetY(s, q), up = y - me.y; let d = decks.get(q.k); if (up > 60 || (q.done && up > 45)) { if (d) { d.kill(); decks.delete(q.k); } continue; } if (-up > 420) continue;
+      if (!d) { d = makeSheet(S, q, SIM.rng(q.k * 7 + s.seed)); decks.set(q.k, d); } d.g.position.y = y; d.fade(up > 0 ? SIM.clamp(.85 - up / 9, .0, 1) : SIM.clamp((CFG.J3.see + 40 + up) / 40, 0, 1));
+      if (-up < CFG.J3.see + 30 && !(q.done && up > 20)) { for (const h of q.holes) { const taken = q.took === h && !q.me; if (!taken) for (const z of h.seats) { if (s.members.some(m => m.who === z.who) || (s.stuck || []).includes(z.who)) continue; const g = person(z.who), u = g.userData, pr = px({ x: z.x, y, z: z.z }); g.position.set(z.x, y + .9, z.z); g.scale.setScalar(Math.max(1, LOOK.minPx * .85 / (CFG.tall * pr.k))); u.aim[0] = u.aim[1] = null; u.jolt = 9; q1.copy(BACK); q1.premultiply(q2.setFromEuler(E.set(.5, 0, 0))); u.q.copy(q1); g.quaternion.copy(q1); posePerson(g, { open: 1, sign: 'wave2', t: t + z.who, k }); } }
+        if (q.caught) for (const z of q.caught) { const g = person(1e5 + z.who), u = g.userData; g.position.set(z.x, y + .5, z.z); g.scale.setScalar(1); u.aim[0] = u.aim[1] = null; q1.copy(BACK); g.quaternion.copy(q1); u.q.copy(q1); posePerson(g, { open: 1, sign: 'cover', t, k: 1 }); } } }
+    for (const [k2, d] of decks) if (!s.sheets.some(q => q.k === k2)) { d.kill(); decks.delete(k2); }
+    /* lightning */
+    zap.visible = !!s.bolt && s.state === 'fall'; if (zap.visible) { const K5 = s.variant === 'hot' ? { ...CFG.J5, ...CFG.hot } : CFG.J5, u = (s.t - s.bolt.t0) / K5.warn; zap.position.set(s.bolt.x, me.y + .6, s.bolt.z); zap.scale.setScalar(K5.r); zap2.scale.setScalar(Math.max(.02, u)); zapF.opacity = .2 + .2 * (Math.sin(t * 50) > 0 ? 1 : 0); }
+    boltT += dt; bolt.visible = boltT < .35; if (bolt.visible) { bolt.position.set(boltAt.x, me.y + 42, boltAt.z); bolt.scale.set(1 + Math.sin(t * 90) * .4, 1, 1); bolt.material.opacity = 1 - boltT / .35; }
+    dots[0].visible = !!live && aids.column && !ghost.visible && !!bo && Math.hypot(g0.x - Tg.p.x, g0.z - Tg.p.z) < 14; dots[1].visible = dots[0].visible; if (dots[0].visible) { dots[0].position.set(me.x + bo.x * .55, me.y, me.z + bo.z * .55); dots[1].position.set(g0.x + bo.x * .6, Tg.p.y - .3, g0.z + bo.z * .6); }
+    const hh = live ? SIM.hoop(s, Tg) : 0; hoop.visible = !!(hh && aids.hoop); if (hoop.visible) { const gone = me.y < Tg.p.y + hh; const fm = Tg.fm || { x: 0, z: 0 }; hoop.position.set(Tg.p.x + fm.x, Tg.p.y + hh, Tg.p.z + fm.z); hoop.material.color.set(gone ? LOOK.ok : 0xffffff); }
+    const mid = live ? Tg.cells.reduce((a, q) => { const w = SIM.cellOff(q); return { x: a.x + w.x / Tg.cells.length, z: a.z + w.z / Tg.cells.length }; }, { x: 0, z: 0 }) : null, big = live ? 1 + Math.max(...Tg.cells.map(q => { const w = SIM.cellOff(q); return Math.hypot(w.x - mid.x, w.z - mid.z); })) / CFG.catchSide : 1;
+    for (const r in rings) { const g = rings[r]; g.visible = !!(live && aids.sign && r === sg); if (g.visible) { const was = last === r ? 1 : 1.3; g.userData.z = last === r ? (g.userData.z || 1) + (1 - (g.userData.z || 1)) * k * 2 : was; g.position.set(Tg.p.x + mid.x, Tg.p.y - .2, Tg.p.z + mid.z); g.scale.setScalar(big * (r === 'far' || r === 'over' ? 1 : g.userData.z)); if (r === 'late') g.rotation.z = t * 2; } } last = live ? sg : '';
     popT += dt; pop.visible = popT < .45; if (pop.visible) { const u = popT / .45; pop.position.copy(popAt); pop.scale.setScalar(popR * (.4 + u)); pop.material.opacity = .9 * (1 - u); }
     /* air */
     puffs.visible = wind.visible = aids.wind;
     if (aids.wind) { let i = 0;
-      for (const q of clouds) { q.y += CFG.fallFriend * dt; if (q.fresh || q.y > cam.position.y + 25) { const sd = rnd() < .5 ? -1 : 1, fresh = q.fresh; q.fresh = false; q.s = 2.5 + rnd() * 4; q.y = me.y + (fresh ? -30 - rnd() * 300 : -260 - rnd() * 140); q.x = me.x + sd * (9 + q.s * 5.2 + rnd() * 40); q.z = me.z - 45 + rnd() * 60; }
+      for (const q of clouds) { q.y += CFG.fallFriend * dt; if (s.jump === 3) q.y = -1e4; else if (q.fresh || q.y < -9e3 || q.y > cam.position.y + 25) { const sd = rnd() < .5 ? -1 : 1, fresh = q.fresh; q.fresh = false; q.s = 2.5 + rnd() * 4; q.y = me.y + (fresh ? -30 - rnd() * 300 : -260 - rnd() * 140); q.x = me.x + sd * (9 + q.s * 5.2 + rnd() * 40); q.z = me.z - 45 + rnd() * 60; }
         /* never in front of the star: thin out anything between the lens and me */
         const pc = SIM.project(c, q, w, h), hide = pc.z < c.dist + 6 && Math.abs(pc.x - w / 2) < w * .5 + q.s * 5.2 * pc.k ? 1 : 0; q.v = (q.v === undefined ? 1 : q.v) + ((1 - hide) - (q.v === undefined ? 1 : q.v)) * SIM.ease(.06, dt);
         for (const p of q.p) { O.position.set(q.x + p[0] * q.s, q.y + p[1] * q.s, q.z + p[2] * q.s); O.scale.set(p[3] * q.s, p[3] * q.s * .62, p[3] * q.s).multiplyScalar(Math.max(.001, q.v)); O.rotation.set(0, 0, 0); O.updateMatrix(); puffs.setMatrixAt(i++, O.matrix); } } puffs.instanceMatrix.needsUpdate = true;
       const many = LOOK.wind[0] + (LOOK.wind[1] - LOOK.wind[0]) * closed;
       lines.forEach((L, j) => { L.y += speed * 1.3 * dt; if (L.y > me.y + 14 || L.y < me.y - 60) { const sd = j & 1 ? 1 : -1; L.y = me.y - 28 - rnd() * 14; L.x = me.x + sd * (4.2 + rnd() * 5); L.z = me.z - 9 + rnd() * 18; } O.position.set(L.x, L.y, L.z); O.scale.set(1, j < many ? 1.5 + closed * 5 : .001, 1); O.updateMatrix(); wind.setMatrixAt(j, O.matrix); }); wind.instanceMatrix.needsUpdate = true; }
-    for (const [id, g] of people) { const u = g.userData; if (o.chute > 0) { if (!u.ch) { u.ch = chute(u.color); S.add(u.ch); } u.ch.position.copy(g.position); u.ch.scale.setScalar(.25 + .75 * Math.min(1, o.chute * 1.6)); } else if (u.ch) { S.remove(u.ch); u.ch = null; } }
-    R.render(S, cam);
+    for (const [id, g] of people) { const u = g.userData; if (o.chute > 0 && u.on) { if (!u.ch) { u.ch = chute(u.color); S.add(u.ch); } u.ch.position.copy(g.position); u.ch.scale.setScalar(.25 + .75 * Math.min(1, o.chute * 1.6)); } else if (u.ch) { S.remove(u.ch); u.ch = null; } }
+    batch.flush(); R.render(S, cam);
   }
   return { draw, size, reset: () => { for (const g of people.values()) if (g.userData.ch) S.remove(g.userData.ch); reset(); }, R, LOOK,
-    pop(p, r) { popT = 0; popAt.set(p.x, p.y, p.z); popR = r; }, jolt() { for (const g of people.values()) g.userData.jolt = 0; } };
+    pop(p, r) { popT = 0; popAt.set(p.x, p.y, p.z); popR = r; }, bolt(x, z) { boltT = 0; boltAt.set(x, 0, z); }, jolt() { for (const g of people.values()) g.userData.jolt = 0; } };
 }
 window.LOOKS = { makeWorld, LOOK };
 })();
@@ -423,6 +565,7 @@ const AU = { muted: false,
   fold() { AU.noise(900, 0, .16, .35); }, open() { AU.noise(260, 0, .28, 1.1, .8); AU.tone(120, 0, .16, .35, 'sine', 60); },
   hoop() { AU.tone(1900, 0, .05, .3, 'square'); },
   clap(n) { AU.noise(1700, 0, .09, 1.5, .8); AU.tone(190, 0, .1, .5, 'sine', 90); const ch = [392, 494, 587, 784, 988]; for (let i = 0; i < Math.min(5, n); i++) AU.tone(ch[i], .03 + i * .05, .9, .16); },
+  warn() { for (let i = 0; i < 8; i++) AU.noise(3200, i * .2, .07, .35, 4); }, bolt() { AU.noise(1400, 0, .12, 1.8, .5); AU.noise(120, .05, 1.1, 1.8, .6); },
   bump() { AU.tone(150, 0, .25, .7, 'sine', 45); AU.noise(400, 0, .15, .9); },
   won() { [523, 659, 784, 1047].forEach((f, i) => AU.tone(f, .15 + i * .1, 1.1, .2)); }, chute() { AU.noise(300, 0, .5, 1.1, .5); },
   buzz(p) { if (!AU.muted && navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} } };
@@ -434,35 +577,41 @@ window.AU = AU;
 /* page glue: touch, loop, messages, test panel. Query: ?cam=A|B&seed=3&off=column,hoop,sign,wind */
 (function () {
 const { CFG } = SIM, $ = id => document.getElementById(id), stage = $('stage'), W = LOOKS.makeWorld($('gl')), Q = new URLSearchParams(location.search);
-const aids = { column: true, hoop: true, sign: true, wind: true }; (Q.get('off') || '').split(',').forEach(k => { if (k in aids) aids[k] = false; });
-let mode = 'ABC'.includes(Q.get('cam') || '-') ? Q.get('cam') : 'C', seed = +(Q.get('seed') || 0), s, c, cur, t = 0, w = 390, h = 844, started = false, endT = 0, punch = 9, shake = 9, hoopWas = false, taught = 0, paused = false, crowd = 0;
+const aids = { column: true, hoop: true, sign: true, wind: true, snag: true, ghost: true }; (Q.get('off') || '').split(',').forEach(k => { if (k in aids) aids[k] = false; });
+let mode = 'ABC'.includes(Q.get('cam') || '-') ? Q.get('cam') : 'C', seed = +(Q.get('seed') || 0), s, c, cur, t = 0, w = 390, h = 844, started = false, endT = 0, punch = 9, shake = 9, hoopWas = false, taught = 0, paused = false, crowd = 0, jump = +(Q.get('jump') || 1), variant = Q.get('v') || 'fixed', noteT = 0;
 const ptr = { id: null, x0: 0, y0: 0, x: 0, y: 0 };
 const inp = () => { if (ptr.id === null) return { hold: false, x: 0, z: 0 }; let dx = ptr.x - ptr.x0, dy = ptr.y - ptr.y0; const l = Math.hypot(dx, dy), m = SIM.clamp((l - CFG.dragDead) / CFG.dragPx, 0, 1) / (l || 1); return { hold: true, x: dx * m, z: dy * m }; };
-function restart(sd) { seed = sd; s = SIM.create(seed, crowd ? { place: [] } : {}); c = SIM.camCreate(); cur = 0; endT = 0; started = false; hoopWas = false; W.reset(); $('again').style.display = 'none'; $('big').style.opacity = 0;
-  if (crowd) { const mem = s.members; while (mem.length < crowd) { const cell = SIM.openCells(s).sort((a, b) => { const A = SIM.cellOff(a), B = SIM.cellOff(b); return Math.hypot(A.x, A.z) - Math.hypot(B.x, B.z); })[0]; mem.push({ who: mem.length, cell, off: SIM.cellOff(cell) }); } s.friends = [{ id: 99, kind: 'calm', home: { x: 9, y: -60, z: 0 }, p: { x: 9, y: -60, z: 0 }, v: { x: 0, y: 0, z: 0 }, spin: 0, kx: 0, kz: 0, held: false, pull: -1, ph: 0 }]; }
-  $('faces').innerHTML = s.friends.map((f, i) => `<i style="background:#fff6" data-c="#${W.LOOK.friends[i % 6].toString(16)}"></i>`).join(''); }
+function restart(sd) { seed = sd; s = SIM.create(seed, crowd ? { place: [] } : { jump, variant }); c = SIM.camCreate(); cur = 0; endT = 0; started = false; hoopWas = false; W.reset(); $('again').style.display = 'none'; $('big').style.opacity = 0;
+  if (crowd) { const mem = s.members; while (mem.length < crowd) { const cell = SIM.openCells(s).sort((a, b) => { const A = SIM.cellOff(a), B = SIM.cellOff(b); return Math.hypot(A.x, A.z) - Math.hypot(B.x, B.z); })[0]; mem.push({ who: mem.length, cell, off: SIM.cellOff(cell) }); } s.friends = [{ id: 99, kind: 'calm', home: { x: 9, y: -60, z: 0 }, p: { x: 9, y: -60, z: 0 }, v: { x: 0, y: 0, z: 0 }, spin: 0, kx: 0, kz: 0, held: false, pull: -1, ph: 0, cells: [[0, 0]], whos: [99] }]; }
+  $('faces').className = jump === 1 ? 'ui' : 'ui num'; $('faces').innerHTML = jump !== 1 ? '<span></span>' : s.friends.map((f, i) => `<i style="background:#fff6" data-c="#${W.LOOK.friends[i % 6].toString(16)}"></i>`).join(''); }
 function fit() { const r = window.innerWidth / window.innerHeight; h = window.innerHeight; w = Math.min(window.innerWidth, Math.round(h * .62)); stage.style.width = w + 'px'; stage.style.height = h + 'px'; W.size(w, h, Math.min(2, devicePixelRatio || 1)); }
 function events() { for (const e of s.ev.splice(0)) {
-  if (e.k === 'catch') { AU.clap(e.n); AU.buzz(25); punch = 0; W.jolt(); const f = s.friends.find(f => f.id === e.id); W.pop(f.p, 3); const el = $('faces').children[s.friends.indexOf(f)]; if (el) { el.style.background = el.dataset.c; el.className = 'on'; } }
+  if (e.k === 'catch') { AU.clap(e.n); AU.buzz(25); punch = 0; W.jolt(); const f = s.friends.find(f => f.id === e.id); W.pop(f.p, 3); const el = $('faces').children[s.friends.indexOf(f)]; if (el && jump === 1) { el.style.background = el.dataset.c; el.className = 'on'; } }
   if (e.k === 'bump') { AU.bump(); AU.buzz([30, 30, 30]); shake = 0; W.pop(e.at, 2); }
-  if (e.k === 'won') { AU.won(); big('모두 손잡았다!'); } if (e.k === 'lost') { big(`${e.left}명을 못 잡았다`); } } }
+  if (e.k === 'sheet') { if (e.lost) { AU.bump(); AU.buzz([20, 30, 20]); note(`${e.lost}명 걸렸다`); } else if (e.got) AU.hoop(); if (e.me) { shake = 0; note('구멍을 벗어났다'); } }
+  if (e.k === 'bed') note(`${e.left}명만 더!`); if (e.k === 'burst') { AU.bolt(); AU.buzz(60); shake = 0; W.bolt(s.p.x, s.p.z); }
+  if (e.k === 'warn') AU.warn(); if (e.k === 'bolt') { AU.bolt(); AU.buzz(40); W.bolt(e.x, e.z); if (e.lost) note(`${e.lost}명 떨어졌다`); }
+  if (e.k === 'won') { AU.won(); big(jump === 1 ? '모두 손잡았다!' : `친구 ${SIM.count(s) - 1}명의 꽃!`); } if (e.k === 'lost') { big(`${e.left}명을 못 잡았다`); } } }
 function big(x) { $('big').textContent = x; $('big').style.opacity = 1; }
+const note = x => { $('big').textContent = x; $('big').style.opacity = 1; noteT = 1.1; };
 function tick(dt) {
+  if (noteT > 0 && s.state === 'fall' && (noteT -= dt) <= 0) $('big').style.opacity = 0;
   t += dt; punch += dt; shake += dt; const i = inp(), Tg = SIM.target(s, cur); cur = Tg ? Tg.id : 0;
   const was = s.hold; if (started) SIM.step(s, i, dt); else s.t += dt;
   if (s.hold && !was) AU.fold(); if (!s.hold && was && s.stun <= 0) AU.open();
   if (Tg && s.hold) { const hp = SIM.hoop(s, Tg), gone = hp > 0 && s.p.y < Tg.p.y + hp; if (gone && !hoopWas && aids.hoop) { AU.hoop(); AU.buzz(10); } hoopWas = gone; } else hoopWas = false;
   events(); if (s.state !== 'fall') { const b = endT; endT += dt; if (b < 2.2 && endT >= 2.2) { AU.chute(); s.v.y = 0; } if (endT > 3) $('again').style.display = 'block'; if (endT < 2.2 === false && s.state === 'won') s.stop = 0; }
   c.punch = punch < .25 ? .04 * Math.sin(punch / .25 * Math.PI) : 0;
-  const Tc = SIM.target(s, cur); SIM.camStep(c, s, Tc, mode, w / h, dt);
+  const Tc = SIM.target(s, cur); const sh = jump === 3 && SIM.curSheet(s); SIM.camStep(c, s, sh ? { p: { x: s.p.x, y: SIM.sheetY(s, sh), z: s.p.z } } : Tc, mode, w / h, dt);
 }
 function draw(dt) {
   const Tg = s.friends.find(f => f.id === cur && !f.held) || null;
   W.draw({ s, c, target: Tg, aids, t, dt, chute: Math.max(0, endT - 2.2), shake: shake < .18 ? .25 * Math.sin(shake * 90) * (1 - shake / .18) : 0 });
   AU.wind(CFG.fallFriend - s.v.y, started && s.state === 'fall');
-  document.querySelector('#alt b').style.top = SIM.clamp((CFG.startAlt - s.alt - s.p.y) / (CFG.startAlt - CFG.deployAlt), 0, 1) * 100 + '%';
-  const say = $('say'), hp = Tg ? SIM.hoop(s, Tg) : 0; let m = ''; if (!started) m = '꾹 누르면 내려간다'; else if (s.state === 'fall' && s.stats.catches.length === 0 && hp && s.p.y < Tg.p.y + hp + 5 && SIM.sign(s, Tg) !== 'late' && aids.hoop) m = '고리에서 떼기!'; else if (s.state === 'fall' && s.stats.catches.length === 1 && Tg && !s.hold && Tg.pull < 0) m = '누른 채 끌면 옆으로'; if (say.textContent !== m) say.textContent = m;
-  const E = $('edge'); let on = false; if (Tg && s.state === 'fall') { const p = SIM.project(c, Tg.p, w, h), beh = p.z < 1; if (beh || p.x < -6 || p.x > w + 6 || p.y < -6 || p.y > h + 6) { on = true; let dx = p.x - w / 2, dy = p.y - h / 2; if (beh) { dx = Tg.p.x - c.pos.x; dy = Tg.p.y > c.pos.y ? -h : h; } const k = Math.min((w / 2 - 42) / Math.abs(dx || 1), (h / 2 - 72) / Math.abs(dy || 1)); E.style.left = w / 2 + dx * k + 'px'; E.style.top = h / 2 + dy * k + 'px'; E.style.background = '#' + W.LOOK.friends[(Tg.id - 1) % 6].toString(16); E.style.setProperty('--a', Math.atan2(dy, dx) + 'rad'); E.textContent = Tg.p.y > s.p.y + 2 ? '▲' : ''; } } E.style.display = on ? 'flex' : 'none';
+  document.querySelector('#alt b').style.top = SIM.clamp((s.start - s.alt - s.p.y) / (s.start - s.deploy), 0, 1) * 100 + '%';
+  if (jump !== 1) $('faces').firstChild.textContent = `친구 ${SIM.count(s) - 1} / ${jump === 3 ? CFG.J3.goal : CFG.J5.goal}`; $('bloom').style.display = jump === 5 && s.state === 'fall' && s.boltT !== -1 && SIM.count(s) > CFG.J5.goal ? 'block' : 'none';
+  const say = $('say'), hp = Tg ? SIM.hoop(s, Tg) : 0; let m = ''; if (!started) m = '꾹 누르면 내려간다'; else if (jump === 3 && s.state === 'fall' && !s.stats.log.length) m = '그림자를 구멍 안으로'; else if (jump === 1 && s.state === 'fall' && s.stats.catches.length === 0 && hp && s.p.y < Tg.p.y + hp + 5 && SIM.sign(s, Tg) !== 'late' && aids.hoop) m = '고리에서 떼기!'; else if (jump === 1 && s.state === 'fall' && s.stats.catches.length === 1 && Tg && !s.hold && Tg.pull < 0) m = '누른 채 끌면 옆으로'; if (say.textContent !== m) say.textContent = m;
+  const E = $('edge'); let on = false; if (Tg && s.state === 'fall') { const p = SIM.project(c, Tg.p, w, h), beh = p.z < 1; if (beh || p.x < -6 || p.x > w + 6 || p.y < -6 || p.y > h + 6) { on = true; let dx = p.x - w / 2, dy = p.y - h / 2; if (beh) { dx = Tg.p.x - c.pos.x; dy = Tg.p.y > c.pos.y ? -h : h; } const k = Math.min((w / 2 - 42) / Math.abs(dx || 1), (h / 2 - 72) / Math.abs(dy || 1)); E.style.left = w / 2 + dx * k + 'px'; E.style.top = h / 2 + dy * k + 'px'; E.style.background = '#' + (Tg.fc || W.LOOK.friends[(Tg.id - 1) % 6]).toString(16); E.style.setProperty('--a', Math.atan2(dy, dx) + 'rad'); E.textContent = Tg.p.y > s.p.y + 2 ? '▲' : ''; } } E.style.display = on ? 'flex' : 'none';
   const hold = ptr.id !== null, P = $('pad').style, K = $('knob').style; P.display = K.display = hold ? 'block' : 'none'; if (hold) { P.left = ptr.x0 + 'px'; P.top = ptr.y0 + 'px'; K.left = ptr.x + 'px'; K.top = ptr.y + 'px'; }
 }
 const pos = e => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
@@ -471,14 +620,15 @@ window.addEventListener('pointermove', e => { if (e.pointerId !== ptr.id) return
 const up = e => { if (!e || e.pointerId === ptr.id) ptr.id = null; }; window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up); document.addEventListener('visibilitychange', () => up()); window.addEventListener('blur', () => up());
 document.addEventListener('contextmenu', e => e.preventDefault()); window.addEventListener('resize', fit);
 $('again').onclick = () => restart(s.state === 'won' ? seed + 1 : seed);
-function panel() { const P = $('panel'), B = [['카메라: ' + ({ A: '위에서 보기', B: '둘 다 담기', C: '자동(아래=위에서, 위=둘 다)' })[mode], mode !== 'A', () => { mode = { A: 'B', B: 'C', C: 'A' }[mode]; c.init = false; }], ['기둥을 내 높이에서 자르기', W.LOOK.colCut, () => W.LOOK.colCut = !W.LOOK.colCut], ['연기 기둥과 그림자', aids.column, () => aids.column = !aids.column], ['떼는 고리', aids.hoop, () => aids.hoop = !aids.hoop], ['친구 몸짓과 원', aids.sign, () => aids.sign = !aids.sign], ['바람과 구름', aids.wind, () => aids.wind = !aids.wind], ['소리', !AU.muted, () => AU.muted = !AU.muted], ['30명 대형', !!crowd, () => { crowd = crowd ? 0 : 30; restart(seed); }], [`배치 ${seed} 다음으로`, false, () => restart(seed + 1)]];
+function panel() { const P = $('panel'), B = [...[1, 3, 5].map(j => [`점프 ${j}`, jump === j, () => { jump = j; restart(seed); }]), [jump === 3 ? '구멍: ' + (variant === 'design' ? '내 모양대로(설계)' : '정해진 모양(제안)') : '번개: ' + (variant === 'hot' ? '자주, 바깥 친구(제안)' : '설계대로'), variant !== 'design', () => { variant = jump === 3 ? (variant === 'design' ? 'fixed' : 'design') : (variant === 'hot' ? 'design' : 'hot'); restart(seed); }], ['걸릴 친구 빨간 그림자', aids.snag, () => aids.snag = !aids.snag], ['붙을 자리: ' + (!aids.ghost ? '끔' : W.LOOK.ghostAt === 'group' ? '친구 옆에 내 모양' : '내 옆에 친구 모양'), aids.ghost, () => { if (!aids.ghost) { aids.ghost = true; W.LOOK.ghostAt = 'group'; } else if (W.LOOK.ghostAt === 'group') W.LOOK.ghostAt = 'me'; else aids.ghost = false; }], ['카메라: ' + ({ A: '위에서 보기', B: '둘 다 담기', C: '자동(아래=위에서, 위=둘 다)' })[mode], mode !== 'A', () => { mode = { A: 'B', B: 'C', C: 'A' }[mode]; c.init = false; }], ['기둥을 내 높이에서 자르기', W.LOOK.colCut, () => W.LOOK.colCut = !W.LOOK.colCut], ['연기 기둥과 그림자', aids.column, () => aids.column = !aids.column], ['떼는 고리', aids.hoop, () => aids.hoop = !aids.hoop], ['친구 몸짓과 원', aids.sign, () => aids.sign = !aids.sign], ['바람과 구름', aids.wind, () => aids.wind = !aids.wind], ['소리', !AU.muted, () => AU.muted = !AU.muted], ['30명 대형', !!crowd, () => { crowd = crowd ? 0 : 30; restart(seed); }], [`배치 ${seed} 다음으로`, false, () => restart(seed + 1)]];
   P.innerHTML = ''; for (const [x, on, f] of B) { const b = document.createElement('button'); b.textContent = x; b.className = on ? 'on' : ''; b.onclick = () => { f(); panel(); }; P.appendChild(b); } }
+$('bloom').onclick = () => SIM.finish(s);
 $('gear').onclick = () => { const P = $('panel'); P.style.display = P.style.display === 'flex' ? 'none' : 'flex'; panel(); };
 if (+Q.get('crowd')) crowd = +Q.get('crowd');
-fit(); restart(seed);
+if (Q.get('ghost')) W.LOOK.ghostAt = Q.get('ghost'); fit(); restart(seed);
 let acc = 0, lastT = 0; function loop(n) { requestAnimationFrame(loop); if (paused) return; const d = Math.min(.1, (n - lastT) / 1000); lastT = n; acc += d; let k = 0; while (acc >= 1 / 60 && k++ < 4) { tick(1 / 60); acc -= 1 / 60; } if (acc > 1 / 60) acc = 0; draw(d); } requestAnimationFrame(loop);
 /* test hooks: freeze the clock, run frames by hand. Input still comes from real touches. */
-window.T = { pause() { paused = true; }, run(n) { for (let i = 0; i < n; i++) tick(1 / 60); }, draw(dt = 1 / 30) { draw(dt); }, get s() { return s; }, get c() { return c; }, get target() { return s.friends.find(f => f.id === cur && !f.held); }, aids, W, set mode(m) { mode = m; c.init = false; }, set start(v) { started = v; }, restart };
+window.T = { pause() { paused = true; }, run(n) { for (let i = 0; i < n; i++) tick(1 / 60); }, draw(dt = 1 / 30) { draw(dt); }, get s() { return s; }, get c() { return c; }, get input() { return inp(); }, get target() { return s.friends.find(f => f.id === cur && !f.held); }, aids, W, set mode(m) { mode = m; c.init = false; }, set start(v) { started = v; }, restart };
 })();
 
 </script>
