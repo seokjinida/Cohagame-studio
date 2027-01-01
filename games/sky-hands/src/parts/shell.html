@@ -19,7 +19,8 @@ html,body{height:100%;overflow:hidden;background:#FBE6D2;overscroll-behavior:non
 #cnt i{position:absolute;top:4px;animation:drop .5s forwards ease-in}@keyframes drop{to{transform:translateY(70px) rotate(70deg);opacity:0}}
 #cards{left:0;right:0;top:calc(var(--sf) + 58px);display:flex;justify-content:center;gap:10px}#cards svg{display:block;transition:transform .2s,opacity .2s}#cards.in svg{animation:grow .2s}#cards.hit svg{animation:hit .25s}.wider{animation:wider .9s .2s ease-out backwards}@keyframes wider{from{stroke-width:var(--was)}}#cards svg.on{transform:scale(1.06)}#cards svg.off{opacity:.45}@keyframes grow{from{transform:scale(.2)}}@keyframes hit{40%{transform:scale(1.05)}}
 .pulse{animation:pulse .8s infinite;transform-box:fill-box;transform-origin:center}@keyframes pulse{50%{transform:scale(1.15)}}
-#say{left:16px;right:52px;padding-left:36px;text-align:center;font-size:24px;line-height:30px;top:calc(var(--sf) + 180px);transition:transform .15s,opacity .15s;transform:scale(.6);opacity:0}#say.on{transform:none;opacity:1}#say.top{top:calc(var(--sf) + 62px)}
+#say{left:16px;right:52px;padding-left:36px;text-align:center;font-size:24px;line-height:30px;top:calc(var(--sf) + 180px);transition:transform .15s,opacity .15s;transform:scale(.6);opacity:0}#say.on{transform:none;opacity:1}#say.top{top:calc(var(--sf) + 62px)}#say.big{font-size:32px;line-height:40px}
+#hud:has(.prog)~#say.top{top:calc(var(--sf) + 68px)}#cnt>.prog{display:block;position:relative;width:150px;height:12px;margin:2px auto 0;border:2.5px solid #1E2A5A;border-radius:8px;background:#fff;overflow:hidden}#cnt .prog i.f{position:absolute;left:0;top:0;bottom:0;animation:none;background:#FFB60A;transition:width .15s}.prog u{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#1E2A5A66}#bar.hide{display:none}
 #bar{right:6px;top:calc(var(--sf) + 190px);width:34px;height:300px;overflow:visible}#bar.low{animation:jig .25s infinite}#bar.low #bed{transform:scale(1.5)}#bar.calm{animation:none}@keyframes jig{25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}#bed{transform-box:fill-box;transform-origin:center;transition:transform .3s}
 #edge{width:56px;height:56px;margin:-28px}#sw{inset:0}#sw>*{position:absolute;width:56px;height:56px;margin:-28px;animation:hit .25s;transition:opacity .3s}#sw>.go{opacity:0}.spark{width:20px;height:20px;margin:-10px;border-radius:50%;background:#FFE3A0;box-shadow:0 0 14px 7px #FF9A2E99}#edge>*{position:absolute;inset:0}
 #pad{width:128px;height:128px;margin:-64px;border-radius:50%;border:2px solid #ffffffaa;background:#ffffff21}#knob{width:42px;height:42px;margin:-21px;border-radius:50%;background:#ffffffcc}
@@ -44,8 +45,11 @@ html,body{height:100%;overflow:hidden;background:#FBE6D2;overscroll-behavior:non
 .gm-toast{position:absolute;left:50%;bottom:calc(var(--sb) + 110px);transform:translateX(-50%);z-index:9;background:#FFF6E2;border:3px solid #1E2A5A;border-radius:16px;padding:10px 16px;font-weight:800;font-size:16px;white-space:nowrap;transition:opacity .3s;pointer-events:none}.gm-toast.out{opacity:0}
 #turn{position:fixed;pointer-events:auto;inset:0;z-index:20;background:#FBE6D2;display:none;align-items:center;justify-content:center;font-size:22px;font-weight:900}
 @media (orientation:landscape) and (pointer:coarse) and (max-height:520px){#turn{display:flex}}
-.shrink{animation:shrink .5s ease-out}
-@keyframes shrink{from{transform:scale(1.5) rotate(0);opacity:.2}}
+#book>div{display:flex;gap:4px;justify-content:center;margin-top:6px}#book i{width:22px;height:28px;border:2px dashed #1E2A5A77;border-radius:4px}#book i.on{border:2px solid #fff;background:#9fdce8 center/cover;box-shadow:0 1px 3px #1e2a5a88}#book i.now{outline:3px solid #FFB60A;animation:pop .5s .5s}
+.how{pointer-events:auto;cursor:pointer;border:0;background:none;padding:0;font-family:inherit;letter-spacing:inherit;color:inherit;font-weight:800;text-align:center}.how.down{transform:scale(.94)}
+.late{animation:late .25s .45s both}@keyframes late{from{opacity:0}}
+.shrink{animation:shrink .4s ease-out}
+@keyframes shrink{from{transform:scale(1.12);opacity:0}}
 </style>
 </head>
 <body>

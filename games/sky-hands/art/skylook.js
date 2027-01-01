@@ -417,7 +417,7 @@ function makeFrame(scene, tex, dark) {
     fragmentShader: `uniform sampler2D map; uniform vec3 c,navy,glow; uniform float op; varying vec2 p; varying float k; void main(){ float d=(texture2D(map,p*.5+.5).r-.5)*16.; float f=fwidth(d)+1e-4, a; vec3 o;
       if(k<.01){ float b=abs(d)-.30, e=b-.30; a=smoothstep(f,-f,e); o=mix(navy,c,smoothstep(f,-f,b)); a=max(a,.10*step(d,0.)); if(a<.11) o=glow; } else { a=smoothstep(.55+f,.1,abs(d))*.26*(1.-k*.55); o=glow; } a*=op; if(a<.01) discard; gl_FragColor=vec4(o,a); }` }), N);
   const I = new T.Matrix4(); for (let i = 0; i < N; i++) m.setMatrixAt(i, I); m.frustumCulled = false; m.renderOrder = 5; scene.add(m);
-  return { mesh: m, set(x, y, z, drop, op = 1) { m.position.set(x, y, z); m.visible = op > .01; u.drop.value = Math.max(0, drop); u.op.value = op; m.count = drop > 1 ? N : 1; } };
+  return { mesh: m, color(h) { u.c.value.copy(raw(h)); }, set(x, y, z, drop, op = 1) { m.position.set(x, y, z); m.visible = op > .01; u.drop.value = Math.max(0, drop); u.op.value = op; m.count = drop > 1 ? N : 1; } };
 }
 /* a thick sheet: lumpy top, dark underside, round puffs as the wall of each hole. 3 draws. `full` = bakeCloudField(R, th, 1024, true), shared by all sheets */
 function makeCloudDeck(scene, th, full, holes, texs, rnd) {

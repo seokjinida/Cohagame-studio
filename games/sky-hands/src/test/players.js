@@ -9,7 +9,7 @@ const union = (s, f, c) => [...S.cellsOf(s), ...f.cells.map(q => moved(q, c))];
 const way = (s, f, c, g) => { const o = S.cellOff(c); return [f.p.x - o.x - g.x, f.p.z - o.z - g.z]; };
 function make(seed, o = {}) {
   const r = S.rng(seed * 977 + 13), g = () => { let a = 0; for (let i = 0; i < 12; i++) a += r(); return a - 6; }, E = o.err === undefined ? 1 : o.err, style = o.style || 'human', react = Math.exp(.18 * g() * E) * (E < 1 ? .6 : 1);
-  let told = 0, f = null, cell = null, wait = 0, redo = 0, inp = { hold: false, x: 0, z: 0 }, bx = 0, bz = 0, late = 0, lastN = 0, stun = false, hole = null, hk = -1, hwait = 0, off = null, flee = 0, metBig = 0, reader = r() < .5, want5 = r() < .5 ? 0 : 1, missed = 0, tap = 0, trail = 0, bad = 0, turn = (r() * 6) | 0, pairPick = 0;
+  let told = 0, f = null, cell = null, wait = 0, redo = 0, inp = { hold: false, x: 0, z: 0 }, bx = 0, bz = 0, late = 0, lastN = 0, stun = false, hole = null, hk = -1, hwait = 0, off = null, flee = 0, metBig = 0, reader = r() < .5, missed = 0, tap = 0, trail = 0, bad = 0, turn = (r() * 6) | 0, pairPick = 0;
   const rest = () => (inp = { hold: false, x: 0, z: 0 });
   const errs = s => { bx = g() * 1.8 * E; bz = g() * 1.8 * E; late = s.jump === 1 && s.stats.catches.length < 2 ? .10 * E + g() * .28 * E : .03 * E + g() * .18 * E; };
   const closeness = (s, a) => { const G = S.glide(s), p = S.nearPair(s, a, G); return Math.hypot(...p) + .3 * Math.abs(s.p.y - a.p.y); };
@@ -19,7 +19,7 @@ function make(seed, o = {}) {
     const pairs = [...new Set(list.filter(a => a.pair).map(a => a.pair))]; if (pairs.length > 1) { const P = pairs.map(p => list.filter(a => a.pair === p)).map(p => ({ p, one: both(s, p), d: Math.min(...p.map(a => closeness(s, a))) })); let q; if (o.pair) q = P.sort((a, b) => b.p.filter(x => x.kind === o.pair).length - a.p.filter(x => x.kind === o.pair).length)[0]; else if (r() < .6 || E < 1) q = P.find(x => x.one) || P.sort((a, b) => a.d - b.d)[0]; else q = P.sort((a, b) => a.d - b.d)[0]; off = q.one; pairPick = q.p[0].pair; return q.p.sort((a, b) => closeness(s, a) - closeness(s, b))[0]; }
     list.sort((a, b) => closeness(s, a) - closeness(s, b)); return list[0];
   }
-  function goal(s) { return s.jump === 5 ? S.curSheet(s).holes[0] : s.jump === 6 ? S.curSheet(s).holes[want5] : null; }
+  function goal(s) { return s.jump === 5 ? S.curSheet(s).holes[0] : null; }
   function face(s, a) { /* which side do I want it on? */
     const G = S.glide(s), ps = S.places(s, a.cells).map(c => ({ c, d: Math.hypot(...way(s, a, c, G)) })).sort((x, y) => x.d - y.d), h = goal(s); let how = o.face || 'mix'; if (!h && !['side', 'around', 'hollow', 'round', 'long'].includes(how)) return null; if (how === 'mix') how = reader ? 'fit' : 'near3';
     const fit = p => p.n === undefined ? (p.n = S.bestFit(union(s, a, p.c), h, S.slack(s)).n) : p.n;
@@ -40,13 +40,13 @@ function make(seed, o = {}) {
     if (inp.hold && !inp.down && dx * inp.x + dz * inp.z < .3) { rest(); redo = .2; }
     if ((redo -= dt) <= 0) { redo = .45 * react; if (l > (me ? .5 : 1.2)) { const a = Math.atan2(dz, dx) + g() * 18 / 57.3 * E, m = S.clamp(l / 9, .25, 1); inp = { hold: true, x: Math.cos(a) * m, z: Math.sin(a) * m }; } else if (H > 130 && s.jump !== 4) inp = { hold: true, x: 0, z: 0, down: true }; else if (H > 130 && (E < 1 || o.hasty)) inp = { hold: true, x: 0, z: 0, down: true }; else rest(); } return inp;
   }
-  /* jump 3: follow one of the two rivers. Look at the lanterns that come next, slide the middle of the star over them; go round a balloon that makes the shadow red */
+  /* jump 3: look at the lanterns in the picture, slide the middle of the star over the nearest string of them; go round a balloon that makes the shadow red */
   let look3 = 0, at3 = 0, start3 = -1, blind = new Set(), met = new Set();
-  function lanterns(s, dt) { const G = S.glide(s), mid = S.shape(s).mid, L = S.live3(s); if (start3 !== s.beds) { start3 = s.beds; look3 = .9 * react * Math.exp(.35 * g() * E) * (E < 1 ? .5 : 1); rest(); }
+  function lanterns(s, dt) { const mid = S.shape(s).mid, L = S.live3(s), e = s.eye, G = S.glide(s); if (start3 !== s.beds) { start3 = s.beds; look3 = .9 * react * Math.exp(.35 * g() * E) * (E < 1 ? .5 : 1); rest(); }
     if (inp.hold && inp.l3 && (inp.l3 -= dt) <= .001) return rest();
-    if ((look3 -= dt) > 0) return inp; look3 = .36 * react * Math.exp(.25 * g() * E); const x0 = G.x + mid.x, z0 = G.z + mid.z; let b = null;
-    for (const q of L) { const near = q.lamps.filter(l => { const H = s.p.y - q.y - l.dy; return !l.lit && H > 3 && H < (E < 1 ? 26 : 30); }); if (!near.length) continue; const c = near.reduce((a, l) => ({ x: a.x + l.x / near.length, z: a.z + l.z / near.length }), { x: 0, z: 0 }), d = Math.hypot(c.x - x0, c.z - z0), v = near.length - .45 * d + (q.id === at3 ? 3 : 0) + g() * E; if (!b || v > b.v) b = { v, q, ...c }; }
-    if (!b) return rest(); at3 = b.q.id; let dx = b.x - x0 + g() * 1.6 * E, dz = b.z - z0 + g() * 1.6 * E; for (const q of L) for (const o of q.balls) { const H = s.p.y - q.y - o.dy; if (H < 0 || H > 24) continue; if (!met.has(o)) { met.add(o); if (r() < .25 * E) blind.add(o); } if (blind.has(o)) continue; const near = Math.min(...s.members.map(m => Math.hypot(G.x + m.off.x - o.x, G.z + m.off.z - o.z))); if (near < o.r + 1) { const X = x0 - o.x, Z = z0 - o.z, k = Math.hypot(X, Z) || 1; dx += X / k * 6; dz += Z / k * 6; } }
+    if ((look3 -= dt) > 0 || !e || e.y < s.p.y + 12) return inp; look3 = .36 * react * Math.exp(.25 * g() * E); const x0 = s.p.x + mid.x, z0 = s.p.z + mid.z, wide = .577 * 390 / 844 * (e.y - s.p.y) * 1.09; let b = null;
+    for (const q of L) { const near = q.lamps.filter(l => !l.lit && s.t - q.born > .3 && q.y + l.dy < e.y - 8).map(l => S.seen(s, l, q.y + l.dy)).filter(p => Math.abs(p.x - e.x) < wide && p.z > s.p.z - 34 && p.z < s.p.z + 24); if (!near.length) continue; const c = near.reduce((a, p) => ({ x: a.x + p.x / near.length, z: a.z + p.z / near.length, k: a.k + p.k / near.length }), { x: 0, z: 0, k: 0 }), d = Math.hypot(c.x - x0, c.z - z0), v = near.length - .45 * d + (q.id === at3 ? 3 : 0) + g() * E; if (!b || v > b.v) b = { v, q, ...c }; }
+    if (!b) return rest(); at3 = b.q.id; const far = E < 1 ? 1 / Math.max(.5, b.k) : 1.1; /* who has played before knows that what is small is further away */ let dx = (b.x - x0) * far - (G.x - s.p.x) + g() * 1.6 * E, dz = (b.z - z0) * far - (G.z - s.p.z) + g() * 1.6 * E; for (const q of L) for (const o of q.balls) { const H = s.p.y - q.y - o.dy; if (H < 0 || H > 24) continue; if (!met.has(o)) { met.add(o); if (r() < .25 * E) blind.add(o); } if (blind.has(o)) continue; const near = Math.min(...s.members.map(m => Math.hypot(G.x + m.off.x - o.x, G.z + m.off.z - o.z))); if (near < o.r + 1) { const X = x0 - o.x, Z = z0 - o.z, k = Math.hypot(X, Z) || 1; dx += X / k * 6; dz += Z / k * 6; } }
     const l = Math.hypot(dx, dz); if (l < 1.8) return rest(); const a = Math.atan2(dz, dx) + g() * 14 / 57.3 * E, m = S.clamp(l / 9, .3, 1); inp = { hold: true, x: Math.cos(a) * m, z: Math.sin(a) * m, l3: Math.min(.7, .18 + l / 22) }; return inp; }
   return { get plan() { return { f, cell, hole }; }, act(s, dt) {
     if (style === 'hold' && (s.stun > 0 || s.state !== 'fall')) return inp = { ...inp, hold: true }; /* the finger really never leaves the glass */
@@ -55,7 +55,7 @@ function make(seed, o = {}) {
     if (s.jump === 3) { if (style === 'still') return rest(); if (style === 'hold') return inp = { ...lanterns(s, dt), hold: true }; return lanterns(s, dt); }
     if (S.focusHole(s)) { if (style === 'hold') return inp = { ...toHole(s, dt), hold: true }; return toHole(s, dt); }
     const list = S.catchable(s); if (!list.includes(f) || (!S.friendsOf(s) && !f)) { f = null; }
-    if (!f) { const was = S.count(s); f = choose(s); if (!f) return rest(); cell = null; errs(s); flee = f.kind === 'big' && !f.calm && r() < (metBig++ ? .1 : .5) * E ? 1 : 0; wait = .9 * react * Math.exp(.35 * g() * E) * (E < 1 ? .45 : 1) + (s.jump >= 5 ? 1.2 * (E < 1 ? .5 : 1) * react : 0); reader = o.face ? reader : r() < .5; missed = 0; lastN = was; }
+    if (!f) { const was = S.count(s); f = choose(s); if (!f) return rest(); cell = null; errs(s); flee = f.kind === 'big' && !f.calm && r() < (metBig++ ? .1 : .5) * E ? 1 : 0; wait = .9 * react * Math.exp(.35 * g() * E) * (E < 1 ? .45 : 1) + (s.jump === 5 ? 1.2 * (E < 1 ? .5 : 1) * react : 0); reader = o.face ? reader : r() < .5; missed = 0; lastN = was; }
     if ((wait -= dt) > 0) return rest();
     if (!cell) { const c = face(s, f); cell = c || 'any'; }
     if ((s.stats.miss || 0) !== told) { told = s.stats.miss || 0; bx *= .5; bz *= .5; } /* the word at the spot: too far */
@@ -77,7 +77,7 @@ function make(seed, o = {}) {
     if ((redo -= dt) <= 0) { redo = .45 * react;
       const slow = rel < 5;
       if (inp.hold) { if (L > 1.3) inp = { ...steer(s, dx, dz, H), dive: inp.dive }; else if (H > 9 || (f.kind === 'big' && H > 0)) inp = { hold: true, x: 0, z: 0, dive: true }; else rest(); }
-      else if (slow) { if (H > 9) inp = { ...(L > 1.3 ? steer(s, dx, dz, H) : { hold: true, x: 0, z: 0 }), dive: true }; else if (f.kind === 'big' && !f.calm && H > 0) inp = { ...(L > 1.3 ? steer(s, dx, dz, H) : { hold: true, x: 0, z: 0 }), dive: true }; else if (L > 2.2 && H > -9) inp = { ...steer(s, dx, dz, 14), dive: false }; else if (L > 3 && H <= -9) inp = { ...steer(s, dx, dz, 14), dive: false }; } }
+      else if (slow) { if (H > 9) inp = { ...(L > 1.3 ? steer(s, dx, dz, H) : { hold: true, x: 0, z: 0 }), dive: true }; else if (f.kind === 'big' && !f.calm && H > 0) inp = { ...(L > 1.3 ? steer(s, dx, dz, H) : { hold: true, x: 0, z: 0 }), dive: true }; else if (L > 2.2 && H > -9) inp = { ...steer(s, dx, dz, 14), dive: false }; else if (L > 3 && H <= -9) { if (r() < .3) errs(s); inp = { ...steer(s, dx, dz, 14), dive: false }; } } }
     return inp; } };
 }
 module.exports = { make, union, width, moved };
