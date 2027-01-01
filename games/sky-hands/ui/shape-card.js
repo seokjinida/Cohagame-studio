@@ -1,10 +1,11 @@
-/* 모양 그림 견본. 화면과 떨어진 순수 함수라 engineer가 그대로 가져다 쓸 수 있다. 단위 m, 칸은 [q, r]. 수치는 flow.md 4절. */
+/* 모양 그림 견본. 화면과 떨어진 순수 함수라 engineer가 그대로 가져다 쓸 수 있다. 단위 m, 칸은 [q, r]. 수치는 flow.md 4절. 구멍 이름은 sim.js와 같다: round longX longZ three, 점프 6은 star dragon dragonTall. */
 const Shape = (() => {
   const C = { navy: '#1E2A5A', cloud: '#DCE4F7', ok: '#FFD21F', bad: '#F0322B' }, REACH = .8, DRAW = 1.9;
   const pos = ([q, r]) => [3 * (q + r / 2), -2.6 * r]; /* 화면 y는 아래가 +. 위 = 멀리 */
   const capsule = (x1, y1, x2, y2, rad) => ({ x1, y1, x2, y2, rad });
-  const hole = (type, n) => type === 'round' ? [capsule(0, 0, 0, 0, 1.5 * Math.sqrt(n) + 1.5)]
-    : type === 'wide' ? [capsule(-(n - 1), 0, n - 1, 0, 2.4)] : type === 'tall' ? [capsule(0, -(n - 1), 0, n - 1, 2.4)]
+  const hole = (type, n) => type === 'round' ? [capsule(0, 0, 0, 0, 1.5 * Math.sqrt(n) + 1.9)]
+    : type === 'longX' ? [capsule(-(n - 1), 0, n - 1, 0, 2.8)] : type === 'longZ' ? [capsule(0, -(n - 1), 0, n - 1, 2.8)]
+    : type === 'three' ? [[1, 0], [-1, 1], [0, -1]].map(c => { const p = pos(c), k = .75 * (n - 1) / Math.hypot(...p); return capsule(0, 0, p[0] * k, p[1] * k, 2.7); })
     : type === 'star' ? [0, 60, 120].map(a => { const c = 17 * Math.cos(a * Math.PI / 180), s = 17 * Math.sin(a * Math.PI / 180); return capsule(-c, -s, c, s, 2.4); })
     : type === 'dragonTall' ? [capsule(0, -18, 0, 18, 4.6)] : [capsule(-18, 0, 18, 0, 4.6)];
   const out = (H, x, y) => Math.min(...H.map(h => { const dx = h.x2 - h.x1, dy = h.y2 - h.y1, l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((x - h.x1) * dx + (y - h.y1) * dy) / l)) : 0; return Math.hypot(x - h.x1 - t * dx, y - h.y1 - t * dy) - h.rad; }));
@@ -17,7 +18,7 @@ const Shape = (() => {
   }
   /* o: type, n(구멍 크기를 정하는 사람 수), me(대형 칸들, [0,0]이 나), add(지금 떼면 붙을 칸들), prev, w, h(px) */
   function card(o) {
-    const W = o.w || 160, T = o.h || 116, H = hole(o.type, o.n || 13), me = o.me, add = o.add || [], all = me.concat(add), f = fit(H, all, o.prev), now = add.length ? fit(H, me, o.prev) : f;
+    const W = o.w || 160, T = o.h || 116, H = hole(o.type, o.n || 15), me = o.me, add = o.add || [], all = me.concat(add), f = fit(H, all, o.prev), now = add.length ? fit(H, me, o.prev) : f;
     const at = c => { const p = pos(c); return [p[0] + f.at[0], p[1] + f.at[1]]; }, bad = c => { const p = at(c); return out(H, p[0], p[1]) > REACH; };
     let ex = 0, ey = 0; for (const h of H) { const e = h.rad + DRAW + (o.type === 'round' ? 2.4 : 0); ex = Math.max(ex, Math.abs(h.x1) + e, Math.abs(h.x2) + e); ey = Math.max(ey, Math.abs(h.y1) + e, Math.abs(h.y2) + e); }
     for (const c of all) { const p = at(c); ex = Math.max(ex, Math.abs(p[0]) + 1.9); ey = Math.max(ey, Math.abs(p[1]) + 1.9); }
