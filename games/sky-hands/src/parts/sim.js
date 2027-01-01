@@ -20,7 +20,7 @@ const CFG = {
   slack: .8, wob: .5, focus: 380, frame: 45,
   J: { 1: { alt: 5000, goal: 4, sky: 4 }, 2: { alt: 7600, goal: 7, sky: 10 }, 3: { alt: 8400, goal: 0, sky: 15 }, 4: { alt: 6200, goal: 12, sky: 16 }, 5: { alt: 11000, goal: 8, fill: 14 }, 6: { alt: 8000, goal: 0, sky: 29 } },
   J2: { rounds: 3, pairY: 50, pairGap: 15, pairSide: 13 },
-  J3: { groups: 9, n: 21, first: 12, apart: 15, next: 45, light: 2.6, easy: 1, band: 6, follow: 8, followV: 10, auto: 2, slow: 20, drift: 4, ball: 3.5, ring: 8, ballIn: 2.8, seats: 3, push: 4, pushT: .33, pushRest: .5, keep: 4, show: 2 },
+  J3: { groups: 9, n: 21, first: 12, apart: 15, next: 45, light: 2.2, easy: 1, band: 6, follow: 8, followV: 10, auto: 2, slow: 20, drift: 4, ball: 3.5, ring: 8, ballIn: 2.8, seats: 3, push: 4, pushT: .33, pushRest: .5, keep: 4, show: 2 },
   J4: { first: 500, gap: 400, sheets: 12, more: 3, round: 1, long: 3.2, longK: 1.35, longMax: 13, seats: 2, own: 2.6, ownAt: [3, 7, 11], apart: [18, 26], sure: 2.5 },
   J5: { first: 3.5, next: 2.5, below: 2300, again: 1400, rounds: 4, rest: 1, slide: 1.4, down: [15, 75], side: [8, 20], round: 1.9, long: 2.8, longK: 1.0, three: 2.7, threeK: .75, maxPieces: 6, near: 15 },
   J6: { cloud: 2000, star: 2.4, starL: 17, dragon: 4.6, dragonL: 18, apart: 30, waves: 5, lines: 2, down: [40, 70], side: [10, 20], rest: 2, every: 24 },
