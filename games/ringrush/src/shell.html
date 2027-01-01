@@ -42,9 +42,31 @@ p{font:700 14px/1.7 system-ui;color:#cbdbf1}
 .bar button{color:#ffdf76}
 #panel .stars{font-size:36px;color:#ffd45a}
 #panel .row{margin-top:15px}
+
+#cup{color:#ffdb6e}
+#pad{position:relative;padding-right:129px;height:79px}
+#skill{position:absolute;right:9px;top:9px;width:109px;height:58px;font-size:14px;border:1px solid #65edff;background:linear-gradient(90deg,#146683 var(--e),#101c39 var(--e));color:white;padding:0}
+#skill.lit{color:#10203c;background:#ffdf62;box-shadow:0 0 15px #ffb93070}
+#skill span{display:block;font-size:12px}
+#hud footer{bottom:10px;left:10px;right:10px}
+#hint{font-size:13px}
+#track{height:10px}
+#panel{padding:14px}
+#panel .bar{margin:6px 0;padding:7px}
+#panel .bar button{min-height:42px}
+#panel p{margin:9px 0}
+#panel h2{margin:2px 0 9px}
+#parts{position:absolute;bottom:15px;left:13px;right:13px;background:#08122df5;border:1px solid #5b8bc8;padding:12px;border-radius:15px}
+#parts button{font-size:14px}
+#parts .row{margin-top:8px}
+#parts .chosen{background:#70f5ff;color:#0a1835}
+#parts p{margin:7px 0}
+#home.custom :is(footer,h1){display:none}
+#home.custom:before{content:'부품 조립';position:absolute;top:86px;left:0;right:0;font-size:28px}
+#stage{margin-bottom:9px}
 </style><body><div id=safe><main id=game><canvas id=world></canvas><canvas id=ink width=720 height=1320></canvas>
 <section id=home hidden><header><b id=money></b><button id=sound></button></header><h1>RING <i>RUSH</i><small>링 러시　 /　 SPIN LEAGUE</small></h1>
-<footer><div id=stage></div><button class=primary id=start>경기 시작　›</button><div class=row><button id=map>리그 선택</button><button id=shop>팽이 정비</button></div></footer></section>
+<div id=parts hidden></div><footer><div id=stage></div><button class=primary id=start>경기 시작　›</button><div class=row><button id=map>리그 선택</button><button id=cup>왕좌전</button><button id=shop>팽이 정비</button></div></footer></section>
 <section id=hud hidden><header><div style="text-align:left"><small id=name></small><div id=status></div></div><span id=clock></span><button id=pause aria-label="일시 정지">Ⅱ</button></header>
-<footer><div id=hint></div><div id=pad><div class=bar0 style="display:flex;justify-content:space-between"><span id=mod></span><small id=ready></small></div><div id=track><div id=charge></div></div></div></footer></section>
+<footer><div id=hint></div><div id=pad><button id=skill></button><div class=bar0 style="display:flex;justify-content:space-between"><span id=mod></span><small id=ready></small></div><div id=track><div id=charge></div></div></div></footer></section>
 <section id=modal hidden><div id=panel></div></section><section id=load>경기장 준비 중…</section></main></div>

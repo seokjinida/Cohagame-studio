@@ -4,7 +4,10 @@ function makeArena(T,scene){
  const palettes=[
   ['#33e8ff','#307dff','#faffff','#152c48','#061327','#081430','#f56631'],
   ['#e489ff','#854dff','#ffecff','#2b214d','#130f2c','#1c0b32','#35ffc1'],
-  ['#ffd276','#ff892c','#fff9df','#263747','#0a1828','#102537','#38e8ff']
+  ['#ffd276','#ff892c','#fff9df','#263747','#0a1828','#102537','#38e8ff'],
+  ['#71ffe1','#158bcd','#ffefd1','#123a4b','#031a27','#02192c','#ffc167'],
+  ['#ff65ba','#9e45ea','#fff3bd','#402056','#1b0d2b','#180b22','#ffb75c'],
+  ['#ffd86a','#f39c29','#fff5c2','#40304a','#170e21','#1f1136','#70faff']
  ]
  const mat=(c)=>new T.MeshBasicMaterial({color:c})
  const stage=new T.Group(),stands=new T.Group()
@@ -33,7 +36,7 @@ function makeArena(T,scene){
  const c=sheet.getContext('2d'),map=new T.CanvasTexture(sheet)
  map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
  mesh(new T.CircleGeometry(7.5,160),new T.MeshBasicMaterial({map}),0).rotation.x=-Math.PI/2
- function surface(p){
+ function surface(p,cup){
   const [a,b,hi,base,low]=p
   c.setTransform(1,0,0,1,512,512)
   function arc(r,w,col,s=0,e=tau,glow=0){
@@ -46,13 +49,32 @@ function makeArena(T,scene){
   const bg=c.createRadialGradient(0,-115,5,0,0,515)
   bg.addColorStop(0,base);bg.addColorStop(.83,low);bg.addColorStop(.94,'#3c1830');bg.addColorStop(1,'#b83141')
   c.fillStyle=bg;c.fillRect(-512,-512,1024,1024)
+  // Inlaid honeycomb composite. One path, no per-frame canvas work.
+  c.beginPath()
+  for(let j=-12;j<=12;j++)for(let i=-12;i<=12;i++){
+   const x=(i+(j%2)*.5)*39.84,y=j*34.5
+   if(x*x+y*y>363*363)continue
+   for(let k=0;k<4;k++){
+    const q=k*tau/6,X=x+23*sin(q),Y=y+23*cos(q)
+    if(k)c.lineTo(X,Y);else c.moveTo(X,Y)
+   }
+  }
+  c.lineWidth=1.6;c.strokeStyle=a+'12';c.stroke()
+  // Reflected banks of lights, baked into the polished surface.
+  for(let i=0;i<6;i++){
+   const q=(i+.5)*tau/6
+   c.save();c.rotate(q);c.translate(0,377);c.scale(1,.42)
+   const shine=c.createRadialGradient(0,0,0,0,0,166)
+   shine.addColorStop(0,a+'44');shine.addColorStop(.44,b+'1a');shine.addColorStop(1,b+'00')
+   c.fillStyle=shine;c.fillRect(-170,-170,340,340);c.restore()
+  }
   // Brushed surface and recessed panel seams.
   for(let i=0;i<1800;i++){
    const s=rng()*tau
    arc(15+rng()*477,.55,'#dbedff0b',s,s+rng()*.32)
   }
   for(let i=0;i<16;i++){
-   if(i===0)c.rotate(tau/16)
+   c.save();c.rotate(tau*i/16)
    path([[-2,148],[-8,376],[-25,398],[-27,458],[-21,458],[-20,399],[-5,380]],'#020c1944')
    if(i%2===0)path([[-3,178],[-3,398],[2,398],[2,178]],a+'13')
    arc(417,3,a+'56',.032,.36)
@@ -65,6 +87,7 @@ function makeArena(T,scene){
     c.rotate(tau/64)
     c.fillStyle='#fff4ebaa';c.fillRect(-2,429,4,j%2?10:16)
    }
+   c.restore()
   }
   arc(501,11,'#f03b3e',0,tau,16);arc(505,5,'#fff2b5')
   arc(449,2,'#ff9d8d')
@@ -80,6 +103,34 @@ function makeArena(T,scene){
     path([[-21,y+9],[0,y-4],[21,y+9],[21,y+3],[0,y-11],[-21,y+3]],a+['94','5b','2c'][j])
    }
   }
+  if(cup){
+   // Crown and two opposing laurel branches. The number of gold pips marks the cup.
+   const gilt='#ffda81'
+   for(let i=0;i<8;i++){
+    c.rotate(tau/8)
+    arc(377,7,gilt+'bb',.114,.67,7)
+    arc(367,1.8,gilt+'66',.124,.66)
+    path([[-10,309],[0,294],[10,309],[0,324]],gilt+'a3')
+    for(let j=0;j<4;j++)arc(403,4,gilt+'a8',.23+j*.09,.27+j*.09)
+   }
+   for(const dir of [-1,1]){
+    c.save();c.scale(dir,1)
+    arc(191,5,gilt+'69',-.79,1.29)
+    for(let k=0;k<10;k++){
+     c.save();c.rotate(1.25-k*.213);c.translate(192,0)
+     path([[0,2],[10,-29],[35,-40],[25,-16]],gilt+'8a')
+     path([[-1,1],[-16,-10],[-23,-37],[-7,-26]],gilt+'75')
+     c.restore()
+    }
+    c.restore()
+   }
+   path([[-98,-53],[-36,-20],[0,-85],[36,-20],[98,-53],[69,33],[-69,33]],gilt+'96')
+   path([[-68,44],[68,44],[61,57],[-61,57]],gilt+'ac')
+   path([[-16,0],[0,-24],[16,0],[0,22]],low)
+   for(let k=0;k<cup;k++){
+    c.fillStyle=gilt;c.fillRect((k-(cup-1)/2)*22-6,78,12,26)
+   }
+  }else{
   arc(117,2,a+'77')
   arc(107,9,b+'28')
   // Three swept blades surrounding the central spindle.
@@ -87,7 +138,9 @@ function makeArena(T,scene){
    c.rotate(tau/3)
    path([[-3,-21],[13,-51],[63,-51],[28,-89],[68,-66],[89,-26],[33,-27],[18,-6]],a+'60')
   }
-  arc(16,6,hi+'64');map.needsUpdate=true
+  arc(16,6,hi+'64')
+  }
+  map.needsUpdate=true
  }
  // City and terraced spectator banks. Each palette index is a single instanced batch.
  const cube=new T.BoxGeometry(),groups={},dummy=new T.Object3D()
@@ -149,25 +202,93 @@ function makeArena(T,scene){
   const a=tau*rng(),r=28+rng()*12
   ringBlock(a,r,rng()*16+3,.037,.037,.04,'#abc9fa')
  }
- const batches=[]
+ // Small spectator camera flashes, LED ribbon and the floodlight bloom share
+ // one instanced billboard pass. They fade behind opaque actors and never cover the floor.
+ const lights=[]
+ function glint(a,r,y,w,h,kind){
+  lights.push([sin(a)*r,y,cos(a)*r,w,h,kind,rng(),a])
+ }
+ for(let i=0;i<24;i++){
+  const a=i*tau/24
+  for(let j=0;j<4;j++){
+   glint(a+(.5-rng())*.198,10.2+j*.77,-.24+j*.44,1.08,1.08,0)
+  }
+  glint(a,9.42,-.44,3.2,1.14,1)
+  if(i%3===1)for(let j=-1;j<=1;j++)glint(a+j*.066,13.03,4.52,3,2.6,2)
+  if(i%3===0)glint(a,8.38,-1.17,2.5,2.5,3)
+ }
+ const uniforms={clock:{value:0},won:{value:0},team:{value:new T.Color()},accent:{value:new T.Color()}}
+ const flareShader=new T.ShaderMaterial({
+  transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms,
+  vertexShader:`
+   uniform float clock,won;
+   uniform vec3 team,accent;
+   varying vec2 xy;
+   varying vec3 tint;
+   attribute vec3 fx;
+   void main(){
+    float f=fx.x,p=fx.y,a=fx.z;
+    float wave=sin(clock*(won*6.+2.8)+a*4.);
+    float pulse=pow(max(0.,wave),6.);
+    float flash=max(0.,1.-abs(fract(clock*(.31+p*.38+won*.23)+p*15.)-.5)*(28.-won*11.));
+    vec3 gold=vec3(1.,.71,.26);
+    if(f<.5)tint=vec3(.82,.93,1.)*flash*flash*2.;
+    else if(f<1.5)tint=mix(team,gold,won)*(.16+.48*pulse+.36*won);
+    else if(f<2.5)tint=mix(team*.38+vec3(.6),gold,won)*(.39+.18*wave+.3*won);
+    else tint=mix(accent,gold,won)*(.09+.7*won+pulse*.2);
+    xy=position.xy*2.;
+    vec4 pos=modelViewMatrix*vec4(instanceMatrix[3].xyz,1.);
+    pos.xy+=position.xy*vec2(instanceMatrix[0].x,instanceMatrix[1].y);
+    gl_Position=projectionMatrix*pos;
+   }`,
+  fragmentShader:`
+   varying vec2 xy;
+   varying vec3 tint;
+   void main(){
+    float r=max(0.,1.-length(xy));
+    float star=max(0.,1.-abs(xy.x)*16.)+max(0.,1.-abs(xy.y)*16.);
+    gl_FragColor=vec4(tint*r*r*(1.+star*.46),1.);
+   }`
+ })
+ const plane=new T.PlaneGeometry(1,1),params=[]
+ const flashes=new T.InstancedMesh(plane,flareShader,lights.length)
+ for(const [i,[x,y,z,w,h,f,p,a]] of lights.entries()){
+  dummy.position.set(x,y,z);dummy.rotation.set(0,0,0);dummy.scale.set(w,h,1);dummy.updateMatrix()
+  flashes.setMatrixAt(i,dummy.matrix);params.push(f,p,a)
+ }
+ plane.setAttribute('fx',new T.InstancedBufferAttribute(new Float32Array(params),3))
+ flashes.frustumCulled=false;stands.add(flashes)
+ // Consolidate the non-changing city, stanchions and seats into one draw.
+ const batches=[],baseItems=[]
+
  for(const [key,items] of Object.entries(groups)){
-  const m=new T.InstancedMesh(cube,mat(key.startsWith('#')?key:0xffffff),items.length)
+  if(key.startsWith('#')){const color=new T.Color(key);for(const x of items)baseItems.push([x,color]);continue}
+  const m=new T.InstancedMesh(cube,mat(0xffffff),items.length)
   items.forEach((matrix,i)=>m.setMatrixAt(i,matrix))
-  if(!key.startsWith('#'))batches.push([+key,m.material])
+  batches.push([+key,m.material])
   stands.add(m)
  }
+ const city=new T.InstancedMesh(cube,mat(0xffffff),baseItems.length)
+ baseItems.forEach(([matrix,color],i)=>{city.setMatrixAt(i,matrix);city.setColorAt(i,color)})
+ stands.add(city)
  const haze=new T.Fog('#0a1b34',16,44)
  const sky=new T.Color()
+ const gold=new T.Color(0xffc450)
  let last=-1
- return function update(n=1,radius=7.5,t=0,home=false){
-  const bi=Math.min(2,Math.max(0,Math.floor((n-1)/6)))
+ return function update(n=1,radius=7.5,t=0,home=false,win=false,cup=0){
+  const bi=cup?2+Math.max(1,Math.min(3,cup|0)):Math.min(2,Math.max(0,Math.floor((n-1)/6)))
   if(last!==bi){
    last=bi
    const p=palettes[bi]
-   surface(p);sky.set(p[5]);haze.color.copy(sky)
-   for(const [k,m] of batches)m.color.set(p[k])
+   surface(p,cup);sky.set(p[5]);haze.color.copy(sky)
+   uniforms.team.value.set(p[0]);uniforms.accent.value.set(p[6])
    side.color.set(p[3]);beam.color.set(p[0]);back.color.set(p[0])
   }
+  const pulse=win?.65+.35*sin(8*t):0
+  uniforms.clock.value=t;uniforms.won.value=win?1:0
+  for(const [k,m] of batches)m.color.set(palettes[bi][k]).lerp(gold,pulse)
+  back.color.set(palettes[bi][0]).lerp(gold,pulse)
+  back.intensity=2.14+.12*sin(t*2.3)+pulse*1.2
   scene.background=sky;scene.fog=home?haze:null
   stage.scale.set(radius/7.5,1,radius/7.5)
   warning.color.setRGB(1,.045+.07*(1+sin(t*5)),.056)

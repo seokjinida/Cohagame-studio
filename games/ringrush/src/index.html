@@ -42,11 +42,33 @@ p{font:700 14px/1.7 system-ui;color:#cbdbf1}
 .bar button{color:#ffdf76}
 #panel .stars{font-size:36px;color:#ffd45a}
 #panel .row{margin-top:15px}
+
+#cup{color:#ffdb6e}
+#pad{position:relative;padding-right:129px;height:79px}
+#skill{position:absolute;right:9px;top:9px;width:109px;height:58px;font-size:14px;border:1px solid #65edff;background:linear-gradient(90deg,#146683 var(--e),#101c39 var(--e));color:white;padding:0}
+#skill.lit{color:#10203c;background:#ffdf62;box-shadow:0 0 15px #ffb93070}
+#skill span{display:block;font-size:12px}
+#hud footer{bottom:10px;left:10px;right:10px}
+#hint{font-size:13px}
+#track{height:10px}
+#panel{padding:14px}
+#panel .bar{margin:6px 0;padding:7px}
+#panel .bar button{min-height:42px}
+#panel p{margin:9px 0}
+#panel h2{margin:2px 0 9px}
+#parts{position:absolute;bottom:15px;left:13px;right:13px;background:#08122df5;border:1px solid #5b8bc8;padding:12px;border-radius:15px}
+#parts button{font-size:14px}
+#parts .row{margin-top:8px}
+#parts .chosen{background:#70f5ff;color:#0a1835}
+#parts p{margin:7px 0}
+#home.custom :is(footer,h1){display:none}
+#home.custom:before{content:'부품 조립';position:absolute;top:86px;left:0;right:0;font-size:28px}
+#stage{margin-bottom:9px}
 </style><body><div id=safe><main id=game><canvas id=world></canvas><canvas id=ink width=720 height=1320></canvas>
 <section id=home hidden><header><b id=money></b><button id=sound></button></header><h1>RING <i>RUSH</i><small>링 러시　 /　 SPIN LEAGUE</small></h1>
-<footer><div id=stage></div><button class=primary id=start>경기 시작　›</button><div class=row><button id=map>리그 선택</button><button id=shop>팽이 정비</button></div></footer></section>
+<div id=parts hidden></div><footer><div id=stage></div><button class=primary id=start>경기 시작　›</button><div class=row><button id=map>리그 선택</button><button id=cup>왕좌전</button><button id=shop>팽이 정비</button></div></footer></section>
 <section id=hud hidden><header><div style="text-align:left"><small id=name></small><div id=status></div></div><span id=clock></span><button id=pause aria-label="일시 정지">Ⅱ</button></header>
-<footer><div id=hint></div><div id=pad><div class=bar0 style="display:flex;justify-content:space-between"><span id=mod></span><small id=ready></small></div><div id=track><div id=charge></div></div></div></footer></section>
+<footer><div id=hint></div><div id=pad><button id=skill></button><div class=bar0 style="display:flex;justify-content:space-between"><span id=mod></span><small id=ready></small></div><div id=track><div id=charge></div></div></div></footer></section>
 <section id=modal hidden><div id=panel></div></section><section id=load>경기장 준비 중…</section></main></div>
 <script>
 /* ==== GameMeta: common meta module (v1) ====================================
@@ -193,18 +215,22 @@ function ringLevel(n){
 }
 function newRing(n=1,gear={}){
  const clamp=(a,x,y)=>Math.max(x,Math.min(y,a)),mag=Math.hypot,dt=1/120
- n=clamp(n|0,1,18)
- const waves=ringRoutes[n-1][2].split(' '),p=clamp(gear.power|0,0,3),grip=clamp(gear.grip|0,0,3),mod=gear.mod|0
+ const cup=clamp(gear.cup|0,0,3)
+ n=cup?cup*6:clamp(n|0,1,18)
+ const waves=cup?[' shB'[cup]]:ringRoutes[n-1][2].split(' '),p=clamp(gear.power|0,0,3),grip=clamp(gear.grip|0,0,3),mod=clamp(gear.mod|0,0,2)
+ const blade=gear.blade|0,disc=gear.disc|0,tip=gear.tip|0
+ const counterWindow=blade===2?.39:.24
  const tuning={
   hero:[.85,1,0,0,0],basic:[.8,.92,10,.82,2.8],heavy:[.97,1.46,9,1.02,3.3],
   swift:[.71,.76,13,.62,2.26],boss:[1.16,1.92,11,1.16,2.95]}
  let id=0,acc=0,lastHit=-10
  function create(kind,x,z){
   const [radius,mass]=tuning[kind]
-  return {id:id++,x,z,vx:0,vz:0,r:radius,alive:true,angle:0,kind,mass,wind:0,dx:0,dz:1,dashTime:0,attack:0,stun:0,turn:0}
+  return {id:id++,x,z,vx:0,vz:0,r:radius,alive:true,angle:0,kind,mass,wind:0,dx:0,dz:1,dashTime:0,attack:0,stun:0,turn:0,pattern:'charge',follow:false,hardUntil:-1}
  }
  const hero=create('hero',0,3)
- const r={...ringLevel(n),n,time:0,phase:'run',stars:0,hero,bodies:[hero],events:[],step,dash,cool:0,maxCool:mod===1?.78:mod===2?1.18:1.04,kills:0,radius:7.5,wave:1,delay:0,reason:'',dashes:0}
+ const r={...ringLevel(n),n,time:0,phase:'run',stars:0,hero,bodies:[hero],events:[],step,dash,cool:0,maxCool:(mod===1?.78:mod===2?1.18:1.04)-(tip===1?.12:0),kills:0,radius:7.5,wave:1,delay:0,reason:'',dashes:0,energy:50,rush:0,armed:false,mod,cup,skill,counters:0}
+ if(cup)Object.assign(r,{name:['','실버 팬텀','아이언 월','크림슨 렉스'][cup],waves:1,total:1,limit:22+cup*5,minimum:5.5,hint:'상대가 돌진하는 순간 맞받아치세요'})
  function emit(kind,b,extra){r.events.push({kind,x:b.x,z:b.z,id:b.id,vx:b.vx,vz:b.vz,...extra})}
  function spawn(){
   const row=waves[r.wave-1]
@@ -215,9 +241,24 @@ function newRing(n=1,gear={}){
    const k={b:'basic',s:'swift',h:'heavy',B:'boss'}[row[i]]
    const x=row.length===1?0:(i-(row.length-1)/2)*(row.length===2?5:3.25)
    const b=create(k,x,n===1?-1.35:Math.abs(x)>3?-1.1:-2.7)
-   b.attack=n===1?5:1.25+.77*i+.14*(r.wave%2)
+   b.attack=cup?.42:n===1?5:1.25+.77*i+.14*(r.wave%2)
    r.bodies.push(b)
   }
+ }
+ function skill(){
+  if(r.phase!=='run'||r.delay>0||r.energy<100||r.armed||r.rush>0)return false
+  const targets=r.bodies.filter(b=>b.alive&&b!==hero&&mag(b.x-hero.x,b.z-hero.z)<=5.5)
+  if(!mod&&!targets.length)return false
+  r.energy=0;emit('skill',hero,{mod,radius:mod===0?5.5:0})
+  if(mod===1){r.cool=0;r.rush=4}
+  else if(mod===2)r.armed=true
+  else for(const b of targets){
+   const x=b.x-hero.x,z=b.z-hero.z,d=mag(x,z)||1,v=24/Math.sqrt(b.mass)
+   b.vx=x*v/d;b.vz=z*v/d;b.stun=.86;b.wind=b.dashTime=0;b.follow=false
+   b.hardUntil=r.time+1.4
+   emit('hit',hero,{other:b.id,x:b.x,z:b.z,amount:v,counter:false,shatter:true})
+  }
+  return true
  }
  function dash(dx,dz){
   const len=mag(dx,dz)
@@ -225,7 +266,7 @@ function newRing(n=1,gear={}){
   hero.dx=dx/len;hero.dz=dz/len
   const speed=mod===1?19:18
   hero.vx=hero.dx*speed;hero.vz=hero.dz*speed;hero.dashTime=.44;hero.stun=0
-  r.cool=r.maxCool;r.dashes++;emit('dash',hero);return true
+  r.cool=r.rush>0?.3:r.maxCool;r.dashes++;emit('dash',hero);return true
  }
  function ai(b){
   if(b.stun>0||b.dashTime>0)return
@@ -234,13 +275,30 @@ function newRing(n=1,gear={}){
   if(b.wind>0){
    b.wind=Math.max(0,b.wind-dt)
    if(!b.wind){
-    b.vx=b.dx*(speed+n*.08);b.vz=b.dz*(speed+n*.08);b.dashTime=.46
     b.attack=cycle-n*.026
+    if(b.pattern==='slam'){
+     emit('slam',b,{radius:4.5})
+     if(len<=4.5){
+      const v=14*(1-.07*grip)*(disc===1?.85:1)
+      hero.vx+=x*v/len;hero.vz+=z*v/len
+      emit('hit',hero,{other:b.id,amount:v,counter:false,shatter:false})
+     }
+    }else{
+     b.vx=b.dx*(speed+n*.08);b.vz=b.dz*(speed+n*.08);b.dashTime=.46
+     if(b.pattern==='double'){b.follow=true;b.attack=.08}
+    }
    }
    return
   }
   if((b.attack-=dt)<=0){
-   b.wind=wind-n*.006;b.dx=x/len;b.dz=z/len;b.turn++;return
+   b.dx=x/len;b.dz=z/len
+   if(b.follow){b.pattern='charge';b.wind=.5;b.follow=false}
+   else{
+    b.pattern=b.kind==='boss'?['double','slam','charge'][b.turn%3]:'charge'
+    b.turn++
+    b.wind=b.pattern==='slam'?1.2:wind-n*.006
+   }
+   return
   }
   if(n===1&&b.turn===0)return
   const side=b.kind==='swift'?1.85:.48,dir=(b.id%2?1:-1)*Math.cos(r.time*1.55+b.id)
@@ -257,27 +315,41 @@ function newRing(n=1,gear={}){
   const impact=(a.vx-b.vx)*nx+(a.vz-b.vz)*nz
   if(impact<=.01)return
   const hit=a===hero&&a.dashTime>0,enemy=b.dashTime>0,force=1.84*impact/(1/ma+1/mb)
+  const counter=hit&&enemy&&b.dashTime>=.46-counterWindow&&b.dx*nx+b.dz*nz<-.2
+  const armed=hit&&r.armed
   let pushA=force/ma,pushB=force/mb
   if(hit){
-   pushB=Math.max(pushB,14/mb)*(1+.07*p)*(mod===2?1.18:1)
-   pushA=Math.min(pushA,impact*.97)
+   pushB=Math.max(pushB,14/mb)*(1+.07*p)*(mod===2?1.18:1)*(blade===1?1.12:1)*(armed?2:1)
+   if(counter){
+    r.counters++;pushB=Math.max(pushB*1.45,32)
+    b.follow=false
+   }
+   if(armed)r.armed=false
+   r.energy=Math.min(100,r.energy+(counter?50:25)+(disc===2?12:0))
+   pushA=Math.min(pushA,counter?Math.max(0,a.vx*nx+a.vz*nz)*.94:impact*.97)
   }else if(a===hero){
    pushA*=.87*(1-.07*grip)
    if(enemy)pushA+=1.4*(1-.07*grip)
+   if(disc===1)pushA*=.85
   }
   a.vx-=nx*pushA;a.vz-=nz*pushA;b.vx+=nx*pushB;b.vz+=nz*pushB
+  const shatter=hit&&(counter||armed||pushB>=15||n===1)
+  if(shatter)b.hardUntil=r.time+1.4
   if(impact>1||hit){
    a.dashTime=b.dashTime=0
-   b.wind=0;b.stun=.55;b.attack=Math.max(b.attack,.55)
+   const armored=(b.kind==='boss'||cup)&&!counter&&!armed
+   if(!armored)b.wind=0
+   b.stun=armored?.32:.55;b.attack=armored?Math.min(.32,b.attack):Math.max(b.attack,.55)
+   if(hit&&b.kind==='boss')b.attack=Math.min(b.attack,.72)
    if(a!==hero){a.wind=0;a.stun=.5}
    if(hit||impact>2||r.time-lastHit>.18){
-    emit('hit',a,{other:b.id,x:a.x+nx*a.r,z:a.z+nz*a.r,amount:Math.max(pushA,pushB)})
+    emit('hit',a,{other:b.id,x:a.x+nx*a.r,z:a.z+nz*a.r,amount:Math.max(pushA,pushB),counter,shatter})
     lastHit=r.time
    }
   }
  }
  function tick(){
-  r.time+=dt;r.cool=Math.max(0,r.cool-dt)
+  r.time+=dt;r.rush=Math.max(0,r.rush-dt);r.cool=Math.max(0,r.cool-dt)
   r.radius=7.5-(7.5-r.minimum)*clamp((r.time/r.limit-.2)/.65,0,1)
   if(r.delay>0){
    r.delay=Math.max(0,r.delay-dt)
@@ -287,7 +359,7 @@ function newRing(n=1,gear={}){
     if(!b.alive)continue
     b.stun=Math.max(0,b.stun-dt);b.dashTime=Math.max(0,b.dashTime-dt)
     if(b!==hero)ai(b)
-    const friction=b.dashTime>0?1.38:b===hero?3.25:b.stun>0?(n===1?2.1:3.6+.155*n):2.65
+    const friction=b.dashTime>0?1.38:b===hero?(tip===2?4.7125:3.25):b.stun>0?(n===1?2.1:3.6+.155*n+(cup?1:0)):2.65
     const damp=Math.exp(-friction*dt)
     b.vx*=damp;b.vz*=damp
     b.x+=b.vx*dt;b.z+=b.vz*dt
@@ -299,7 +371,7 @@ function newRing(n=1,gear={}){
    }
    for(const b of r.bodies){
     if(!b.alive||mag(b.x,b.z)<=r.radius)continue
-    b.alive=false;emit('out',b);if(b!==hero)r.kills++
+    b.alive=false;emit('out',b,{shatter:b.hardUntil>=r.time});if(b!==hero)r.kills++
    }
    if(!hero.alive){r.phase='lose';r.reason='out'}
    else if(r.kills===r.total){
@@ -327,7 +399,10 @@ function makeArena(T,scene){
  const palettes=[
   ['#33e8ff','#307dff','#faffff','#152c48','#061327','#081430','#f56631'],
   ['#e489ff','#854dff','#ffecff','#2b214d','#130f2c','#1c0b32','#35ffc1'],
-  ['#ffd276','#ff892c','#fff9df','#263747','#0a1828','#102537','#38e8ff']
+  ['#ffd276','#ff892c','#fff9df','#263747','#0a1828','#102537','#38e8ff'],
+  ['#71ffe1','#158bcd','#ffefd1','#123a4b','#031a27','#02192c','#ffc167'],
+  ['#ff65ba','#9e45ea','#fff3bd','#402056','#1b0d2b','#180b22','#ffb75c'],
+  ['#ffd86a','#f39c29','#fff5c2','#40304a','#170e21','#1f1136','#70faff']
  ]
  const mat=(c)=>new T.MeshBasicMaterial({color:c})
  const stage=new T.Group(),stands=new T.Group()
@@ -356,7 +431,7 @@ function makeArena(T,scene){
  const c=sheet.getContext('2d'),map=new T.CanvasTexture(sheet)
  map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
  mesh(new T.CircleGeometry(7.5,160),new T.MeshBasicMaterial({map}),0).rotation.x=-Math.PI/2
- function surface(p){
+ function surface(p,cup){
   const [a,b,hi,base,low]=p
   c.setTransform(1,0,0,1,512,512)
   function arc(r,w,col,s=0,e=tau,glow=0){
@@ -369,13 +444,32 @@ function makeArena(T,scene){
   const bg=c.createRadialGradient(0,-115,5,0,0,515)
   bg.addColorStop(0,base);bg.addColorStop(.83,low);bg.addColorStop(.94,'#3c1830');bg.addColorStop(1,'#b83141')
   c.fillStyle=bg;c.fillRect(-512,-512,1024,1024)
+  // Inlaid honeycomb composite. One path, no per-frame canvas work.
+  c.beginPath()
+  for(let j=-12;j<=12;j++)for(let i=-12;i<=12;i++){
+   const x=(i+(j%2)*.5)*39.84,y=j*34.5
+   if(x*x+y*y>363*363)continue
+   for(let k=0;k<4;k++){
+    const q=k*tau/6,X=x+23*sin(q),Y=y+23*cos(q)
+    if(k)c.lineTo(X,Y);else c.moveTo(X,Y)
+   }
+  }
+  c.lineWidth=1.6;c.strokeStyle=a+'12';c.stroke()
+  // Reflected banks of lights, baked into the polished surface.
+  for(let i=0;i<6;i++){
+   const q=(i+.5)*tau/6
+   c.save();c.rotate(q);c.translate(0,377);c.scale(1,.42)
+   const shine=c.createRadialGradient(0,0,0,0,0,166)
+   shine.addColorStop(0,a+'44');shine.addColorStop(.44,b+'1a');shine.addColorStop(1,b+'00')
+   c.fillStyle=shine;c.fillRect(-170,-170,340,340);c.restore()
+  }
   // Brushed surface and recessed panel seams.
   for(let i=0;i<1800;i++){
    const s=rng()*tau
    arc(15+rng()*477,.55,'#dbedff0b',s,s+rng()*.32)
   }
   for(let i=0;i<16;i++){
-   if(i===0)c.rotate(tau/16)
+   c.save();c.rotate(tau*i/16)
    path([[-2,148],[-8,376],[-25,398],[-27,458],[-21,458],[-20,399],[-5,380]],'#020c1944')
    if(i%2===0)path([[-3,178],[-3,398],[2,398],[2,178]],a+'13')
    arc(417,3,a+'56',.032,.36)
@@ -388,6 +482,7 @@ function makeArena(T,scene){
     c.rotate(tau/64)
     c.fillStyle='#fff4ebaa';c.fillRect(-2,429,4,j%2?10:16)
    }
+   c.restore()
   }
   arc(501,11,'#f03b3e',0,tau,16);arc(505,5,'#fff2b5')
   arc(449,2,'#ff9d8d')
@@ -403,6 +498,34 @@ function makeArena(T,scene){
     path([[-21,y+9],[0,y-4],[21,y+9],[21,y+3],[0,y-11],[-21,y+3]],a+['94','5b','2c'][j])
    }
   }
+  if(cup){
+   // Crown and two opposing laurel branches. The number of gold pips marks the cup.
+   const gilt='#ffda81'
+   for(let i=0;i<8;i++){
+    c.rotate(tau/8)
+    arc(377,7,gilt+'bb',.114,.67,7)
+    arc(367,1.8,gilt+'66',.124,.66)
+    path([[-10,309],[0,294],[10,309],[0,324]],gilt+'a3')
+    for(let j=0;j<4;j++)arc(403,4,gilt+'a8',.23+j*.09,.27+j*.09)
+   }
+   for(const dir of [-1,1]){
+    c.save();c.scale(dir,1)
+    arc(191,5,gilt+'69',-.79,1.29)
+    for(let k=0;k<10;k++){
+     c.save();c.rotate(1.25-k*.213);c.translate(192,0)
+     path([[0,2],[10,-29],[35,-40],[25,-16]],gilt+'8a')
+     path([[-1,1],[-16,-10],[-23,-37],[-7,-26]],gilt+'75')
+     c.restore()
+    }
+    c.restore()
+   }
+   path([[-98,-53],[-36,-20],[0,-85],[36,-20],[98,-53],[69,33],[-69,33]],gilt+'96')
+   path([[-68,44],[68,44],[61,57],[-61,57]],gilt+'ac')
+   path([[-16,0],[0,-24],[16,0],[0,22]],low)
+   for(let k=0;k<cup;k++){
+    c.fillStyle=gilt;c.fillRect((k-(cup-1)/2)*22-6,78,12,26)
+   }
+  }else{
   arc(117,2,a+'77')
   arc(107,9,b+'28')
   // Three swept blades surrounding the central spindle.
@@ -410,7 +533,9 @@ function makeArena(T,scene){
    c.rotate(tau/3)
    path([[-3,-21],[13,-51],[63,-51],[28,-89],[68,-66],[89,-26],[33,-27],[18,-6]],a+'60')
   }
-  arc(16,6,hi+'64');map.needsUpdate=true
+  arc(16,6,hi+'64')
+  }
+  map.needsUpdate=true
  }
  // City and terraced spectator banks. Each palette index is a single instanced batch.
  const cube=new T.BoxGeometry(),groups={},dummy=new T.Object3D()
@@ -472,25 +597,93 @@ function makeArena(T,scene){
   const a=tau*rng(),r=28+rng()*12
   ringBlock(a,r,rng()*16+3,.037,.037,.04,'#abc9fa')
  }
- const batches=[]
+ // Small spectator camera flashes, LED ribbon and the floodlight bloom share
+ // one instanced billboard pass. They fade behind opaque actors and never cover the floor.
+ const lights=[]
+ function glint(a,r,y,w,h,kind){
+  lights.push([sin(a)*r,y,cos(a)*r,w,h,kind,rng(),a])
+ }
+ for(let i=0;i<24;i++){
+  const a=i*tau/24
+  for(let j=0;j<4;j++){
+   glint(a+(.5-rng())*.198,10.2+j*.77,-.24+j*.44,1.08,1.08,0)
+  }
+  glint(a,9.42,-.44,3.2,1.14,1)
+  if(i%3===1)for(let j=-1;j<=1;j++)glint(a+j*.066,13.03,4.52,3,2.6,2)
+  if(i%3===0)glint(a,8.38,-1.17,2.5,2.5,3)
+ }
+ const uniforms={clock:{value:0},won:{value:0},team:{value:new T.Color()},accent:{value:new T.Color()}}
+ const flareShader=new T.ShaderMaterial({
+  transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms,
+  vertexShader:`
+   uniform float clock,won;
+   uniform vec3 team,accent;
+   varying vec2 xy;
+   varying vec3 tint;
+   attribute vec3 fx;
+   void main(){
+    float f=fx.x,p=fx.y,a=fx.z;
+    float wave=sin(clock*(won*6.+2.8)+a*4.);
+    float pulse=pow(max(0.,wave),6.);
+    float flash=max(0.,1.-abs(fract(clock*(.31+p*.38+won*.23)+p*15.)-.5)*(28.-won*11.));
+    vec3 gold=vec3(1.,.71,.26);
+    if(f<.5)tint=vec3(.82,.93,1.)*flash*flash*2.;
+    else if(f<1.5)tint=mix(team,gold,won)*(.16+.48*pulse+.36*won);
+    else if(f<2.5)tint=mix(team*.38+vec3(.6),gold,won)*(.39+.18*wave+.3*won);
+    else tint=mix(accent,gold,won)*(.09+.7*won+pulse*.2);
+    xy=position.xy*2.;
+    vec4 pos=modelViewMatrix*vec4(instanceMatrix[3].xyz,1.);
+    pos.xy+=position.xy*vec2(instanceMatrix[0].x,instanceMatrix[1].y);
+    gl_Position=projectionMatrix*pos;
+   }`,
+  fragmentShader:`
+   varying vec2 xy;
+   varying vec3 tint;
+   void main(){
+    float r=max(0.,1.-length(xy));
+    float star=max(0.,1.-abs(xy.x)*16.)+max(0.,1.-abs(xy.y)*16.);
+    gl_FragColor=vec4(tint*r*r*(1.+star*.46),1.);
+   }`
+ })
+ const plane=new T.PlaneGeometry(1,1),params=[]
+ const flashes=new T.InstancedMesh(plane,flareShader,lights.length)
+ for(const [i,[x,y,z,w,h,f,p,a]] of lights.entries()){
+  dummy.position.set(x,y,z);dummy.rotation.set(0,0,0);dummy.scale.set(w,h,1);dummy.updateMatrix()
+  flashes.setMatrixAt(i,dummy.matrix);params.push(f,p,a)
+ }
+ plane.setAttribute('fx',new T.InstancedBufferAttribute(new Float32Array(params),3))
+ flashes.frustumCulled=false;stands.add(flashes)
+ // Consolidate the non-changing city, stanchions and seats into one draw.
+ const batches=[],baseItems=[]
+
  for(const [key,items] of Object.entries(groups)){
-  const m=new T.InstancedMesh(cube,mat(key.startsWith('#')?key:0xffffff),items.length)
+  if(key.startsWith('#')){const color=new T.Color(key);for(const x of items)baseItems.push([x,color]);continue}
+  const m=new T.InstancedMesh(cube,mat(0xffffff),items.length)
   items.forEach((matrix,i)=>m.setMatrixAt(i,matrix))
-  if(!key.startsWith('#'))batches.push([+key,m.material])
+  batches.push([+key,m.material])
   stands.add(m)
  }
+ const city=new T.InstancedMesh(cube,mat(0xffffff),baseItems.length)
+ baseItems.forEach(([matrix,color],i)=>{city.setMatrixAt(i,matrix);city.setColorAt(i,color)})
+ stands.add(city)
  const haze=new T.Fog('#0a1b34',16,44)
  const sky=new T.Color()
+ const gold=new T.Color(0xffc450)
  let last=-1
- return function update(n=1,radius=7.5,t=0,home=false){
-  const bi=Math.min(2,Math.max(0,Math.floor((n-1)/6)))
+ return function update(n=1,radius=7.5,t=0,home=false,win=false,cup=0){
+  const bi=cup?2+Math.max(1,Math.min(3,cup|0)):Math.min(2,Math.max(0,Math.floor((n-1)/6)))
   if(last!==bi){
    last=bi
    const p=palettes[bi]
-   surface(p);sky.set(p[5]);haze.color.copy(sky)
-   for(const [k,m] of batches)m.color.set(p[k])
+   surface(p,cup);sky.set(p[5]);haze.color.copy(sky)
+   uniforms.team.value.set(p[0]);uniforms.accent.value.set(p[6])
    side.color.set(p[3]);beam.color.set(p[0]);back.color.set(p[0])
   }
+  const pulse=win?.65+.35*sin(8*t):0
+  uniforms.clock.value=t;uniforms.won.value=win?1:0
+  for(const [k,m] of batches)m.color.set(palettes[bi][k]).lerp(gold,pulse)
+  back.color.set(palettes[bi][0]).lerp(gold,pulse)
+  back.intensity=2.14+.12*sin(t*2.3)+pulse*1.2
   scene.background=sky;scene.fog=home?haze:null
   stage.scale.set(radius/7.5,1,radius/7.5)
   warning.color.setRGB(1,.045+.07*(1+sin(t*5)),.056)
@@ -501,11 +694,12 @@ function makeArena(T,scene){
 </script>
 <script>
 // Original Ring Rush machined spinner forms. Each unit draws in three material batches.
-function makeTop(T,kind,mod=0){
+function makeTop(T,kind,mod=0,blade=0,disc=0,tip=0){
  const hero=kind==='hero',boss=kind==='boss',speed=kind==='swift'||hero&&mod===1,heavy=kind==='heavy'||hero&&mod===2
  const key=kind+(hero?mod:'')
+ const id=[key,blade,disc,tip].join('-')
  const cache=makeTop.cache||(makeTop.cache=new Map())
- if(cache.has(key))return cache.get(key).clone()
+ if(cache.has(id))return cache.get(id).clone()
  const [shell,enamel,light,trim,alloy]=({
   hero0:[0xeffbff,0x008edf,0x21f9ff,0xffb029,0xb1d0ed],
   hero1:[0xf2ffff,0x00ac95,0x50ffcb,0x29dffa,0xa4d8de],
@@ -517,8 +711,15 @@ function makeTop(T,kind,mod=0){
  })[key]||[0xff352e,0xa11024,0xff7051,0xffb469,0xa2b0c7]
  const group=new T.Group(),pi=Math.PI,tau=2*pi
  const ink=0x0c1327,iron=0x283656,spine=0x506181,white=0xffffff
- const count=heavy?6:speed?5:boss?5:hero?3:4
+ const block=blade===2||!blade&&heavy,sweep=blade===1||!blade&&speed
+ const count=blade===1?7:blade===2?4:heavy?6:speed?5:boss?5:hero?3:4
  const sets=[{vertices:[],colors:[]},{vertices:[],colors:[]},{vertices:[],colors:[]}]
+ const parts=group.userData.parts=[]
+ const split=(x,y,z)=>{
+  const start=sets.map(s=>s.vertices.length/3)
+  parts.push({start,x,y:y*1.1,z})
+ }
+ split(0,.22,0)
  const cols=new Map()
  function pt(r,a,y){return [r*Math.cos(a),y,r*Math.sin(a)]}
  function tri(a,b,c,col,m=0){
@@ -542,12 +743,22 @@ function makeTop(T,kind,mod=0){
  }
  // Axis, stabilizer and stepped hard rubber grip.
  const base=heavy?.55:speed?.66:.60
+ if(tip===1){
+  band(.021,0,.11,.15,trim,0,8);band(.11,.15,.122,.18,light,2)
+ }else if(tip===2){
+  cap(.139,0,ink);band(.139,0,.18,.059,ink)
+  band(.18,.059,.18,.118,light,2);band(.18,.118,.122,.18,alloy)
+ }else{
  band(.036,0,.096,.07,alloy,0,10);cap(.036,0,iron,0,10)
  band(.096,.07,.122,.18,spine,0,10)
+ }
  band(.122,.18,.265,.22,ink);band(.265,.22,.265,.255,light,2)
  band(.265,.255,.325,.269,iron)
  band(.325,.269,.345,.323,alloy)
  band(.345,.323,.49,.372,ink)
+ cap(.49,.372,iron)
+ split(0,.66,0)
+ cap(.49,.372,ink)
  band(.49,.372,.55,.405,enamel,1)
  band(.55,.405,.589,.461,shell,1)
  band(.589,.461,.58,.49,spine)
@@ -565,28 +776,40 @@ function makeTop(T,kind,mod=0){
   band(.786,base+.006,.786,base+.074,i%2?enamel:shell,1,2,a,.343)
   band(.745,.87,.65,.904,alloy,0,2,a,.208)
  }
+ if(disc){
+  const r=disc===1?.86:.91
+  band(.56,.426,r,base-.056,disc===1?iron:alloy)
+  band(r,base-.056,r,base+.023,disc===1?light:trim,disc===1?2:1)
+  band(r,base+.023,.78,base+.04,spine)
+  for(let j=0;j<16;j++)band(r+.005,base-.048,r+.005,base+.016,ink,0,2,j*tau/16,.13)
+ }
  // Swept impact teeth. The leading chamfer lies exactly on the unit collision circle.
  for(let i=0;i<count;i++){
   const a=tau*i/count,d=tau/count
+  split(...pt(.755,a+.34*d,.808))
   const blade=(coords,h,c,m=0,bottom=null,side=iron)=>{
    const path=coords.map(([r,f])=>pt(r,a+f*d,h))
    for(let j=1;j<path.length-1;j++)tri(path[0],path[j],path[j+1],c,m)
+   if(bottom!==null)for(let j=1;j<path.length-1;j++){
+    const low=k=>[path[k][0],bottom,path[k][2]]
+    tri(low(0),low(j+1),low(j),iron)
+   }
    if(bottom!==null)for(let j=0;j<path.length;j++){
     const u=path[j],v=path[(j+1)%path.length]
     face(u,v,[v[0],bottom,v[2]],[u[0],bottom,u[2]],side,0)
    }
   }
-  const tooth=heavy?[[.58,.12],[.855,.037],[1,.12],[1,.62],[.91,.76],[.62,.71]]:
-   [[.52,.32],[.815,.09],[1,speed?-.082:.029],[.967,.339],[.821,.552],[.571,.736]]
+  const tooth=block?[[.58,.12],[.855,.037],[1,.12],[1,.62],[.91,.76],[.62,.71]]:
+   [[.52,.32],[.815,.09],[1,sweep?-.082:.029],[.967,.339],[.821,.552],[.571,.736]]
   blade(tooth,.875,alloy,0,base+.018,spine)
   blade(tooth,.888,alloy,0,.813,alloy)
-  if(heavy){
+  if(block){
    blade([[.6,.19],[.864,.08],[.955,.15],[.955,.591],[.89,.703],[.593,.66]],.969,shell,1,.887,enamel)
    blade([[.618,.222],[.89,.154],[.89,.43],[.59,.51]],.977,enamel,1)
    blade([[.702,.253],[.892,.218],[.892,.302],[.692,.348]],.984,light,2)
    blade([[.985,.16],[1,.16],[1,.58],[.985,.58]],.904,ink,0,.864)
   }else{
-   blade([[.505,.33],[.798,.13],[.975,speed?-.038:.084],[.875,.362],[.655,.577],[.486,.643]],.963,shell,1,.887,enamel)
+   blade([[.505,.33],[.798,.13],[.975,sweep?-.038:.084],[.875,.362],[.655,.577],[.486,.643]],.963,shell,1,.887,enamel)
    blade([[.535,.45],[.792,.268],[.885,.198],[.774,.4],[.522,.652]],.972,enamel,1)
    blade([[.613,.476],[.835,.249],[.764,.395],[.611,.555]],.979,light,2)
    blade([[.638,.642],[.878,.46],[.74,.677],[.588,.746]],.939,trim,1,.888,iron)
@@ -596,6 +819,8 @@ function makeTop(T,kind,mod=0){
   cap(.043,.988,ink,0,8,x,z);cap(.029,.991,alloy,0,6,x,z)
  }
  // Raised chassis and luminous segmented annulus.
+ split(0,1.02,0)
+ cap(.463,.90,iron)
  band(.463,.90,.576,.968,iron)
  band(.576,.968,.537,1.018,alloy)
  band(.537,1.018,.485,1.024,ink)
@@ -608,6 +833,15 @@ function makeTop(T,kind,mod=0){
   const a=tau*i/8
   band(.478,1.029,.439,1.029,light,2,3,a,.63)
   band(.579,.972,.538,1.021,trim,1,1,a-.06,.12)
+ }
+ if(disc)for(let j=0;j<(disc===1?3:6);j++){
+  const a=j*tau/(disc===1?3:6)
+  band(.556,1.002,.526,1.035,disc===1?light:trim,2,4,a,disc===1?1.6:.54)
+  band(.526,1.035,.482,1.035,disc===1?trim:alloy,0,4,a,disc===1?1.6:.54)
+ }
+ if(tip)for(let j=0;j<(tip===1?3:6);j++){
+  const a=j*tau/(tip===1?3:6)
+  band(.399,1.086,.354,1.096,tip===1?light:ink,tip===1?2:0,4,a,.47)
  }
  // Faceted hub and raised insignia: wings, crown, or opposing claws.
  const ring=boss?trim:light
@@ -631,19 +865,79 @@ function makeTop(T,kind,mod=0){
   g.setAttribute('position',new T.Float32BufferAttribute(data.vertices,3));g.setAttribute('color',new T.Float32BufferAttribute(data.colors,3))
   g.scale(1,1.1,1);g.computeVertexNormals()
   const props={vertexColors:true,side:T.DoubleSide}
-  const mat=i===2?new T.MeshBasicMaterial(props):new T.MeshStandardMaterial({...props,roughness:i?.39:.36,metalness:i?.11:.35,flatShading:true})
+  const mat=i===2?new T.MeshBasicMaterial(props):new T.MeshStandardMaterial({...props,roughness:i?.29:.225,metalness:i?.16:.49,flatShading:true})
+  // Stylized arena strip lights in view space, no extra environment texture.
+  if(i===0)mat.onBeforeCompile=shader=>{
+   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+    vec3 refl=reflect(-normalize(vViewPosition),normal);
+    float strip=pow(abs(dot(refl,normalize(vec3(.36,.84,.42)))),12.);
+    float edge=pow(1.-abs(dot(normalize(vViewPosition),normal)),3.);
+    outgoingLight+=diffuseColor.rgb*(vec3(.18,.31,.54)*(.6+refl.y*.38)+strip*1.35)+vec3(.18,.46,.77)*edge;
+    #include <opaque_fragment>`)
+  }
   const mesh=new T.Mesh(g,mat);mesh.name=['alloy','paint','core'][i];group.add(mesh)
  }
  group.name='spinner-'+key
- cache.set(key,group)
+ cache.set(id,group)
  return group.clone()
+}
+
+// Fragment meshes share the intact vertex buffers. Only allocate on the first hit.
+function explodeTop(T,group,progress){
+ const p=Math.min(1,Math.max(0,progress)),parts=group.userData.parts
+ for(let i=0;i<3;i++)group.children[i].visible=p===0
+ let debris=group.children.find(o=>o.name==='breakup')
+ if(!p||p===1){if(debris)debris.visible=false;return}
+ if(!debris){
+  debris=new T.Group();debris.name='breakup';group.add(debris)
+  const ranges=explodeTop.ranges||(explodeTop.ranges=new WeakMap())
+  parts.forEach(({start,x,y,z},i)=>{
+   const pivot=new T.Group();debris.add(pivot)
+   start.forEach((first,j)=>{
+    const src=group.children[j],base=src.geometry
+    const n=(parts[i+1]?.start[j]??base.attributes.position.count)-first
+    if(!n)return
+    if(!ranges.has(base))ranges.set(base,[])
+    const pieces=ranges.get(base)
+    if(!pieces[i]){
+     const g=new T.BufferGeometry()
+     for(const name in base.attributes)g.setAttribute(name,base.attributes[name])
+     g.setDrawRange(first,n);pieces[i]=g
+    }
+    const mesh=new T.Mesh(pieces[i],src.material)
+    mesh.position.set(-x,-y,-z);pivot.add(mesh)
+   })
+  })
+  if(!explodeTop.spark)explodeTop.spark=new T.Mesh(new T.OctahedronGeometry(1),new T.MeshBasicMaterial({color:0xffdf83,blending:T.AdditiveBlending,transparent:true,depthWrite:false}))
+  for(let i=0;i<18;i++)debris.add(explodeTop.spark.clone())
+ }
+ debris.visible=true
+ for(let i=0;i<debris.children.length;i++){
+  const obj=debris.children[i],part=parts[i],a=i*2.4
+  if(part){
+   const {x,y,z}=part,hub=i===parts.length-1
+   const travel=p*(i===1?1.9:hub?3.2:4.3+Math.cos(a))
+   const dir=(x||z)?Math.atan2(z,x)+.37:a
+   const h=y+p*((hub?12:i===1?5:8+Math.sin(a)*3)-13*p)
+   obj.position.set(x+travel*Math.cos(dir),Math.max(.15, h),z+travel*Math.sin(dir))
+   obj.rotation.set(p*(5+Math.sin(a)*3),p*(i%2?12:-9),p*(4*Math.cos(a)))
+   obj.scale.setScalar(Math.min(1,(1-p)*4))
+  }else{
+   const t=p*(1.5+.42*Math.sin(i)),r=t*(4+Math.cos(i)*1.6)
+   obj.visible=t<1
+   if(!obj.visible)continue
+   obj.position.set(Math.cos(a)*r,.85+t*(4+2*Math.sin(a*3)-6*t),Math.sin(a)*r)
+   obj.rotation.set(0,-a,.75-t*1.75,'YXZ')
+   obj.scale.set(.29*(1-t),.042*(1-t),.042*(1-t))
+  }
+ }
 }
 
 </script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id),ink=$('ink'),c=ink.getContext('2d'),pad=n=>String(n).padStart(2,'0')
-const save=GameMeta.createSave({key:'koha-ringrush',version:1,defaults:{next:1,gold:0,stars:[],best:[],mod:0,power:0,grip:0,sound:true}})
+const save=GameMeta.createSave({key:'koha-ringrush',version:1,defaults:{blade:0,disc:0,tip:0,crowns:0,cupRound:1,next:1,gold:0,stars:[],best:[],mod:0,power:0,grip:0,sound:true}})
 save.load()
 const d=save.data,mods=['펄스','제트','타이탄'],gates=[0,2,5],colors=['#4eeaff','#5effb6','#ffcd43']
 let r,mode,t=0,last=0,drag=null,buffer=null,active=false,fx=[],wait=0,shake=0,freeze=0,audio,draw,menu=true
@@ -662,7 +956,39 @@ function screen(k){
  mode=k;drag=buffer=null
  for(const id of ['hud','home','modal','load'])$(id).hidden=id!==k
 }
+const skills=['충격파','제트 러시','브레이크'],details=['반경 5.5m 내 적을 밀치고 기절시킵니다','즉시 재충전하고 4초간 0.3초마다 돌진','다음 돌진 적중 시 충격이 2배가 됩니다']
+const slots=['blade','disc','tip'],cats=['블레이드','디스크','축'],parts=[
+ [['표준 날',0,'기본 충격력'],['파쇄 날',1,'밀어내는 힘 +12%'],['반격 날',4,'카운터 판정 시간 +0.15초']],
+ [['표준 링',0,'기본 무게'],['강철 링',3,'받는 충격 −15%'],['축전 링',8,'적중 시 회전력 +12']],
+ [['표준 축',0,'기본 제동력'],['가속 축',6,'돌진 재충전 −0.12초'],['제동 축',10,'돌진 후 제동력 +45%']]]
+let slow=0,message='',until=0,preview=null
+function assembly(tab=0,choice=d[slots[tab]]){
+ const slot=slots[tab],list=parts[tab],item=list[choice],open=item[1]<d.next
+ preview={...d,[slot]:choice}
+ $('home').classList.add('custom')
+ const el=$('parts');el.hidden=false
+ el.innerHTML='<small>'+mods[d.mod]+'　/　부품 '+parts.flat().filter(v=>v[1]<d.next).length+' / 9</small><div class="row">'+cats.map((v,j)=>'<button data-tab="'+j+'" class="'+(j===tab?'chosen':'')+'">'+v+'</button>').join('')+'</div><div class="row">'+list.map(([v,n],j)=>'<button data-part="'+j+'" class="'+(j===choice?'chosen':'')+'">'+v+'<small>'+(d[slot]===j?'장착 중':n<d.next?'보유':n+'경기 후')+'</small></button>').join('')+'</div><p>'+item[2]+'</p><div class="row"><button id="done">로비로</button><button id="equip" '+(open?'':'disabled')+'>'+(open?choice===d[slot]?'장착 중':'장착하기':item[1]+'경기 승리 필요')+'</button></div>'
+ el.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>assembly(+b.dataset.tab))
+ el.querySelectorAll('[data-part]').forEach(b=>b.onclick=()=>assembly(tab,+b.dataset.part))
+ $('done').onclick=home
+ $('equip').onclick=()=>{if(open){d[slot]=choice;save.save();noise(570,.15);assembly(tab)}}
+}
+function cup(){
+ const stage=d.cupRound
+ box('RIVAL CUP　 /　 우승 '+d.crowns+'회','왕좌전','<p>세 라이벌을 연속으로 꺾으세요.<br>패배하면 첫 경기부터 다시 시작합니다.</p>'+['실버 팬텀 · 기동형','아이언 월 · 중량형','크림슨 렉스 · 보스'].map((v,i)=>'<div class="bar">'+(i+1)+'　'+v+'<small>'+(i+1<stage?'승리':i+1===stage?'도전':'대기')+'</small></div>').join('')+'<p>우승 보상　⬡ 120</p><button id="enter" class="primary" '+(d.next<4?'disabled':'')+'>'+(d.next<4?'리그 3경기 승리 후 해금':stage+'차전 시작')+'</button><div class="row"><button id="back">로비로</button></div>')
+ $('enter').onclick=()=>start(stage*6,stage)
+}
+$('cup').onclick=cup
+function cupResult(){
+ const w=r.phase==='win',champ=w&&r.cup===3
+ d.cupRound=w&&!champ?r.cup+1:1
+ if(champ){d.gold+=120;d.crowns++}
+ save.save()
+ box('RIVAL CUP　 /　 '+r.name,champ?'왕좌전 우승!':w?r.cup+'차전 승리':'왕좌전 탈락','<p>'+(champ?'우승 '+d.crowns+'회　·　⬡ +120':w?'다음 라이벌이 기다립니다.':'첫 경기부터 다시 도전할 수 있습니다.')+'</p><button id="next" class="primary">'+(champ?'우승 기록':w?'다음 대결':'다시 도전')+'</button><div class="row"><button id="back">로비로</button></div>')
+ $('next').onclick=champ?cup:()=>start(d.cupRound*6,d.cupRound)
+}
 function home(){
+ preview=null;$('parts').hidden=true;$('home').classList.remove('custom')
  menu=true;r=newRing(d.next,d);fx=[];shake=freeze=0;screen('home')
  $('money').textContent='⬡ '+d.gold+'　 ★ '+d.stars.reduce((a,b)=>a+(b||0),0)+'/54'
  $('sound').textContent=d.sound?'소리 켬':'소리 끔'
@@ -682,30 +1008,35 @@ function chart(){
  document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>start(+b.dataset.n))
 }
 function shop(){
+ const cd=i=>newRing(1,{...d,mod:i}).maxCool.toFixed(2)
  const lines=['power','grip'].map((k,i)=>{
   const v=d[k],cost=[50,105,170][v]
   return '<div class="bar"><div>'+(i?'접지력':'충격력')+'　Lv.'+(v+1)+'<small>'+(i?'받는 충격 −':'밀어내는 힘 +')+v*7+'%</small></div><button data-k="'+k+'" '+(!cost||d.gold<cost?'disabled':'')+'>'+(cost?'강화 '+cost:'최대')+'</button></div>'
  }).join('')
- box('보유 토큰　⬡ '+d.gold,'팽이 정비',lines+'<p>프레임 하나를 장착하세요</p>'+mods.map((v,i)=>'<div class="bar"><div>'+v+'<small>'+['표준형 · 재충전 1.04초','기동형 · 재충전 0.78초','충격 +18% · 재충전 1.18초'][i]+'</small></div><button data-m="'+i+'" '+(d.next<=gates[i]?'disabled':'')+'>'+(d.next<=gates[i]?gates[i]+'승 후':d.mod===i?'장착 중':'장착')+'</button></div>').join('')+'<div class="row"><button id="back">로비로</button><button id="go">경기 시작</button></div>')
+ box('보유 토큰　⬡ '+d.gold,'팽이 정비',lines+'<button id=custom>부품 조립　›</button>'+mods.map((v,i)=>'<div class="bar"><div>'+v+' · '+skills[i]+'<small>'+['표준형','기동형','충격 +18%'][i]+' · 재충전 '+cd(i)+'초'+'</small></div><button data-m="'+i+'" '+(d.next<=gates[i]?'disabled':'')+'>'+(d.next<=gates[i]?gates[i]+'경기 후':d.mod===i?'장착 중':'장착')+'</button></div>').join('')+'<div class="row"><button id="back">로비로</button><button id="go">경기 시작</button></div>')
+ $('custom').onclick=()=>{home();assembly()}
  $('go').onclick=()=>start(d.next)
  document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{let k=b.dataset.k,v=[50,105,170][d[k]];if(v&&d.gold>=v){d[k]++;d.gold-=v;save.save();shop()}})
  document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{d.mod=+b.dataset.m;save.save();shop()})
 }
-function start(n){
- menu=false;r=newRing(n,d);fx=[];wait=shake=freeze=0;active=false;screen('hud')
- $('name').textContent=pad(n)+'　'+r.name;$('mod').textContent=mods[d.mod]+'　돌진';hud()
+function start(n,cup=0){
+ slow=until=0;menu=false;r=newRing(n,{...d,cup});fx=[];wait=shake=freeze=0;active=false;screen('hud')
+ $('name').textContent=(cup?'컵 '+cup:pad(n))+'　'+r.name;$('mod').textContent=mods[d.mod]+'　돌진';hud()
 }
 function pause(){
  if(mode!=='hud'||r.phase!=='run')return
- box('TIME OUT','일시 정지','<p>원하는 방향으로 밀었다 놓으면 돌진합니다.<br>상대를 링 밖으로 밀어내세요.<br>붉은 점선은 상대의 돌진 방향입니다.</p><button class="primary" id="resume">계속하기</button><div class="row"><button id="retry">다시 도전</button><button id="back">로비로</button></div>')
- $('resume').onclick=()=>screen('hud');$('retry').onclick=()=>start(r.n)
+ box('TIME OUT','일시 정지','<p>원하는 방향으로 밀었다 놓으면 돌진합니다.<br>상대를 링 밖으로 밀어내세요.<br>붉은 점선이 사라질 때 맞돌진하면 반격!<br>적중으로 회전력 100을 모아 스킬을 쓰세요.<br>'+skills[d.mod]+' · '+details[d.mod]+'</p><button class="primary" id="resume">계속하기</button><div class="row"><button id="retry">다시 도전</button><button id="back">로비로</button></div>')
+ $('resume').onclick=()=>screen('hud');$('retry').onclick=()=>start(r.n,r.cup)
 }
 function result(){
+ if(r.cup)return cupResult()
  const n=r.n,win=r.phase==='win',fresh=!d.stars[n-1],gold=win?(fresh?35:15)+r.stars*5:5
  d.gold+=gold
  if(win){d.next=Math.max(d.next,Math.min(n+1,18));d.stars[n-1]=Math.max(d.stars[n-1]||0,r.stars);d.best[n-1]=Math.min(d.best[n-1]||Infinity,r.time)}
  save.save()
  let tip=win?fresh&&[2,5].includes(n)?mods[n===2?1:2]+' 해금! 정비소에서 장착하세요':n===18?'최종 리그 제패!':'다음 경기　'+ringLevel(n+1).name:r.hero.alive?'시간이 끝났습니다. 상대를 가장자리로 몰아보세요.':'링 밖으로 밀려났습니다. 가장자리에서는 중앙을 향해 돌진하세요.'
+ const gift=parts.flat().find(v=>v[1]===n)
+ if(win&&fresh&&gift)tip=gift[0]+' 획득! 팽이 정비에서 조립하세요.'+(n===3?'<br>왕좌전 해금!':'')
  box(pad(n)+'　'+r.name,win?'승리!':r.hero.alive?'시간 종료':'링 아웃',(win?'<div class="stars">'+'★'.repeat(r.stars)+'☆'.repeat(3-r.stars)+'</div>':'')+'<p>격퇴 '+r.kills+'　·　'+r.time.toFixed(1)+'초　·　⬡ +'+gold+(win?'<br>개인 최고 '+d.best[n-1].toFixed(1)+'초':'')+'</p><p>'+tip+'</p><button class="primary" id="next">'+(win?n===18?'리그 선택':'다음 경기':'다시 도전')+'</button><div class="row"><button id="back">로비로</button><button id="dock">팽이 정비</button></div>')
  $('next').onclick=()=>win&&n===18?chart():start(win?n+1:n);$('dock').onclick=shop
 }
@@ -729,13 +1060,22 @@ ink.onpointerup=e=>{if(e.pointerId===drag?.id){ink.onpointermove(e);launch(drag.
 ink.onpointercancel=ink.onlostpointercapture=()=>drag=null
 window.onkeydown=e=>{if(e.key==='Escape')pause();const a={ArrowUp:[0,-10],ArrowDown:[0,10],ArrowLeft:[-10,0],ArrowRight:[10,0]}[e.key];if(a&&!e.repeat)launch(...a)}
 function txt(id,v){if($(id).textContent!==v)$(id).textContent=v}
+$('skill').onclick=()=>{
+ if(!active||r.phase!=='run'||r.delay>0||r.armed||r.rush>0)return
+ if(!r.skill()){message=r.energy<100?'적에게 돌진해 회전력을 채우세요':'적이 물결 안에 들어오면 사용하세요';until=t+1.3}
+}
 function hud(){
  const sec=Math.max(0,Math.ceil(r.limit-r.time))
  txt('clock',pad(Math.floor(sec/60))+':'+pad(sec%60));$('clock').style.color=sec<10?'#ff806a':'white'
  txt('status','격퇴 '+r.kills+' / '+r.total+(r.waves>1?'　웨이브 '+r.wave+'/'+r.waves:''))
- txt('hint',!active?'밀었다 놓아 상대를 링 밖으로!':r.delay>0?'다음 상대가 진입합니다':r.phase!=='run'?r.phase==='win'?'승리!':'경기 종료':buffer?'충전 후 자동 돌진 · 다시 밀어 방향 수정':ringLevel(r.n).hint)
+ txt('hint',t<until?message:!active?'밀었다 놓아 상대를 링 밖으로!':r.delay>0?'다음 상대가 진입합니다':r.phase!=='run'?r.phase==='win'?'승리!':'경기 종료':buffer?'충전 후 자동 돌진 · 다시 밀어 방향 수정':r.bodies.some(b=>b.alive&&b.wind>0)?'붉은 예고가 끝날 때 맞돌진하면 카운터!':r.energy>=100?details[d.mod]:r.cup?'라이벌을 링 밖으로 밀어내세요':ringLevel(r.n).hint)
+ const energy=Math.floor(r.energy)
+ $('skill').style.setProperty('--e',energy+'%')
+ $('skill').classList.toggle('lit',energy>=100||r.armed||r.rush>0)
+ const state=r.armed?'강타 준비':r.rush>0?r.rush.toFixed(1)+'초':energy>=100?'발동하기':'회전력 '+energy
+ if($('skill').dataset.state!==state){$('skill').dataset.state=state;$('skill').innerHTML=skills[d.mod]+'<span>'+state+'</span>'}
  txt('ready',r.cool>0?r.cool.toFixed(1)+'초':'준비 완료')
- $('charge').style.width=100*(1-r.cool/r.maxCool)+'%'
+ $('charge').style.width=100*(1-r.cool/(r.rush>0?.3:r.maxCool))+'%'
 }
 function render3(T){
  const renderer=new T.WebGLRenderer({canvas:$('world'),antialias:true})
@@ -744,21 +1084,26 @@ function render3(T){
  cam.position.set(0,32,18);cam.lookAt(0,0,0);title.position.set(0,5,8);title.lookAt(0,1.5,0)
  const arena=makeArena(T,scene),pool=new Map(),shadow=new T.CircleGeometry(1,30).rotateX(-Math.PI/2),mat=new T.MeshBasicMaterial({transparent:true,opacity:.54,color:0x000617,depthWrite:false})
  return ()=>{
-  arena(r.n,r.radius,t,menu)
+  arena(r.n,r.radius,t,menu,r.phase==='win',r.cup)
+  const kit=preview||d
   for(const a of pool.values())a.visible=false
   const counts={}
   for(const b of menu?[r.hero]:r.bodies){
    const out=!b.alive&&fx.find(e=>e.kind==='out'&&e.id===b.id)
    if(!b.alive&&!out)continue
-   const key=b.kind+(b.id===0?d.mod:'')+'_'+(counts[b.kind]=(counts[b.kind]||0)+1)
+   const key=b.kind+(b.id===0?[kit.mod,kit.blade,kit.disc,kit.tip].join(''):'')+'_'+(counts[b.kind]=(counts[b.kind]||0)+1)
    if(!pool.has(key)){
-    const g=new T.Group();g.add(makeTop(T,b.kind,d.mod),new T.Mesh(shadow,mat));scene.add(g);pool.set(key,g)
+    const g=new T.Group();g.add(makeTop(T,b.kind,kit.mod,...(b.id?[]:[kit.blade,kit.disc,kit.tip])),new T.Mesh(shadow,mat));scene.add(g);pool.set(key,g)
    }
    const g=pool.get(key),[top,sh]=g.children,a=out?t-out.t:0
-   g.visible=true;g.scale.setScalar(menu?1.36:b.r)
+   g.visible=true;g.scale.setScalar(preview?1.12:menu?1.36:b.r)
    g.position.set(menu?0:b.x+(out?out.vx*a*.7:0),out?3*a-24*a*a:0,menu?0:b.z+(out?out.vz*a*.7:0))
    top.position.y=menu?.31+.09*Math.sin(2*t):.045
    top.rotation.set(menu?.22:a*9-.012*b.vz,menu?t*.8:b.angle+a*22+(!active?t*2:0),menu?-.2:.012*b.vx,'ZXY')
+   if(out&&out.shatter){
+    g.position.set(b.x,.28,b.z);top.rotation.set(0,b.angle,0);explodeTop(T,top,Math.min(1,a/.88))
+   }else explodeTop(T,top,0)
+   if(preview)g.position.y=1.37
    sh.visible=!out;sh.position.y=.028;sh.scale.setScalar(.93)
   }
   renderer.render(scene,menu?title:cam)
@@ -798,14 +1143,16 @@ function overlay(){
  const h=r.hero,x=X(h.x),y=Y(h.z),col=colors[d.mod]
  for(const b of r.bodies)if(b.alive){
   const a=X(b.x),z=Y(b.z)
-  if(b.wind>0)arrow(a,z,b.dx,b.dz*.872,95,'#ff6550',true)
-  if(b.kind==='boss')label(a,z-34,'BOSS','#ffca4e',11)
+  if(b.wind>0&&b.pattern==='slam'){ring(a,z,90,'#ff3e433b',1,true);ring(a,z,90,'#ff4949',2)}else if(b.wind>0)arrow(a,z,b.dx,b.dz*.872,95,'#ff6550',true)
+  if(b.kind==='boss')label(a,z-34,b.wind>0?(b.pattern==='slam'?'충격파':b.pattern==='double'?'2연속':'돌진'):'BOSS','#ffca4e',11)
   if(b.dashTime>0||Math.hypot(b.vx,b.vz)>6){
    c.save();c.globalCompositeOperation='lighter'
    for(let j=1;j<9;j++){c.globalAlpha=.24-j*.025;ring(a-b.vx*j*.46,z-b.vz*j*.4,16-j,b.id?'#f84c28':col,1,true)}
    c.restore()
   }
  }
+ if(h.alive&&r.energy>=100&&d.mod===0)ring(x,y,110,'#7affff88',1.5)
+ if(h.alive&&r.armed)ring(x,y,28,'#ffde4e',4)
  if(h.alive)ring(x,y,22,col,2)
  if(!active&&!drag){label(x,y+40,'내 팽이',col,13);if(r.n===1)arrow(x,y,0,-1,74+10*Math.sin(t*5),'white',false)}
  if(drag||buffer){
@@ -814,29 +1161,37 @@ function overlay(){
   if(drag){ring(drag.x,drag.y,19,'#fff9');ring(drag.x+u,drag.y+v,11,'#fff9',1,true)}
  }
  for(const e of fx){
-  const j=(t-e.t)/.65,a=X(e.x),b=Y(e.z),out=e.kind==='out'
+  const j=(t-e.t)/(e.shatter?.88:.65),a=X(e.x),b=Y(e.z),out=e.kind==='out'
   c.globalAlpha=Math.max(0,1-j)
   ring(a,b,8+Math.sqrt(j)*44,out?'#ff875c':'#fff',3)
   for(let i=0;i<19;i++){
    const m=6+j*(26+i%5*13)
    c.fillStyle=i%3?'#ffcb55':'white';c.fillRect(a+m*Math.sin(i*7),b+m*Math.cos(i*7)+24*j*j,3,4)
   }
-  if(out)label(Math.min(306,Math.max(54,a)),b-22*j,e.id?'K.O.!':'OUT',e.id?'#ffeb67':'#ff6949',25)
+  if(e.kind==='slam'||e.kind==='skill')ring(a,b,Math.sqrt(j)*(e.kind==='slam'?90:110),e.kind==='slam'?'#ff7354':col,5)
+  if(e.counter)label(Math.min(290,Math.max(70,a)),b-38*j,'COUNTER','#72fff1',21)
+  if(out)label(e.shatter?180:Math.min(306,Math.max(54,a)),e.shatter?(b<330?b+75:b-75):b-22*j,e.id?e.shatter?'BREAK!':'K.O.!':'OUT',e.id?'#ffeb67':'#ff6949',25)
  }
  c.globalAlpha=1
 }
 function frame(now){
- let dt=Math.min(.065,(now-last)/1000);last=now;t+=dt
+ let dt=Math.min(.065,(now-last)/1000);last=now;if(mode!=='modal')t+=dt
  if(mode!=='modal'){
   if(!menu){
-   fx=fx.filter(e=>t-e.t<.65)
+   fx=fx.filter(e=>t-e.t<(e.shatter?.88:.65))
    if(buffer&&r.cool<=0&&r.delay<=0&&r.phase==='run'){r.dash(...buffer);buffer=null}
    if(freeze>0)freeze-=dt
-   else if(active)r.step(dt)
+   else if(active)r.step(dt*(slow>0?.32:1))
+   slow=Math.max(0,slow-dt)
    for(const e of r.events.splice(0)){
+    if(e.kind==='skill'||e.kind==='slam'){
+     fx.push({...e,t});noise(760,.4,.23);shake=6
+     if(e.kind==='skill'){message=skills[d.mod]+' 발동!';until=t+1}
+    }
+    if(e.kind==='hit'&&(e.shatter||e.counter))slow=.26
     if(e.kind==='dash')noise(540,.12)
     if(e.kind==='out'||e.kind==='hit'){
-     fx.push({...e,t});shake=5;freeze=.045;noise(e.kind==='out'?490:230,.24,.24);navigator.vibrate?.(22)
+     fx.push({...e,t});shake=e.shatter?8:5;freeze=e.shatter?.08:.045;noise(e.kind==='out'?490:230,.24,.24);navigator.vibrate?.(22)
     }
    }
    shake=Math.max(0,shake-dt*32)
@@ -845,8 +1200,14 @@ function frame(now){
    hud()
   }
   if(draw)draw()
+  const focus=fx.find(e=>e.kind==='out'&&e.shatter&&e.id&&r.phase==='win')
+  const zoom=focus?1+.48*Math.sin(Math.PI*(t-focus.t)/.88):0
+  for(const el of [ink,$('world')]){
+   el.style.transformOrigin=focus?X(focus.x)+'px '+Y(focus.z)+'px':'center'
+   el.style.scale=zoom?String(zoom):'1'
+  }
   overlay()
-  if(!menu&&r.phase!=='run'&&(wait+=dt)>.85)result()
+  if(!menu&&r.phase!=='run'&&(wait+=dt)>1.1)result()
  }
  requestAnimationFrame(frame)
 }
