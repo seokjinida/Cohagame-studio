@@ -1,0 +1,62 @@
+<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>스핀 마스터 · 코하 게임 스튜디오</title>
+<style>
+*{box-sizing:border-box;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#050d1c;color:#f3f6ff;font:800 14px system-ui;letter-spacing:-.45px}
+#safe,main,canvas,section,#arena{position:absolute;inset:0}
+#safe{inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{width:360px;height:700px;transform-origin:0 0;overflow:hidden;background:#0b1a32;box-shadow:0 0 55px #000}
+canvas,#arena{width:360px;height:460px}
+[hidden]{display:none!important}
+button{font:inherit;color:#eef7ff;border-radius:9px;min-height:42px;padding:0 12px;background:linear-gradient(155deg,#284162,#162743);border:1px solid #819ec645;box-shadow:0 3px #030a1a;cursor:pointer}
+button:disabled{opacity:.5}button:active{transform:translateY(2px);box-shadow:none}
+header,.row,.between,nav{display:flex;align-items:center;justify-content:space-between;gap:7px}
+header{padding:10px 12px}
+small{display:block;font:700 11.5px/1.55 system-ui;letter-spacing:.15px;color:#a8c6df}
+b,#cash{color:#ffda7a}
+#hud{pointer-events:none;height:460px;background:linear-gradient(#061026f7,transparent 22%,transparent 73%,#081227)}
+#hud button{pointer-events:auto}
+#hud header{text-align:center;padding:7px 11px}
+#hud header small{color:#77f5e6;font:900 11px system-ui;letter-spacing:1.6px}
+#title{font-size:18px}
+#stats{position:absolute;left:13px;right:13px;bottom:10px}
+.meter{height:8px;border-radius:9px;overflow:hidden;background:#030917;margin:5px 0}
+.meter i{height:100%;display:block;background:linear-gradient(90deg,#16bbac,#6af8bf)}
+#heat{background:linear-gradient(90deg,#f78035,#ffd264)}
+#note{position:absolute;top:62px;width:100%;text-align:center}
+#note span{display:inline-block;background:#081227db;border:1px solid #ffffff20;border-radius:20px;padding:5px 12px;color:#ffdf93;font-size:13px}
+#desk{top:460px;padding:8px 12px;background:linear-gradient(140deg,#1b3050,#0c1730);border-top:1px solid #6f91b4}
+#tools{margin-top:5px}
+.line{height:48px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #91cef31c;text-align:left}
+.line button{margin-left:auto;min-width:92px;color:#ffdf88}
+.icon{background:#0a172f;border:1px solid #718da355;border-radius:9px;color:#68fce1;width:34px;text-align:center;font-size:20px;line-height:34px}
+nav{position:absolute;bottom:0;left:0;right:0;padding:7px 9px;background:#060f22;gap:5px}
+nav button{flex:1;padding:0 2px;font-size:13px}
+nav .active,.gold{background:linear-gradient(#ffe39d,#f8b649);color:#221b14;border-color:#ffe49a}
+#modal,#load{background:#030919bb;display:grid;place-items:center}
+#box{width:329px;padding:17px 14px;border:1px solid #6483aa;border-top:3px solid #ffd586;border-radius:15px;background:linear-gradient(140deg,#213c5b,#0a162c);text-align:center;box-shadow:0 12px 30px #0009}
+h2{margin:4px 0 13px;font-size:24px}
+p{font-size:13px;color:#d2e5f6;line-height:1.7;margin:12px 0}
+.row{margin-top:12px}.row button{flex:1;padding:0 4px}
+.card{display:block;width:100%;margin:9px 0;text-align:left;padding:11px 13px;background:#0c1b33;border-radius:10px;border:1px solid #7799ad55}
+.card b{float:right;font-size:13px}
+.card small{margin-top:4px}
+.selected{border:1px solid #74eedf;color:#74eedf}
+#preview{background:linear-gradient(#06152ce8,transparent 23%,transparent 47%,#081326 66%);text-align:center;padding:16px}
+#preview h2{font-size:29px;margin:3px;text-shadow:0 3px 6px #000}
+#preview footer{position:absolute;bottom:16px;left:15px;right:15px}
+#preview .row{margin-top:7px}
+#preview .line{height:39px}
+#preview .line small{margin-left:auto}
+#preview .line b{width:55px}
+#preview p{margin:6px 0}
+#preview .row button{min-height:39px}
+#preview header{justify-content:center;padding:0;color:#fcdb98;letter-spacing:3px;font:900 italic 16px system-ui}
+#clock{font:900 17px monospace}
+</style><body><div id=safe><main id=game><div id=arena><canvas id=world></canvas><canvas id=ink width=720 height=920></canvas></div>
+<section id=hud hidden><header><button id=menu aria-label="메뉴">☰</button><div><small id=tag></small><div id=title></div></div><button id=clock></button></header><div id=note><span id=msg></span></div>
+<div id=stats><div class=between><span id=hp></span><b id=goal></b></div><div class=meter><i id=life></i></div><div class=meter><i id=heat></i></div></div></section>
+<section id=desk hidden><div class=between><span id=power></span><b id=cash></b><small id=rate></small></div><div id=tools></div>
+<nav><button class=active id=train>강화</button><button id=gear>장비</button><button id=skill>스킬</button><button id=challenge>도전</button><button id=reset>환생</button></nav></section>
+<section id=modal hidden><div id=box></div></section>
+<section id=preview hidden><header>SPIN MASTER</header><h2 id=grade></h2><small id=evo></small><footer id=kit></footer></section>
+<section id=load>스핀 마스터　·　전투 준비 중</section></main></div>
