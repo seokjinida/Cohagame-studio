@@ -19,12 +19,12 @@ const CFG = {
   helpT: 20, helpY: 25, helpSide: 6, slowHoop: [.4, .5], slowBump: [.5, .5],
   slack: .8, wob: .5, focus: 380, frame: 45,
   J: { 1: { alt: 5000, goal: 4, sky: 4 }, 2: { alt: 6800, goal: 6, sky: 8 }, 3: { alt: 5300, goal: 10, sky: 14 }, 4: { alt: 8100, goal: 10, fill: 12 }, 5: { alt: 7000, goal: 0, sky: 29 } },
-  J2: { pairY: 50, pairGap: 15, pairSide: 13 },
+  J2: { rounds: 2, pairY: 50, pairGap: 15, pairSide: 13 },
   J3: { first: 500, gap: 400, sheets: 10, more: 3, round: 2.8, long: 2.8, longK: 1.35, longMax: 13, own: 2.6, ownAt: [4, 9], apart: [18, 26] },
-  J4: { first: 5, next: 3, below: 2100, again: 1400, rounds: 3, slide: 1.4, down: [15, 75], side: [8, 20], round: 1.5, long: 2.4, longK: 1.0, maxPieces: 6, near: 15 },
-  J5: { cloud: 2000, star: 2.4, starL: 17, dragon: 4.6, dragonL: 18, apart: 30, waves: 3, lines: 2, down: [40, 70], side: [10, 20], rest: 8, every: 24 },
+  J4: { first: 5, next: 3, below: 2500, again: 1400, rounds: 3, slide: 1.4, down: [15, 75], side: [8, 20], round: 1.5, long: 2.4, longK: 1.0, maxPieces: 6, near: 15 },
+  J5: { cloud: 2000, star: 2.4, starL: 17, dragon: 4.6, dragonL: 18, apart: 30, waves: 3, lines: 2, down: [40, 70], side: [10, 20], rest: 14, every: 24 },
   fov: 60,
-  cam: { far: 64, near: 42, hFar: 40, hNear: 8, up: 20, hole: 78, still: 54, anchor: .32, holeAnchor: .36, degps: 15, distK: 2.6, min: 18, max: 60, upMin: 16, upFit: 1.25, upMax: 75, side: .18, dist: .6, upSide: .30, upDist: .35 },
+  cam: { far: 64, near: 42, hFar: 40, hNear: 8, up: 20, hole: 78, still: 54, anchor: .32, holeAnchor: .36, degps: 15, distK: 2.6, min: 18, max: 60, holeMin: 42, upMin: 16, upFit: 1.25, upMax: 75, side: .18, dist: .6, upSide: .30, upDist: .35 },
 };
 const V = { sub: (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z }), add: (a, b) => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z }), mul: (a, k) => ({ x: a.x * k, y: a.y * k, z: a.z * k }), dot: (a, b) => a.x * b.x + a.y * b.y + a.z * b.z, len: a => Math.hypot(a.x, a.y, a.z) };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), DEG = Math.PI / 180, TAU = Math.PI * 2;
@@ -83,7 +83,7 @@ function script(s) {
   const r = s.r, k = s.stage++;
   if (s.jump === 1) { const L = [[0, -45, 0], [12, -60, 0], [-16, -90, -10], [0, -70, -14]][k]; if (!L) return; group(s, { ...at(s, L[0], L[1], L[2]), whos: [k + 1] }); return; }
   if (k < 3) { const kind = ['umbrella', 'big', 'dog'][k], [x, z] = inside(s, r() * TAU, [4, 3, 8][k]); group(s, { ...at(s, x, [-60, -40, -55][k], z), kind, whos: [fresh(s, kind)], ph: r() * TAU }); return; }
-  if (k < 5) { /* two pairs at one height: one stands left-right, the other front-back */
+  if (k < 3 + CFG.J2.rounds) { /* two pairs at one height: one stands left-right, the other front-back */
     const K = CFG.J2, kinds = shuffle(s.octo ? ['umbrella', 'big', 'plain', 'octo'] : ['umbrella', 'big', 'plain'], r); let a = r() * TAU, c; for (let i = 0; i < 12; i++) { c = [0, Math.PI].map(d => [s.p.x + Math.cos(a + d) * K.pairSide, s.p.z + Math.sin(a + d) * K.pairSide]); if (c.every(q => Math.hypot(...q) < 23)) break; if (i === 10) { c = c.map(q => { const l = Math.hypot(...q), m = Math.min(1, 21 / l); return [q[0] * m, q[1] * m]; }); break; } a += .52; }
     const swap = r() < .5 ? 1 : 0, pick = s.octo ? [[kinds[0], kinds[1]], [kinds[2], kinds[3]]] : [[kinds[0], kinds[1]], [kinds[2], kinds[r() * 2 | 0]]];
     c.forEach((q, i) => { const wide = (i + swap) % 2 === 0; [-1, 1].forEach((d, j) => group(s, { x: q[0] + (wide ? d * K.pairGap / 2 : 0), y: s.p.y - K.pairY, z: q[1] + (wide ? 0 : d * K.pairGap / 2), kind: pick[i][j], whos: [fresh(s, pick[i][j])], pair: k * 10 + i, calm: true })); });
@@ -250,7 +250,7 @@ function bed(s, dt) { const a = s.bedT; s.bedT += dt; const u = Math.min(1, s.be
 function director(s) {
   const pulling = s.friends.some(f => f.pull >= 0), low = s.alt + s.p.y <= CFG.deploy; s.friends = s.friends.filter(f => !f.leave || f.leave < 2.5);
   if (s.jump < 3) {
-    const live = s.friends.filter(f => !f.leave); if (!live.length && !pulling) { const last = s.jump === 1 ? 4 : 5; if (s.stage >= last) return finish(s); script(s); }
+    const live = s.friends.filter(f => !f.leave); if (!live.length && !pulling) { const last = s.jump === 1 ? 4 : 3 + CFG.J2.rounds; if (s.stage >= last) return finish(s); script(s); }
     if (low && !pulling) { if (friendsOf(s) >= s.goal) finish(s); else toBed(s); }
   }
   const q = curSheet(s); if (q && s.p.y <= sheetY(s, q)) cross(s, q);
@@ -258,7 +258,7 @@ function director(s) {
   if (s.jump === 3 && !curSheet(s) && !s.friends.some(f => f.pull >= 0)) { if (s.sheets.length < CFG.J3.sheets + (s.extra || 0)) sheet3(s); else if (friendsOf(s) >= s.goal) finish(s); else toBed(s); }
   if (s.jump === 4) { if (s.boltAt && s.t >= s.boltAt) { s.boltAt = 0; strike(s); } }
   if (s.jump === 5 && s.stage < CFG.J5.waves && !focusHole(s)) { const live = s.friends.filter(f => !f.leave).length; if (!live && !s.doneAt) s.doneAt = s.t; if (live) s.doneAt = 0; if ((s.doneAt && s.t - s.doneAt >= CFG.J5.rest) || s.t - s.waveAt >= CFG.J5.every) { s.doneAt = 0; wave5(s); } }
-  if (s.jump !== 3 && s.t - s.lastGot > CFG.helpT && !(q && toSheet(s) <= CFG.focus)) { const f = catchable(s).sort((a, b) => sideGap(s, a) + Math.abs(a.p.y - s.p.y) - sideGap(s, b) - Math.abs(b.p.y - s.p.y))[0]; if (f) { const a = s.r() * TAU, l = CFG.helpSide * .8; f.fly = { a: { ...f.p }, b: { x: Math.cos(a) * l, y: -CFG.helpY, z: Math.sin(a) * l }, rel: true, t: 0, T: 1.4 }; f.come = false; f.vy = 0; f.calm = f.kind !== 'plain' ? true : f.calm; s.ev.push({ k: 'help' }); } s.lastGot = s.t; }
+  if (s.jump !== 3 && s.t - s.lastGot > CFG.helpT && !(q && toSheet(s) <= CFG.focus)) { const f = catchable(s).sort((a, b) => sideGap(s, a) + Math.abs(a.p.y - s.p.y) - sideGap(s, b) - Math.abs(b.p.y - s.p.y))[0]; if (f && letGo(s, f) === 'catch') return; /* never swims off while the sign is yellow */ if (f) { const a = s.r() * TAU, l = CFG.helpSide * .8; f.fly = { a: { ...f.p }, b: { x: Math.cos(a) * l, y: -CFG.helpY, z: Math.sin(a) * l }, rel: true, t: 0, T: 1.4 }; f.come = false; f.vy = 0; f.calm = f.kind !== 'plain' ? true : f.calm; s.ev.push({ k: 'help' }); } s.lastGot = s.t; }
 }
 /* the moment the star meets a cloud */
 function cross(s, q) {
@@ -301,7 +301,7 @@ function camStep(c, s, T, aspect, dt, mode = 'play', still = false) {
   if (T) c.up = c.up ? H < 1 : H < -2; else c.up = false; dist = clamp(sh.w * K.distK, K.min, K.max);
   if (mode === 'bloom') { pitch = 88; anchor = .46; dist = Math.max(16, (sh.w / 2 + 2) / (th * aspect) * 1.05); rate = 60; kd = .35; } else if (mode === 'door' || mode === 'after') { pitch = mode === 'door' ? 12 : 16; anchor = mode === 'door' ? .5 : .42; dist = mode === 'door' ? 12 + sh.w : Math.max(20, (sh.w / 2 + 2) / (th * aspect)); rate = 60; }
   else if (s.state === 'bed') { pitch = 42; } else if (c.up) { pitch = K.up; anchor = .5; ks = K.upSide; kd = K.upDist; look = V.add(me, V.mul(V.sub(T.p, me), .5)); const b = basis(pitch * DEG); dist = K.upMin + sh.w; for (const q of [me, T.p]) { const d = V.sub(q, look), f = V.dot(d, b.f); dist = Math.max(dist, (Math.abs(V.dot(d, b.u)) + 2) * K.upFit / th - f, (Math.abs(d.x) + 1.5) * K.upFit / (th * aspect) - f); } dist = Math.min(dist, K.upMax); }
-  else if (hole) { pitch = K.hole; anchor = K.holeAnchor; } else pitch = still ? K.still : K.near + (K.far - K.near) * clamp((H - K.hNear) / (K.hFar - K.hNear), 0, 1);
+  else if (hole) { pitch = K.hole; anchor = K.holeAnchor; if (curSheet(s).holes.length > 1) dist = Math.max(dist, K.holeMin); /* both holes in sight */ } else pitch = still ? K.still : K.near + (K.far - K.near) * clamp((H - K.hNear) / (K.hFar - K.hNear), 0, 1);
   if (!c.init) { c.pitch = pitch; c.dist = dist; c.look = { ...look }; c.anchor = anchor; c.init = true; }
   c.pitch += clamp((pitch - c.pitch) * ease(.35, dt), -rate * dt, rate * dt); c.dist += (dist - c.dist) * ease(kd, dt); c.anchor += (anchor - c.anchor) * ease(.3, dt); c.look = V.add(c.look, V.mul(V.sub(look, c.look), ease(ks, dt)));
   Object.assign(c, basis(c.pitch * DEG)); const d = c.dist * (1 - (c.punch || 0)); c.pos = V.add(V.sub(c.look, V.mul(c.f, d)), V.mul(c.u, -(1 - 2 * c.anchor) * th * d)); return c;
