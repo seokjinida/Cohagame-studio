@@ -18,7 +18,7 @@
 | kind_big | 덩치 | `scale` 1.28, 접을 때 `stretch` (1.15, 1.15, 0.9) | 견본 | `people.add({stretch})` / 15 |
 | kind_umbrella | 우산 소품 | 여덟 폭, 반지름 0.86, 모두 한 번에 그리기 | 견본 | `makeCanopies(S, th, 'umbrella')`, `umbrellaAt` / 15 |
 | kind_octopus | 문어: 큰 머리, 손잡는 긴 팔 둘과 다리 여섯 | 따로 한 묶음 | 견본 | `makePeople(S, th, 12, {kind:'octopus'})`, `PAL.octopus` / 15 |
-| wardrobe_9 | 옷장의 옷 9가지 | 색 조합과 소품 1개씩 | 필요(engineer가 `src/parts/look.js`에 임시로 그렸다) | |
+| wardrobe_9 | 옷장의 옷 9가지 | `makeOutfits`, 옷 색은 `SUITS`. 번호는 `LOOK3D.OUTFITS`와 같은 순서 | 견본 | 35, 36 |
 
 ## 하늘과 땅
 | ID | 설명 | 규격 | 상태 | 함수 / 사진 |
@@ -63,9 +63,9 @@
 | fx_petals, fx_firework | 꽃잎 조각, 대형과 같은 모양의 불꽃 | 견본: `fx.bloom`, `fx.burst`, `fireworkFlower` / 13, 20 |
 | parachute | 낙하산(여덟 폭, 옷 색과 크림색) | 견본: `makeCanopies(S, th, 'chute')` / 21 |
 | stamp_sun, stamp_cloud | 도장 | 견본: `drawStamp` / 26 |
-| photo_frame | 사진 틀, CSS. 값은 `STYLE.md` | 필요 |
+| photo_frame | 사진 틀 여섯 가지(점프마다 하나). `drawPhotoFrame`, 사진 37 | 견본 |
 | title_logo | 제목 글씨, CSS | 견본(00) |
-| thumbnail | 게임 목록 그림. 00의 구도로 게임 화면에서 찍는다 | 필요 |
+| thumbnail | 게임 목록 그림 240x520, `art/thumbnail.jpg`. 큰 그림은 38. 견본 화면 `?view=thumb`에서 찍는다 | 견본 |
 | font | 기기의 한글 글꼴 | 견본 |
 
 ## 쓰는 라이브러리
