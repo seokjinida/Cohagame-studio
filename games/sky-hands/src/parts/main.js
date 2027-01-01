@@ -72,7 +72,7 @@ function events() {
     case 'hoop': if (T0) W.fx.hoop(s, T0); AU.hoop(); AU.buzz(10); break;
     case 'catch': W.fx.catch(s, e); AU.clap(e.whos, e.gold); AU.buzz(25); c.pop = .25; ghostT = 0; if (WORD[e.kind] && e.whos.length === 1) once('kind-' + e.kind, WORD[e.kind], 2, { ms: 2000 }); break;
     case 'bump': W.fx.bump(s, e); AU.bump(); AU.buzz(40); if (e.hoop) { const f = s.friends.find(f => f.id === e.id); if (f) { const n = W.near(s, f); ghostHoop = { f, h: e.hoop, x: n.x, z: n.z }; ghostT = 2; } if (!bumpSaid) { bumpSaid = true; UI.say('조금 더 일찍 떼요', 1, { ms: 2500 }); } } break;
-    case 'bolt': boltT = 0; UI.flash(.35, .35); W.fx.bolt(s); AU.bolt(); AU.buzz(30); once('bolt', '구멍에 맞게 이어요', 0, { ms: 5000 }); break;
+    case 'bolt': boltT = 0; W.fx.bolt(s); AU.bolt(); AU.buzz(30); once('bolt', '구멍에 맞게 이어요', 0, { ms: 5000 }); break;
     case 'cloud': { W.fx.cloud(s, e, e.sheet); AU.pass(e.clean); AU.buzz(20); if (e.lost) { AU.snag(e.lost); AU.buzz(30); once('snag', '빨간 친구는 걸려요', 1, { ms: 2800 }); } break; }
     case 'bed': { AU.bed(); AU.buzz(40); W.fx.bed(s); UI.say((NUM[e.left] || e.left) + ' 명만 더!', 0, { ms: 2200, now: true }); UI.blink(); keepPenalty(); break; }
     case 'help': break; case 'wave': break; case 'won': break;
