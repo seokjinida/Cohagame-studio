@@ -298,6 +298,7 @@ const basis = p => { const cp = Math.cos(p), sp = Math.sin(p); return { f: { x: 
 /* mode: play, door (horizon), bloom (from above), after (photo done, horizon) */
 function camStep(c, s, T, aspect, dt, mode = 'play', still = false) {
   const K = CFG.cam, th = Math.tan(CFG.fov * DEG / 2), sh = shape(s), me = V.add(s.p, sh.mid), H = T ? s.p.y - T.p.y : 20, hole = !T && focusHole(s); let look = me, pitch, dist, anchor = K.anchor, ks = K.side, kd = K.dist, rate = K.degps;
+  if (s.stun > 0) ks *= .4; /* thrown back: stay with me */
   if (T) c.up = c.up ? H < 1 : H < -2; else c.up = false; dist = clamp(sh.w * K.distK, K.min, K.max);
   if (mode === 'bloom') { pitch = 88; anchor = .46; dist = Math.max(16, (sh.w / 2 + 2) / (th * aspect) * 1.05); rate = 60; kd = .35; } else if (mode === 'door' || mode === 'after') { pitch = mode === 'door' ? 12 : 16; anchor = mode === 'door' ? .5 : .42; dist = mode === 'door' ? 12 + sh.w : Math.max(20, (sh.w / 2 + 2) / (th * aspect)); rate = 60; }
   else if (s.state === 'bed') { pitch = 42; } else if (c.up) { pitch = K.up; anchor = .5; ks = K.upSide; kd = K.upDist; look = V.add(me, V.mul(V.sub(T.p, me), .5)); const b = basis(pitch * DEG); dist = K.upMin + sh.w; for (const q of [me, T.p]) { const d = V.sub(q, look), f = V.dot(d, b.f); dist = Math.max(dist, (Math.abs(V.dot(d, b.u)) + 2) * K.upFit / th - f, (Math.abs(d.x) + 1.5) * K.upFit / (th * aspect) - f); } dist = Math.min(dist, K.upMax); }

@@ -54,7 +54,7 @@ function makeWorld(cv) {
     bolt(s) { bolt.strike(s.p.x + 4, s.p.y, s.p.z - 2, s.p.y + 34, t); },
     cloud(s, e, q) { kit.pass(s.p, Math.max(4, SIM.shape(s).w / 2), e.clean); for (const c of q.caught) { lost.push({ ...c, y: s.p.y, t: 0 }); den.push({ x: c.x, y: s.p.y + .4, z: c.z, rot: c.who * 2.1, t: 0 }); burst({ x: c.x, y: s.p.y, z: c.z }, 6, th.cloud[0], 7, { T: .6, s: .8 }); } },
     bloom(s, all) { bloomS = { all, t: 0 }; const L = s.members.slice().sort((a, b) => Math.hypot(a.off.x, a.off.z) - Math.hypot(b.off.x, b.off.z)).map(m => ({ ...V.add(s.p, m.off), color: colors(s, m.who)[s.jump === 5 ? 0 : 1] })); kit.bloom(L);
-      if (s.jump === 5) { const o = { x: s.p.x, y: s.p.y - 26, z: s.p.z }, w = SIM.shape(s).w, flat = K.fireworkFlower(s.members.map(m => ({ x: m.off.x, z: m.off.z, color: colors(s, m.who)[0] })), { x: 0, y: 0, z: 0 }, Math.max(34, w * 1.7)); kit.burst(o, flat.map(q => ({ ...q, x: o.x + q.x, y: o.y, z: o.z - q.y }))); } },
+      if (s.jump === 5) { const o = { x: s.p.x, y: s.p.y - 26, z: s.p.z }, w = SIM.shape(s).w, flat = K.fireworkFlower(s.members.map(m => ({ x: m.off.x, z: m.off.z, color: colors(s, m.who)[0] })), { x: 0, y: 0, z: 0 }, Math.max(50, w * 2.4)); kit.burst(o, flat.map(q => ({ ...q, x: o.x + q.x, y: o.y, z: o.z - q.y, s: q.s * 1.5 }))); } },
     bed(s) { bedY = s.p.y - 1.2; }
   };
   function colors(s, who) { if (!who) return view.suit ? SUITS[view.suit] : PAL.me; if (s.kind[who] === 'octo') return PAL.octopus; if (s.jump === 5 && s.stage && s.waveOf && s.waveOf[who]) return PAL.friends[WAVE[s.waveOf[who] - 1]]; return PAL.friends[(who - 1) % 6]; }

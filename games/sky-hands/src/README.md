@@ -1,32 +1,36 @@
-# 손에 손잡고: 점프 1, 3, 5 시제품
+# 손에 손잡고
 
-빈 하늘에서 거리와 높이가 읽히는지, 속도를 맞춰 손을 잡는 맛이 있는지 확인하는 시제품이다. 그림은 임시다.
+세로 화면 3D 스카이다이빙. 누르면 급강하, 떼면 멈춤, 누른 채 끌면 옆으로 간다. 살살 닿으면 친구와 손을 잡는다. 규칙의 정본은 `../design.md`, 화면은 `../ui/flow.md`.
 
 ## 여는 법
-- `node build.js`로 `index.html`을 만들고 브라우저(세로 화면)에서 연다. 파일 하나이고 외부 요청이 없다.
-- 누르면 내려가고, 떼면 펴서 느려지고, 누른 채 끌면 그쪽으로 간다.
-- 왼쪽 위 **시험** 버튼: 카메라 3종, 기둥·그림자 / 고리 / 몸짓·원 / 바람·구름 켜고 끄기, 기둥 자르기, 30명 대형, 다음 배치.
-- 주소로도 정한다: `?cam=A|B|C&seed=3&off=column,hoop,sign,wind&crowd=30`
-- 점프: `?jump=1|3|5`. 점프 3은 `&v=fixed`(구멍 모양이 정해짐, 기본) 또는 `v=design`(설계대로 내 모양으로 뚫림). 점프 5는 `&v=design` 또는 `v=hot`(번개가 잦고 바깥 친구를 노림). 붙을 자리 표시는 `&ghost=group|me`, 끄기는 `off=ghost`, 걸릴 친구 표시 끄기는 `off=snag`
-  - A 위에서 내려다보기(design.md의 카메라), B 나와 대상을 함께 담기, C 친구가 아래면 A, 위면 B(기본)
+`node build.js`로 `index.html`을 만들고 브라우저에서 연다. 파일 하나이고 외부 요청이 없다. `three`, `../../_common/meta.js`, `../art/skylook.js`는 사본 없이 그대로 읽어 넣는다.
 
-## 구조
 | 파일 | 내용 |
 |---|---|
-| `parts/sim.js` | 규칙, 물리, 잡기, 승패, 카메라 계산. 화면 없이 node에서도 돈다. 게임 수치는 모두 맨 위 `CFG` |
-| `parts/look.js` | three.js 그리기. 모양 수치는 `LOOK`. 사람은 `makePerson`을 바꾸면 교체된다 |
-| `parts/audio.js`, `parts/main.js`, `parts/shell.html` | 소리, 터치와 진행, 화면 틀 |
-| `parts/three.iife.min.js` | three.js r170 (MIT) |
+| `parts/sim.js` | 규칙, 물리, 카메라 계산. 화면 없이 node에서도 돈다. 수치는 모두 맨 위 `CFG` |
+| `parts/save.js` | 저장 내용과 망가진 저장 고치기 |
+| `parts/look.js` | three.js 그리기. 모양은 `art/skylook.js` |
+| `parts/ui.js`, `parts/shell.html` | 화면의 글과 버튼, 연타 보호 |
+| `parts/main.js` | 입력, 화면 순서, 시계 |
+| `parts/audio.js` | 소리와 진동 |
 
-## 시험
+`?test=1`이면 `window.__test`가 생긴다.
+
+## 시험 (한 번에 2분 안)
 | 명령 | 하는 일 |
 |---|---|
-| `node test/run.js 120 cams C` | 화면만 보는 봇으로 거리감 장치 조합 비교(A, B, C 따로) |
-| `node test/run.js 120 player` / `60 lazy` | 처음 하는 사람 / 꼼수 |
-| `node test/jumps.js 3 60 fixed` (또는 `design`) | 구름 산: 고르는 방식별 성공률, 잃은 친구, 모양에 따라 길이 달라지는 비율 |
-| `node test/jumps.js 5 30 a` (또는 `b`, `a-hot`, `b-hot`) | 번개 구름: 순서·붙이는 면·번개 피하기별 결과 |
-| `node test/shots35.js OUT 3 fixed 2` | 점프 3, 5를 실제 터치로 하며 사진 |
-| `node test/checks.js` | design.md "시제품에서 먼저 확인할 것"의 수치와 친구 몸짓의 정직함 |
-| `node test/shots.js OUT C` | 실제 터치로 첫 점프를 하며 사진 |
-| `node test/stills.js OUT A on` | 거리 읽기 시험용 정지 화면 12장과 정답 |
-| `node test/crowd.js OUT` | 30명 대형의 계산 시간과 그리기 횟수 |
+| `node test/pace.js 1 30 new` | 초보 모델의 전체 시간과 진행 공백. `good hold none creep below`도 된다. `CFG='{"J4":{"rounds":5}}'`로 다른 수치를 재 본다 |
+| `node test/checks.js signs\|play\|saves` | 표시와 판정, 잡는 시간 폭, 겹침, 카메라, 망가진 저장 |
+| `node test/four.js 40 hands\|grid` | 점프 4의 잇는 방식 비교 |
+| `node test/choices.js 3 40 first` / `5 30` | 점프 3, 5에 정답이 하나로 굳는지 |
+| `node test/variety.js shape\|kinds\|push 20` | 방식, 친구 종류, 밀어 주기의 차이 |
+| `node test/touch.js play\|guard\|save` | 실제 터치, 연타, 저장 |
+| `node test/screens.js [360 640]` | 모든 화면의 사진과 글 겹침 |
+| `node test/stills.js 4`, `node test/feel.js` | 점프별 사진, 손맛 연속 사진 (`test/shots/`) |
+
+## 조절한 수치
+| 항목 | 설계 | 지금 | 까닭 |
+|---|---|---|---|
+| 점프 4 구름까지 | 2,100m | 2,500m | 전체 시간 |
+| 점프 5 물결 사이 | 2초 | 14초 | 마지막 구름까지의 긴 공백을 나눔 |
+| 두 구멍을 고를 때 카메라 거리 | 대형 폭 기준 | 최소 42m | 두 구멍이 함께 보이게 |

@@ -1001,6 +1001,7 @@ const basis = p => { const cp = Math.cos(p), sp = Math.sin(p); return { f: { x: 
 /* mode: play, door (horizon), bloom (from above), after (photo done, horizon) */
 function camStep(c, s, T, aspect, dt, mode = 'play', still = false) {
   const K = CFG.cam, th = Math.tan(CFG.fov * DEG / 2), sh = shape(s), me = V.add(s.p, sh.mid), H = T ? s.p.y - T.p.y : 20, hole = !T && focusHole(s); let look = me, pitch, dist, anchor = K.anchor, ks = K.side, kd = K.dist, rate = K.degps;
+  if (s.stun > 0) ks *= .4; /* thrown back: stay with me */
   if (T) c.up = c.up ? H < 1 : H < -2; else c.up = false; dist = clamp(sh.w * K.distK, K.min, K.max);
   if (mode === 'bloom') { pitch = 88; anchor = .46; dist = Math.max(16, (sh.w / 2 + 2) / (th * aspect) * 1.05); rate = 60; kd = .35; } else if (mode === 'door' || mode === 'after') { pitch = mode === 'door' ? 12 : 16; anchor = mode === 'door' ? .5 : .42; dist = mode === 'door' ? 12 + sh.w : Math.max(20, (sh.w / 2 + 2) / (th * aspect)); rate = 60; }
   else if (s.state === 'bed') { pitch = 42; } else if (c.up) { pitch = K.up; anchor = .5; ks = K.upSide; kd = K.upDist; look = V.add(me, V.mul(V.sub(T.p, me), .5)); const b = basis(pitch * DEG); dist = K.upMin + sh.w; for (const q of [me, T.p]) { const d = V.sub(q, look), f = V.dot(d, b.f); dist = Math.max(dist, (Math.abs(V.dot(d, b.u)) + 2) * K.upFit / th - f, (Math.abs(d.x) + 1.5) * K.upFit / (th * aspect) - f); } dist = Math.min(dist, K.upMax); }
@@ -1097,7 +1098,7 @@ function makeWorld(cv) {
     bolt(s) { bolt.strike(s.p.x + 4, s.p.y, s.p.z - 2, s.p.y + 34, t); },
     cloud(s, e, q) { kit.pass(s.p, Math.max(4, SIM.shape(s).w / 2), e.clean); for (const c of q.caught) { lost.push({ ...c, y: s.p.y, t: 0 }); den.push({ x: c.x, y: s.p.y + .4, z: c.z, rot: c.who * 2.1, t: 0 }); burst({ x: c.x, y: s.p.y, z: c.z }, 6, th.cloud[0], 7, { T: .6, s: .8 }); } },
     bloom(s, all) { bloomS = { all, t: 0 }; const L = s.members.slice().sort((a, b) => Math.hypot(a.off.x, a.off.z) - Math.hypot(b.off.x, b.off.z)).map(m => ({ ...V.add(s.p, m.off), color: colors(s, m.who)[s.jump === 5 ? 0 : 1] })); kit.bloom(L);
-      if (s.jump === 5) { const o = { x: s.p.x, y: s.p.y - 26, z: s.p.z }, w = SIM.shape(s).w, flat = K.fireworkFlower(s.members.map(m => ({ x: m.off.x, z: m.off.z, color: colors(s, m.who)[0] })), { x: 0, y: 0, z: 0 }, Math.max(34, w * 1.7)); kit.burst(o, flat.map(q => ({ ...q, x: o.x + q.x, y: o.y, z: o.z - q.y }))); } },
+      if (s.jump === 5) { const o = { x: s.p.x, y: s.p.y - 26, z: s.p.z }, w = SIM.shape(s).w, flat = K.fireworkFlower(s.members.map(m => ({ x: m.off.x, z: m.off.z, color: colors(s, m.who)[0] })), { x: 0, y: 0, z: 0 }, Math.max(50, w * 2.4)); kit.burst(o, flat.map(q => ({ ...q, x: o.x + q.x, y: o.y, z: o.z - q.y, s: q.s * 1.5 }))); } },
     bed(s) { bedY = s.p.y - 1.2; }
   };
   function colors(s, who) { if (!who) return view.suit ? SUITS[view.suit] : PAL.me; if (s.kind[who] === 'octo') return PAL.octopus; if (s.jump === 5 && s.stage && s.waveOf && s.waveOf[who]) return PAL.friends[WAVE[s.waveOf[who] - 1]]; return PAL.friends[(who - 1) % 6]; }
