@@ -18,15 +18,15 @@ const CFG = {
   deploy: 1000, bedUp: 1500, bedT: 2.2, easyBeds: 2, easy: { reach: 1, v: 14, slack: 1.6 },
   helpT: 20, helpY: 25, helpSide: 6, slowHoop: [.4, .5], slowBump: [.5, .5],
   slack: .8, wob: .5, focus: 380, frame: 45,
-  J: { 1: { alt: 5000, goal: 4, sky: 4 }, 2: { alt: 7600, goal: 7, sky: 10 }, 3: { alt: 7400, goal: 0, sky: 15 }, 4: { alt: 5300, goal: 12, sky: 16 }, 5: { alt: 11000, goal: 8, fill: 14 }, 6: { alt: 8000, goal: 0, sky: 29 } },
+  J: { 1: { alt: 5000, goal: 4, sky: 4 }, 2: { alt: 7600, goal: 7, sky: 10 }, 3: { alt: 8400, goal: 0, sky: 15 }, 4: { alt: 6200, goal: 12, sky: 16 }, 5: { alt: 11000, goal: 8, fill: 14 }, 6: { alt: 8000, goal: 0, sky: 29 } },
   J2: { rounds: 3, pairY: 50, pairGap: 15, pairSide: 13 },
-  J3: { groups: 9, n: 21, first: 12, apart: 15, next: 45, light: 2.6, easy: 1, band: 6, follow: 8, followV: 10, auto: 2, slow: 20, drift: 4, ball: 4, ring: 8, ringBall: 3, push: 4, pushT: .33, pushRest: .5, keep: 4, show: 2 },
-  J4: { first: 500, gap: 400, sheets: 10, more: 3, round: 1.5, long: 2.8, longK: 1.35, longMax: 13, seats: 2, own: 2.6, ownAt: [4, 9], apart: [18, 26], sure: 2.5 },
+  J3: { groups: 9, n: 21, first: 12, apart: 15, next: 45, light: 2.6, easy: 1, band: 6, follow: 8, followV: 10, auto: 2, slow: 20, drift: 4, ball: 3.5, ring: 8, ballIn: 2.8, seats: 3, push: 4, pushT: .33, pushRest: .5, keep: 4, show: 2 },
+  J4: { first: 500, gap: 400, sheets: 12, more: 3, round: 1, long: 3.2, longK: 1.35, longMax: 13, seats: 2, own: 2.6, ownAt: [3, 7, 11], apart: [18, 26], sure: 2.5 },
   J5: { first: 3.5, next: 2.5, below: 2300, again: 1400, rounds: 4, rest: 1, slide: 1.4, down: [15, 75], side: [8, 20], round: 1.9, long: 2.8, longK: 1.0, three: 2.7, threeK: .75, maxPieces: 6, near: 15 },
   J6: { cloud: 2000, star: 2.4, starL: 17, dragon: 4.6, dragonL: 18, apart: 30, waves: 5, lines: 2, down: [40, 70], side: [10, 20], rest: 2, every: 24 },
   rush: { to: 200, k: 4, v: 60 },                          /* everybody is here: the next cloud comes up quickly instead of a wait */
   fov: 60,
-  cam: { far: 64, near: 42, hFar: 40, hNear: 8, up: 20, hole: 78, fest: 66, festMin: 56, still: 54, anchor: .32, holeAnchor: .36, degps: 15, distK: 2.6, min: 18, max: 60, holeMin: 42, holeMax: 66, edge: 2.2, under: .27, upMin: 16, upFit: 1.25, upMax: 75, side: .18, dist: .6, upSide: .30, upDist: .35 },
+  cam: { far: 64, near: 42, hFar: 40, hNear: 8, up: 20, hole: 78, fest: 66, festAnchor: .42, festMin: 56, still: 54, anchor: .32, holeAnchor: .36, degps: 15, distK: 2.6, min: 18, max: 60, holeMin: 42, holeMax: 66, edge: 2.2, under: .27, upMin: 16, upFit: 1.25, upMax: 75, side: .18, dist: .6, upSide: .30, upDist: .35 },
 };
 const V = { sub: (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z }), add: (a, b) => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z }), mul: (a, k) => ({ x: a.x * k, y: a.y * k, z: a.z * k }), dot: (a, b) => a.x * b.x + a.y * b.y + a.z * b.z, len: a => Math.hypot(a.x, a.y, a.z) };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), DEG = Math.PI / 180, TAU = Math.PI * 2;
@@ -64,7 +64,7 @@ function group(s, o) { const f = { id: uid++, kind: o.kind || 'plain', home: { x
   if (f.whos.length === 1) s.kind[f.whos[0]] = f.kind; if (f.kind === 'dog' && !f.calm) { const K = CFG.kinds.dog; f.p.x += K.r * Math.sin(f.ph); f.p.z += K.r * Math.cos(f.ph); } s.friends.push(f); return f; }
 const used = s => new Set([...s.members.map(m => m.who), ...s.friends.flatMap(f => f.whos), ...s.stuck, ...s.sheets.flatMap(q => q.done ? [] : q.holes.flatMap(h => h.seats.map(z => z.who))), ...s.wait.flatMap(w => w.whos), ...s.sat.map(z => z.who)]);
 const ORDER = [1, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 2, 3, 4];
-const fresh = (s, kind) => { const u = used(s), w = ORDER.find(i => !u.has(i)); if (kind) s.kind[w] = kind; return w; };
+const fresh = (s, kind) => { const u = used(s), w = ORDER.find(i => !u.has(i)); if (kind && w) s.kind[w] = kind; return w; };
 /* carry: [{who, kind, cell}] from the jump before, without me */
 function create(jump, seed, carry = [], opt = {}) {
   const s = { seed, jump, t: 0, alt: CFG.J[jump].alt, state: 'fall', p: P0(), v: { x: 0, y: 6, z: 0 }, tx: 0, tz: 0, open: 1, hold: false, stun: 0, stop: 0, kind: {}, restTo: {}, octo: !!opt.octo,
@@ -96,9 +96,9 @@ function script(s) {
 /* ================================================================ jump 3: paper lanterns and balloons. A swarm is a flat picture of lanterns; whoever of the star comes near lights them */
 const LAMPS = { row: u => [16 * u], column: u => [0, 16 * u], ring: (u, i, n) => [CFG.J3.ring * Math.cos(i * TAU / n), CFG.J3.ring * Math.sin(i * TAU / n)], wave: u => [16 * u, 8 * Math.sin(4.2 * u)],
   two: (u, i) => { const k = i >> 1, l = 4.6 * Math.sqrt((k + .3) / 10.5); return [(i % 2 ? 11 : -11) + l * Math.cos(k * 2.4), l * Math.sin(k * 2.4)]; }, vee: u => [15 * u, 20 * Math.abs(u) - 10] }, SWARMS = Object.keys(LAMPS);
-const BALLS = { row: [[-8, 12], [8, 12]], column: [[12, -8], [12, 8]], ring: [[0, 0]], wave: [[-8, 10]], two: [[0, 0]], vee: [[0, 5]] };
+const BALLS = { row: [[-8, 13], [8, -13]], column: [[13, -8], [-13, 8]], ring: [[0, 0]], wave: [[-8, 10]], two: [[0, 0]], vee: [[0, 5]] };
 const lampsOf = (type, n) => Array.from({ length: n }, (_, i) => { const p = LAMPS[type](i / (n - 1) * 2 - 1, i, n), w = 5 * (i % 3 - 1); return type === 'row' ? [p[0], w] : type === 'column' ? [w, p[1]] : p; });
-function swarm(s, type, x, z, n, balls, fx = 1, fz = 1) { const q = { id: uid++, type, x, z, y: s.p.y - CFG.J3.next, born: s.t, leave: 0, done: false, lamps: lampsOf(type, n).map(p => ({ x: x + p[0] * fx, z: z + p[1] * fz, lit: 0 })), balls: balls ? BALLS[type].map(b => ({ x: x + b[0] * fx, z: z + b[1] * fz, r: type === 'ring' ? CFG.J3.ringBall : CFG.J3.ball, hit: -9 })) : [] }; s.swarms.push(q); return q; }
+function swarm(s, type, x, z, n, balls, fx = 1, fz = 1) { const q = { id: uid++, type, x, z, y: s.p.y - CFG.J3.next, born: s.t, leave: 0, done: false, lamps: lampsOf(type, n).map(p => ({ x: x + p[0] * fx, z: z + p[1] * fz, lit: 0 })), balls: balls ? BALLS[type].map(b => ({ x: x + b[0] * fx, z: z + b[1] * fz, r: type === 'ring' || type === 'two' || type === 'vee' ? CFG.J3.ballIn : CFG.J3.ball, hit: -9 })) : [] }; s.swarms.push(q); return q; }
 function swarms3(s) { const K = CFG.J3, r = s.r; s.turnAt = s.t; s.aim = 0;
   if (!s.lit) { swarm(s, 'row', (r() < .5 ? -1 : 1) * 6, -5, K.first, false); return; }
   let two; do two = shuffle(SWARMS, r).slice(0, 2); while (s.was && s.was.every(t => two.includes(t))); s.was = two;
@@ -110,19 +110,23 @@ const litR = s => CFG.J3.light + (s.beds >= CFG.easyBeds ? CFG.J3.easy : 0), liv
 /* the swarm I am after: the one with an unlit lantern nearest to my shadow; another one has to be 4 m nearer to take over */
 function aim3(s, g = glide(s)) { const d = q => Math.min(...dark(q).map(l => Math.min(...s.members.map(m => Math.hypot(l.x - g.x - m.off.x, l.z - g.z - m.off.z))))) - (q.id === s.aim ? CFG.J3.keep : 0); let b = null, bd = 1e9; for (const q of live3(s)) { const e = d(q); if (e < bd) { bd = e; b = q; } } s.aim = b ? b.id : 0; return b; }
 const aimed = s => s.swarms.find(q => q.id === s.aim && !q.done && !q.leave) || null;
+const inB = (s, m, b) => Math.hypot(s.p.x + m.off.x - b.x, s.p.z + m.off.z - b.z);
 /* friends the balloons would take on the way from here to my shadow */
-function sitting(s, g = glide(s)) { const out = new Set(); if (s.jump !== 3) return out; const q = aimed(s); if (!q) return out; for (const k of live3(s)) if (Math.abs(k.y - q.y) < 1) for (const b of k.balls) for (const m of s.members) if (segD(b.x, b.z, [s.p.x + m.off.x, s.p.z + m.off.z, g.x + m.off.x, g.z + m.off.z]) < b.r) out.add(key(m.cell)); return out; }
+function sitting(s, g = glide(s)) { const out = new Set(); if (s.jump !== 3) return out; const q = aimed(s); if (!q) return out; for (const k of live3(s)) if (Math.abs(k.y - q.y) < 1) for (const b of k.balls) s.members.filter(m => segD(b.x, b.z, [s.p.x + m.off.x, s.p.z + m.off.z, g.x + m.off.x, g.z + m.off.z]) < b.r + .3).sort((a, c) => inB(s, a, b) - inB(s, c, b)).slice(0, roomOn(s, b)).forEach(m => out.add(key(m.cell))); return out; }
 /* people who let go leave; whoever lost the last hand closes up at the nearest open place */
 function closeUp(s, out) { s.members = s.members.filter(m => !out.includes(m)); const isl = flood(s.members), mine = isl.find(g => g.some(m => !m.who)); s.members = [mine.find(m => !m.who), ...mine.filter(m => m.who)]; for (const g of isl) if (g !== mine) for (const m of g.sort((a, b) => dist0(a.cell) - dist0(b.cell))) { m.cell = bestCell(s, { x: s.p.x + m.off.x, z: s.p.z + m.off.z }); s.members.push(m); }
   for (const f of s.friends) if (f.pull >= 0) { const p = f.pull; f.pull = -1; f.pv = null; f.cell = bestCell(s, f); f.pull = p; } }
+const floatOff = (s, dt) => { for (const q of s.swarms) if (q.leave || q.done) { q.leave += dt; q.y += Math.min(20, q.leave * (q.done ? 10 : 24)) * dt; } s.swarms = s.swarms.filter(q => q.leave < CFG.J3.show); };
+/* a balloon has room for a few; the rest pass over it */
+const roomOn = (s, b) => CFG.J3.seats - s.sat.filter(z => z.bx === b.x && z.bz === b.z).length;
 function festival(s, dt) {
-  const K = CFG.J3, L = live3(s); for (const q of s.swarms) if (q.leave || q.done) { q.leave += dt; q.y += Math.min(20, q.leave * (q.done ? 10 : 24)) * dt; } s.swarms = s.swarms.filter(q => q.leave < K.show);
+  const K = CFG.J3, L = live3(s);
   if (s.lit >= K.groups) { if (!s.friends.length) finish(s); return; }
   const low = Math.max(...L.map(q => q.y)); if (s.p.y < low - K.follow) { const d = Math.min(low - K.follow - s.p.y, 0) * -1, e = Math.min(d, K.followV * dt); for (const q of L) q.y -= e; }
   const A = aim3(s), R = litR(s);
   if (A && s.t - s.turnAt > K.slow) for (const l of dark(A)) { const dx = s.p.x - l.x, dz = s.p.z - l.z, d = Math.hypot(dx, dz), e = Math.min(d, K.drift * dt); if (d > .1) { l.x += dx / d * e; l.z += dz / d * e; } }
   for (const q of L) { if (Math.abs(s.p.y - q.y) > K.band) continue;
-    if (s.t >= s.free) for (const b of q.balls) { const hit = s.members.filter(m => Math.hypot(s.p.x + m.off.x - b.x, s.p.z + m.off.z - b.z) < b.r); if (!hit.length) continue; b.hit = s.t;
+    if (s.t >= s.free) for (const b of q.balls) { const hit = s.members.filter(m => inB(s, m, b) < b.r).sort((a, c) => inB(s, a, b) - inB(s, c, b)).slice(0, roomOn(s, b)); if (!hit.length) continue; b.hit = s.t;
       if (hit.some(m => !m.who)) { /* a balloon gives under me and slides me off; nobody is lost */ let dx = s.p.x - b.x, dz = s.p.z - b.z, l = Math.hypot(dx, dz); if (l < .2) { dx = 1; dz = 0; l = 1; } const v = K.push / K.pushT; s.v = { x: dx / l * v, y: 4, z: dz / l * v }; s.stun = K.pushT; s.free = s.t + K.pushT + K.pushRest; s.tx = s.tz = 0; s.stats.soft = (s.stats.soft || 0) + 1; s.ev.push({ k: 'soft', at: { x: b.x, y: q.y, z: b.z } }); break; }
       for (const m of hit) s.sat.push({ who: m.who, q: q.id, x: s.p.x + m.off.x, z: s.p.z + m.off.z, bx: b.x, bz: b.z, t: s.t }); closeUp(s, hit); gifts(s); s.stats.sat = (s.stats.sat || 0) + hit.length; s.ev.push({ k: 'sit', whos: hit.map(m => m.who), at: { x: b.x, y: q.y, z: b.z } }); }
     const now = []; for (const l of q.lamps) if (!l.lit && s.members.some(m => Math.hypot(s.p.x + m.off.x - l.x, s.p.z + m.off.z - l.z) <= R)) { l.lit = s.t; now.push(l); }
@@ -131,7 +135,7 @@ function festival(s, dt) {
 }
 /* a whole swarm shines: everybody who sat comes back, one new friend jumps in, and the next two are already below */
 function groupLit(s, q) { const K = CFG.J3; q.done = true; s.lit++; s.lastGot = s.t; for (const o of s.swarms) if (o !== q && !o.leave) o.leave = .01; s.stats.rounds.push({ type: q.type, other: (s.swarms.find(o => o !== q && !o.done && o.leave === .01) || {}).type, t: s.t - s.turnAt, n: count(s), sat: s.sat.length });
-  const back = s.sat.splice(0), b = q.balls[0] || q, room = CFG.J[3].sky - friendsOf(s) - back.length; if (room > 0) back.push({ who: fresh(s, 'plain'), bx: b.x, bz: b.z, x: b.x, z: b.z, fresh: true }); else s.boost = true;
+  const who = fresh(s, 'plain'), back = s.sat.splice(0), b = q.balls[0] || q, room = CFG.J[3].sky - friendsOf(s) - back.length; if (room > 0) back.push({ who, bx: b.x, bz: b.z, x: b.x, z: b.z, fresh: true }); else s.boost = true;
   back.forEach((z, i) => { const f = group(s, { x: z.x, y: s.p.y, z: z.z, whos: [z.who], kind: s.kind[z.who] || 'plain' }); f.p = { x: z.x, y: q.y + 1, z: z.z }; f.v = { ...s.v }; f.seat = true; beginPull(s, f, 0); });
   s.ev.push({ k: 'swarm', id: q.id, n: s.lit, back: back.length, gold: room <= 0, at: { x: q.x, y: q.y, z: q.z } }); if (s.lit < K.groups) swarms3(s); }
 
@@ -164,13 +168,13 @@ function sheet4(s) {
   const holes = all.slice(0, 2);
   if (K.ownAt.includes(k)) holes[r() * 2 | 0] = { type: 'own', R: K.own, segs: outlineSegs(cellsOf(s)) };
   const ws = holes.map(h => h.type === 'round' ? [1] : h.type === 'own' ? [] : Array(K.seats).fill(1)), sizes = holes.map(h => bestFit(cellsOf(s), h, slack(s)).n);
-  { /* one of the two always suits my star (the first one fully), the other is as tight as it comes: reading the holes is worth it */ const e = sizes[0] <= sizes[1] ? 0 : 1; for (let i = 0; i < (k ? K.sure : 15) / .25 && bestFit(cellsOf(s), holes[e], slack(s)).n; i++) holes[e].R += .25; }
+  { /* one of the two always suits my star (fully: the first one, and every one after a landing on the cloud bed), the other is as tight as it comes: reading the holes is worth it */ const e = sizes[0] <= sizes[1] ? 0 : 1; for (let i = 0; i < (k && !s.beds ? K.sure : 15) / .25 && bestFit(cellsOf(s), holes[e], slack(s)).n; i++) holes[e].R += .25; }
   twoSpots(r, holes[0], holes[1], ...K.apart); const q = addSheet(s, (k ? s.sheets[k - 1].alt : s.alt + s.p.y) - (k ? K.gap : K.first), holes); holes.forEach(h => { h.seats = []; });
   let room = CFG.J[4].sky - (count(s) - 1) - s.stuck.length; const order = shuffle([0, 1], r);
   for (const i of order) { const h = holes[i], a0 = h.type === 'longX' ? 0 : h.type === 'longZ' ? Math.PI / 2 : r() * TAU; ws[i].forEach((_, j) => { if (room <= 0) return; room--; const kind = (k + 1) % 3 === 0 && j === 0 && h.type !== 'round' ? shuffle(s.octo ? ['umbrella', 'big', 'dog', 'octo'] : ['umbrella', 'big', 'dog'], r)[0] : 'plain', who = fresh(s, kind); h.seats.push({ who, ...rim(h, a0 + j * Math.PI) }); }); }
   const e = holes.slice().sort((a, b) => bestFit(cellsOf(s), a, slack(s)).n - bestFit(cellsOf(s), b, slack(s)).n)[0], o = holes.find(h => h !== e), lg = holes.filter(h => h.type[0] === 'l');
   /* friends who were snagged wait in turns at the long hole and at the one that suits my star, so neither always staying round nor always playing safe brings everybody back */
-  s.stuck.splice(0).forEach((who, i) => { const g = i % 2 ? e : lg.length === 1 ? lg[0] : o; g.seats.push({ who, back: true, ...rim(g, .9 + i * 1.1) }); });
+  s.stuck.splice(0).forEach((who, i) => { const g = i % 2 || s.beds ? e : lg.length === 1 ? lg[0] : o; g.seats.push({ who, back: true, ...rim(g, .9 + i * 1.1) }); });
 }
 
 /* jump 5: the star is torn into groups of neighbours */
@@ -270,6 +274,7 @@ function step(s, inp, dt) {
   s.alt -= CFG.fallFriend * dt;
   if (!s.probe) for (const m of s.members) { const o = cellOff(m.cell); if (Math.abs(m.off.x - o.x) + Math.abs(m.off.z - o.z) + Math.abs(m.off.y) > 1e-4) m.off = V.add(m.off, V.mul(V.sub(o, m.off), ease(CFG.offT, dt))); }
   for (const f of s.friends.slice()) { if (f.pull >= 0) { f.pull += dt / CFG.pullT; const u = Math.min(1, f.pull), e = u * u * (3 - 2 * u); f.p = V.add(s.p, V.add(V.mul(f.from, 1 - e), V.mul(cellOff(f.cell), e))); f.v = { ...s.v }; if (f.pull >= 1) endPull(s, f); } else friendMove(f, s, dt); }
+  if (!s.probe && s.jump === 3) floatOff(s, dt);
   if (s.state !== 'fall') return s;
   const shut = sheet && (s.jump === 5 || s.jump === 6) && toSheet(s) <= CFG.focus;
   if (!shut) { const near = []; for (const f of s.friends) { if (f.pull >= 0 || f.fly || f.leave || f.spin > 0 || s.stun > 0) continue; const t = touch(s, f); if (t) near.push([t === 'catch' ? 0 : 1, sideGap(s, f), f, t]); }
@@ -356,7 +361,7 @@ function camStep(c, s, T, aspect, dt, mode = 'play', still = false) {
   if (T) c.up = c.up ? H < 1 : H < -2; else c.up = false; dist = clamp(sh.w * K.distK, K.min, K.max);
   if (mode === 'glow') { /* the last scene of the lantern evening: up to the horizon */ pitch = 20; anchor = .62; dist = Math.max(20, (sh.w / 2 + 2) / (th * aspect)); rate = 60; kd = .5; } else if (mode === 'bloom') { pitch = 88; anchor = .46; dist = Math.max(16, (sh.w / 2 + 2) / (th * aspect) * 1.05); rate = 60; kd = .35; } else if (mode === 'door' || mode === 'after') { pitch = mode === 'door' ? 12 : 16; anchor = mode === 'door' ? .5 : .42; dist = mode === 'door' ? 12 + sh.w : Math.max(20, (sh.w / 2 + 2) / (th * aspect)); rate = 60; }
   else if (s.state === 'bed') { pitch = 42; } else if (c.up) { pitch = K.up; anchor = .5; ks = K.upSide; kd = K.upDist; look = V.add(me, V.mul(V.sub(T.p, me), .5)); const b = basis(pitch * DEG); dist = K.upMin + sh.w; for (const q of [me, T.p]) { const d = V.sub(q, look), f = V.dot(d, b.f); dist = Math.max(dist, (Math.abs(V.dot(d, b.u)) + 2) * K.upFit / th - f, (Math.abs(d.x) + 1.5) * K.upFit / (th * aspect) - f); } dist = Math.min(dist, K.upMax); }
-  else if (fest) { pitch = K.fest; anchor = K.holeAnchor; dist = clamp(sh.w * K.distK, K.festMin, K.holeMax); }
+  else if (fest) { pitch = K.fest; anchor = K.festAnchor; dist = clamp(sh.w * K.distK, K.festMin, K.holeMax); }
   else if (hole) { pitch = K.hole; anchor = K.holeAnchor; if (curSheet(s).holes.length > 1) dist = clamp(Math.max(...curSheet(s).holes.map(h => Math.abs(h.x - me.x) + 3)) / (th * aspect), Math.max(dist, K.holeMin), K.holeMax); /* both holes in sight */ } else pitch = still ? K.still : K.near + (K.far - K.near) * clamp((H - K.hNear) / (K.hFar - K.hNear), 0, 1);
   if (mode === 'play' && count(s) > 3) { /* the whole star stays between the edges, and under the pictures at the top */ let a = 1e9, b = -1e9, n = 1e9; for (const m of s.members) { a = Math.min(a, m.off.x); b = Math.max(b, m.off.x); n = Math.min(n, m.off.z); }
     const hx = (b - a) / 2 + K.edge, sp = Math.sin(pitch * DEG), up = (sh.mid.z - n + 1.5) * sp; const need = hx / (th * aspect) + Math.cos(pitch * DEG) * (sh.w / 2 - 1); if (need > c.dist) kd = .3; dist = Math.max(dist, need); if (s.jump > 4 && !c.up) anchor = Math.max(anchor, Math.min(.46, K.under + up / (2 * th * dist))); }
@@ -366,6 +371,6 @@ function camStep(c, s, T, aspect, dt, mode = 'play', still = false) {
 }
 function project(c, p, w, h) { const d = V.sub(p, c.pos), z = V.dot(d, c.f), k = h / 2 / Math.tan(CFG.fov * DEG / 2) / Math.max(.1, z); return { x: w / 2 + d.x * k, y: h / 2 - V.dot(d, c.u) * k, z, k }; }
 
-const api = { CFG, V, rng, shuffle, ease, clamp, create, step, carryOf, finish, count, friendsOf, gifts, weight, motion, touch, sideGap, letGo, glide, hoop, sign, target, catchable, reach, vCatch, slack, nearPair, cellOff, NB, key, plus, places, bestCell, openCells, roundCells, flood, shape, HOLE, holeD, bestFit, fitOf, cellsOf, outside, curSheet, sheetY, toSheet, focusHole, holeFor, hole5, SWARMS, lampsOf, swarm, live3, dark, aim3, aimed, litR, sitting, stop3, outlineSegs, shapeName, SHAPES, SHAPE_NAME, camCreate, camStep, project, basis };
+const api = { CFG, V, rng, shuffle, ease, clamp, create, step, carryOf, finish, count, friendsOf, gifts, weight, motion, touch, sideGap, letGo, glide, hoop, sign, target, catchable, reach, vCatch, slack, nearPair, cellOff, NB, key, plus, places, bestCell, openCells, roundCells, flood, shape, HOLE, holeD, bestFit, fitOf, cellsOf, outside, curSheet, sheetY, toSheet, focusHole, holeFor, hole5, SWARMS, lampsOf, swarm, live3, dark, aim3, aimed, litR, roomOn, sitting, stop3, outlineSegs, shapeName, SHAPES, SHAPE_NAME, camCreate, camStep, project, basis };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SIM = api;
 })(typeof window !== 'undefined' ? window : globalThis);
