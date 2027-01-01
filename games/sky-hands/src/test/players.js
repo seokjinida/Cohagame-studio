@@ -1,0 +1,70 @@
+/* Players that know only what the screen shows (shadow, hoop, signs, yellow preview, shape picture), with the human errors of design.md "봇 검증".
+   make(seed, opt) -> {act(s, dt) -> input}. opt.err: size of every error (1 = first-timer, .25 = practised).
+   opt.style: 'human' | 'hold' (never lets go) | 'none' | 'creep' (short taps) | 'below' (passes the friend and waits).
+   opt.face: 'mix' (the first-timer) | 'fit' | 'near' | 'round' | 'long' | 'side' | 'around' | 'hollow'; opt.hole3: 'mix' | 'easy' | 'crowd' | 'round' | 'long' | 'random'; opt.pair: '' | 'umbrella' | 'big' */
+const S = require('../parts/sim.js'), { CFG, V } = S;
+const moved = (c, d) => [c[0] + d[0], c[1] + d[1]], width = cells => { const p = cells.map(S.cellOff); let w = 0; for (const a of p) for (const b of p) w = Math.max(w, Math.hypot(a.x - b.x, a.z - b.z)); return w; };
+const union = (s, f, c) => [...S.cellsOf(s), ...f.cells.map(q => moved(q, c))];
+/* how far the shadow is from the spot that gives this cell */
+const way = (s, f, c, g) => { const o = S.cellOff(c); return [f.p.x - o.x - g.x, f.p.z - o.z - g.z]; };
+function make(seed, o = {}) {
+  const r = S.rng(seed * 977 + 13), g = () => { let a = 0; for (let i = 0; i < 12; i++) a += r(); return a - 6; }, E = o.err === undefined ? 1 : o.err, style = o.style || 'human', react = Math.exp(.18 * g() * E) * (E < 1 ? .6 : 1);
+  let f = null, cell = null, wait = 0, redo = 0, inp = { hold: false, x: 0, z: 0 }, bx = 0, bz = 0, late = 0, lastN = 0, stun = false, hole = null, hk = -1, hwait = 0, off = null, flee = 0, metBig = 0, reader = r() < .5, want5 = r() < .5 ? 0 : 1, missed = 0, tap = 0, trail = 0, bad = 0, turn = (r() * 6) | 0, pairPick = 0;
+  const rest = () => (inp = { hold: false, x: 0, z: 0 });
+  const errs = s => { bx = g() * 1.8 * E; bz = g() * 1.8 * E; late = s.jump === 1 && s.stats.catches.length < 2 ? .10 * E + g() * .28 * E : .03 * E + g() * .18 * E; };
+  const closeness = (s, a) => { const G = S.glide(s), p = S.nearPair(s, a, G); return Math.hypot(...p) + .3 * Math.abs(s.p.y - a.p.y); };
+  function both(s, pr) { /* one spot over which both friends of a pair are in reach? */ const G = S.glide(s), R = S.reach(s) - .8; let b = null, bd = 1e9; for (let x = -18; x <= 18; x += 1) for (let z = -18; z <= 18; z += 1) { const p = { x: G.x + x, y: 0, z: G.z + z }; if (Math.hypot(x, z) < bd && pr.every(q => S.sideGap(s, q, p) < R)) { bd = Math.hypot(x, z); b = [p.x, p.z]; } } return b; }
+  function choose(s) {
+    const list = S.catchable(s).filter(a => a.p.y - s.p.y < 60); if (!list.length) return null; off = null;
+    const pairs = [...new Set(list.filter(a => a.pair).map(a => a.pair))]; if (pairs.length > 1) { const P = pairs.map(p => list.filter(a => a.pair === p)).map(p => ({ p, one: both(s, p), d: Math.min(...p.map(a => closeness(s, a))) })); let q; if (o.pair) q = P.sort((a, b) => b.p.filter(x => x.kind === o.pair).length - a.p.filter(x => x.kind === o.pair).length)[0]; else if (r() < .6 || E < 1) q = P.find(x => x.one) || P.sort((a, b) => a.d - b.d)[0]; else q = P.sort((a, b) => a.d - b.d)[0]; off = q.one; pairPick = q.p[0].pair; return q.p.sort((a, b) => closeness(s, a) - closeness(s, b))[0]; }
+    list.sort((a, b) => closeness(s, a) - closeness(s, b)); return list[0];
+  }
+  function goal(s) { return s.jump === 4 ? S.curSheet(s).holes[0] : s.jump === 5 ? S.curSheet(s).holes[want5] : null; }
+  function face(s, a) { /* which side do I want it on? */
+    const G = S.glide(s), ps = S.places(s, a.cells).map(c => ({ c, d: Math.hypot(...way(s, a, c, G)) })).sort((x, y) => x.d - y.d), h = goal(s); let how = o.face || 'mix'; if (!h && !['side', 'around', 'hollow', 'round', 'long'].includes(how)) return null; if (how === 'mix') how = reader ? 'fit' : 'near3';
+    const fit = p => p.n === undefined ? (p.n = S.bestFit(union(s, a, p.c), h, S.slack(s)).n) : p.n;
+    if (how === 'near') return ps[0].c; if (how === 'near3') return ps.slice(0, 3).sort((x, y) => fit(x) - fit(y) || x.d - y.d)[0].c;
+    if (how === 'fit') return ps.slice().sort((x, y) => fit(x) - fit(y) || x.d - y.d)[0].c;
+    if (how === 'round') return ps.slice().sort((x, y) => width(union(s, a, x.c)) - width(union(s, a, y.c)) || x.d - y.d)[0].c; if (how === 'long') return ps.slice().sort((x, y) => width(union(s, a, y.c)) - width(union(s, a, x.c)) || x.d - y.d)[0].c;
+    if (how === 'side') return ps.slice().sort((x, y) => (S.cellOff(y.c).x - Math.abs(S.cellOff(y.c).z)) - (S.cellOff(x.c).x - Math.abs(S.cellOff(x.c).z)))[0].c;
+    const ang = (how === 'hollow' ? ring(s) : turn++ * 2.1); return ps.slice().sort((x, y) => score(how, s, y.c, ang) - score(how, s, x.c, ang))[0].c; }
+  const ring = () => 0, RING = [[1, 0], [0, 1], [-1, 2], [-2, 2], [-2, 1], [-1, 0]];
+  const score = (how, s, c, ang) => { const p = S.cellOff(c), l = Math.hypot(p.x, p.z); if (how === 'around') return Math.cos(Math.atan2(p.z, p.x) - ang) * 2 - l * .6; /* hollow: fill the six cells around [-1,1] and keep that one free */ const i = RING.findIndex(q => q[0] === c[0] && q[1] === c[1]); return i >= 0 ? 20 - i : c[0] === -1 && c[1] === 1 ? -50 : -l; };
+  function steer(s, dx, dz, H) { const l = Math.hypot(dx, dz), a = Math.atan2(dz, dx) + g() * 18 / 57.3 * E; const t = S.clamp((H - 12) / 20, .25, 3), m = l < 1.1 ? 0 : S.clamp(l / (21 * t) * 1.5, .3, 1); return { hold: true, x: Math.cos(a) * m, z: Math.sin(a) * m }; }
+  function toHole(s, dt) {
+    const q = S.curSheet(s), H = S.toSheet(s), G = S.glide(s);
+    if (q.k !== hk) { hk = q.k; hole = null; hwait = .9 * react * (E < 1 ? .5 : 1); errs(s); } if ((hwait -= dt) > 0) return rest();
+    if (!hole) { const n = h => S.fitOf(s, h).n, w = h => h.seats.length, near = h => Math.hypot(h.x - G.x, h.z - G.z) * .001; let fn = { easy: h => -n(h) * 10 - near(h), crowd: h => w(h) * 10 - n(h), round: h => (h.type === 'round' ? 50 : 0) - n(h), long: h => (h.type[0] === 'l' ? 50 : 0) - n(h), random: () => r() }[o.hole3 || (s.jump === 3 ? (E < 1 ? 'net' : r() < .6 ? 'easy' : 'crowd') : 'easy')] || (h => w(h) - n(h) * 1.05 - near(h));
+      const hs = q.holes.slice().sort((a, b) => fn(b) - fn(a)); if (o.hole3 !== 'random' && r() < .2 * E && !o.noMiss) hs.reverse(); hole = hs[0]; }
+    const fit = S.fitOf(s, hole), near = Math.min(1, .35 + H / 150), dx = hole.x + fit.x + bx * near - G.x, dz = hole.z + fit.z + bz * near - G.z, l = Math.hypot(dx, dz);
+    if (inp.hold && !inp.down && dx * inp.x + dz * inp.z < .3) { rest(); redo = .2; }
+    if ((redo -= dt) <= 0) { redo = .45 * react; if (l > 1.2) { const a = Math.atan2(dz, dx) + g() * 18 / 57.3 * E, m = S.clamp(l / 9, .25, 1); inp = { hold: true, x: Math.cos(a) * m, z: Math.sin(a) * m }; } else if (H > 130 && s.jump !== 3) inp = { hold: true, x: 0, z: 0, down: true }; else if (H > 130 && (E < 1 || o.hasty)) inp = { hold: true, x: 0, z: 0, down: true }; else rest(); } return inp;
+  }
+  return { get plan() { return { f, cell, hole }; }, act(s, dt) {
+    if (style === 'none' || s.state !== 'fall') return rest();
+    if (s.stun > 0) { stun = true; return rest(); } if (stun) { stun = false; wait = .8 * react * E; errs(s); cell = null; }
+    if (S.focusHole(s)) { if (style === 'hold') return inp = { ...toHole(s, dt), hold: true }; return toHole(s, dt); }
+    const list = S.catchable(s); if (!list.includes(f) || (!S.friendsOf(s) && !f)) { f = null; }
+    if (!f) { const was = S.count(s); f = choose(s); if (!f) return rest(); cell = null; errs(s); flee = f.kind === 'big' && !f.calm && r() < (metBig++ ? .1 : .5) * E ? 1 : 0; wait = .9 * react * Math.exp(.35 * g() * E) * (E < 1 ? .45 : 1) + (s.jump >= 4 ? 1.2 * (E < 1 ? .5 : 1) * react : 0); reader = o.face ? reader : r() < .5; missed = 0; lastN = was; }
+    if ((wait -= dt) > 0) return rest();
+    if (!cell) { const c = face(s, f); cell = c || 'any'; }
+    const G = S.glide(s), T = S.target(s, s.cur), H = s.p.y - f.p.y, rel = f.v.y - s.v.y, c = cell === 'any' ? S.bestCell(s, f, G) : cell; let [dx, dz] = off && list.filter(a => a.pair === f.pair).length > 1 ? [off[0] - G.x, off[1] - G.z] : way(s, f, c, G); 
+    dx += bx; dz += bz; const l = Math.hypot(dx, dz), hp = S.hoop(s, f), L = l;
+    /* the yellow preview shows the wrong side: judge the shadow again */
+    if (cell !== 'any' && T === f && L < 1.3 && H > 9 && (bad += dt) > .6 * react) { bad = 0; const p = S.bestCell(s, f, G); if (p && (p[0] !== c[0] || p[1] !== c[1])) { bx *= .4; bz *= .4; } }
+    if (style === 'hold') { if ((redo -= dt) <= 0) { redo = .45 * react; inp = L > 1.1 ? steer(s, dx, dz, Math.abs(H)) : { hold: true, x: 0, z: 0 }; } return inp; }
+    if (style === 'creep') { if ((redo -= dt) <= 0) { redo = .12; const v = -s.v.y, hv = Math.hypot(s.v.x, s.v.z); if (H > 5 && v < 7 && hv < 9) inp = L > 1.2 ? steer(s, dx, dz, 30) : { hold: true, x: 0, z: 0 }; else if (H > -7 && L > 2 && hv < 9) { inp = steer(s, dx, dz, 14); } else rest(); } return inp; }
+    if (style === 'below') { if ((redo -= dt) <= 0) { redo = .45 * react; const away = 6; if (H > -14 && trail === 0) { const k = l || 1, side = [dx + dz / k * away, dz - dx / k * away]; inp = steer(s, side[0], side[1], 40); } else { trail = 1; if (L > 1.6 && H > -14) { inp = steer(s, dx, dz, 14); } else rest(); if (H > 12) trail = 0; } } return inp; }
+    if (inp.hold) { /* when to let go */
+      const chase = f.kind === 'big' && !f.calm && f.v.y < -5; if (chase && flee && H < 14) { flee = 0; wait = .7; return rest(); }
+      if (hp > 0) { const gap = H - hp; if (gap / rel <= -late) { redo = .3 * react; missed++; errs(s); return rest(); } }
+      if (H < 5 && !chase && L < 2) { redo = .2; return rest(); }
+      if ((inp.x || inp.z) && dx * inp.x + dz * inp.z < .25) { if (H < 9 || !inp.dive) { redo = .2; rest(); } else inp = { hold: true, x: 0, z: 0, dive: true }; }
+    }
+    if ((redo -= dt) <= 0) { redo = .45 * react;
+      const slow = rel < 5;
+      if (inp.hold) { if (L > 1.3) inp = { ...steer(s, dx, dz, H), dive: inp.dive }; else if (H > 9 || (f.kind === 'big' && H > 0)) inp = { hold: true, x: 0, z: 0, dive: true }; else rest(); }
+      else if (slow) { if (H > 9) inp = { ...(L > 1.3 ? steer(s, dx, dz, H) : { hold: true, x: 0, z: 0 }), dive: true }; else if (f.kind === 'big' && !f.calm && H > 0) inp = { ...(L > 1.3 ? steer(s, dx, dz, H) : { hold: true, x: 0, z: 0 }), dive: true }; else if (L > 2.2 && H > -9) inp = { ...steer(s, dx, dz, 14), dive: false }; else if (L > 3 && H <= -9) inp = { ...steer(s, dx, dz, 14), dive: false }; } }
+    return inp; } };
+}
+module.exports = { make, union, width, moved };

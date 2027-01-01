@@ -1,6 +1,0 @@
-/* node test/crowd.js OUT : 30 people, frame cost (software GPU here: only the script time and the draw counts say something about a phone) */
-(async () => { const fs = require('fs'), OUT = process.argv[2] || 'test/shots'; fs.mkdirSync(OUT, { recursive: true });
-  for (const n of [0, 30]) { const P = await require('./page.js')('?cam=A&crowd=' + n); await P.p.evaluate(() => { T.start = true; T.run(60); for (let i = 0; i < 10; i++) T.draw(.03); });
-    const r = await P.p.evaluate(() => { const W = T.W, real = W.R.render.bind(W.R); let js = 0, gpu = 0; W.R.render = (a, b) => { const t = performance.now(); real(a, b); gpu += performance.now() - t; }; const t0 = performance.now(); for (let i = 0; i < 60; i++) { T.run(1); T.draw(1 / 60); } js = performance.now() - t0 - gpu; return { people: T.s.members.length, scriptMs: +(js / 60).toFixed(2), renderCallMs: +(gpu / 60).toFixed(1), calls: W.R.info.render.calls, tris: W.R.info.render.triangles }; });
-    console.log(JSON.stringify(r), P.bad); if (n) { await P.p.screenshot({ path: OUT + '/crowd-open.jpg', type: 'jpeg', quality: 82 }); await P.down(195, 560); await P.move(265, 540); await P.p.evaluate(() => { for (let i = 0; i < 25; i++) { T.run(1); T.draw(1 / 60); } }); await P.p.screenshot({ path: OUT + '/crowd-dive.jpg', type: 'jpeg', quality: 82 }); }
-    await P.b.close(); } })();
