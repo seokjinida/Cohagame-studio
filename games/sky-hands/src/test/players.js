@@ -48,8 +48,8 @@ function make(seed, o = {}) {
     for (const q of L) { const near = q.lamps.filter(l => !l.lit && s.t - q.born > .3 && q.y + l.dy < e.y - 8).map(l => S.seen(s, l, q.y + l.dy)).filter(p => Math.abs(p.x - e.x) < wide && p.z > s.p.z - 34 && p.z < s.p.z + 24); if (!near.length) continue; const c = near.reduce((a, p) => ({ x: a.x + p.x / near.length, z: a.z + p.z / near.length, k: a.k + p.k / near.length }), { x: 0, z: 0, k: 0 }), d = Math.hypot(c.x - x0, c.z - z0), v = near.length - .45 * d + (q.id === at3 ? 3 : 0) + g() * E; if (!b || v > b.v) b = { v, q, ...c }; }
     if (!b) return rest(); at3 = b.q.id; const far = E < 1 ? 1 / Math.max(.5, b.k) : 1.1; /* who has played before knows that what is small is further away */ let dx = (b.x - x0) * far - (G.x - s.p.x) + g() * 1.6 * E, dz = (b.z - z0) * far - (G.z - s.p.z) + g() * 1.6 * E; for (const q of L) for (const o of q.balls) { const H = s.p.y - q.y - o.dy; if (H < 0 || H > 24) continue; if (!met.has(o)) { met.add(o); if (r() < .25 * E) blind.add(o); } if (blind.has(o)) continue; const near = Math.min(...s.members.map(m => Math.hypot(G.x + m.off.x - o.x, G.z + m.off.z - o.z))); if (near < o.r + 1) { const X = x0 - o.x, Z = z0 - o.z, k = Math.hypot(X, Z) || 1; dx += X / k * 6; dz += Z / k * 6; } }
     const l = Math.hypot(dx, dz); if (l < 1.8) return rest(); const a = Math.atan2(dz, dx) + g() * 14 / 57.3 * E, m = S.clamp(l / 9, .3, 1); inp = { hold: true, x: Math.cos(a) * m, z: Math.sin(a) * m, l3: Math.min(.7, .18 + l / 22) }; return inp; }
-  return { get plan() { return { f, cell, hole }; }, act(s, dt) {
-    if (style === 'hold' && (s.stun > 0 || s.state !== 'fall')) return inp = { ...inp, hold: true }; /* the finger really never leaves the glass */
+  return { get plan() { return { f, cell, hole }; }, act(s, dt) { /* hold: the finger really never leaves the glass, whatever else it does */ return style === 'hold' ? { ...move(s, dt), hold: true } : move(s, dt); } };
+  function move(s, dt) {
     if (style === 'none' || s.state !== 'fall') return rest();
     if (s.stun > 0) { stun = true; return rest(); } if (stun) { stun = false; wait = .8 * react * E; errs(s); cell = null; }
     if (s.jump === 3) { if (style === 'still') return rest(); if (style === 'hold') return inp = { ...lanterns(s, dt), hold: true }; return lanterns(s, dt); }
@@ -78,6 +78,6 @@ function make(seed, o = {}) {
       const slow = rel < 5;
       if (inp.hold) { if (L > 1.3) inp = { ...steer(s, dx, dz, H), dive: inp.dive }; else if (H > 9 || (f.kind === 'big' && H > 0)) inp = { hold: true, x: 0, z: 0, dive: true }; else rest(); }
       else if (slow) { if (H > 9) inp = { ...(L > 1.3 ? steer(s, dx, dz, H) : { hold: true, x: 0, z: 0 }), dive: true }; else if (f.kind === 'big' && !f.calm && H > 0) inp = { ...(L > 1.3 ? steer(s, dx, dz, H) : { hold: true, x: 0, z: 0 }), dive: true }; else if (L > 2.2 && H > -9) inp = { ...steer(s, dx, dz, 14), dive: false }; else if (L > 3 && H <= -9) { if (r() < .3) errs(s); inp = { ...steer(s, dx, dz, 14), dive: false }; } } }
-    return inp; } };
+    return inp; }
 }
 module.exports = { make, union, width, moved };
