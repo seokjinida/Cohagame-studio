@@ -20,14 +20,14 @@
 | 명령 | 하는 일 |
 |---|---|
 | `node test/pace.js 1 30 new` | 초보 모델의 전체 시간과 진행 공백. `good hold none creep below`도 된다. `CFG='{"J4":{"rounds":5}}'`로 다른 수치를 재 본다 |
-| `node test/checks.js signs\|window\|play\|lanterns\|saves` | 표시와 판정, 잡는 시간 폭, 겹침, 카메라, 등불과 앉은 친구, 망가진 저장과 옛 다섯 점프 저장 |
+| `node test/checks.js signs\|window\|play\|lanterns\|holes\|saves` | 표시와 판정, 잡는 시간 폭, 겹침, 카메라, 등불과 앉은 친구, 망가진 저장과 옛 다섯 점프 저장 |
 | `node test/four.js 40 hands\|grid\|keep` | 점프 5의 잇는 방식, 걸릴 덩어리를 두고 가기와 억지로 잇기 비교 |
 | `node test/lanterns.js 20 first-timer` | 점프 3의 시간, 쓸기 수, 앉는 수, 모양별 선택 (이름을 빼면 모든 봇) |
 | `node test/pictures.js` | 옷 9가지와 사진 여섯 장 |
 | `node test/idle.js 30` | 점프마다 할 일이 없는 가장 긴 시간 |
 | `node test/choices.js 3 40 first` / `5 30` | 점프 4, 6에(첫 숫자는 옛 번호) 정답이 하나로 굳는지 |
 | `node test/variety.js shape\|kinds\|push 20` | 방식, 친구 종류, 밀어 주기의 차이 |
-| `node test/touch.js play\|guard\|save` | 실제 터치, 연타, 저장 |
+| `node test/touch.js play\|guard\|save\|store\|pages` | 실제 터치, 연타, 망가진 저장, 막힌 저장소, 가로 화면과 창 크기 |
 | `node test/journey.js 360 640 4 [first]` | 첫 화면부터 끝 화면까지 실제 터치 사건으로 한 판 (시계만 밖에서 돌린다) |
 | `node test/screens.js [360 640]` | 모든 화면의 사진과 글 겹침 |
 | `node test/stills.js 4`, `node test/feel.js` | 점프별 사진, 손맛 연속 사진 (`test/shots/`) |
@@ -55,4 +55,6 @@
 | 살살 닿기 속도 | 12 | 12 이상, 떼는 시간이 0.38초 되게 늘어남(`vCatch`) | 빨라지고 잘 멈춰도 0.35초를 지킴 |
 | 노란 미리 보기 | 대형 전체와 그림자 | 이어질 사람만 진하고 나머지는 옅게. 그림자는 잡을 사람 하나 | 결정 8 |
 | 카메라 | 대형 폭 기준, 최대 60m | 좌우 여백 안에 전원, 두 구멍일 때 42~66m, 그림 카드 아래로 | 결정 8 |
+| 점프 4 카메라 | 대형을 가운데 | 두 구멍의 테와 앉은 친구까지 들어오게 시선을 옮김, 최대 76m | 구멍이 잘리지 않게 |
+| 점프 3 노란 테 | 그림자 안의 꺼진 등불 | 지금 떼면 켜질 높이일 때만 | 테가 거짓말하지 않게 |
 | 글 자리 | 카드 아래 | 카드가 없으면 카드 자리(위) | 사람과 겹치지 않게 |
