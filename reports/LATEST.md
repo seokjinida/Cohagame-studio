@@ -1,20 +1,21 @@
-# 진행 보고 — 2026-12-25
+# 진행 보고 — 2027-01-01
 
-**한 줄 요약**: 야시장 포차를 규칙이 이해되도록 고쳐 다시 배포했습니다. 게임 목록: https://seokjinida.github.io/Cohagame-studio/
+**한 줄 요약**: 새 게임 감쪽같이를 배포했습니다. 플레이: https://seokjinida.github.io/Cohagame-studio/games/blend-in/src/index.html
 
 ## 이번 사이클 결과
 | 게임 | 한 일 | 근거 (파일/커밋) |
 |---|---|---|
-| night-market | 새 규칙을 밤마다 하나씩 열고, 엽전과 가게를 없애고, 요리 규칙과 안내를 다시 만듦. 재료가 안 보이던 버그 수정 | games/night-market/design.md, D-024 |
-| reef-rush (코덱스) | 게임 목록 문서에 등록 | games/INDEX.md |
+| blend-in | 하얀 찰떡 도깨비가 뒤 색을 몸에 스미게 해 숨는 3D 퍼즐. 방 4개와 잔칫상, 숨을 곳 21곳, 선물 3종, 사진첩 | games/blend-in/design.md, 28e2537 |
+| firewing, ringrush (코덱스) | 게임 목록 문서에 등록 | games/INDEX.md |
+| 공통 | UX 직관성 검토의 통과 기준을 "플레이에 영향을 준 모름이 없으면 통과"로 바꿈 | docs/AGREEMENTS.md, D-027 |
 
 ## QA 결과
 | 게임 | 통과 | 실패 | 확인 못 함 | 남은 버그 |
 |---|---|---|---|---|
-| night-market | QA 재확인 (부하를 준 전체 플레이 40번에서 재료 안 보임 0번) | UX 직관성 검토 7회 모두 불합격. 마지막에 막힌 도구 설명은 고쳤고, 추가 검토 없이 배포하는 것을 오너가 승인 | 실제 휴대폰, 고친 도구 설명을 처음 보는 사람이 이해하는지 | S4 2개 (B-22, B-23) |
+| blend-in | QA 통과. 가상 플레이 800판 모두 완주, 시간 중앙값 10.4~10.8분. UX 직관성 검토 통과 | 완료 조건 6: 막대 %와 사진으로 계산한 값의 차이가 최대 2.8%p(기준 2%p). 통과 판정이 어긋난 적은 없음 | 실제 휴대폰의 속도, 소리, 진동 | S4 8개 (B-07, B-12, B-13, B-14, B-16~B-19) |
 
 ## 오너 판정 대기
-toy-topple, frost-camp, lawn-revive, moving-day, mudflat-dig, alley-cats, alley-cats-2, night-market, demolition-rush(코덱스), demolition-rush-2(코덱스), overdrive(코덱스), reef-rush(코덱스)
+toy-topple, frost-camp, lawn-revive, moving-day, mudflat-dig, alley-cats, alley-cats-2, night-market, blend-in, demolition-rush(코덱스), demolition-rush-2(코덱스), overdrive(코덱스), reef-rush(코덱스), firewing(코덱스), ringrush(코덱스)
 
 ## 막힌 작업
 | 게임 | 막힌 이유 |
