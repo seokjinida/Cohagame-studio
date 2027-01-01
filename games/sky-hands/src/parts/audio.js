@@ -1,7 +1,7 @@
 /* synthesised sound only */
 (function () {
-let A = null, wf, wg, master, nb;
-const AU = { muted: false,
+const hums = {}; let A = null, wf, wg, master, nb;
+const AU = { muted: false, sleep() { if (A) A.suspend(); }, wake() { if (A) A.resume(); }, get ctx() { return A; },
   start() { if (A) { A.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; A = new C(); master = A.createGain(); master.gain.value = .7; master.connect(A.destination);
     nb = A.createBuffer(1, A.sampleRate * 2, A.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const s = A.createBufferSource(); s.buffer = nb; s.loop = true; wf = A.createBiquadFilter(); wf.type = 'bandpass'; wf.frequency.value = 500; wf.Q.value = .6; wg = A.createGain(); wg.gain.value = 0; s.connect(wf); wf.connect(wg); wg.connect(master); s.start(); },
@@ -10,10 +10,13 @@ const AU = { muted: false,
   noise(f, t0, d, g, q = 1) { if (!A || AU.muted) return; const t = A.currentTime + t0, s = A.createBufferSource(), b = A.createBiquadFilter(), v = A.createGain(); s.buffer = nb; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; v.gain.setValueAtTime(g, t); v.gain.exponentialRampToValueAtTime(.001, t + d); s.connect(b); b.connect(v); v.connect(master); s.start(t, Math.random()); s.stop(t + d); },
   fold() { AU.noise(900, 0, .16, .35); }, open() { AU.noise(260, 0, .28, 1.1, .8); AU.tone(120, 0, .16, .35, 'sine', 60); },
   hoop() { AU.tone(1900, 0, .05, .3, 'square'); },
-  clap(n) { AU.noise(1700, 0, .09, 1.5, .8); AU.tone(190, 0, .1, .5, 'sine', 90); const ch = [392, 494, 587, 784, 988]; for (let i = 0; i < Math.min(5, n); i++) AU.tone(ch[i], .03 + i * .05, .9, .16); },
-  warn() { for (let i = 0; i < 8; i++) AU.noise(3200, i * .2, .07, .35, 4); }, bolt() { AU.noise(1400, 0, .12, 1.8, .5); AU.noise(120, .05, 1.1, 1.8, .6); },
-  bump() { AU.tone(150, 0, .25, .7, 'sine', 45); AU.noise(400, 0, .15, .9); },
-  won() { [523, 659, 784, 1047].forEach((f, i) => AU.tone(f, .15 + i * .1, 1.1, .2)); }, chute() { AU.noise(300, 0, .5, 1.1, .5); },
+  /* each friend has one note; the friends we hold hum together, eight at most */
+  note: who => [262, 294, 330, 392, 440, 523, 587, 659, 784, 880][(who * 3) % 10],
+  clap(whos, gold) { AU.noise(1700, 0, .09, 1.5, .8); AU.tone(190, 0, .1, .5, 'sine', 90); whos.slice(0, 5).forEach((w, i) => AU.tone(AU.note(w) * (gold ? 2 : 1), .02 + i * .06, .9, .2)); },
+  hum(whos, on) { if (!A) return; const t = A.currentTime, want = on && !AU.muted ? whos.slice(-8) : []; for (const w of Object.keys(hums)) if (!want.includes(+w)) { const h = hums[w]; h.v.gain.setTargetAtTime(0, t, .15); h.o.stop(t + .8); delete hums[w]; } for (const w of want) if (!hums[w]) { const o = A.createOscillator(), v = A.createGain(); o.type = 'sine'; o.frequency.value = AU.note(w) / 2; v.gain.value = 0; v.gain.setTargetAtTime(.022, t, .5); o.connect(v); v.connect(master); o.start(); hums[w] = { o, v }; } },
+  push() { AU.tone(500, 0, .35, .25, 'triangle', 1700); AU.noise(2400, 0, .4, .6, 1); }, pass(clean) { AU.noise(1100, 0, .3, 1.1, .7); if (clean) [523, 659, 784].forEach((f, i) => AU.tone(f, .05 + i * .04, .8, .16)); }, snag(n) { for (let i = 0; i < Math.min(4, n); i++) AU.tone(620 - i * 60, i * .07, .16, .4, 'sine', 240); },
+  bolt() { AU.noise(1400, 0, .12, 1.4, .5); AU.noise(120, .05, 1.1, 1.8, .6); }, bump() { AU.tone(150, 0, .25, .7, 'sine', 45); AU.tone(420, 0, .18, .3, 'sine', 190); AU.noise(400, 0, .15, .6); },
+  bud() { [262, 330, 392].forEach((f, i) => AU.tone(f, i * .05, .5, .12, 'sine', f * 1.12)); }, bloom(n) { [392, 523, 659, 784, 1047, 1319].slice(0, 4 + Math.min(2, n / 8 | 0)).forEach((f, i) => AU.tone(f, i * .05, 1.6, .17)); AU.noise(500, 0, .3, .9, .6); }, snap() { AU.noise(3800, 0, .03, 1.2, 2); AU.noise(2600, .07, .04, 1, 2); }, bed() { AU.noise(180, 0, .5, 1.4, .6); AU.tone(110, .25, .6, .4, 'sine', 420); }, fire() { for (let i = 0; i < 5; i++) { AU.noise(700, .3 + i * .16, .25, .5, .6); AU.noise(4200, .36 + i * .16, .4, .18, 1); } }, tap() { AU.tone(700, 0, .05, .15, 'triangle'); },
   buzz(p) { if (!AU.muted && navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} } };
 window.AU = AU;
 })();

@@ -52,12 +52,14 @@ function make(seed, o = {}) {
     dx += bx; dz += bz; const l = Math.hypot(dx, dz), hp = S.hoop(s, f), L = l;
     /* the yellow preview shows the wrong side: judge the shadow again */
     if (cell !== 'any' && T === f && L < 1.3 && H > 9 && (bad += dt) > .6 * react) { bad = 0; const p = S.bestCell(s, f, G); if (p && (p[0] !== c[0] || p[1] !== c[1])) { bx *= .4; bz *= .4; } }
+    /* the ring stays dashed although I feel right above: look again */
+    if (cell === 'any' && T === f && L < 1.3 && S.sign(s, f) === 'far' && (bad += dt) > .6 * react) { bad = 0; bx *= .4; bz *= .4; }
     if (style === 'hold') { if ((redo -= dt) <= 0) { redo = .45 * react; inp = L > 1.1 ? steer(s, dx, dz, Math.abs(H)) : { hold: true, x: 0, z: 0 }; } return inp; }
     if (style === 'creep') { if ((redo -= dt) <= 0) { redo = .12; const v = -s.v.y, hv = Math.hypot(s.v.x, s.v.z); if (H > 5 && v < 7 && hv < 9) inp = L > 1.2 ? steer(s, dx, dz, 30) : { hold: true, x: 0, z: 0 }; else if (H > -7 && L > 2 && hv < 9) { inp = steer(s, dx, dz, 14); } else rest(); } return inp; }
     if (style === 'below') { if ((redo -= dt) <= 0) { redo = .45 * react; const away = 6; if (H > -14 && trail === 0) { const k = l || 1, side = [dx + dz / k * away, dz - dx / k * away]; inp = steer(s, side[0], side[1], 40); } else { trail = 1; if (L > 1.6 && H > -14) { inp = steer(s, dx, dz, 14); } else rest(); if (H > 12) trail = 0; } } return inp; }
     if (inp.hold) { /* when to let go */
       const chase = f.kind === 'big' && !f.calm && f.v.y < -5; if (chase && flee && H < 14) { flee = 0; wait = .7; return rest(); }
-      if (hp > 0) { const gap = H - hp; if (gap / rel <= -late) { redo = .3 * react; missed++; errs(s); return rest(); } }
+      if (hp > 0) { const gap = H - hp; if (gap / rel <= -late * (s.slow > 0 ? s.slowK : 1)) { redo = .3 * react; missed++; errs(s); return rest(); } }
       if (H < 5 && !chase && L < 2) { redo = .2; return rest(); }
       if ((inp.x || inp.z) && dx * inp.x + dz * inp.z < .25) { if (H < 9 || !inp.dive) { redo = .2; rest(); } else inp = { hold: true, x: 0, z: 0, dive: true }; }
     }

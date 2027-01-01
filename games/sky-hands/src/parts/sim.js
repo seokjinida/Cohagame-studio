@@ -22,7 +22,7 @@ const CFG = {
   J2: { pairY: 50, pairGap: 15, pairSide: 13 },
   J3: { first: 500, gap: 400, sheets: 10, more: 3, round: 2.8, long: 2.8, longK: 1.35, longMax: 13, own: 2.6, ownAt: [4, 9], apart: [18, 26] },
   J4: { first: 5, next: 3, below: 2100, again: 1400, rounds: 3, slide: 1.4, down: [15, 75], side: [8, 20], round: 1.5, long: 2.4, longK: 1.0, maxPieces: 6, near: 15 },
-  J5: { cloud: 2000, star: 2.4, starL: 17, dragon: 4.6, dragonL: 18, apart: 30, waves: 3, lines: 2, down: [40, 70], side: [10, 20], rest: 2, every: 24 },
+  J5: { cloud: 2000, star: 2.4, starL: 17, dragon: 4.6, dragonL: 18, apart: 30, waves: 3, lines: 2, down: [40, 70], side: [10, 20], rest: 8, every: 24 },
   fov: 60,
   cam: { far: 64, near: 42, hFar: 40, hNear: 8, up: 20, hole: 78, still: 54, anchor: .32, holeAnchor: .36, degps: 15, distK: 2.6, min: 18, max: 60, upMin: 16, upFit: 1.25, upMax: 75, side: .18, dist: .6, upSide: .30, upDist: .35 },
 };
@@ -146,7 +146,7 @@ const hole4 = (t, N) => { const K = CFG.J4; return { type: t, x: 0, z: 0, ...(t 
 function sheet5(s) { const K = CFG.J5, t = s.r() < .5 ? 'longX' : 'longZ', side = s.r() < .5 ? -1 : 1, a = { type: 'star', ...HOLE.star(K.star, K.starL) }, b = { type: 'dragon', dir: t, ...HOLE[t](K.dragon, K.dragonL) }, d = K.apart / 2 * side; a.x = t === 'longX' ? 0 : -d; a.z = t === 'longX' ? -d : 0; b.x = -a.x; b.z = -a.z; addSheet(s, K.cloud, [a, b]); }
 function wave5(s) { const K = CFG.J5, r = s.r, w = s.stage++; if (w >= K.waves) return; if (!s.lines) { const u = used(s), left = shuffle(ORDER.filter(i => !u.has(i)), r), n = K.waves * K.lines; s.lines = []; for (let i = 0; i < n; i++) s.lines.push(left.splice(0, Math.ceil(left.length / (n - i)))); s.lines = shuffle(s.lines, r); }
   const ds = shuffle([0, 1, 2], r), a0 = r() * TAU; for (let i = 0; i < K.lines; i++) { const whos = s.lines[w * K.lines + i]; if (!whos || !whos.length) continue; const d = NB[ds[i]], n = whos.length, c0 = -(n - 1) / 2, o = cellOff(d), a = a0 + i * Math.PI + (r() - .5) * .6, l = K.side[0] + (K.side[1] - K.side[0]) * r();
-    const x = clamp(s.p.x * .6 + Math.cos(a) * l, -20, 20) + c0 * o.x, z = clamp(s.p.z * .6 + Math.sin(a) * l, -20, 20) + c0 * o.z; whos.forEach(q => { if (!s.kind[q]) s.kind[q] = 'plain'; }); group(s, { x, y: s.p.y - K.down[0] - (K.down[1] - K.down[0]) * r(), z, cells: whos.map((_, j) => [d[0] * j, d[1] * j]), whos, kind: n === 1 ? s.kind[whos[0]] : 'plain', calm: true, line: w + 1 }); }
+    const x = clamp(s.p.x * .6 + Math.cos(a) * l, -20, 20) + c0 * o.x, z = clamp(s.p.z * .6 + Math.sin(a) * l, -20, 20) + c0 * o.z; whos.forEach(q => { if (!s.kind[q]) s.kind[q] = 'plain'; (s.waveOf = s.waveOf || {})[q] = w + 1; }); group(s, { x, y: s.p.y - K.down[0] - (K.down[1] - K.down[0]) * r(), z, cells: whos.map((_, j) => [d[0] * j, d[1] * j]), whos, kind: n === 1 ? s.kind[whos[0]] : 'plain', calm: true, line: w + 1 }); }
   s.waveAt = s.t; s.ev.push({ k: 'wave', w }); }
 
 /* ================================================================ motion */
@@ -225,8 +225,8 @@ function step(s, inp, dt) {
   if (s.state !== 'fall') return s;
   const shut = sheet && (s.jump === 4 || s.jump === 5) && toSheet(s) <= CFG.focus;
   if (!shut) { const near = []; for (const f of s.friends) { if (f.pull >= 0 || f.fly || f.leave || f.spin > 0 || s.stun > 0) continue; const t = touch(s, f); if (t) near.push([t === 'catch' ? 0 : 1, sideGap(s, f), f, t]); }
-    near.sort((a, b) => a[0] - b[0] || a[1] - b[1]); for (const [, , f, t] of near) { const rel = V.len(V.sub(s.v, f.v)); if (t === 'catch') beginPull(s, f, rel); else if (!near.some(q => q[3] === 'catch')) { bump(s, f, rel); break; } } }
-  if (!s.probe) director(s); return s;
+    near.sort((a, b) => a[0] - b[0] || a[1] - b[1]); for (const [, , f, t] of near) { if (f.leave) continue; const rel = V.len(V.sub(s.v, f.v)); if (t === 'catch') beginPull(s, f, rel); else if (!near.some(q => q[3] === 'catch')) { bump(s, f, rel); break; } } }
+  if (!s.probe) { const T1 = s.cur && s.friends.find(f => f.id === s.cur); if (T1 && T1.pull < 0 && s.jump > 1 && (s.tick = (s.tick || 0) + 1) % 3 === 0) T1.pv = bestCell(s, T1, glide(s)); director(s); } return s;
 }
 /* offset from my shadow's nearest person to the group's nearest person */
 function nearPair(s, f, g) { let b = [0, 0], d = 1e9; for (const q of f.cells) { const o = cellOff(q); for (const m of s.members) { const x = f.p.x + o.x - g.x - m.off.x, z = f.p.z + o.z - g.z - m.off.z, l = Math.hypot(x, z); if (l < d) { d = l; b = [x, z]; } } } return b; }
@@ -245,7 +245,7 @@ function bed(s, dt) { const a = s.bedT; s.bedT += dt; const u = Math.min(1, s.be
   if (u >= 1) { s.state = 'fall'; s.v = { x: 0, y: 6, z: 0 }; s.lastGot = s.t;
     if (s.jump < 3) { s.friends = s.friends.filter(f => !f.leave); s.friends.forEach((f, i) => { const a = s.r() * TAU, l = f.pair ? 9 : 5; f.home = { x: clamp(s.p.x + Math.cos(a) * l, -24, 24), y: s.p.y - 30 - s.r() * 20, z: clamp(s.p.z + Math.sin(a) * l, -24, 24) }; f.p = { ...f.home }; f.come = false; f.vy = 0; f.spin = 0; }); }
     if (s.jump === 3) { s.extra = (s.extra || 0) + CFG.J3.more; const K = CFG.J3, was = s.sheets.length; sheet3(s); s.sheets[was].alt = s.alt + s.p.y - K.first; }
-    if (s.jump === 4) { const K = CFG.J4, list = s.wait.splice(0), one = s.stuck.splice(0); while (one.length) { if (list.length + one.length > K.maxPieces && one.length > 1) list.push({ whos: one.splice(0, 2), cells: [[0, 0], NB[s.r() * 3 | 0]] }); else list.push({ whos: [one.shift()], cells: [[0, 0]] }); } const N = count(s) + list.reduce((a, g) => a + g.whos.length, 0), h = hole4(shuffle(['round', 'longX', 'longZ'], s.r)[0], N); scatter(s, list, K.slide); const a = s.r() * TAU; h.x = Math.cos(a) * 5; h.z = Math.sin(a) * 5; addSheet(s, s.alt + s.p.y - K.again, [h]); s.stats.rounds.push({ type: h.type, pieces: list.length, N, t: s.t, again: true }); } }
+    if (s.jump === 4) { const K = CFG.J4, list = s.wait.splice(0), one = s.stuck.splice(0); while (one.length) { if (list.length + one.length > K.maxPieces && one.length > 1) list.push({ whos: one.splice(0, 2), cells: [[0, 0], NB[s.r() * 3 | 0]] }); else list.push({ whos: [one.shift()], cells: [[0, 0]] }); } const N = count(s) + list.reduce((a, g) => a + g.whos.length, 0), h = ['round', 'longX', 'longZ'].map(t => hole4(t, N)).sort((a, b) => bestFit(cellsOf(s), a).n - bestFit(cellsOf(s), b).n)[0]; /* no second lightning, so the new hole suits the star as it is */ scatter(s, list, K.slide); const a = s.r() * TAU; h.x = Math.cos(a) * 5; h.z = Math.sin(a) * 5; addSheet(s, s.alt + s.p.y - K.again, [h]); s.stats.rounds.push({ type: h.type, pieces: list.length, N, t: s.t, again: true }); } }
   return s; }
 function director(s) {
   const pulling = s.friends.some(f => f.pull >= 0), low = s.alt + s.p.y <= CFG.deploy; s.friends = s.friends.filter(f => !f.leave || f.leave < 2.5);
@@ -255,7 +255,7 @@ function director(s) {
   }
   const q = curSheet(s); if (q && s.p.y <= sheetY(s, q)) cross(s, q);
   if (s.state !== 'fall') return;
-  if (s.jump === 3 && !curSheet(s) && !pulling) { if (s.sheets.length < CFG.J3.sheets + (s.extra || 0)) sheet3(s); else if (friendsOf(s) >= s.goal) finish(s); else toBed(s); }
+  if (s.jump === 3 && !curSheet(s) && !s.friends.some(f => f.pull >= 0)) { if (s.sheets.length < CFG.J3.sheets + (s.extra || 0)) sheet3(s); else if (friendsOf(s) >= s.goal) finish(s); else toBed(s); }
   if (s.jump === 4) { if (s.boltAt && s.t >= s.boltAt) { s.boltAt = 0; strike(s); } }
   if (s.jump === 5 && s.stage < CFG.J5.waves && !focusHole(s)) { const live = s.friends.filter(f => !f.leave).length; if (!live && !s.doneAt) s.doneAt = s.t; if (live) s.doneAt = 0; if ((s.doneAt && s.t - s.doneAt >= CFG.J5.rest) || s.t - s.waveAt >= CFG.J5.every) { s.doneAt = 0; wave5(s); } }
   if (s.jump !== 3 && s.t - s.lastGot > CFG.helpT && !(q && toSheet(s) <= CFG.focus)) { const f = catchable(s).sort((a, b) => sideGap(s, a) + Math.abs(a.p.y - s.p.y) - sideGap(s, b) - Math.abs(b.p.y - s.p.y))[0]; if (f) { const a = s.r() * TAU, l = CFG.helpSide * .8; f.fly = { a: { ...f.p }, b: { x: Math.cos(a) * l, y: -CFG.helpY, z: Math.sin(a) * l }, rel: true, t: 0, T: 1.4 }; f.come = false; f.vy = 0; f.calm = f.kind !== 'plain' ? true : f.calm; s.ev.push({ k: 'help' }); } s.lastGot = s.t; }
@@ -271,7 +271,7 @@ function cross(s, q) {
   const seats = me ? [] : h.seats; if (!me) { seats.forEach(z => { const f = group(s, { x: z.x, y: s.p.y, z: z.z, whos: [z.who], kind: s.kind[z.who] || 'plain' }); f.p = { x: z.x, y: s.p.y, z: z.z }; f.seat = true; beginPull(s, f, 0); }); q.took = h; }
   /* friends seated at a hole nobody used who had been caught before come back again */
   for (const o of q.holes) if (o !== q.took) for (const z of o.seats) if (z.back) s.stuck.push(z.who);
-  s.lastGot = s.t; const rec = { k: q.k, type: h.type, lost: out.length, me, got: seats.length, n: count(s) + seats.length, N, t: s.t, clean, other: q.holes.filter(o => o !== h).map(o => o.type)[0] }; s.stats.sheets.push(rec); s.ev.push({ k: 'cloud', ...rec });
+  s.lastGot = s.t; const rec = { k: q.k, type: h.type, lost: out.length, me, got: seats.length, n: count(s) + seats.length, N, t: s.t, clean, other: q.holes.filter(o => o !== h).map(o => o.type)[0] }; s.stats.sheets.push(rec); s.ev.push({ ...rec, k: 'cloud', sheet: q });
   if (s.jump === 4) { for (const f of s.friends) if (!f.leave && f.pull < 0) s.wait.push({ whos: f.whos, cells: f.cells }); const R = s.stats.rounds[s.stats.rounds.length - 1]; Object.assign(R, { passed: count(s), lost: out.length, left: s.wait.reduce((a, w) => a + w.whos.length, 0), leftPieces: s.wait.length, t1: s.t }); s.friends = []; if (s.stats.rounds.length < CFG.J4.rounds) s.boltAt = s.t + CFG.J4.next; else if (friendsOf(s) >= s.goal) finish(s); else toBed(s); }
   if (s.jump === 5) { s.through = count(s); s.flower = h.type; s.rest = [...s.stuck, ...s.friends.flatMap(f => f.whos)]; s.friends = []; finish(s); }
 }

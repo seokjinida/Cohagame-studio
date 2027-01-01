@@ -1,56 +1,128 @@
-/* page glue: touch, loop, messages, test panel. Query: ?cam=A|B&seed=3&off=column,hoop,sign,wind */
+/* The game: input, the order of the screens, the clock, and what is said and heard. Rules are in sim.js, pictures in look.js, signs in ui.js. */
 (function () {
-const { CFG } = SIM, $ = id => document.getElementById(id), stage = $('stage'), W = LOOKS.makeWorld($('gl')), Q = new URLSearchParams(location.search);
-const aids = { column: true, hoop: true, sign: true, wind: true, snag: true, ghost: true }; (Q.get('off') || '').split(',').forEach(k => { if (k in aids) aids[k] = false; });
-let mode = 'ABC'.includes(Q.get('cam') || '-') ? Q.get('cam') : 'C', seed = +(Q.get('seed') || 0), s, c, cur, t = 0, w = 390, h = 844, started = false, endT = 0, punch = 9, shake = 9, hoopWas = false, taught = 0, paused = false, crowd = 0, jump = +(Q.get('jump') || 1), variant = Q.get('v') || 'fixed', noteT = 0;
-const ptr = { id: null, x0: 0, y0: 0, x: 0, y: 0 };
-const inp = () => { if (ptr.id === null) return { hold: false, x: 0, z: 0 }; let dx = ptr.x - ptr.x0, dy = ptr.y - ptr.y0; const l = Math.hypot(dx, dy), m = SIM.clamp((l - CFG.dragDead) / CFG.dragPx, 0, 1) / (l || 1); return { hold: true, x: dx * m, z: dy * m }; };
-function restart(sd) { seed = sd; s = SIM.create(seed, crowd ? { place: [] } : { jump, variant }); c = SIM.camCreate(); cur = 0; endT = 0; started = false; hoopWas = false; W.reset(); $('again').style.display = 'none'; $('big').style.opacity = 0;
-  if (crowd) { const mem = s.members; while (mem.length < crowd) { const cell = SIM.openCells(s).sort((a, b) => { const A = SIM.cellOff(a), B = SIM.cellOff(b); return Math.hypot(A.x, A.z) - Math.hypot(B.x, B.z); })[0]; mem.push({ who: mem.length, cell, off: SIM.cellOff(cell) }); } s.friends = [{ id: 99, kind: 'calm', home: { x: 9, y: -60, z: 0 }, p: { x: 9, y: -60, z: 0 }, v: { x: 0, y: 0, z: 0 }, spin: 0, kx: 0, kz: 0, held: false, pull: -1, ph: 0, cells: [[0, 0]], whos: [99] }]; }
-  $('faces').className = jump === 1 ? 'ui' : 'ui num'; $('faces').innerHTML = jump !== 1 ? '<span></span>' : s.friends.map((f, i) => `<i style="background:#fff6" data-c="#${W.LOOK.friends[i % 6].toString(16)}"></i>`).join(''); }
-function fit() { const r = window.innerWidth / window.innerHeight; h = window.innerHeight; w = Math.min(window.innerWidth, Math.round(h * .62)); stage.style.width = w + 'px'; stage.style.height = h + 'px'; W.size(w, h, Math.min(2, devicePixelRatio || 1)); }
-function events() { for (const e of s.ev.splice(0)) {
-  if (e.k === 'catch') { AU.clap(e.n); AU.buzz(25); punch = 0; W.jolt(); const f = s.friends.find(f => f.id === e.id); W.pop(f.p, 3); const el = $('faces').children[s.friends.indexOf(f)]; if (el && jump === 1) { el.style.background = el.dataset.c; el.className = 'on'; } }
-  if (e.k === 'bump') { AU.bump(); AU.buzz([30, 30, 30]); shake = 0; W.pop(e.at, 2); }
-  if (e.k === 'sheet') { if (e.lost) { AU.bump(); AU.buzz([20, 30, 20]); note(`${e.lost}명 걸렸다`); } else if (e.got) AU.hoop(); if (e.me) { shake = 0; note('구멍을 벗어났다'); } }
-  if (e.k === 'bed') note(`${e.left}명만 더!`); if (e.k === 'burst') { AU.bolt(); AU.buzz(60); shake = 0; W.bolt(s.p.x, s.p.z); }
-  if (e.k === 'warn') AU.warn(); if (e.k === 'bolt') { AU.bolt(); AU.buzz(40); W.bolt(e.x, e.z); if (e.lost) note(`${e.lost}명 떨어졌다`); }
-  if (e.k === 'won') { AU.won(); big(jump === 1 ? '모두 손잡았다!' : `친구 ${SIM.count(s) - 1}명의 꽃!`); } if (e.k === 'lost') { big(`${e.left}명을 못 잡았다`); } } }
-function big(x) { $('big').textContent = x; $('big').style.opacity = 1; }
-const note = x => { $('big').textContent = x; $('big').style.opacity = 1; noteT = 1.1; };
-function tick(dt) {
-  if (noteT > 0 && s.state === 'fall' && (noteT -= dt) <= 0) $('big').style.opacity = 0;
-  t += dt; punch += dt; shake += dt; const i = inp(), Tg = SIM.target(s, cur); cur = Tg ? Tg.id : 0;
-  const was = s.hold; if (started) SIM.step(s, i, dt); else s.t += dt;
-  if (s.hold && !was) AU.fold(); if (!s.hold && was && s.stun <= 0) AU.open();
-  if (Tg && s.hold) { const hp = SIM.hoop(s, Tg), gone = hp > 0 && s.p.y < Tg.p.y + hp; if (gone && !hoopWas && aids.hoop) { AU.hoop(); AU.buzz(10); } hoopWas = gone; } else hoopWas = false;
-  events(); if (s.state !== 'fall') { const b = endT; endT += dt; if (b < 2.2 && endT >= 2.2) { AU.chute(); s.v.y = 0; } if (endT > 3) $('again').style.display = 'block'; if (endT < 2.2 === false && s.state === 'won') s.stop = 0; }
-  c.punch = punch < .25 ? .04 * Math.sin(punch / .25 * Math.PI) : 0;
-  const Tc = SIM.target(s, cur); const sh = jump === 3 && SIM.curSheet(s); SIM.camStep(c, s, sh ? { p: { x: s.p.x, y: SIM.sheetY(s, sh), z: s.p.z } } : Tc, mode, w / h, dt);
+const S = SIM, { CFG, V, clamp, key } = S, $ = id => document.getElementById(id), Q = new URLSearchParams(location.search), test = Q.get('test') === '1', cv = $('gl'), stage = $('stage');
+const save = GameMeta.createSave({ key: 'sky-hands', version: 1, defaults: KEEP.DEFAULTS }); save.load(); save.data = KEEP.clean(save.data); save.data.v = 1; const D = () => save.data;
+let W; try { W = LOOK3D.makeWorld(cv); } catch (e) { UI.size(); $('set').classList.add('hide'); UI.layer(`<div class="h" style="top:40%;font-size:18px">이 브라우저에서는 열 수 없어요</div><button class="btn main" data-b="re" style="left:${UI.W / 2 - 100}px;top:50%;width:200px;height:56px">다시 열기</button>`, true); UI.on('re', () => location.reload()); return; }
+const rndSeed = () => 1 + (Math.random() * 2e9 | 0), newRun = () => ({ jump: 1, seed: rndSeed(), carry: [], beds: 0, time: 0, photos: [null, null, null, null, null], stars: { 1: [] } });
+let mode = 'title', s, c = S.camCreate(), T0 = null, sg = '', openT = 9, solo = null, plans = [], cleanBad = null, badNow = false, boltT = 9, fall = 0, paused = true, manual = false, speed = 1, left = 0, acc = 0, last = 0, bl = null, photoOf = null, ghostHoop = null, ghostT = 0, since = 0, doorT = 0, doorLock = 0, spin = 0, back = 'title', bumpSaid = false, late = [], frameMs = [], saveT = 0, draggedFar = false, counting = null, settingsOpen = false, title0 = 0;
+let storeTold = false; function store() { const d = D(); if (save.save()) return true; /* the box is full: let go of the oldest pictures first */ while (d.recent.length) { d.recent.pop(); if (save.save()) return true; } const A = Object.keys(d.album); for (const k of A) { const was = d.album[k].img; d.album[k].img = ''; if (save.save()) return true; d.album[k].img = was; } return false; }
+
+/* ---- input: one finger, one pad that starts wherever the finger lands */
+let pad = null, px = 0, py = 0;
+const onPad = e => e.target === cv || (e.target.closest && !e.target.closest('button') && !e.target.closest('#win') && !(e.target.closest('.scroll')) && !$('layer').classList.contains('paper'));
+addEventListener('pointerdown', e => { if (pad || !onPad(e)) return; AU.start(); pad = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), fresh: true }; px = e.clientX; py = e.clientY; AU.wake(); if (mode === 'title' && !settingsOpen && performance.now() > doorLock) { begin(); } else if (mode === 'door' && performance.now() > doorLock && doorT > .1) { jumpOff(); } else if (mode !== 'bloom' && mode !== 'play') pad.dead = true; });
+addEventListener('pointermove', e => { if (!pad || e.pointerId !== pad.id) return; px = e.clientX; py = e.clientY; const d = Math.hypot(px - pad.x, py - pad.y), m = CFG.dragDead + CFG.dragPx; if (d > 30) draggedFar = true; if (d > m) { const k = (d - m) / d; pad.x += (px - pad.x) * k; pad.y += (py - pad.y) * k; } });
+const lift = e => { if (pad && (!e || e.pointerId === pad.id)) { pad = null; } }; addEventListener('pointerup', lift); addEventListener('pointercancel', lift); addEventListener('contextmenu', e => e.preventDefault());
+const input = () => { if (!pad || pad.dead) return { hold: false, x: 0, z: 0 }; const x = px - pad.x, y = py - pad.y, d = Math.hypot(x, y), l = clamp((d - CFG.dragDead) / CFG.dragPx, 0, 1); return { hold: true, x: d ? x / d * l : 0, z: d ? y / d * l : 0 }; };
+
+/* ---- the order of things */
+const run = () => D().run, octo = () => D().done > 0;
+function build(j, seed, carry) { s = S.create(j, seed, carry, { octo: octo() }); T0 = null; sg = ''; plans = []; cleanBad = null; badNow = false; boltT = 9; left = 0; acc = 0; bl = null; ghostHoop = null; bumpSaid = false; late = []; W.reset(); UI.hud(false); UI.hush(); UI.bloomBtn(false); UI.cards('', ''); UI.edge(null); UI.lift(null); UI.holdHand(false); UI.pad(null); W.theme(LOOK3D.THEME[j]); tuneRatio(); }
+function toTitle() { mode = 'title'; solo = null; const r = run(); build(r ? r.jump : 1, r ? r.seed : 7, r ? r.carry : []); if (r) s.beds = 0; c = S.camCreate(); title0 = performance.now(); doorLock = performance.now() + 400; UI.title({ album: D().album, owned: D().owned, resume: r ? r.jump : 0, ok: save.ok }); UI.gear(true); UI.on('album', () => album('title')); UI.on('closet', () => closet('title')); UI.on('anew', () => { AU.tap(); UI.confirm(); settingsOpen = true; UI.on('no', () => { UI.window(''); settingsOpen = false; doorLock = performance.now() + 300; }); UI.on('yes', () => { UI.window(''); settingsOpen = false; D().run = null; D().said = []; store(); toTitle(); }); }); AU.hum([], false); }
+function begin() { if (!run()) { const r = newRun(); r.seed = s.seed === 7 ? rndSeed() : s.seed; D().run = r; D().said = []; store(); if (!solo) build(1, r.seed, []); } jumpOff(); }
+function door(j, seed, carry) { mode = 'door'; build(j, seed, carry); c = S.camCreate(); doorT = 0; doorLock = performance.now() + 400; UI.door(j); UI.gear(true); AU.hum(carry.map(f => f.who), true); }
+function jumpOff() { mode = 'play'; paused = false; UI.layer('', false); UI.hud(true); UI.gear(true); UI.holdHand(false); c.swoop = 1.4; const top = CFG.J[s.jump].alt; UI.bar(s, top, s.jump === 5 ? CFG.J5.cloud : 1000); s.beds0 = solo ? 0 : run().beds; AU.fold(); AU.buzz(8); draggedFar = false; if (s.jump === 5) UI.say('별일까, 용일까?', 0, { ms: 4000 }); }
+const said = k => D().said.includes(k), once = (k, text, pri, o) => { if (said(k)) return; D().said.push(k); UI.say(text, pri, o); };
+function toBloom() { mode = 'bloom'; bl = { t: 0, bud: 0, held: 0, idle: 0, open: -1, need: !!pad, shot: false }; UI.fade(0); UI.bloomBtn(false); UI.edge(null); UI.lift(null); UI.pad(null); UI.hush(); UI.gear(false); AU.won(); }
+function takePhoto() {
+  const size = Math.min(cv.width, cv.height * .75), h = size * 4 / 3, cx = cv.width / 2, cy = cv.height * .46, x = cx - size / 2, y = clamp(cy - h / 2, 0, cv.height - h), o = document.createElement('canvas'); o.width = 300; o.height = 400; const g = o.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(cv, x, y, size, h, 0, 0, 300, 400);
+  if (s.rest && s.rest.length) { /* friends who did not come through wave from the edge, under parachutes */ const n = Math.min(8, s.rest.length); for (let i = 0; i < n; i++) { const X = i % 2 ? 282 - (i >> 2) * 4 : 18 + (i >> 2) * 4, Y = 60 + (i >> 1) * 88, col = W.colors(s, s.rest[i]); g.fillStyle = col[0]; g.strokeStyle = '#1E2A5A'; g.lineWidth = 2; g.beginPath(); g.arc(X, Y, 14, Math.PI, 0); g.closePath(); g.fill(); g.stroke(); g.beginPath(); g.moveTo(X - 12, Y); g.lineTo(X, Y + 20); g.lineTo(X + 12, Y); g.stroke(); g.beginPath(); g.arc(X, Y + 21, 6, 0, 7); g.fillStyle = '#FFD3AE'; g.fill(); g.stroke(); g.fillStyle = col[0]; g.fillRect(X - 5, Y + 27, 10, 9); g.strokeRect(X - 5, Y + 27, 10, 9); } }
+  return o.toDataURL('image/jpeg', .7);
 }
+function finishJump(img) {
+  const shape = S.shapeName(S.cellsOf(s), s.flower), n = S.friendsOf(s), d = D(), beds = s.beds + (s.beds0 || 0), p = { shape, n, jump: s.jump, beds, img }, fresh = !d.album[shape]; let outfit = '';
+  if (fresh || n >= d.album[shape].n) d.album[shape] = p; if (fresh && d.owned.length < 9) { const i = d.owned.length; d.owned.push(i); d.wear = d.wear.filter(w => LOOK3D.OUTFITS[w][1] !== LOOK3D.OUTFITS[i][1]); d.wear.push(i); outfit = LOOK3D.OUTFITS[i][0]; }
+  d.recent.unshift(p); d.recent.length = Math.min(12, d.recent.length); const carry = S.carryOf(s); let photos, button;
+  if (solo) { photos = [null, null, null, null, null]; photos[s.jump - 1] = p; button = '끝 화면으로'; }
+  else { const r = run(); r.photos[s.jump - 1] = p; photos = r.photos; button = s.jump === 5 ? '사진 모두 보기' : '다음 점프'; if (s.jump < 5) { r.jump = s.jump + 1; r.carry = s.jump === 1 ? carry.filter(f => f.who === 1).map(f => ({ ...f, cell: near1(f.cell) })) : carry; r.stars[r.jump] = r.carry; r.seed = rndSeed(); if (test && Q.get('seed')) r.seed = +Q.get('seed') * 10 + r.jump; r.beds = 0; } else { d.last = { time: r.time, photos: r.photos.slice(), stars: r.stars }; r.over = true; d.first = !d.done; d.done++; d.run = null; } }
+  store(); photoOf = p; mode = 'photo'; UI.hud(false); UI.gear(false); UI.photo({ photo: p, photos, fresh, outfit, button }); UI.on('next', next); AU.hum([], false); AU.wind(44, false);
+}
+const near1 = c => S.NB.some(d => key(d) === key(c)) ? c : [1, 0];
+function next() { AU.tap(); if (solo || s.jump === 5) { solo = null; return end(); } const r = run(); door(r.jump, r.seed, r.carry); }
+function end() { mode = 'end'; back = 'end'; UI.gear(false); UI.hud(false); const d = D(), L = d.last || { time: 0, photos: [], stars: {} }, first = d.first; d.first = false; UI.end({ time: L.time, photos: L.photos, album: d.album, octo: first });
+  if (first) { const o = $('octo'), shut = () => { o.remove(); UI.hold(400); }; setTimeout(() => o.addEventListener('pointerup', shut), 800); setTimeout(() => o.isConnected && shut(), 3300); }
+  UI.on('again', () => { AU.start(); d.run = newRun(); d.said = []; store(); door(1, d.run.seed, []); }); UI.on('album', () => album('end')); UI.on('closet', () => closet('end')); document.querySelectorAll('#layer [data-pic]').forEach(b => b.addEventListener('click', () => { const p = L.photos[+b.dataset.pic]; if (p) big(p); }));
+  UI.on('pick', () => { UI.pick({ photos: L.photos }); UI.on('shut', () => UI.window('')); document.querySelectorAll('#win [data-j]').forEach(b => b.addEventListener('click', () => { const j = +b.dataset.j; UI.window(''); solo = { j }; const st = L.stars[j] || [], ok = st.length >= KEEP.least[j] ? st : S.roundCells(KEEP.least[j] + 1).slice(1).map((c, i) => ({ who: i + 1, kind: 'plain', cell: c })); door(j, rndSeed(), j === 1 ? [] : ok); })); }); }
+function big(p) { UI.big(p); UI.on('shut', () => UI.window('')); }
+const goBack = to => to === 'end' ? end() : toTitle();
+function album(from) { mode = 'album'; UI.gear(false); const d = D(); UI.album(d); UI.on('close', () => goBack(from)); document.querySelectorAll('#layer [data-shape]').forEach(b => b.addEventListener('click', () => big(d.album[b.dataset.shape]))); document.querySelectorAll('#layer [data-recent]').forEach(b => b.addEventListener('click', () => big(d.recent[+b.dataset.recent]))); }
+function closet(from) { if (mode !== 'closet') { build(1, 7, []); s.friends = []; } mode = 'closet'; UI.gear(false); const d = D(); UI.closet(d); UI.on('close', () => goBack(from)); document.querySelectorAll('#layer [data-w]').forEach(b => b.addEventListener('click', () => { const i = +b.dataset.w; if (d.wear.includes(i)) d.wear = d.wear.filter(w => w !== i); else { d.wear = d.wear.filter(w => LOOK3D.OUTFITS[w][1] !== LOOK3D.OUTFITS[i][1]); d.wear.push(i); } spin = .001; store(); AU.tap(); closet(from); })); }
+function settings() { if (settingsOpen || !['title', 'play', 'door'].includes(mode)) return; settingsOpen = true; const was = mode; lift(); AU.wind(44, false); AU.hum([], false); UI.settings({ title: was === 'title' }); UI.toggle('snd', D().sound); UI.toggle('calm', D().calm);
+  GameMeta.soundToggle({ button: $('snd'), get: () => D().sound, set: v => { D().sound = v; AU.muted = !v; }, onChange: v => { UI.toggle('snd', v); store(); if (v) { AU.start(); AU.tap(); } } }); $('calm').addEventListener('click', () => { D().calm = !D().calm; UI.toggle('calm', D().calm); store(); AU.tap(); });
+  UI.on('back', () => { UI.window(''); settingsOpen = false; doorLock = performance.now() + 300; if (was === 'play') resume(); }); UI.on('home', () => { UI.window(''); settingsOpen = false; if (solo) { solo = null; end(); } else { keepPenalty(); toTitle(); } }); }
+$('set').addEventListener('click', settings); $('bloom').addEventListener('click', () => { if (mode === 'play' && s.state === 'fall' && s.goal && S.friendsOf(s) >= s.goal) { AU.tap(); S.finish(s); } });
+/* reloading or going back to the title never wipes out a landing on the cloud bed, nor the time already spent */
+function keepPenalty() { if (solo || !run()) return; run().beds = (s.beds0 || 0) + s.beds; store(); }
+function resume() { counting = { t: 2 }; UI.count('2'); }
+
+/* ---- what the next holes would say about my shape: worked out only when a place, a friend or a hole changes */
+function think() {
+  const q = S.curSheet(s), j = s.jump, on = mode === 'play' && q && (j >= 4 || (j === 3 && S.focusHole(s))) && s.state === 'fall'; if (!on) { if (plans.length) plans = []; cleanBad = null; if (mode === 'play') UI.cards('', ''); return; }
+  const f = T0 && T0.pull < 0 && T0.pv && !S.focusHole(s) ? T0 : null, add = f ? f.cells.map(c => S.plus(c, f.pv)) : [], k = s.members.map(m => key(m.cell)).join(' ') + '/' + add.map(key).join(' ') + '/' + q.k + (s.easy ? '!' : ''); badNow = S.focusHole(s);
+  if (k !== plans.k) { plans = q.holes.map(h => { const me = S.cellsOf(s), sl = S.slack(s), all = me.concat(add), fit = S.bestFit(all, h, sl), out = (cells, ft) => new Set(cells.filter(c => { const p = S.cellOff(c); return S.holeD(h, h.x + p.x + ft.x, h.z + p.z + ft.z) > sl; }).map(key)), bad = out(all, fit); return { h, me, add, fit, bad, worse: add.length > 0 && bad.size > S.bestFit(me, h, sl).n }; }); plans.k = k; }
+  if (badNow) { const g = S.glide(s), sl = S.slack(s); cleanBad = new Set(S.outside(s, q, g).map(m => key(m.cell))); } else { const b = plans.slice().sort((a, b) => a.bad.size - b.bad.size)[0]; cleanBad = b.bad; }
+  if (j >= 4) { const [w, h] = UI.cardSize(j), near = badNow && j === 5 ? plans.indexOf(plans.find(p => p.h === S.holeFor(s, q, S.glide(s)))) : -1, ck = plans.k + near + badNow; if (ck !== think.k) { const hit = think.n && think.n < s.members.length; think.k = ck; think.n = s.members.length; UI.cards(plans.map((p, i) => UI.card({ hole: p.h, me: p.me, add: p.add, fit: p.fit, bad: p.bad, worse: p.worse, w, h, cls: near < 0 ? '' : i === near ? 'on' : 'off' })).join(''), ck, hit ? 'hit' : ''); } }
+}
+
+/* ---- events from the rules: picture, sound and touch in the same frame */
+const WORD = { umbrella: '빨리 멈춰요', big: '빨리 떨어져요', dog: '옆으로 잽싸요', octo: '멀리서도 잡아요' }, NUM = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
+function events() {
+  for (const e of s.ev.splice(0)) switch (e.k) {
+    case 'push': W.fx.push(s); AU.push(); AU.buzz(20); break;
+    case 'hoop': if (T0) W.fx.hoop(s, T0); AU.hoop(); AU.buzz(10); break;
+    case 'catch': W.fx.catch(s, e); AU.clap(e.whos, e.gold); AU.buzz(25); c.pop = .25; ghostT = 0; if (WORD[e.kind] && e.whos.length === 1) once('kind-' + e.kind, WORD[e.kind], 2, { ms: 2000 }); break;
+    case 'bump': W.fx.bump(s, e); AU.bump(); AU.buzz(40); if (e.hoop) { const f = s.friends.find(f => f.id === e.id); if (f) { const n = W.near(s, f); ghostHoop = { f, h: e.hoop, x: n.x, z: n.z }; ghostT = 2; } if (!bumpSaid) { bumpSaid = true; UI.say('조금 더 일찍 떼요', 1, { ms: 2500 }); } } break;
+    case 'bolt': boltT = 0; UI.flash(.35, .35); W.fx.bolt(s); AU.bolt(); AU.buzz(30); once('bolt', '구멍에 맞게 이어요', 0, { ms: 5000 }); break;
+    case 'cloud': { W.fx.cloud(s, e, e.sheet); AU.pass(e.clean); AU.buzz(20); if (e.lost) { AU.snag(e.lost); AU.buzz(30); once('snag', '빨간 친구는 걸려요', 1, { ms: 2800 }); } break; }
+    case 'bed': { AU.bed(); AU.buzz(40); W.fx.bed(s); UI.say((NUM[e.left] || e.left) + ' 명만 더!', 0, { ms: 2200, now: true }); UI.blink(); keepPenalty(); break; }
+    case 'help': break; case 'wave': break; case 'won': break;
+  }
+}
+function words() { const h = S.hoop(s, T0 || { v: s.v, p: s.p }); if (s.jump === 1) { if (S.count(s) === 1 && T0 && s.hold && h && s.p.y - T0.p.y - h < 22) once('hoop', '고리에서 손을 떼요', 0, { ms: 6000, ok: () => !s.hold || S.count(s) > 1 }); if (S.count(s) === 2 && T0 && !s.friends.some(f => f.pull >= 0)) { if (!said('drag')) draggedFar = false; once('drag', '누른 채 끌어요', 0, { ms: 9000, ok: () => draggedFar }); } }
+  if (s.jump === 2) { if (T0 && T0.kind === 'big' && !T0.calm) once('big', '끝까지 꾹!', 0, { ms: 7000, ok: () => !s.friends.some(f => f.kind === 'big' && f.pull < 0) }); if (T0 && T0.pair) once('pair', '한 번에 둘 다?', 0, { ms: 3000 }); } if (s.jump === 3) once('sheet', '그림자를 구멍에 쏙', 0, { ms: 4000 }); if (s.jump === 4 && S.focusHole(s) && S.toSheet(s) <= CFG.focus) once('go', '이제 구멍으로!', 0, { ms: 3000 }); }
+
+/* ---- one tick of the clock */
+function tick(dt, inp) { since += dt;
+  fall += (CFG.fallFriend - (mode === 'play' ? s.v.y : 0)) * dt; if (spin > 0) { spin += dt * 9; if (spin > 6.28) spin = 0; } boltT += dt;
+  if (mode === 'play') {
+    if (!solo && run()) run().time += dt; const was = s.hold, old = T0 && T0.id; S.step(s, inp, dt); T0 = s.state === 'fall' ? S.target(s, s.cur) : null; if (was !== s.hold && s.stun <= 0) { if (s.hold) { AU.fold(); AU.buzz(8); } else { AU.open(); AU.buzz(12); W.fx.open(s); } }
+    const g = T0 ? S.sign(s, T0) : ''; if (g === 'open' && sg !== 'open') openT = 0; else openT += dt; sg = g; events(); if (s.state === 'fall') words();
+    if (ghostT > 0 && (ghostT -= dt) <= 0) ghostHoop = null; if (s.state === 'won' && !s.friends.some(f => f.pull >= 0)) { left += dt; if (left > .35) toBloom(); } if ((saveT += dt) > 8) { saveT = 0; if (!solo) store(); }
+  } else if (mode === 'bloom') {
+    if (!solo && run()) run().time += dt; S.step(s, { hold: false, x: 0, z: 0 }, dt); s.ev.length = 0; bl.t += dt; if (bl.need && !pad) bl.need = false; const hold = pad && !bl.need && bl.open < 0, before = bl.bud;
+    if (bl.open >= 0) { bl.open += dt; bl.bud = 0; } else { if (hold) { if (!bl.held) AU.bud(); bl.held += dt; bl.idle = 0; if (bl.held >= .4 && bl.held - dt < .4) AU.buzz(10); } else { if (bl.held >= .4) openFlower(); else { bl.held = 0; if (bl.t > 1.2) bl.idle += dt; if (bl.auto) { bl.autoT += dt; if (bl.autoT > .45) openFlower(); } else if (bl.idle > 2.5) { bl.auto = true; bl.autoT = 0; AU.bud(); } } } if (bl.open < 0) bl.bud = S.clamp(bl.bud + (hold || bl.auto ? dt / .16 : -dt / .2), 0, 1); }
+  } else if (mode === 'door') doorT += dt;
+  if (s.state === 'bed' && mode === 'play') { /* soft cloud below us */ }
+  const cm = mode === 'title' ? 'title' : mode === 'bloom' ? 'bloom' : mode === 'door' ? 'door' : 'play'; if (c.pop > 0) c.pop -= dt; c.punch = D().calm || !(c.pop > 0) ? 0 : .04 * Math.sin(Math.PI * c.pop / .25);
+  if (mode === 'closet') { const H = UI.H, y = (UI.small ? 117 : 162) / H; Object.assign(c, { pitch: 76, dist: UI.small ? 10 : 11, look: { ...s.p }, init: true }); place(y); } else if (cm === 'title') { const sh = S.shape(s), th = Math.tan(CFG.fov * Math.PI / 360); Object.assign(c, { pitch: 64, dist: Math.max(15, (sh.w / 2 + 1.5) / (th * UI.W / UI.H)), look: V.add(s.p, sh.mid), anchor: .5, init: true }); place(.5); }
+  else { if (c.swoop > 0) c.swoop -= dt; const rate = CFG.cam.degps; CFG.cam.degps = c.swoop > 0 ? 60 : rate; S.camStep(c, s, T0, UI.W / UI.H, dt, cm, D().calm); CFG.cam.degps = rate; }
+}
+function place(anchor) { Object.assign(c, S.basis(c.pitch * Math.PI / 180)); const th = Math.tan(CFG.fov * Math.PI / 360); c.anchor = anchor; c.pos = V.add(V.sub(c.look, V.mul(c.f, c.dist)), V.mul(c.u, -(1 - 2 * anchor) * th * c.dist)); }
+function openFlower() { bl.open = 0; bl.bud = 0; AU.bloom(S.friendsOf(s)); if (s.jump === 5) AU.fire(); AU.buzz(60); W.fx.bloom(s, s.jump === 5 && S.friendsOf(s) >= 29); UI.ringer(null); UI.holdHand(false); UI.hush(); }
+
 function draw(dt) {
-  const Tg = s.friends.find(f => f.id === cur && !f.held) || null;
-  W.draw({ s, c, target: Tg, aids, t, dt, chute: Math.max(0, endT - 2.2), shake: shake < .18 ? .25 * Math.sin(shake * 90) * (1 - shake / .18) : 0 });
-  AU.wind(CFG.fallFriend - s.v.y, started && s.state === 'fall');
-  document.querySelector('#alt b').style.top = SIM.clamp((s.start - s.alt - s.p.y) / (s.start - s.deploy), 0, 1) * 100 + '%';
-  if (jump !== 1) $('faces').firstChild.textContent = `친구 ${SIM.count(s) - 1} / ${jump === 3 ? CFG.J3.goal : CFG.J5.goal}`; $('bloom').style.display = jump === 5 && s.state === 'fall' && s.boltT !== -1 && SIM.count(s) > CFG.J5.goal ? 'block' : 'none';
-  const say = $('say'), hp = Tg ? SIM.hoop(s, Tg) : 0; let m = ''; if (!started) m = '꾹 누르면 내려간다'; else if (jump === 3 && s.state === 'fall' && !s.stats.log.length) m = '그림자를 구멍 안으로'; else if (jump === 1 && s.state === 'fall' && s.stats.catches.length === 0 && hp && s.p.y < Tg.p.y + hp + 5 && SIM.sign(s, Tg) !== 'late' && aids.hoop) m = '고리에서 떼기!'; else if (jump === 1 && s.state === 'fall' && s.stats.catches.length === 1 && Tg && !s.hold && Tg.pull < 0) m = '누른 채 끌면 옆으로'; if (say.textContent !== m) say.textContent = m;
-  const E = $('edge'); let on = false; if (Tg && s.state === 'fall') { const p = SIM.project(c, Tg.p, w, h), beh = p.z < 1; if (beh || p.x < -6 || p.x > w + 6 || p.y < -6 || p.y > h + 6) { on = true; let dx = p.x - w / 2, dy = p.y - h / 2; if (beh) { dx = Tg.p.x - c.pos.x; dy = Tg.p.y > c.pos.y ? -h : h; } const k = Math.min((w / 2 - 42) / Math.abs(dx || 1), (h / 2 - 72) / Math.abs(dy || 1)); E.style.left = w / 2 + dx * k + 'px'; E.style.top = h / 2 + dy * k + 'px'; E.style.background = '#' + (Tg.fc || W.LOOK.friends[(Tg.id - 1) % 6]).toString(16); E.style.setProperty('--a', Math.atan2(dy, dx) + 'rad'); E.textContent = Tg.p.y > s.p.y + 2 ? '▲' : ''; } } E.style.display = on ? 'flex' : 'none';
-  const hold = ptr.id !== null, P = $('pad').style, K = $('knob').style; P.display = K.display = hold ? 'block' : 'none'; if (hold) { P.left = ptr.x0 + 'px'; P.top = ptr.y0 + 'px'; K.left = ptr.x + 'px'; K.top = ptr.y + 'px'; }
+  if (['photo', 'end', 'album'].includes(mode)) return; think(); if (manual) dt = Math.min(.5, since); since = 0;
+  W.draw({ s, cam: c, dt, mode: mode === 'bloom' && bl.open >= 0 ? 'photo' : mode, T: T0, sign: sg, openT, bad: cleanBad, badNow, bud: bl ? bl.bud : 0, bloomT: bl ? bl.open : -1, boltT, fall, calm: D().calm, wear: D().wear, spin, ghostHoop: ghostT > 0 && ghostHoop && ghostHoop.f.pull < 0 ? { x: ghostHoop.x, y: ghostHoop.f.p.y + ghostHoop.h, z: ghostHoop.z } : null });
+  if (mode === 'play') { UI.tick(s, { color: i => { const m = s.members[i + 1]; return m ? W.colors(s, m.who)[0] : SKYLOOK.PAL.friends[i % 6][0]; }, bolt: boltT < .5, calm: D().calm }); UI.sayTick(); AU.wind(44 + Math.max(0, 6 - s.v.y) * (s.state === 'bed' ? 0 : 1), !settingsOpen && !counting); AU.hum(s.members.slice(1).map(m => m.who), !settingsOpen && !counting);
+    let e = null, p = null; if (T0 && s.state === 'fall') { p = S.project(c, T0.p, UI.W, UI.H); if (p.z < 1) p = { x: UI.W / 2, y: T0.p.y > s.p.y ? -50 : UI.H + 50 }; if (p.x < -8 || p.x > UI.W + 8 || p.y < -8 || p.y > UI.H + 8) e = p; } UI.edge(e, T0 && W.colors(s, T0.whos[0])[0], T0 && T0.p.y > s.p.y + 2);
+    const show = (s.jump === 1 && S.count(s) === 1 && T0 && s.hold && S.hoop(s, T0) && s.p.y - T0.p.y - S.hoop(s, T0) < 9) || ghostT > 0; if (show) { const n = ghostT > 0 && ghostHoop ? { x: ghostHoop.x, y: ghostHoop.f.p.y + ghostHoop.h, z: ghostHoop.z } : { x: T0.p.x, y: T0.p.y + S.hoop(s, T0), z: T0.p.z }, h = S.project(c, n, UI.W, UI.H); UI.lift(h.z > 0 && h.y > 200 && h.y < UI.H - 30 ? { x: h.x + 3.5 * h.k + 34, y: h.y } : null); } else UI.lift(null);
+    UI.pad(pad && !pad.dead && s.state === 'fall' ? pad : null, px, py); UI.bloomBtn(s.jump === 2 && s.state === 'fall' && S.friendsOf(s) >= s.goal && s.friends.some(f => !f.leave) && !(pad && inBtn())); }
+  else if (mode === 'bloom') { const auto = !pad && bl.t > 1.2 && bl.open < 0; UI.holdHand(auto && !bl.auto); if (s.jump === 1 && bl.open < 0 && bl.t > .2) UI.say('꾹 눌렀다 떼요', 0, { ms: 60000 }); UI.sayTick(); UI.ringer(pad && !bl.need && bl.open < 0 ? { x: px, y: py } : null, clamp(bl.held / .4, 0, 1)); AU.wind(46, true);
+    if (bl.open >= .62 + S.shape(s).w / 6 * .06 && !bl.shot) { bl.shot = true; bl.img = takePhoto(); UI.flash(.35, .12); AU.snap(); } if (bl.shot && bl.open > (s.jump === 5 ? 2.6 : 1.15) + S.shape(s).w / 6 * .06) finishJump(bl.img); }
+  else if (mode === 'door') { UI.holdHand(doorT > 1.5); AU.wind(46, true); }
 }
-const pos = e => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-stage.addEventListener('pointerdown', e => { if (e.target.closest('button,#panel') || ptr.id !== null) return; e.preventDefault(); AU.start(); [ptr.x0, ptr.y0] = [ptr.x, ptr.y] = pos(e); ptr.id = e.pointerId; started = true; });
-window.addEventListener('pointermove', e => { if (e.pointerId !== ptr.id) return; [ptr.x, ptr.y] = pos(e); const dx = ptr.x - ptr.x0, dy = ptr.y - ptr.y0, l = Math.hypot(dx, dy), m = CFG.dragDead + CFG.dragPx; if (l > m) { ptr.x0 += dx * (1 - m / l); ptr.y0 += dy * (1 - m / l); } });
-const up = e => { if (!e || e.pointerId === ptr.id) ptr.id = null; }; window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up); document.addEventListener('visibilitychange', () => up()); window.addEventListener('blur', () => up());
-document.addEventListener('contextmenu', e => e.preventDefault()); window.addEventListener('resize', fit);
-$('again').onclick = () => restart(s.state === 'won' ? seed + 1 : seed);
-function panel() { const P = $('panel'), B = [...[1, 3, 5].map(j => [`점프 ${j}`, jump === j, () => { jump = j; restart(seed); }]), [jump === 3 ? '구멍: ' + (variant === 'design' ? '내 모양대로(설계)' : '정해진 모양(제안)') : '번개: ' + (variant === 'hot' ? '자주, 바깥 친구(제안)' : '설계대로'), variant !== 'design', () => { variant = jump === 3 ? (variant === 'design' ? 'fixed' : 'design') : (variant === 'hot' ? 'design' : 'hot'); restart(seed); }], ['걸릴 친구 빨간 그림자', aids.snag, () => aids.snag = !aids.snag], ['붙을 자리: ' + (!aids.ghost ? '끔' : W.LOOK.ghostAt === 'group' ? '친구 옆에 내 모양' : '내 옆에 친구 모양'), aids.ghost, () => { if (!aids.ghost) { aids.ghost = true; W.LOOK.ghostAt = 'group'; } else if (W.LOOK.ghostAt === 'group') W.LOOK.ghostAt = 'me'; else aids.ghost = false; }], ['카메라: ' + ({ A: '위에서 보기', B: '둘 다 담기', C: '자동(아래=위에서, 위=둘 다)' })[mode], mode !== 'A', () => { mode = { A: 'B', B: 'C', C: 'A' }[mode]; c.init = false; }], ['기둥을 내 높이에서 자르기', W.LOOK.colCut, () => W.LOOK.colCut = !W.LOOK.colCut], ['연기 기둥과 그림자', aids.column, () => aids.column = !aids.column], ['떼는 고리', aids.hoop, () => aids.hoop = !aids.hoop], ['친구 몸짓과 원', aids.sign, () => aids.sign = !aids.sign], ['바람과 구름', aids.wind, () => aids.wind = !aids.wind], ['소리', !AU.muted, () => AU.muted = !AU.muted], ['30명 대형', !!crowd, () => { crowd = crowd ? 0 : 30; restart(seed); }], [`배치 ${seed} 다음으로`, false, () => restart(seed + 1)]];
-  P.innerHTML = ''; for (const [x, on, f] of B) { const b = document.createElement('button'); b.textContent = x; b.className = on ? 'on' : ''; b.onclick = () => { f(); panel(); }; P.appendChild(b); } }
-$('bloom').onclick = () => SIM.finish(s);
-$('gear').onclick = () => { const P = $('panel'); P.style.display = P.style.display === 'flex' ? 'none' : 'flex'; panel(); };
-if (+Q.get('crowd')) crowd = +Q.get('crowd');
-if (Q.get('ghost')) W.LOOK.ghostAt = Q.get('ghost'); fit(); restart(seed);
-let acc = 0, lastT = 0; function loop(n) { requestAnimationFrame(loop); if (paused) return; const d = Math.min(.1, (n - lastT) / 1000); lastT = n; acc += d; let k = 0; while (acc >= 1 / 60 && k++ < 4) { tick(1 / 60); acc -= 1 / 60; } if (acc > 1 / 60) acc = 0; draw(d); } requestAnimationFrame(loop);
-/* test hooks: freeze the clock, run frames by hand. Input still comes from real touches. */
-window.T = { pause() { paused = true; }, run(n) { for (let i = 0; i < n; i++) tick(1 / 60); }, draw(dt = 1 / 30) { draw(dt); }, get s() { return s; }, get c() { return c; }, get input() { return inp(); }, get target() { return s.friends.find(f => f.id === cur && !f.held); }, aids, W, set mode(m) { mode = m; c.init = false; }, set start(v) { started = v; }, restart };
+const inBtn = () => { const r = stage.getBoundingClientRect(); return px > r.right - 140 && py > r.bottom - 130; };
+
+/* ---- clock */
+const stepAll = dt => { if (settingsOpen || hidden || turned()) return 0; if (counting) { const o = Math.ceil(counting.t); counting.t -= dt; if (counting.t <= 0) { counting = null; UI.count(''); } else if (Math.ceil(counting.t) !== o) UI.count(String(Math.ceil(counting.t))); return 0; } return dt; };
+let hidden = false; const turned = () => getComputedStyle($('turn')).display !== 'none';
+document.addEventListener('visibilitychange', () => { if (document.hidden) { hidden = true; lift(); AU.sleep(); if (!solo && run()) keepPenalty(); } else { hidden = false; AU.wake(); last = 0; if (mode === 'play' && !settingsOpen) resume(); } }); addEventListener('pagehide', () => { if (mode === 'play') keepPenalty(); });
+cv.addEventListener('webglcontextlost', e => { e.preventDefault(); hidden = true; lift(); }); cv.addEventListener('webglcontextrestored', () => { W.rebuild(); hidden = false; if (mode === 'play') resume(); });
+function resize() { const [w, h] = UI.size(); W.size(w, h); if (mode === 'play') UI.bar(s, CFG.J[s.jump].alt, s.jump === 5 ? CFG.J5.cloud : 1000); think.k = ''; plans.k = ''; }
+addEventListener('resize', () => { resize(); if (mode === 'title') toTitle(); });
+function tuneRatio() { if (frameMs.length < 200) return; const a = frameMs.reduce((x, y) => x + y, 0) / frameMs.length; frameMs = []; if (a > 1000 / 45) { const r = W.ratio; W.ratio = r > 1.5 ? 1.5 : Math.min(r, 1.25); W.size(UI.W, UI.H); } }
+function frame(t) { requestAnimationFrame(frame); if (manual) return; const raw = last ? t - last : 16; last = t; if (mode === 'play' && raw < 250) { frameMs.push(raw); if (frameMs.length > 1200) frameMs.shift(); } const dt = Math.min(.1, raw / 1000) * speed; acc += stepAll(dt); let n = 0; while (acc >= 1 / 60 && n++ < 4 * speed) { acc -= 1 / 60; tick(1 / 60, input()); } if (n > 4 * speed) acc = 0; draw(stepAll(1e-9) ? Math.min(dt, .05) : 0); }
+AU.muted = !D().sound; resize(); toTitle(); requestAnimationFrame(frame);
+if (test) window.__test = { S, W, get s() { return s; }, get c() { return c; }, get mode() { return mode; }, get T() { return T0; }, get save() { return save; }, get plans() { return plans; }, get bad() { return cleanBad; }, get counting() { return counting; }, input, set speed(v) { speed = v; }, pause() { manual = true; }, play() { manual = false; last = 0; }, run(n, f) { for (let i = 0; i < n; i++) { const k = stepAll(1 / 60); if (k) tick(1 / 60, f ? f() : input()); } }, draw(dt = 1 / 30) { draw(dt); }, go(j, seed, carry) { const r = newRun(); r.jump = j; r.seed = seed; r.carry = carry; r.stars[j] = carry; D().run = r; UI.window(''); settingsOpen = false; door(j, seed, carry); jumpOff(); }, door(j, seed, carry) { D().run = { ...newRun(), jump: j, seed, carry }; door(j, seed, carry); }, end, finish() { S.finish(s); },
+  get info() { const q = S.curSheet(s); return { state: s.state, jump: s.jump, H: T0 ? s.p.y - T0.p.y : 0, rel: T0 ? T0.v.y - s.v.y : 0, hoop: T0 ? S.hoop(s, T0) : 0, sign: sg, cells: S.cellsOf(s), hole: q && q.holes.map(h => h.type), snag: cleanBad && [...cleanBad] }; } };
 })();
