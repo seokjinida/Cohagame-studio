@@ -1,0 +1,45 @@
+<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>스핀 포지 · 코하 게임 스튜디오</title>
+<style>
+*{box-sizing:border-box;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{height:100%;margin:0;overflow:hidden;background:#0b2128;color:#fffefa;font:800 14px system-ui;letter-spacing:-.45px}
+#safe,main,canvas,section{position:absolute;inset:0}
+#safe{inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{transform-origin:0 0;width:360px;height:700px;overflow:hidden;background:#306e57;box-shadow:0 0 65px #04161c}
+canvas{width:100%;height:100%}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;border:1px solid #ffffff50;box-shadow:0 3px #071e2e;min-height:44px;padding:0 13px;border-radius:12px;background:linear-gradient(145deg,#29516a,#122e40);cursor:pointer}
+button:disabled{opacity:.62}button:active{transform:translateY(2px)}
+#hud{pointer-events:none;background:linear-gradient(#041b2ca6,transparent 19%,transparent 76%,#021b30b8)}
+#hud button{pointer-events:auto}
+header,footer,.line,.row{display:flex;gap:8px;justify-content:space-between;align-items:center}
+header{margin:10px 11px 0}
+#portrait,#gold,#bag,#goal,#tip{border-radius:12px;background:#092736eb;box-shadow:0 2px 3px #03212a60;border:1px solid #c8e6ce42}
+#portrait{padding:6px 10px;flex:1}
+#gold{color:#ffdf68;padding:10px}
+#hp{font-size:12px;color:#ff987d}
+#loc{font-size:12px;color:#a0ffee}
+.meter{height:6px;border-radius:6px;background:#011e25;margin:4px 0;overflow:hidden}
+i{display:block;height:100%;background:linear-gradient(90deg,#24cdb7,#a0fc83)}
+#life{background:linear-gradient(90deg,#ff584a,#ff9982)}
+#goal{display:block;min-height:40px;padding:6px 11px;text-align:left;font-size:13px;margin:7px auto}
+#tip{position:absolute;bottom:116px;left:50%;translate:-50%;padding:7px 12px;font-size:13px;white-space:nowrap;color:#fff4c6}
+footer{position:absolute;bottom:14px;left:12px;right:12px;align-items:end}
+#bag{padding:8px 10px;min-width:114px}
+#dash{padding:0 4px;width:76px;height:76px;background:linear-gradient(0deg,#ffcd49 var(--pct),#78583e var(--pct));border-radius:50%;border:3px solid #fff4bf;color:#192f3b;font-size:16px;box-shadow:0 4px #89441b,0 5px 14px #0006}
+#dash small{white-space:nowrap;color:#192f3b;letter-spacing:0}
+#home{min-width:77px;padding:0 7px}
+small{display:block;font:800 12px/1.5 system-ui;letter-spacing:.4px;color:#8de9da}
+#modal,#load{display:grid;place-items:center;background:#041a29aa;text-align:center}
+#box{width:320px;border-radius:18px;background:linear-gradient(145deg,#1b4656,#082030);border:1px solid #79b6b591;border-top:4px solid #ffd563;padding:18px 15px;box-shadow:0 10px 40px #00101990}
+h2{margin:6px 0 12px;font-size:25px}
+p{color:#d0e8ed;font-size:13px;line-height:1.7;margin:11px 0}
+.row{margin-top:14px}.row button{flex:1;padding:0 6px}
+.card{display:block;padding:12px;text-align:left;width:100%;margin:9px 0;background:#091e30a6;border-radius:12px;border:1px solid #94c5d233}
+.card b{color:#ffdf7b;float:right}
+.card small{letter-spacing:0;margin-top:4px}
+.primary{font-weight:1000;font-size:17px;color:#20313a;background:linear-gradient(#ffe889,#ffb728);box-shadow:0 4px #a35717;min-height:50px;width:100%}
+#menu{font-size:19px}#dash.cool,#dash.cool small{color:#fff}
+</style><body><div id=safe><main id=game><canvas id=world></canvas><canvas id=ink width=720 height=1400></canvas>
+<section id=hud hidden><header><div id=portrait><div class=line><span id=lv></span><span id=hp></span></div><div class=meter><i id=life></i></div><div class=line><span id=loc></span><span id=xp></span></div><div class=meter><i id=exp></i></div></div><div id=gold></div><button id=menu aria-label="탐험 메뉴">☰</button></header>
+<button id=goal></button><div id=tip></div><footer><div id=bag><div id=loadout></div><div class=meter><i id=fill></i></div><small id=stock></small></div><button id=home>기지 귀환</button><button id=dash>돌진<small id=cool></small></button></footer></section>
+<section id=modal hidden><div id=box></div></section><section id=load>SPIN FORGE　·　탐험 준비 중</section></main></div>
