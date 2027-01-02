@@ -43,7 +43,7 @@ function finishJump(img) {
   d.recent.unshift(p); d.recent.length = Math.min(12, d.recent.length); const carry = S.carryOf(s); let photos, button;
   if (solo) { photos = [null, null, null, null, null, null]; photos[s.jump - 1] = p; button = '끝 화면으로'; }
   else { const r = run(); r.photos[s.jump - 1] = p; photos = r.photos; button = s.jump === 6 ? '사진 모두 보기' : '다음 점프'; if (s.jump < 6) { r.jump = s.jump + 1; r.carry = s.jump === 1 ? carry.filter(f => f.who === 1).map(f => ({ ...f, cell: near1(f.cell) })) : carry; r.stars[r.jump] = r.carry; r.seed = rndSeed(); if (test && Q.get('seed')) r.seed = +Q.get('seed') * 10 + r.jump; r.beds = 0; } else { d.last = { time: r.time, photos: r.photos.slice(), stars: r.stars }; r.over = true; d.first = !d.done; d.done++; d.run = null; } }
-  store(); photoOf = p; mode = 'photo'; UI.hud(false); UI.gear(false); (photoPage = () => { mode = 'photo'; again = photoPage; UI.photo({ photo: p, photos, fresh, outfit, button, album: D().album }); UI.on('next', next); UI.on('book', () => { AU.tap(); album('photo'); }); })(); AU.hum([], false); AU.wind(44, false);
+  store(); photoOf = p; mode = 'photo'; UI.hud(false); UI.gear(false); (photoPage = () => { mode = 'photo'; again = photoPage; UI.photo({ photo: p, photos, fresh, outfit, button, album: D().album, tip: fresh && Object.keys(D().album).length === 1 }); UI.on('next', next); UI.on('book', () => { AU.tap(); album('photo'); }); })(); AU.hum([], false); AU.wind(44, false);
 }
 const near1 = c => S.NB.some(d => key(d) === key(c)) ? c : [1, 0];
 function next() { AU.tap(); if (solo || s.jump === 6) { solo = null; return end(); } const r = run(); door(r.jump, r.seed, r.carry); }
@@ -95,18 +95,19 @@ function events() {
     case 'bolt': boltT = 0; W.fx.bolt(s); AU.bolt(); AU.buzz(30); UI.say('번개에 흩어졌어요!', 0, { ms: 1800, now: true }); once('bolt', '구멍에 맞게 이어요', 0, { ms: 5000 }); break;
     case 'ours': UI.say('우리 모양 구멍이에요!', 0, { ms: 3000, now: true }); AU.chord(12); AU.buzz(20); break;
     case 'cloud': { if (s.jump === 6 && e.through && !e.last) { UI.say('모두 통과!', 0, { ms: 1400, now: true }); AU.chord(20); AU.buzz(30); } W.fx.cloud(s, e, e.sheet); AU.pass(e.clean); AU.buzz(20); if (e.lost) { AU.snag(e.lost); AU.buzz(30); if (e.through) once('snag', '✕ 친구는 걸려요', 1, { ms: 2800 }); } if (s.jump === 5 && e.through) { UI.say('통과!', 0, { ms: 1400, now: true }); AU.chord(20); } if (s.jump === 6 && e.through && e.last) { UI.say('모두 통과!', 0, { ms: 1400, now: true }); W.fx.fire(s, S.count(s) >= CFG.J6.want); AU.fire(); AU.buzz(60); } break; }
-    case 'bed': { AU.bed(); AU.buzz(40); W.fx.bed(s); UI.say(e.why === 'hole' ? (s.jump === 6 ? '그림자를 구멍에 쏙' : '구멍을 놓쳤어요') : e.why === 'few' ? (NUM[e.left] || e.left) + ' 명 모자라요' : (NUM[e.left] || e.left) + ' 명만 더!', 0, { ms: 2200, now: true }); UI.blink(); keepPenalty(); break; }
+    case 'bed': { AU.bed(); AU.buzz(40); W.fx.bed(s); UI.say(e.why === 'hole' ? (s.jump === 6 ? '빗나갔어요, 또 와요' : '구멍을 놓쳤어요') : e.why === 'few' ? (NUM[e.left] || e.left) + ' 명 모자라요' : (NUM[e.left] || e.left) + ' 명만 더!', 0, { ms: 2200, now: true }); UI.blink(); keepPenalty(); break; }
     case 'lamp': { if (s.t - lampAt > .7) lampRun = 0; lampAt = s.t; const was = lampRun; lampRun += e.n; AU.lamps(was % 15, e.n); if ((was / 15 | 0) < (lampRun / 15 | 0)) { AU.chord(lampRun % 24); AU.buzz(20); } if (s.t - flyAt > .16) { flyAt = s.t; const p = S.project(c, e.at, UI.W, UI.H); UI.lampFly(p.x, p.y); } break; }
     case 'join': AU.swarm(e.n); AU.buzz([15, 30, 25]); pop('+' + (e.back || 1), e.at, 1); break;
     case 'sit': AU.soft(); AU.buzz(25); break; case 'soft': AU.soft(); AU.buzz(25); c.pop = .25; break;
     case 'swim': { const f = s.friends.find(f => f.id === e.id); if (f) { const n = W.near(s, f); pop('내가 갈게요!', { x: n.x, y: f.p.y, z: n.z }, 1); } break; }
+    case 'good': UI.say('좋아요!', 0, { ms: 900, now: true }); AU.chord(9); AU.buzz(15); break;
     case 'go': UI.say('이제 구멍으로!', 0, { ms: 2200, now: true }); AU.chord(7); break;
     case 'again': UI.say('구멍이 넓어졌어요', 0, { ms: 2600, now: true }); widen = performance.now() + 1300; break;
     case 'help': break; case 'wave': break; case 'won': break;
   }
 }
 function words() { const h = S.hoop(s, T0 || { v: s.v, p: s.p }); if (s.jump === 1) { if (S.count(s) === 1 && T0 && s.hold && h && s.p.y - T0.p.y - h < 22) once('hoop', '노랄 때 손을 떼요', 0, { ms: 6000, ok: () => !s.hold || S.count(s) > 1 }); if (S.count(s) === 2 && T0 && !s.friends.some(f => f.pull >= 0)) { if (!said('drag')) draggedFar = false; once('drag', '누른 채 끌어요', 0, { ms: 9000, ok: () => draggedFar }); } }
-  if (s.jump === 2) { if (T0 && T0.kind === 'big' && !T0.calm) once('big', '노랄 때까지 꾹!', 0, { ms: 7000, ok: () => !s.friends.some(f => f.kind === 'big' && f.pull < 0) }); if (T0 && T0.pair) once('pair', '한 번에 둘 다?', 0, { ms: 3000 }); } if (s.jump === 4) once('sheet', '그림자를 구멍에 쏙', 0, { ms: 4000 }); if (s.jump === 5 && !S.curSheet(s)?.go && S.focusHole(s) && S.toSheet(s) <= CFG.focus) once('go', '이제 구멍으로!', 0, { ms: 3000 }); }
+  if (s.jump === 2) { if (T0 && T0.kind === 'big' && !T0.calm) once('big', '노랄 때까지 꾹!', 0, { ms: 7000, ok: () => !s.friends.some(f => f.kind === 'big' && f.pull < 0) }); if (T0 && T0.pair && !T0.fly && s.p.y - T0.p.y < 46 && S.pairSpot(s, T0)) once('pair', '둘 사이로!', 0, { ms: 6000, ok: () => !T0 || !T0.pair }); } if (s.jump === 4) once('sheet', '그림자를 구멍에 쏙', 0, { ms: 4000 }); if (s.jump === 5 && !S.curSheet(s)?.go && S.focusHole(s) && S.toSheet(s) <= CFG.focus) once('go', '이제 구멍으로!', 0, { ms: 3000 }); }
 /* a word right where it happened */
 function pop(text, at, good) { const p = S.project(c, at, UI.W, UI.H); UI.pop(text, p.z > 1 ? p.x : UI.W / 2, p.z > 1 ? p.y : UI.H / 2, good); }
 
@@ -114,7 +115,7 @@ function pop(text, at, good) { const p = S.project(c, at, UI.W, UI.H); UI.pop(te
 function tick(dt, inp) { since += dt;
   fall += (CFG.fallFriend - (mode === 'play' ? s.v.y : 0)) * dt; if (spin > 0) { spin += dt * 9; if (spin > 6.28) spin = 0; } boltT += dt;
   if (mode === 'play') {
-    if (!solo && run()) run().time += dt; const was = s.hold, old = T0 && T0.id; if (s.jump === 3) s.eye = c.f ? c.pos : null; S.step(s, inp, dt); T0 = s.state === 'fall' ? S.target(s, s.cur) : null; if (was !== s.hold && s.stun <= 0) { if (s.hold) { AU.fold(); AU.buzz(8); } else { AU.open(); AU.buzz(12); W.fx.open(s); } }
+    if (!solo && run()) run().time += dt; const was = s.hold, old = T0 && T0.id; if (s.jump === 3) s.eye = c.f ? c.pos : null; S.step(s, inp, dt); T0 = s.state === 'fall' ? S.target(s, s.cur) : null; if (was !== s.hold && s.stun <= 0) { if (s.hold) { AU.fold(); AU.buzz(8); } else { AU.open(); AU.buzz(12); W.fx.open(s); if (s.sure && s.sure.t === s.t) { const f = s.friends.find(f => f.id === s.sure.id); if (f) W.fx.got(s, f); } } }
     const g = T0 ? S.sign(s, T0) : ''; if (g === 'open' && sg !== 'open') openT = 0; else openT += dt; sg = g; events(); if (s.state === 'fall') words();
     if (s.state === 'won' && !s.friends.some(f => f.pull >= 0)) { left += dt; if (left > (s.jump === 3 ? 2.3 : .35)) toBloom(); } if ((saveT += dt) > 8) { saveT = 0; if (!solo) store(); }
   } else if (mode === 'bloom') {

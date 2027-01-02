@@ -17,7 +17,7 @@ function make(seed, o = {}) {
   function choose(s) {
     const list = S.catchable(s).filter(a => a.p.y - s.p.y < 60); if (!list.length) return null; off = null;
     const pairs = [...new Set(list.filter(a => a.pair).map(a => a.pair))]; if (pairs.length > 1) { const P = pairs.map(p => list.filter(a => a.pair === p)).map(p => ({ p, one: both(s, p), d: Math.min(...p.map(a => closeness(s, a))) })); let q; if (o.pair) q = P.sort((a, b) => b.p.filter(x => x.kind === o.pair).length - a.p.filter(x => x.kind === o.pair).length)[0]; else if (r() < .6 || E < 1) q = P.find(x => x.one) || P.sort((a, b) => a.d - b.d)[0]; else q = P.sort((a, b) => a.d - b.d)[0]; off = q.one; pairPick = q.p[0].pair; return q.p.sort((a, b) => closeness(s, a) - closeness(s, b))[0]; }
-    list.sort((a, b) => closeness(s, a) - closeness(s, b)); return list[0];
+    list.sort((a, b) => closeness(s, a) - closeness(s, b)); return o.pick === 'any' ? list[r() * list.length | 0] : list[0]; /* any: a whim of mine, not the nearest */
   }
   function goal(s) { return s.jump === 5 ? S.curSheet(s).holes[0] : null; }
   function face(s, a) { /* which side do I want it on? */
